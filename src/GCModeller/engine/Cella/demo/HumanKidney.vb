@@ -124,6 +124,8 @@ Public Module HumanKidney
         genes.AddRange({"MPC", "CS", "ACO2", "IDH3A", "OGDH", "SUCLG1", "SDHA", "FH", "MDH2", "NDUFA1", "COX4I1", "ATP5F1A"})
         ' 谷氨酰胺 / 氮 / 酸碱
         genes.AddRange({"GLUL", "GLS", "GLUD1", "CA2", "SLC4A4", "SLC7A5"})
+        ' 段特异转运蛋白（代谢分工的分子基础）
+        genes.AddRange({"SLC16A1", "RHCG"})
         ' 管家与结构
         genes.AddRange({"ACTB", "VIM", "PPIA", "RPL13A", "ITGB1", "CDH1", "ACTN1"})
 
@@ -142,7 +144,7 @@ Public Module HumanKidney
             .Markers = {"SIX2", "WT1", "PAX2", "SALL1", "LHX1", "CITED1"},
             .PreferredRadius = 0.18,
             .RadialTolerance = 0.30,
-            .SortingRate = 0.02,
+            .SortingRate = 0.03,
             .ExtraReactions = Nothing,
             .DivisionThreshold = 2.4,
             .BaseProbability = 0.0,
@@ -155,8 +157,8 @@ Public Module HumanKidney
             .name = "足细胞 (NPHS1+/PODXL+)",
             .Markers = {"NPHS1", "NPHS2", "PODXL", "SYNPO"},
             .PreferredRadius = 0.34,
-            .RadialTolerance = 0.22,
-            .SortingRate = 0.06,
+            .RadialTolerance = 0.28,
+            .SortingRate = 0.07,
             .ExtraReactions = Nothing,
             .DivisionThreshold = 1E+09,
             .BaseProbability = 0.035,
@@ -171,8 +173,8 @@ Public Module HumanKidney
             .name = "内皮细胞 (PECAM1+/CDH5+)",
             .Markers = {"PECAM1", "CDH5", "VEGFA", "FLT1", "KDR"},
             .PreferredRadius = 0.30,
-            .RadialTolerance = 0.22,
-            .SortingRate = 0.06,
+            .RadialTolerance = 0.28,
+            .SortingRate = 0.07,
             .ExtraReactions = Nothing,
             .DivisionThreshold = 1E+09,
             .BaseProbability = 0.030,
@@ -187,9 +189,9 @@ Public Module HumanKidney
             .name = "近端小管 (SLC34A1+/LRP2+/CUBN+)",
             .Markers = {"SLC34A1", "LRP2", "CUBN", "ALDOB", "PC", "PCK1"},
             .PreferredRadius = 0.46,
-            .RadialTolerance = 0.26,
-            .SortingRate = 0.06,
-            .ExtraReactions = {"PIT", "PC", "PCK1", "CUBN"},
+            .RadialTolerance = 0.30,
+            .SortingRate = 0.07,
+            .ExtraReactions = {"PIT", "PC", "PCK1", "CUBN", "LACupt"},
             .DivisionThreshold = 1E+09,
             .BaseProbability = 0.042,
             .Precursors = {"npc"},
@@ -203,9 +205,9 @@ Public Module HumanKidney
             .name = "远端小管 (SLC12A1+/UMOD+)",
             .Markers = {"SLC12A1", "UMOD", "KCNJ1", "POU3F3"},
             .PreferredRadius = 0.58,
-            .RadialTolerance = 0.26,
-            .SortingRate = 0.06,
-            .ExtraReactions = {"PIT"},
+            .RadialTolerance = 0.30,
+            .SortingRate = 0.07,
+            .ExtraReactions = {"PIT", "NH4upt", "HCO3upt"},
             .DivisionThreshold = 1E+09,
             .BaseProbability = 0.038,
             .Precursors = {"npc"},
@@ -218,9 +220,9 @@ Public Module HumanKidney
             .id = "ureteric_bud",
             .name = "输尿管芽 (RET+/GATA3+/WNT11+)",
             .Markers = {"RET", "GATA3", "WNT11", "GDNF", "GFRA1"},
-            .PreferredRadius = 0.66,
-            .RadialTolerance = 0.22,
-            .SortingRate = 0.05,
+            .PreferredRadius = 0.62,
+            .RadialTolerance = 0.26,
+            .SortingRate = 0.06,
             .ExtraReactions = Nothing,
             .DivisionThreshold = 1E+09,
             .BaseProbability = 0.016,
@@ -235,11 +237,11 @@ Public Module HumanKidney
             .name = "集合管 (AQP2+/CALB1+)",
             .Markers = {"AQP2", "CALB1", "HOXB7"},
             .PreferredRadius = 0.74,
-            .RadialTolerance = 0.20,
-            .SortingRate = 0.05,
-            .ExtraReactions = Nothing,
+            .RadialTolerance = 0.30,
+            .SortingRate = 0.09,
+            .ExtraReactions = {"NH4upt", "HCO3upt", "CO2upt"},
             .DivisionThreshold = 1E+09,
-            .BaseProbability = 0.090,
+            .BaseProbability = 0.120,
             .Precursors = {"ureteric_bud"},
             .RequiredSignals = New Dictionary(Of String, Double) From {{"gdnef", 0.30}, {"egf", 0.20}}
         })
@@ -250,14 +252,14 @@ Public Module HumanKidney
             .name = "间质成纤维细胞 (FN1+/ACTA2+/COL1A1+)",
             .Markers = {"FN1", "ACTA2", "COL1A1", "PDGFRB", "POSTN"},
             .PreferredRadius = 0.88,
-            .RadialTolerance = 0.18,
-            .SortingRate = 0.08,
-            .ExtraReactions = {"COLSyn", "COLsec"},
+            .RadialTolerance = 0.38,
+            .SortingRate = 0.12,
+            .ExtraReactions = {"COLSyn", "COLsec", "NH4upt", "CO2upt"},
             .DivisionThreshold = 1E+09,
-            .BaseProbability = 0.055,
+            .BaseProbability = 0.090,
             .Precursors = {"npc"},
-            .RequiredSignals = New Dictionary(Of String, Double) From {{"bmp4", 0.30}},
-            .InhibitedBy = New Dictionary(Of String, Double) From {{"npc", 3.0}}
+            .RequiredSignals = New Dictionary(Of String, Double) From {{"bmp4", 0.25}},
+            .InhibitedBy = Nothing
         })
 
         Return list.ToArray()
@@ -309,6 +311,11 @@ Public Module HumanKidney
         list.Add(Rxn("HCO3out", "bicarbonate exporter", {"hco3"}, {"hco3_e"}))
         list.Add(Rxn("CO2tex", "carbon dioxide export", {"co2"}, {"co2_e"}))
         list.Add(Rxn("AAupt", "amino acid transporter", {"aa_e"}, {"aa_pool"}))
+        ' 代谢分工：近端小管的乳酸摄取（糖异生底物）、远端小管/集合管/间质的铵与碳酸氢盐回收
+        list.Add(Rxn("LACupt", "lactate uptake MCT1 (gluconeogenic substrate)", {"lac_e"}, {"lac"}))
+        list.Add(Rxn("NH4upt", "ammonium reabsorption (RHCG)", {"nh4_e"}, {"nh4"}))
+        list.Add(Rxn("HCO3upt", "bicarbonate reabsorption (SLC4A4)", {"hco3_e"}, {"hco3"}))
+        list.Add(Rxn("CO2upt", "carbon dioxide reuptake", {"co2_e"}, {"co2"}))
         list.Add(Rxn("AASyn", "amino acid pool interconversion", {"akg", "nh4"}, {"aa_pool"}, rev:=True))
 
         ' ---- 类型特异通路 ----
@@ -534,7 +541,7 @@ Public Module HumanKidney
         Dim geneSet As String() = genes.Distinct(StringComparer.OrdinalIgnoreCase).ToArray()
 
         ' ---- 2. 摄取 / 外排能力完全由该命运实际拥有的反应推导 ----
-        Dim transporters As Dictionary(Of String, String) = SyntheticData.DeriveTransporters(reactions)
+        Dim transporters As Dictionary(Of String, String) = SyntheticData.DeriveTransporters(reactions, reactionGene)
         Dim exporters As Dictionary(Of String, String) = SyntheticData.DeriveExporters(reactions)
 
         ' ---- 3. 蓝图 ----
@@ -608,6 +615,7 @@ Public Module HumanKidney
             {"GLNupt", "SLC7A5"}, {"GLS", "GLS"}, {"GLUD1", "GLUD1"}, {"GLUL", "GLUL"},
             {"NH4out", "SLC4A4"}, {"CA2", "CA2"}, {"HCO3out", "SLC4A4"}, {"CO2tex", "CA2"},
             {"AAupt", "SLC7A5"}, {"AASyn", "GLUD1"},
+            {"LACupt", "SLC16A1"}, {"NH4upt", "RHCG"}, {"HCO3upt", "SLC4A4"}, {"CO2upt", "CA2"},
             {"PIT", "SLC34A1"}, {"PC", "PC"}, {"PCK1", "PCK1"}, {"CUBN", "CUBN"},
             {"COLSyn", "COL1A1"}, {"COLsec", "COL1A1"}
         }

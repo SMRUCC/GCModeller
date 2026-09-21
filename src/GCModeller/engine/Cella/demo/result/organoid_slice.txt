@@ -3,16 +3,16 @@
 
   y=0  # # # . # # #
   y=1  # . . N . . #
-  y=2  # . P N N . #
-  y=3  . N T N N . .
+  y=2  # . N N N . #
+  y=3  . N N N N . .
   y=4  # . N N N . #
-  y=5  # . . U . . #
+  y=5  # . . . . . #
   y=6  # # # . # # #
 
   -- 径向分带（自组织分区结果）--
      径向带            细胞数   主导类型
      核心 (r<0.2)              3   npc=3
-     内层 (0.2-0.4)           18   npc=11 proxim=4 endoth=2 distal=1
-     中层 (0.4-0.6)           49   npc=28 podocy=6 ureter=5 distal=4 proxim=4 endoth=2
-     外层 (0.6-0.8)            7   npc=6 ureter=1
+     内层 (0.2-0.4)           18   npc=8 endoth=7 proxim=2 podocy=1
+     中层 (0.4-0.6)           54   npc=28 ureter=7 distal=7 podocy=3 endoth=3 proxim=2 collec=2 inters=2
+     外层 (0.6-0.8)            6   npc=5 endoth=1
      表层 (r≥0.8)              0

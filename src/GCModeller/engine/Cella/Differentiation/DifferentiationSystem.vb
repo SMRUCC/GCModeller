@@ -291,6 +291,10 @@ Public Class DifferentiationSystem
 
             Call CellaFactory.DifferentiateTo(cella, target, target.BiomassRetention)
 
+            ' 谱系登记簿同步当前细胞类型与命运轨迹，否则谱系树里所有个体
+            ' 都会停留在接种时的类型上
+            Call env.Lineage.UpdateFate(cella, precursor.Id, target.Id, now_)
+
             cumulative.Add(record)
             events.Records.Add(record)
             events.Switches += 1

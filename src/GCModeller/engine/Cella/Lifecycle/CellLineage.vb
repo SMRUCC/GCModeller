@@ -40,6 +40,9 @@ Public Class CellLineageRecord
     ''' <summary>产出的子代数量</summary>
     Public Property offspring As Integer
 
+    ''' <summary>命运转换轨迹（形如 "23:NPC&gt;distal_tubule"），用于追溯分化谱系</summary>
+    Public Property fate_history As New List(Of String)()
+
     ''' <summary>是否存活</summary>
     Public ReadOnly Property is_alive As Boolean
         Get
@@ -142,6 +145,24 @@ Public Class CellLineage
     End Sub
 
     ''' <summary>刷新细胞的当前位置（游动之后调用）</summary>
+    ''' <summary>
+    ''' 记录一次命运转换：更新该细胞当前的细胞类型，并追加到命运轨迹
+    ''' </summary>
+    Public Sub UpdateFate(cell As VirtualCella, fromFate As String, toFate As String, time As Double)
+        If cell Is Nothing Then
+            Return
+        End If
+
+        Dim record As CellLineageRecord = Nothing
+
+        If Not table.TryGetValue(cell.Id, record) Then
+            Return
+        End If
+
+        record.species = toFate
+        record.fate_history.Add($"{time:F0}:{fromFate}>{toFate}")
+    End Sub
+
     Public Sub UpdateLocation(cell As VirtualCella)
         Dim record As CellLineageRecord = Nothing
 
@@ -237,7 +258,7 @@ Public Class CellLineage
     Public Function ToCsv() As String
         Dim sb As New StringBuilder()
 
-        sb.AppendLine("cell_id,parent_id,species,generation,birth_time,death_time,death_cause,offspring,birth_x,birth_y,birth_z,x,y,z,alive")
+        sb.AppendLine("cell_id,parent_id,species,generation,birth_time,death_time,death_cause,offspring,birth_x,birth_y,birth_z,x,y,z,alive,fate_history")
 
         For Each r In AllRecords
             sb.Append(r.cell_id).Append(",")
@@ -250,7 +271,8 @@ Public Class CellLineage
             sb.Append(r.offspring).Append(",")
             sb.Append(r.birth_x).Append(",").Append(r.birth_y).Append(",").Append(r.birth_z).Append(",")
             sb.Append(r.x).Append(",").Append(r.y).Append(",").Append(r.z).Append(",")
-            sb.AppendLine(If(r.is_alive, "1", "0"))
+            sb.Append(If(r.is_alive, "1", "0")).Append(",")
+            sb.AppendLine(String.Join(" | ", r.fate_history))
         Next
 
         Return sb.ToString()

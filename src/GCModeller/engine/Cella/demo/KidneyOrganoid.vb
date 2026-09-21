@@ -171,7 +171,7 @@ Public Module KidneyOrganoid
             Call env.Tick()
 
             totalDeaths += env.LastEvents.Deaths
-            Call crossFeeding.Collect(env, env.CurrentTime)
+            Call crossFeeding.Collect(env, env.CurrentTime, zone:="organoid")
 
             ' ---- 采样 ----
             times.Add(env.CurrentTime)
@@ -239,6 +239,20 @@ Public Module KidneyOrganoid
         For Each edge In crossFeeding.SummaryEdges.Take(12)
             Call Report.KeyValue($"{edge.producer} → {edge.consumer}", $"{edge.metabolite}  flux={edge.flux:F4}")
         Next
+
+        Dim probe As VirtualCella = env.GetAllCells().FirstOrDefault()
+
+        If probe IsNot Nothing AndAlso probe.transportation IsNot Nothing Then
+            Dim transport As TransportSystem = probe.transportation
+
+            Call Report.Line()
+            Call Report.KeyValue($"抽样细胞 {probe.Id} ({probe.Species}) 边界物质",
+                String.Join(", ", transport.BoundaryMetabolites))
+            Call Report.KeyValue("  摄取质量",
+                String.Join(", ", transport.BoundaryMetabolites.Select(Function(nm, i) $"{nm}={transport.UptakeMass(i):F4}")))
+            Call Report.KeyValue("  分泌质量",
+                String.Join(", ", transport.BoundaryMetabolites.Select(Function(nm, i) $"{nm}={transport.EffluxMass(i):F4}")))
+        End If
 
         Call Report.Line()
         Call Report.KeyValue("代谢交换累计总通量", crossFeeding.TotalFlux.ToString("F4"))

@@ -222,9 +222,17 @@ Public Module SyntheticData
     ''' → 转运容量」把没有该转运能力的物种彻底关掉（容量 = 0），避免出现
     ''' 「谁都能吃任何东西」的伪交叉喂养。
     ''' </remarks>
-    Public Function DeriveTransporters(reactions As MetabolicReaction()) As Dictionary(Of String, String)
+    Public Function DeriveTransporters(reactions As MetabolicReaction(),
+                                      Optional reactionGene As Dictionary(Of String, String) = Nothing) As Dictionary(Of String, String)
+
         Dim map As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase)
-        Dim reactionGene As Dictionary(Of String, String) = ReactionGeneMap()
+
+        ' 未显式给出反应→基因表时，退回本模块的细菌演示表；
+        ' 其它网络（例如人肾类器官）必须传入自己的反应→基因表，
+        ' 否则会找不到基因而把全部摄取能力关掉。
+        If reactionGene Is Nothing Then
+            reactionGene = ReactionGeneMap()
+        End If
 
         For Each rxn As MetabolicReaction In reactions.SafeQuery
             Dim gene As String = Nothing
