@@ -150,7 +150,7 @@ Namespace Assembly
             Dim code As Integer = 0
 
             For Each baseChar As Char In kmer
-                Dim baseCode As Integer = BaseCode(baseChar)
+                Dim baseCode As Integer = GetBaseCode(baseChar)
 
                 If baseCode < 0 Then
                     Return False
@@ -164,7 +164,7 @@ Namespace Assembly
             Return True
         End Function
 
-        Private Function BaseCode(baseChar As Char) As Integer
+        Private Function GetBaseCode(baseChar As Char) As Integer
             Select Case baseChar
                 Case "A"c
                     Return 0
