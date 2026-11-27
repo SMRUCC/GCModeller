@@ -183,8 +183,12 @@ Namespace Graph
             ' --- 第一阶段：从“非线性”节点出发，寻找线性路径 ---
             ' 遍历所有节点，寻找路径的起点（入度!=1 或 出度!=1）
             For Each node As Node In g.vertex
-                Dim inDegree As Integer = node.degree.In
-                Dim outDegree As Integer = node.degree.Out
+                If node.directedVertex Is Nothing Then
+                    Continue For
+                End If
+
+                Dim inDegree As Integer = node.directedVertex.inDegree
+                Dim outDegree As Integer = node.directedVertex.outDegree
 
                 ' 判断是否为路径的“起始/终止/分支”点
                 Dim isBranchOrTip As Boolean = (inDegree <> 1) OrElse (outDegree <> 1)
@@ -231,7 +235,9 @@ Namespace Graph
             ' 检查是否可以继续前行：
             ' 继续的条件是：目标节点必须只有 1 个入边 AND 1 个出边 (线性节点)
             ' 并且下一条边还没有被访问过
-            If nextNode.degree.In = 1 AndAlso nextNode.degree.Out = 1 Then
+            If nextNode.directedVertex IsNot Nothing AndAlso
+               nextNode.directedVertex.inDegree = 1 AndAlso
+               nextNode.directedVertex.outDegree = 1 Then
                 Dim nextEdge As Edge = nextNode.directedVertex.outgoingEdges.First() ' 取唯一的出边
 
                 If Not visitedEdges.Contains(nextEdge) Then
