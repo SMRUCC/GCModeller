@@ -75,6 +75,8 @@ Namespace Graph
         ' 使用 Dictionary 来存储 K-mer 到节点 ID 的映射，或者直接存储节点对象
         ' 为了覆盖度统计，这里建议使用 Dictionary(Of String, Integer) 来计数
         ReadOnly kmerCounts As New Dictionary(Of String, Integer)
+        Private pendingReads As IEnumerable(Of FastQ)
+        Private graphBuilt As Boolean = False
 
         Public Sub New(reads As IEnumerable(Of FastQ), Optional k As Integer = 31)
             Call Me.New(reads, k, 2)
@@ -84,6 +86,10 @@ Namespace Graph
         ''' 构建 De Bruijn 图，可指定低频 k-mer 的过滤阈值
         ''' </summary>
         Public Sub New(reads As IEnumerable(Of FastQ), k As Integer, minKmerCount As Integer)
+            ' VB.NET 要求构造函数调用必须是第一条语句，基类会虚调用 ProcessReads；
+            ' 因此 ProcessReads 只缓存 reads，真正的建图延迟到字段初始化完成后执行。
+            MyBase.New(reads)
+
             If k < 2 Then
                 Throw New ArgumentException("k must be at least 2 for De Bruijn graph assembly", NameOf(k))
             End If
@@ -93,14 +99,34 @@ Namespace Graph
 
             Me.k = k
             Me.minKmerCount = minKmerCount
-            MyBase.New(reads)
         End Sub
 
+        ''' <summary>
+        ''' 基类构造阶段仅缓存 reads，避免在 k 等字段初始化之前建图
+        ''' </summary>
         Protected Overrides Sub ProcessReads(reads As IEnumerable(Of FQ.FastQ))
+            Me.pendingReads = reads
+        End Sub
+
+        Public Overrides ReadOnly Property Graph As NetworkGraph
+            Get
+                Call BuildGraph()
+
+                Return MyBase.Graph
+            End Get
+        End Property
+
+        Private Sub BuildGraph()
+            If graphBuilt Then
+                Return
+            End If
+
+            graphBuilt = True
+
             ' --- 第一步：统计 K-mer 计数 ---
             ' 注意：这里我们不需要先存所有的 k-mer，可以流式处理，
             ' 但为了后续建图方便，我们通常还是存 k-mer 计数。
-            For Each read As FastQ In reads
+            For Each read As FastQ In pendingReads
                 For Each kmer As String In KSeq.KmerSpans(NucleicAcid.Canonical(read.SequenceData), k)
                     If kmerCounts.ContainsKey(kmer) Then
                         kmerCounts(kmer) += 1
@@ -149,6 +175,8 @@ Namespace Graph
         End Sub
 
         Public Function AssembleContigs() As List(Of String)
+            Call BuildGraph()
+
             Dim contigs As New List(Of String)
             Dim visitedEdges As New HashSet(Of Object) ' 用于记录已经处理过的边，防止重复计算
 
