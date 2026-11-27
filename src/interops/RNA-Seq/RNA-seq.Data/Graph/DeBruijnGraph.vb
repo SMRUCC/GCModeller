@@ -71,13 +71,29 @@ Namespace Graph
     Public Class DeBruijnGraph : Inherits Builder
 
         ReadOnly k As Integer
+        ReadOnly minKmerCount As Integer
         ' 使用 Dictionary 来存储 K-mer 到节点 ID 的映射，或者直接存储节点对象
         ' 为了覆盖度统计，这里建议使用 Dictionary(Of String, Integer) 来计数
         ReadOnly kmerCounts As New Dictionary(Of String, Integer)
 
         Public Sub New(reads As IEnumerable(Of FastQ), Optional k As Integer = 31)
-            MyBase.New(reads)
+            Call Me.New(reads, k, 2)
+        End Sub
+
+        ''' <summary>
+        ''' 构建 De Bruijn 图，可指定低频 k-mer 的过滤阈值
+        ''' </summary>
+        Public Sub New(reads As IEnumerable(Of FastQ), k As Integer, minKmerCount As Integer)
+            If k < 2 Then
+                Throw New ArgumentException("k must be at least 2 for De Bruijn graph assembly", NameOf(k))
+            End If
+            If minKmerCount < 1 Then
+                Throw New ArgumentException("minKmerCount must be at least 1", NameOf(minKmerCount))
+            End If
+
             Me.k = k
+            Me.minKmerCount = minKmerCount
+            MyBase.New(reads)
         End Sub
 
         Protected Overrides Sub ProcessReads(reads As IEnumerable(Of FQ.FastQ))
@@ -98,8 +114,8 @@ Namespace Graph
             ' 在这个算法中：节点 = (k-1)-mer，边 = k-mer
             ' 每个 k-mer 直接就定义了起点和终点节点。
             For Each kmer As String In kmerCounts.Keys
-                ' 过滤低频 k-mer（去噪），比如小于 2 的可能是错误
-                If kmerCounts(kmer) < 2 Then
+                ' 过滤低频 k-mer（去噪），低于阈值的可能是测序错误
+                If kmerCounts(kmer) < minKmerCount Then
                     Continue For
                 End If
 
