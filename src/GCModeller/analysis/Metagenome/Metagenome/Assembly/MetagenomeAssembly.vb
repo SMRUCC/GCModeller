@@ -125,7 +125,7 @@ Namespace Assembly
             End If
 
             If enableGzip AndAlso path.EndsWith(".gz", StringComparison.OrdinalIgnoreCase) Then
-                Using rawStream As Stream = path.Open(FileMode.Open, readOnly:=True)
+                Using rawStream As System.IO.Stream = path.Open(FileMode.Open, readOnly:=True)
                     Using unzipped As MemoryStream = rawStream.UnGzipStream()
                         For Each lines As String() In TaskPartitions.SplitIterator(
                             unzipped.IterateAllLines(verbose:=False, tqdm_wrap:=False),
