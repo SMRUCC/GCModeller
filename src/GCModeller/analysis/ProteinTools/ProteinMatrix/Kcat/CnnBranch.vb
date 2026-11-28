@@ -1,0 +1,244 @@
+Imports System.IO
+Imports System.Linq
+Imports Microsoft.VisualBasic.MachineLearning.CNN
+Imports Microsoft.VisualBasic.MachineLearning.CNN.data
+Imports Microsoft.VisualBasic.MachineLearning.CNN.layers
+Imports Microsoft.VisualBasic.MachineLearning.CNN.trainers
+
+Namespace Kcat
+
+    ''' <summary>
+    ''' 一个 2D 卷积特征提取分支的封装：三层「卷积 + ReLU + 池化」之后接嵌入层与三输出回归层。
+    ''' </summary>
+    ''' <remarks>
+    ''' <para>
+    ''' 该分支的训练目标与融合头一致（三个已变换的目标值），因此卷积核会朝着动力学参数相关的
+    ''' 局部模式收敛。训练完成之后通过 <see cref="Encode"/> 沿图层链前向传播到嵌入层，
+    ''' 取出固定维度的特征向量，作为融合头的输入。
+    ''' </para>
+    ''' <para>
+    ''' 分支输出层固定为三维，是因为 <c>TrainerAlgorithm.train</c> 在标签长度为 1 时会走分类分支
+    ''' 并对目标值做 <c>CInt</c> 截断，单元素标签会破坏回归训练。
+    ''' </para>
+    ''' </remarks>
+    Public Class CnnBranch
+
+        ''' <summary>分支名称，用于日志与模型文件命名。</summary>
+        Public ReadOnly Property Name As String
+
+        ''' <summary>分支的训练参数。</summary>
+        Public ReadOnly Property Options As CnnBranchOptions
+
+        ''' <summary>输入图像的宽度。</summary>
+        Public ReadOnly Property InputWidth As Integer
+
+        ''' <summary>输入图像的高度。</summary>
+        Public ReadOnly Property InputHeight As Integer
+
+        ''' <summary>输入图像的通道数。</summary>
+        Public ReadOnly Property InputChannels As Integer
+
+        ''' <summary>嵌入向量的维度。</summary>
+        Public ReadOnly Property EmbeddingSize As Integer
+            Get
+                Return Options.EmbeddingSize
+            End Get
+        End Property
+
+        ''' <summary>用于提取嵌入向量的最后一个图层下标。</summary>
+        Public ReadOnly Property EmbeddingLayerIndex As Integer
+
+        ''' <summary>底层的卷积神经网络实例。</summary>
+        Public Property Network As ConvolutionalNN
+
+        Private ReadOnly history As New List(Of Double)
+
+        ''' <summary>每一轮训练之后的平均损失。</summary>
+        Public ReadOnly Property LossHistory As IReadOnlyList(Of Double)
+            Get
+                Return history
+            End Get
+        End Property
+
+        ''' <summary>创建一个卷积分支。</summary>
+        ''' <param name="name">分支名称，例如 <c>protein</c> 或 <c>molecule</c>。</param>
+        ''' <param name="width">输入图像宽度。</param>
+        ''' <param name="height">输入图像高度。</param>
+        ''' <param name="channels">输入图像通道数。</param>
+        ''' <param name="options">CNN 参数。</param>
+        Public Sub New(name As String, width As Integer, height As Integer, channels As Integer,
+                       Optional options As CnnBranchOptions = Nothing)
+            Me.Name = name
+            Me.InputWidth = width
+            Me.InputHeight = height
+            Me.InputChannels = channels
+            Me.Options = If(options, New CnnBranchOptions())
+
+            Dim filters As Integer() = Me.Options.ConvFilters
+            Dim n As Integer = If(filters Is Nothing, 0, filters.Length)
+
+            ' 图层序列：0=input，(conv, relu, pool) × n，FC(emb)，ReLU[droput]，FC(3)，Regression
+            Me.EmbeddingLayerIndex = 3 * n + 2
+
+            Call Build()
+        End Sub
+
+        ''' <summary>按当前参数重新构建（并随机初始化）卷积网络。</summary>
+        Public Sub Build()
+            Dim builder As New LayerBuilder()
+
+            Call builder.buildInputLayer(New Dimension(InputWidth, InputHeight), InputChannels)
+
+            For Each filters As Integer In Options.ConvFilters
+                Call builder.buildConvLayer(Options.KernelSize, filters, Options.Stride, Options.Padding)
+                Call builder.buildReLULayer()
+                Call builder.buildPoolLayer(Options.PoolSize, Options.PoolSize, padding:=0)
+            Next
+
+            Call builder.buildFullyConnectedLayer(Options.EmbeddingSize)
+            Call builder.buildReLULayer()
+
+            If Options.Dropout > 0 Then
+                Call builder.buildDropoutLayer(Options.Dropout)
+            End If
+
+            Call builder.buildFullyConnectedLayer(KcatTargetIndex.Count)
+            Call builder.buildRegressionLayer()
+
+            Me.Network = New ConvolutionalNN(builder)
+            Call history.Clear()
+        End Sub
+
+        ''' <summary>
+        ''' 在预编码的图像张量上训练该分支。
+        ''' </summary>
+        ''' <param name="images">形状为 [样本数, 扁平日图像] 的输入张量。</param>
+        ''' <param name="targets">形状为 [样本数, 3] 的已变换目标矩阵。</param>
+        ''' <param name="seed">打乱顺序所用的随机种子。</param>
+        ''' <param name="log">可选的日志回调。</param>
+        ''' <returns>每一轮训练之后的平均损失。</returns>
+        Public Function Train(images As Double()(), targets As Double()(),
+                              Optional seed As Integer = 42,
+                              Optional log As Action(Of String) = Nothing) As Double()
+            If images Is Nothing OrElse images.Length = 0 Then
+                Throw New ArgumentException("训练图像不能为空", NameOf(images))
+            End If
+            If images.Length <> targets.Length Then
+                Throw New ArgumentException("图像数量与标签数量不一致")
+            End If
+            If targets(0).Length <> KcatTargetIndex.Count Then
+                Throw New ArgumentException($"分支标签必须为 {KcatTargetIndex.Count} 维")
+            End If
+
+            Call history.Clear()
+
+            Dim trainer As New AdamTrainer(Options.BatchSize, Options.L2Decay)
+            trainer.learning_rate = Options.LearningRate
+            Call trainer.SetKernel(Network)
+
+            Dim block As New DataBlock(InputWidth, InputHeight, InputChannels, 0)
+            Dim random As New Random(seed)
+            Dim order As Integer() = Enumerable.Range(0, images.Length).ToArray()
+
+            For epoch As Integer = 1 To Options.Epochs
+                ' Fisher-Yates 洗牌，保证每个 epoch 的样本顺序不同
+                For i As Integer = order.Length - 1 To 1 Step -1
+                    Dim j As Integer = random.Next(i + 1)
+                    Dim tmp As Integer = order(i)
+
+                    order(i) = order(j)
+                    order(j) = tmp
+                Next
+
+                Dim loss As Double = 0
+
+                For Each index As Integer In order
+                    Call block.addImageData(images(index), 1.0)
+
+                    Dim result = trainer.train(block, targets(index), Nothing)
+
+                    loss += result.Loss
+                Next
+
+                Dim mean As Double = loss / images.Length
+
+                Call history.Add(mean)
+                Call log?.Invoke($"[{Name}] epoch {epoch}/{Options.Epochs} loss={mean:G6}")
+            Next
+
+            Return history.ToArray()
+        End Function
+
+        ''' <summary>
+        ''' 对单张图像提取嵌入特征向量。
+        ''' </summary>
+        ''' <param name="image">扁平的输入图像。</param>
+        ''' <returns>长度为 <see cref="EmbeddingSize"/> 的特征向量。</returns>
+        Public Function Encode(image As Double()) As Double()
+            Dim block As New DataBlock(InputWidth, InputHeight, InputChannels, 0)
+
+            Call block.addImageData(image, 1.0)
+
+            Dim act As DataBlock = block
+
+            For i As Integer = 0 To EmbeddingLayerIndex
+                act = Network.Layer(i).forward(act, training:=False)
+            Next
+
+            Return DirectCast(act.Weights.Clone(), Double())
+        End Function
+
+        ''' <summary>对一批图像提取嵌入特征向量。</summary>
+        ''' <param name="images">形状为 [样本数, 扁平图像] 的输入张量。</param>
+        ''' <returns>形状为 [样本数, EmbeddingSize] 的特征矩阵。</returns>
+        Public Function EncodeBatch(images As Double()()) As Double()()
+            Dim result As Double()() = New Double(images.Length - 1)() {}
+
+            For i As Integer = 0 To images.Length - 1
+                result(i) = Encode(images(i))
+            Next
+
+            Return result
+        End Function
+
+        ''' <summary>把卷积网络序列化为 CNN 二进制模型文件。</summary>
+        ''' <param name="path">目标文件路径。</param>
+        Public Sub Save(path As String)
+            Dim dir As String = IO.Path.GetDirectoryName(path)
+
+            If Not String.IsNullOrEmpty(dir) AndAlso Not Directory.Exists(dir) Then
+                Call Directory.CreateDirectory(dir)
+            End If
+
+            Using stream As New FileStream(path, FileMode.Create, FileAccess.Write)
+                Call SaveModelCNN.Write(Network, stream)
+            End Using
+        End Sub
+
+        ''' <summary>从 CNN 二进制模型文件恢复卷积网络。</summary>
+        ''' <param name="path">模型文件路径。</param>
+        Public Sub Load(path As String)
+            If Not File.Exists(path) Then
+                Throw New FileNotFoundException("找不到卷积分支模型文件", path)
+            End If
+
+            Using stream As New FileStream(path, FileMode.Open, FileAccess.Read)
+                Me.Network = ReadModelCNN.Read(stream)
+            End Using
+        End Sub
+
+        ''' <summary>设置卷积运算使用的并行线程数量。</summary>
+        ''' <param name="n">线程数。</param>
+        Public Shared Sub SetThreads(n As Integer)
+            Call ConvolutionalNN.SetThreads(n)
+        End Sub
+
+        ''' <summary>返回分支的可读描述。</summary>
+        ''' <returns>包含输入尺寸与层数的文本。</returns>
+        Public Overrides Function ToString() As String
+            Return $"{Name} CNN {InputWidth}x{InputHeight}x{InputChannels} -> embed {EmbeddingSize} -> {KcatTargetIndex.Count}"
+        End Function
+
+    End Class
+
+End Namespace

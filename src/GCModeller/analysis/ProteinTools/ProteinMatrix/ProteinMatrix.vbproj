@@ -173,6 +173,12 @@
     <ProjectReference Include="..\..\..\core\Bio.Assembly\biocore-netcore5.vbproj" />
   
     <ProjectReference Include="..\..\SequenceToolkit\SequenceAlignment\SequenceAlignment.vbproj" />
+
+    <!-- kcat fusion model: metabolite graph parsing -->
+    <ProjectReference Include="..\..\..\data\MoleculeKit\SMILES\SMILES\SMILES.vbproj" />
+    <!-- kcat fusion model: xgboost fusion backend -->
+    <ProjectReference Include="..\..\..\..\runtime\sciBASIC#\Data_science\MachineLearning\xgboost\xgboost.vbproj" />
+    <ProjectReference Include="..\..\..\..\runtime\sciBASIC#\Data_science\MachineLearning\XGBoostDataSet\XGBoostDataSet.vbproj" />
   </ItemGroup>
 
 </Project>
