@@ -139,6 +139,44 @@ Public Class MarkdownParser
                 Continue While
             End If
 
+            ' 0. math formulas are only recognised when a plugin is attached
+            If render.FormulaRenderer IsNot Nothing Then
+                If t = "$$" Then
+                    Dim content As New List(Of String)
+
+                    i += 1
+
+                    While i < n AndAlso lines(i).Trim(" "c, ASCII.TAB, vbCr, vbLf) <> "$$"
+                        content.Add(lines(i))
+                        i += 1
+                    End While
+
+                    If i < n Then
+                        i += 1
+                    End If
+
+                    sb.Append(render.Formula(content.JoinBy(vbLf), True)).Append(vbLf).Append(vbLf)
+                    Continue While
+                ElseIf t.StartsWith("$$") AndAlso t.EndsWith("$$") AndAlso t.Length > 4 Then
+                    Dim content As String = t.Substring(2, t.Length - 4)
+
+                    sb.Append(render.Formula(content, True)).Append(vbLf).Append(vbLf)
+                    i += 1
+                    Continue While
+                End If
+
+                Dim mathFence = MatchFence(line)
+                If mathFence.match AndAlso IsMathLanguage(mathFence.lang) Then
+                    Dim code As String = ""
+                    Dim lang As String = ""
+                    Dim endIdx = CollectFence(lines, i, mathFence, code, lang)
+
+                    sb.Append(render.Formula(code, True)).Append(vbLf).Append(vbLf)
+                    i = endIdx + 1
+                    Continue While
+                End If
+            End If
+
             ' 1. fenced code block (``` or ~~~)
             Dim fence = MatchFence(line)
             If fence.match Then
@@ -247,6 +285,15 @@ Public Class MarkdownParser
         If MatchFence(line).match Then
             Return True
         End If
+        If render.FormulaRenderer IsNot Nothing Then
+            If t = "$$" OrElse (t.StartsWith("$$") AndAlso t.EndsWith("$$") AndAlso t.Length > 4) Then
+                Return True
+            End If
+            Dim mathFence = MatchFence(line)
+            If mathFence.match AndAlso IsMathLanguage(mathFence.lang) Then
+                Return True
+            End If
+        End If
         If Regex.IsMatch(t, "^(#{1,6})\s+") Then
             Return True
         End If
@@ -292,6 +339,15 @@ Public Class MarkdownParser
             }
         End If
         Return New FenceInfo With {.match = False}
+    End Function
+
+    Private Shared Function IsMathLanguage(lang As String) As Boolean
+        Select Case LCase(If(lang, ""))
+            Case "math", "tex", "latex", "equation"
+                Return True
+            Case Else
+                Return False
+        End Select
     End Function
 
     Private Function CollectFence(lines() As String, start As Integer, fence As FenceInfo, ByRef code As String, ByRef lang As String) As Integer
@@ -616,6 +672,18 @@ Public Class MarkdownParser
                 End If
             End If
 
+            ' inline math $...$ (only when a formula plugin is attached)
+            If c = "$"c AndAlso render.FormulaRenderer IsNot Nothing Then
+                Dim math = MatchInlineMath(text, i)
+
+                If math.matched Then
+                    Flush(sb, plain)
+                    sb.Append(render.Formula(math.content, False))
+                    i = math.endIndex
+                    Continue While
+                End If
+            End If
+
             ' image ![alt](url "title")
             If c = "!"c AndAlso i + 1 < n AndAlso text(i + 1) = "["c Then
                 Dim img = MatchLink(text, i)
@@ -765,6 +833,46 @@ Public Class MarkdownParser
         Return New SpanInfo With {.matched = False}
     End Function
 
+    ''' <summary>
+    ''' Match a single-line inline formula. Content must not begin or end with
+    ''' whitespace so that currency text such as "$5 and $10" is left untouched.
+    ''' </summary>
+    Private Function MatchInlineMath(text As String, i As Integer) As SpanInfo
+        If text(i) <> "$"c OrElse i + 1 >= text.Length OrElse text(i + 1) = "$"c Then
+            Return New SpanInfo With {.matched = False}
+        End If
+
+        Dim j = i + 1
+
+        While j < text.Length
+            If text(j) = "\"c Then
+                j += 2
+                Continue While
+            End If
+            If text(j) = vbLf OrElse text(j) = vbCr Then
+                Exit While
+            End If
+            If text(j) = "$"c Then
+                Dim content As String = text.Substring(i + 1, j - i - 1)
+
+                If Not String.IsNullOrEmpty(content) AndAlso
+                   Not Char.IsWhiteSpace(content(0)) AndAlso
+                   Not Char.IsWhiteSpace(content(content.Length - 1)) Then
+                    Return New SpanInfo With {
+                        .matched = True,
+                        .content = content,
+                        .endIndex = j + 1
+                    }
+                End If
+
+                Exit While
+            End If
+            j += 1
+        End While
+
+        Return New SpanInfo With {.matched = False}
+    End Function
+
     Private Function CollapseCode(s As String) As String
         If s.Length >= 2 AndAlso s(0) = " "c AndAlso s(s.Length - 1) = " "c Then
             If s.IndexOf(" "c) < s.Length - 1 Then
@@ -794,7 +902,9 @@ Public Class MarkdownParser
             Return NoLink()
         End If
 
-        Dim close = text.IndexOf("]", openBracket + 1)
+        ' 标签里可能嵌套方括号（典型场景：徽章 [![alt](img)](link)），
+        ' 因此必须按嵌套深度找配对的右方括号，而不是直接找第一个 ']'
+        Dim close = FindBracketClose(text, openBracket)
         If close = -1 Then
             Return NoLink()
         End If
@@ -824,7 +934,7 @@ Public Class MarkdownParser
         End If
 
         If close + 1 < text.Length AndAlso text(close + 1) = "["c Then
-            Dim close2 = text.IndexOf("]", close + 1)
+            Dim close2 = FindBracketClose(text, close + 1)
             If close2 = -1 Then
                 Return NoLink()
             End If
@@ -837,6 +947,41 @@ Public Class MarkdownParser
 
     Private Function NoLink() As LinkInfo
         Return New LinkInfo With {.matched = False}
+    End Function
+
+    ''' <summary>
+    ''' 从 <paramref name="openIndex"/> 处的 ``[`` 开始按嵌套深度查找配对的 ``]``。
+    ''' 支持方括号嵌套（如 ``[![alt](img)](url)``）与反斜杠转义。
+    ''' </summary>
+    ''' <param name="text">待扫描文本。</param>
+    ''' <param name="openIndex">左方括号位置。</param>
+    ''' <returns>配对右方括号位置；未闭合时返回 -1。</returns>
+    Private Function FindBracketClose(text As String, openIndex As Integer) As Integer
+        Dim depth As Integer = 0
+        Dim k As Integer = openIndex
+
+        While k < text.Length
+            Dim ch As Char = text(k)
+
+            If ch = "\"c Then
+                k += 2
+                Continue While
+            End If
+
+            If ch = "["c Then
+                depth += 1
+            ElseIf ch = "]"c Then
+                depth -= 1
+
+                If depth = 0 Then
+                    Return k
+                End If
+            End If
+
+            k += 1
+        End While
+
+        Return -1
     End Function
 
     Private Function FindParenClose(text As String, openIndex As Integer) As Integer

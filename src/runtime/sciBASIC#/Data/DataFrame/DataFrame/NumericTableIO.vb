@@ -1,4 +1,4 @@
-#Region "Microsoft.VisualBasic::NumericTableIO, Data\DataFrame\DataFrame\NumericTableIO.vb"
+﻿#Region "Microsoft.VisualBasic::519c55fb824c6c7358c2de7d4222b6bd, Data\DataFrame\DataFrame\NumericTableIO.vb"
 
     ' Author:
     ' 
@@ -23,10 +23,40 @@
     ' GNU General Public License for more details.
     ' 
     ' You should have received a copy of the GNU General Public License
-    ' along with this program.  If not, see <http://www.gnu.org/licenses/>.
+    ' along with this program. If not, see <http://www.gnu.org/licenses/>.
+
+
+
+    ' /********************************************************************************/
+
+    ' Summaries:
+
+
+    ' Code Statistics:
+
+    '   Total Lines: 560
+    '    Code Lines: 343 (61.25%)
+    ' Comment Lines: 124 (22.14%)
+    '    - Xml Docs: 91.13%
+    ' 
+    '   Blank Lines: 93 (16.61%)
+    '     File Size: 23.15 KB
+
+
+    ' Module NumericTableIO
+    ' 
+    '     Function: BuildMatrix, FeatureNameList, FormatValue, IsDeclaredLabel, IsNaNToken
+    '               IsSelected, ParseText, ParseValue, (+2 Overloads) ReadCsv, ReadDelimited
+    '               ReadLines, (+2 Overloads) ReadTsv, SplitColumns, StripPrefix, ToMatrix
+    '               WriteCsv, WriteDelimited, WriteTsv
+    ' 
+    '     Sub: WriteCsv, WriteDelimited, WriteTsv
+    ' 
+    ' /********************************************************************************/
 
 #End Region
 
+Imports System.Buffers
 Imports System.Globalization
 Imports System.IO
 Imports System.Runtime.CompilerServices
@@ -140,9 +170,20 @@ Public Module NumericTableIO
             Call text.AppendLine(RowObject.ToString(cells, sep))
         Next
 
-        Dim data As Byte() = New UTF8Encoding(encoderShouldEmitUTF8Identifier:=False).GetBytes(text.ToString())
+        ' 整表文本一次性编码会直接产生一个与文本等长的字节数组（数千行即进入大对象堆）。
+        ' 这里从共享池中租用输出缓冲，用完归还，避免每次导出都在 LOH 上申请大块内存。
+        Dim encoding As New UTF8Encoding(encoderShouldEmitUTF8Identifier:=False)
+        Dim content As String = text.ToString()
+        Dim byteCount As Integer = encoding.GetByteCount(content)
+        Dim pool As ArrayPool(Of Byte) = ArrayPool(Of Byte).Shared
+        Dim buffer As Byte() = pool.Rent(byteCount)
 
-        Call stream.Write(data, 0, data.Length)
+        Try
+            Call encoding.GetBytes(content, 0, content.Length, buffer, 0)
+            Call stream.Write(buffer, 0, byteCount)
+        Finally
+            Call pool.Return(buffer)
+        End Try
     End Sub
 
     ''' <summary>

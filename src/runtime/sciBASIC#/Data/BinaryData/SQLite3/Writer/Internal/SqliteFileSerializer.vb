@@ -1,4 +1,4 @@
-﻿#Region "Microsoft.VisualBasic::61a76cd948c43933a8181d8620348740, Data\BinaryData\SQLite3\Writer\Internal\SqliteFileSerializer.vb"
+﻿#Region "Microsoft.VisualBasic::3f79473565616671377382d060793372, Data\BinaryData\SQLite3\Writer\Internal\SqliteFileSerializer.vb"
 
     ' Author:
     ' 
@@ -239,9 +239,16 @@ Namespace Writer.Internal
                 page.WriteUInt32(0, nextNo)
 
                 Dim length As Integer = System.Math.Min(capacity, record.Length - offset)
-                Dim chunk(length - 1) As Byte
-                Call Array.Copy(record, offset, chunk, 0, length)
-                page.WriteBytes(4, chunk)
+
+                ' 溢出页的分片仅作搬运中转，用池化缓冲代替每次分配
+                Dim chunk As Byte() = BufferPool.RentBytes(length)
+
+                Try
+                    Call Array.Copy(record, offset, chunk, 0, length)
+                    page.WriteBytes(4, chunk, length)
+                Finally
+                    BufferPool.ReturnBytes(chunk)
+                End Try
 
                 _pages(pageNo) = page.Data
                 offset += length
@@ -302,4 +309,3 @@ Namespace Writer.Internal
     End Class
 
 End Namespace
-
