@@ -24,6 +24,12 @@
     <Project Path="../../../runtime/sciBASIC#/Data_science/MachineLearning/TensorFlow/TensorFlow.vbproj">
       <Platform Solution="*|x64" Project="x64" />
     </Project>
+    <Project Path="../../../runtime/sciBASIC#/Data_science/MachineLearning/VAE/VAE.vbproj">
+      <Platform Solution="*|x64" Project="x64" />
+    </Project>
+    <Project Path="../../../runtime/sciBASIC#/Data_science/Mathematica/Math/Math.Statistics/stats-netcore5.vbproj">
+      <Platform Solution="*|x64" Project="x64" />
+    </Project>
     <Project Path="../../../runtime/sciBASIC#/Data_science/Mathematica/Math/Math/Math.NET5.vbproj">
       <Platform Solution="*|x64" Project="x64" />
     </Project>
@@ -31,10 +37,30 @@
       <Platform Solution="*|x64" Project="x64" />
     </Project>
   </Folder>
+  <Folder Name="/gcmodeller/">
+    <Project Path="../../../workbench/modules/ExperimentDesigner/designer-netcore5.vbproj">
+      <Platform Solution="*|x64" Project="x64" />
+    </Project>
+    <Project Path="../../analysis/HTS_matrix/HTS_matrix-netcore5.vbproj">
+      <Platform Solution="*|x64" Project="x64" />
+    </Project>
+    <Project Path="../../core/Bio.Assembly/biocore-netcore5.vbproj">
+      <Platform Solution="*|x64" Project="x64" />
+    </Project>
+    <Project Path="../../core/Bio.InteractionModel/InteractionModel.vbproj">
+      <Platform Solution="*|x64" Project="x64" />
+    </Project>
+  </Folder>
   <Project Path="Squiiff/Squiiff.vbproj">
     <Platform Solution="*|x64" Project="x64" />
   </Project>
   <Project Path="test/test.vbproj" Id="e26b690b-6027-431e-bd41-e4a90c3b4b17">
+    <Platform Solution="*|x64" Project="x64" />
+  </Project>
+  <Project Path="VAGene/VAGene.vbproj" Id="2772b2cd-868c-4361-b9ec-81e79c2ecd35">
+    <Platform Solution="*|x64" Project="x64" />
+  </Project>
+  <Project Path="VAGene/test/test.vbproj" Id="b3f1c2d4-5e6f-4a7b-8c9d-0e1f2a3b4c5d">
     <Platform Solution="*|x64" Project="x64" />
   </Project>
 </Solution>

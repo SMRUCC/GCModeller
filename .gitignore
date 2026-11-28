@@ -20,6 +20,8 @@ src/GCModeller/data/MoleculeKit/SMILES/test/output/
 src/GCModeller/engine/vCella
 src/GCModeller/engine/CellaOptimization
 
+!src/GCModeller/core/Bio.Assembly/Assembly/
+
 node_modules
 *.lock
 *.ide
@@ -733,3 +735,12 @@ test/fuzzygene-trace/trace.perturbation.json
 test/fuzzygene-trace/trace.mutant.sampleinfo.json
 test/fuzzygene-trace/api_test_report.txt
 test/fuzzygene-analysis/analysis.report.json
+src/GCModeller/core/Bio.Assembly/Test/report/gbff-20261124-112145.json
+src/GCModeller/core/Bio.Assembly/Test/report/gbff-20261124-112157.json
+src/GCModeller/core/Bio.Assembly/Test/report/gbff-20261124-112202.json
+src/GCModeller/core/Bio.Assembly/Test/report/gbff-20261124-112135.json
+src/GCModeller/core/Bio.Assembly/Test/report/gbff-20261124-112329.json
+src/GCModeller/core/Bio.Assembly/Test/report/gbff-20261124-115647.json
+src/GCModeller/core/Bio.Assembly/Test/report/gbff-20261124-115709.json
+test/omics/community/community.zip
+test/virtualcellular-model.zip
