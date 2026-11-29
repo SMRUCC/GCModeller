@@ -1671,12 +1671,11 @@ Module geneExpression
     End Function
 
     ''' <summary>
-    ''' normalize data by sample column
+    ''' normalize data by sample column, log2(CPM + prior) normalization of the HTS hits matrix
     ''' </summary>
-    ''' <param name="matrix">a gene expression matrix</param>
     ''' <param name="scale">
     ''' the total sum scale of each sample column after the normalization, by 
-    ''' default is 10000.
+    ''' default is 10000. The CPM scale factor, default is 1e6.
     ''' </param>
     ''' <returns>
     ''' a new expression matrix object which is normalized by the total sum value 
@@ -1687,20 +1686,10 @@ Module geneExpression
     ''' <remarks>
     ''' apply for the metabolomics data usually
     ''' </remarks>
-    ''' <summary>
-    ''' log2(CPM + prior) normalization of the HTS hits matrix
-    ''' </summary>
     ''' 
     ''' <param name="mat">A raw hits count expression matrix object.</param>
-    ''' <param name="scale">The CPM scale factor, default is 1e6.</param>
     ''' <param name="prior">The pseudo count that added to the CPM value before the log transform, default is 1.</param>
     ''' <param name="base">The logarithm base, default is 2.</param>
-    ''' 
-    ''' <returns>
-    ''' A new expression matrix object of the log scaled CPM data. This form of data is
-    ''' required by the GSVA kernel density estimation(kcdf = Gaussian) for the RNA-seq
-    ''' count matrix.
-    ''' </returns>
     ''' 
     ''' <example>
     ''' ```r
@@ -3149,13 +3138,13 @@ Module geneExpression
     ''' 
     ''' ```r
     ''' list(
-    '''     strains = list("<strain id>" = <matrix>, ...),   # the per-strain expression matrix
-    '''     abundance = <matrix>,                            # the strain activity profile matrix
-    '''     assign = list("<strain id>" = <factor index>),   # the factor -> strain assignment
-    '''     markers = list("<strain id>" = <gene count>),     # the marker gene count
-    '''     residual = list("<strain id>" = <relative error>),
-    '''     method = "<DNMF|NMF|split>",
-    '''     unassigned = c("<gene id>", ...)
+    '''     strains = list("&lt;strain id>" = &lt;matrix>, ...),   # the per-strain expression matrix
+    '''     abundance = &lt;matrix>,                            # the strain activity profile matrix
+    '''     assign = list("&lt;strain id>" = &lt;factor index>),   # the factor -> strain assignment
+    '''     markers = list("&lt;strain id>" = &lt;gene count>),     # the marker gene count
+    '''     residual = list("&lt;strain id>" = &lt;relative error>),
+    '''     method = "&lt;DNMF|NMF|split>",
+    '''     unassigned = c("&lt;gene id>", ...)
     ''' )
     ''' ```
     ''' </returns>
