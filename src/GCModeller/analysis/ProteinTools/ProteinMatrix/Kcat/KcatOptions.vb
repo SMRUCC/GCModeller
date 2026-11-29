@@ -3,13 +3,19 @@ Imports System.IO
 Imports System.Linq
 Imports System.Reflection
 Imports System.Text
+Imports Ens = Microsoft.VisualBasic.MachineLearning.Bootstrapping.Ensemble
 
 Namespace Kcat
 
     ''' <summary>
-    ''' kcat 预测目标的列索引定义。三个目标在所有的特征矩阵与标签矩阵中保持固定的列顺序，
-    ''' 顺序为 <c>kcat, Vmax, Km</c>。
+    ''' 酶催化反应预测目标的列索引定义。
     ''' </summary>
+    ''' <remarks>
+    ''' 目标空间固定为 11 列，顺序为：
+    ''' <c>kcat, Vmax, Km</c>（连续量，前三列）、<c>direction</c>（第 4 列，0 表示可逆、1 表示不可逆）、
+    ''' <c>EC1 … EC7</c>（第 5 至 11 列，EC 号一级分类的 one-hot 编码）。
+    ''' 该顺序在所有标签矩阵、CNN 辅助回归头与模型持久化文件里保持一致。
+    ''' </remarks>
     Public Module KcatTargetIndex
 
         ''' <summary>kcat 催化常数的列下标。</summary>
@@ -18,14 +24,38 @@ Namespace Kcat
         Public Const VMAX As Integer = 1
         ''' <summary>Km 米氏常数的列下标。</summary>
         Public Const KM As Integer = 2
-        ''' <summary>预测目标的维度，固定为 3。</summary>
-        Public Const Count As Integer = 3
+        ''' <summary>连续动力学目标的列数量，固定为 3（不含方向与 EC 分类）。</summary>
+        Public Const ContinuousCount As Integer = 3
+        ''' <summary>反应方向的列下标（0 可逆、1 不可逆）。</summary>
+        Public Const Direction As Integer = 3
+        ''' <summary>EC 号一级分类 one-hot 编码的起始列下标。</summary>
+        Public Const EcBase As Integer = 4
+        ''' <summary>EC 号一级分类的类别数量，固定为 7（EC 1 ~ EC 7）。</summary>
+        Public Const EcCount As Integer = 7
+        ''' <summary>全部预测目标的维度，固定为 11。</summary>
+        Public Const Count As Integer = EcBase + EcCount
+
+        ''' <summary>EC 一级分类的标准名称，下标 0 对应 EC 1。</summary>
+        Public ReadOnly Property EcLevel1Names As String()
+            Get
+                Return New String() {
+                    "oxidoreductase", "transferase", "hydrolase", "lyase",
+                    "isomerase", "ligase", "translocase"
+                }
+            End Get
+        End Property
 
         ''' <summary>返回按列下标顺序排列的目标名称。</summary>
         ''' <returns>长度为 <see cref="Count"/> 的名称数组。</returns>
         Public ReadOnly Property Names As String()
             Get
-                Return New String() {"kcat", "Vmax", "Km"}
+                Dim items As New List(Of String) From {"kcat", "Vmax", "Km", "direction"}
+
+                For i As Integer = 1 To EcCount
+                    Call items.Add($"EC{i}")
+                Next
+
+                Return items.ToArray()
             End Get
         End Property
 
@@ -203,81 +233,125 @@ Namespace Kcat
     End Class
 
     ''' <summary>
-    ''' 融合回归头的可选后端类型。
+    ''' 集成学习融合层的配置。
     ''' </summary>
-    Public Enum KcatFusionBackend
-
-        ''' <summary>多层感知机（一次输出三个目标）。</summary>
-        MLP
-
-        ''' <summary>XGBoost 梯度提升树（每个目标训练一个回归器）。</summary>
-        XGBoost
-
-    End Enum
-
-    ''' <summary>
-    ''' 融合回归头的训练参数。
-    ''' </summary>
-    Public Class FusionOptions
-
-        ''' <summary>融合后端类型。</summary>
-        Public Property Backend As KcatFusionBackend = KcatFusionBackend.MLP
-
-        ''' <summary>MLP 融合的隐藏层宽度数组。</summary>
-        Public Property HiddenSizes As Integer() = New Integer() {64, 32}
-
-        ''' <summary>融合头训练轮数。</summary>
-        Public Property Epochs As Integer = 400
-
-        ''' <summary>融合头学习率。</summary>
-        Public Property LearningRate As Double = 0.001
-
-        ''' <summary>融合头小批量大小。</summary>
-        Public Property BatchSize As Integer = 16
+    ''' <remarks>
+    ''' <para>
+    ''' 融合层由五个集成模型组成：kcat / Vmax / Km 三个回归目标各用一个
+    ''' <c>VotingRegressor</c>（随机森林 + XGBoost + SVR 的加权平均），
+    ''' 反应方向用一个二分类 <c>VotingClassifier</c>（逻辑回归 + XGBoost），
+    ''' EC 号一级分类用一个 7 类 <c>VotingClassifier</c>（SVM + 朴素贝叶斯）。
+    ''' </para>
+    ''' <para>
+    ''' 基学习器的选择受集成模块的硬约束限制：<c>LogisticClassifierLearner</c> 与
+    ''' <c>XGBoostClassifierLearner</c> 只支持二分类，多分类必须使用 SVM 或朴素贝叶斯，
+    ''' 因此方向与 EC 的分类器基学习器清单不可互换。
+    ''' </para>
+    ''' <para>
+    ''' 本类型只包含基础类型与基础类型数组，<see cref="KcatModelText"/> 可以逐字段往返。
+    ''' </para>
+    ''' </remarks>
+    Public Class EnsembleOptions
 
         ''' <summary>
-        ''' 早停阈值。默认值刻意设得极小，因为标签已经标准化，避免第二轮就被误判为收敛。
+        ''' 离散目标（方向与 EC one-hot）在写入 CNN 辅助回归头之前的放大系数。
         ''' </summary>
-        Public Property Tolerance As Double = 0.000000000001
+        ''' <remarks>
+        ''' 连续目标已经过 z-score 标准化，量级约为 1；方向与 one-hot 是 0/1，若按原值参与
+        ''' 平方误差会被连续列的梯度淹没。放大之后离散列在辅助头的损失中拥有可比权重，
+        ''' 嵌入因此同时携带连续与离散信息。该系数只在辅助头内部使用，融合层不使用。
+        ''' </remarks>
+        Public Property AuxScale As Double = 2.0
 
-        ''' <summary>融合头权重随机初始化的种子。</summary>
+        ''' <summary>随机森林的树的棵数。</summary>
+        Public Property ForestTrees As Integer = 60
+
+        ''' <summary>随机森林单棵树允许的最大分支数。</summary>
+        Public Property ForestMaxBranch As Integer = 2000
+
+        ''' <summary>XGBoost 回归器的提升轮数。</summary>
+        Public Property XGBoostRounds As Integer = 120
+
+        ''' <summary>XGBoost 回归器单棵树的最大深度。</summary>
+        Public Property XGBoostMaxDepth As Integer = 4
+
+        ''' <summary>XGBoost 分类器（反应方向）的提升轮数。</summary>
+        Public Property ClassifierRounds As Integer = 60
+
+        ''' <summary>XGBoost 分类器（反应方向）单棵树的最大深度。</summary>
+        Public Property ClassifierMaxDepth As Integer = 4
+
+        ''' <summary>SVR 的惩罚系数。</summary>
+        Public Property SvrC As Double = 8.0
+
+        ''' <summary>SVR 的不敏感带宽度。</summary>
+        Public Property SvrEpsilon As Double = 0.05
+
+        ''' <summary>SVR 的 RBF 核宽度；小于等于 0 时自动取特征数的倒数。</summary>
+        Public Property SvrGamma As Double = 0.0
+
+        ''' <summary>回归投票器中「随机森林 / XGBoost / SVR」的权重。</summary>
+        Public Property RegressionWeights As Double() = New Double() {1.0, 1.0, 1.0}
+
+        ''' <summary>方向分类投票器中「逻辑回归 / XGBoost」的权重。</summary>
+        Public Property DirectionWeights As Double() = New Double() {1.0, 1.0}
+
+        ''' <summary>
+        ''' EC 分类投票器中「SVM / 朴素贝叶斯」的权重。
+        ''' </summary>
+        ''' <remarks>
+        ''' CNN 嵌入是标准化之后的连续特征，而朴素贝叶斯在连续特征上几乎没有判别力，
+        ''' 因此 SVM 在投票中占主导，朴素贝叶斯只提供一个小权重的先验修正。
+        ''' </remarks>
+        Public Property EcWeights As Double() = New Double() {4.0, 1.0}
+
+        ''' <summary>EC 分类器的投票模式，默认软投票（概率加权平均）。</summary>
+        Public Property EcVoting As Ens.VotingMode = Ens.VotingMode.Soft
+
+        ''' <summary>
+        ''' 某个类别参与训练所需的最少样本数。样本数不足的类别会被剔除并记录告警，
+        ''' 避免 SVM 与朴素贝叶斯在极少数类上退化。
+        ''' </summary>
+        Public Property MinSamplesPerClass As Integer = 5
+
+        ''' <summary>基学习器的随机种子。</summary>
         Public Property Seed As Integer = 42
 
-        ''' <summary>XGBoost 的提升轮数。</summary>
-        Public Property BoostingRounds As Integer = 200
+        ''' <summary>
+        ''' 是否启用「基学习器性能守卫」。
+        ''' </summary>
+        ''' <remarks>
+        ''' SVR 在个别目标列上可能发散（RBF 核在高维标准化特征上的外推），一旦参与加权平均
+        ''' 就会把整个回归结果拉偏。启用守卫之后，回归端会先在训练集上评估每个基学习器的 R²，
+        ''' 低于 <see cref="MinBaseR2"/> 的基学习器权重被置零并记录告警，避免单个算法拖垮投票。
+        ''' </remarks>
+        Public Property GuardBaseModels As Boolean = True
 
-        ''' <summary>XGBoost 单棵树的最大深度。</summary>
-        Public Property MaxDepth As Integer = 5
-
-        ''' <summary>XGBoost 学习率（eta）。</summary>
-        Public Property Eta As Double = 0.05
-
-        ''' <summary>XGBoost 的行采样比例。</summary>
-        Public Property RowSample As Double = 0.8
-
-        ''' <summary>XGBoost 的列采样比例。</summary>
-        Public Property ColSample As Double = 0.8
-
-        ''' <summary>XGBoost 的 L2 正则化系数。</summary>
-        Public Property Lambda As Double = 1.0
-
-        ''' <summary>XGBoost 的线程数，-1 表示使用全部核心。</summary>
-        Public Property NumThread As Integer = -1
+        ''' <summary>基学习器参与投票所需的最小训练集 R²。</summary>
+        Public Property MinBaseR2 As Double = 0.05
 
         ''' <summary>校验参数合法性。</summary>
         ''' <param name="error">校验失败时的错误说明。</param>
         ''' <returns>参数是否合法。</returns>
         Public Function Validate(ByRef [error] As String) As Boolean
-            If Epochs < 1 OrElse BatchSize < 1 Then
-                [error] = "FusionOptions 的 Epochs 与 BatchSize 必须为正整数"
+            If AuxScale <= 0 Then
+                [error] = "EnsembleOptions.AuxScale 必须为正数"
                 Return False
             End If
-            If LearningRate <= 0 Then
-                [error] = "FusionOptions.LearningRate 必须为正数"
+            If ForestTrees < 1 OrElse XGBoostRounds < 1 OrElse XGBoostMaxDepth < 1 Then
+                [error] = "EnsembleOptions 的 ForestTrees / XGBoostRounds / XGBoostMaxDepth 必须为正整数"
                 Return False
             End If
-            If BoostingRounds < 1 OrElse MaxDepth < 1 Then
-                [error] = "FusionOptions 的 BoostingRounds 与 MaxDepth 必须为正整数"
+            If SvrC <= 0 OrElse SvrEpsilon < 0 Then
+                [error] = "EnsembleOptions 的 SvrC 必须为正数、SvrEpsilon 不能为负数"
+                Return False
+            End If
+            If MinSamplesPerClass < 1 Then
+                [error] = "EnsembleOptions.MinSamplesPerClass 必须为正整数"
+                Return False
+            End If
+            If MinBaseR2 < -1.0 Then
+                [error] = "EnsembleOptions.MinBaseR2 不应小于 -1"
                 Return False
             End If
             Return True
@@ -286,29 +360,35 @@ Namespace Kcat
     End Class
 
     ''' <summary>
-    ''' kcat 融合模型的整体配置。
+    ''' 酶催化反应模型的整体配置。
     ''' </summary>
     Public Class KcatOptions
 
         ''' <summary>蛋白序列编码参数。</summary>
         Public Property Protein As New ProteinMatrixOptions
 
-        ''' <summary>代谢物分子编码参数。</summary>
+        ''' <summary>底物分子编码参数。</summary>
         Public Property Molecule As New MoleculeMatrixOptions
+
+        ''' <summary>产物分子编码参数。</summary>
+        Public Property Product As New MoleculeMatrixOptions
 
         ''' <summary>蛋白分支的 CNN 参数。</summary>
         Public Property ProteinBranch As New CnnBranchOptions With {.EmbeddingSize = 64}
 
-        ''' <summary>代谢物分支的 CNN 参数。</summary>
+        ''' <summary>底物分支的 CNN 参数。</summary>
         Public Property MoleculeBranch As New CnnBranchOptions With {.EmbeddingSize = 32}
 
-        ''' <summary>融合回归头参数。</summary>
-        Public Property Fusion As New FusionOptions
+        ''' <summary>产物分支的 CNN 参数。</summary>
+        Public Property ProductBranch As New CnnBranchOptions With {.EmbeddingSize = 32}
+
+        ''' <summary>集成学习融合层的参数。</summary>
+        Public Property Ensemble As New EnsembleOptions
 
         ''' <summary>数据划分与初始化的随机种子。</summary>
         Public Property Seed As Integer = 42
 
-        ''' <summary>目标值的变换参数；为 <c>Nothing</c> 时将在训练阶段自动拟合。</summary>
+        ''' <summary>连续目标值的变换参数；为 <c>Nothing</c> 时将在训练阶段自动拟合。</summary>
         Public Property Transform As KcatTargetTransform
 
         ''' <summary>校验全部子配置的合法性。</summary>
@@ -317,9 +397,11 @@ Namespace Kcat
         Public Function Validate(ByRef [error] As String) As Boolean
             If Not Protein.Validate([error]) Then Return False
             If Not Molecule.Validate([error]) Then Return False
+            If Not Product.Validate([error]) Then Return False
             If Not ProteinBranch.Validate([error]) Then Return False
             If Not MoleculeBranch.Validate([error]) Then Return False
-            If Not Fusion.Validate([error]) Then Return False
+            If Not ProductBranch.Validate([error]) Then Return False
+            If Not Ensemble.Validate([error]) Then Return False
             Return True
         End Function
 
@@ -365,7 +447,7 @@ Namespace Kcat
 
             Call ensureShape()
 
-            For j As Integer = 0 To KcatTargetIndex.Count - 1
+            For j As Integer = 0 To KcatTargetIndex.ContinuousCount - 1
                 Dim values As Double() = New Double(y.Length - 1) {}
 
                 For i As Integer = 0 To y.Length - 1
@@ -386,9 +468,9 @@ Namespace Kcat
         Public Function Transform(raw As Double()) As Double()
             Call ensureShape()
 
-            Dim z As Double() = New Double(KcatTargetIndex.Count - 1) {}
+            Dim z As Double() = New Double(KcatTargetIndex.ContinuousCount - 1) {}
 
-            For j As Integer = 0 To KcatTargetIndex.Count - 1
+            For j As Integer = 0 To KcatTargetIndex.ContinuousCount - 1
                 Dim v As Double = If(Log10(j), safeLog10(raw(j)), raw(j))
 
                 z(j) = (v - Mean(j)) / Std(j)
@@ -416,9 +498,9 @@ Namespace Kcat
         Public Function Inverse(z As Double()) As Double()
             Call ensureShape()
 
-            Dim raw As Double() = New Double(KcatTargetIndex.Count - 1) {}
+            Dim raw As Double() = New Double(KcatTargetIndex.ContinuousCount - 1) {}
 
-            For j As Integer = 0 To KcatTargetIndex.Count - 1
+            For j As Integer = 0 To KcatTargetIndex.ContinuousCount - 1
                 Dim v As Double = z(j) * Std(j) + Mean(j)
 
                 raw(j) = If(Log10(j), Math.Pow(10, v), v)
@@ -441,13 +523,13 @@ Namespace Kcat
         End Function
 
         Private Sub ensureShape()
-            If Log10 Is Nothing OrElse Log10.Length <> KcatTargetIndex.Count Then
+            If Log10 Is Nothing OrElse Log10.Length <> KcatTargetIndex.ContinuousCount Then
                 Log10 = New Boolean() {True, False, True}
             End If
-            If Mean Is Nothing OrElse Mean.Length <> KcatTargetIndex.Count Then
+            If Mean Is Nothing OrElse Mean.Length <> KcatTargetIndex.ContinuousCount Then
                 Mean = New Double() {0, 0, 0}
             End If
-            If Std Is Nothing OrElse Std.Length <> KcatTargetIndex.Count Then
+            If Std Is Nothing OrElse Std.Length <> KcatTargetIndex.ContinuousCount Then
                 Std = New Double() {1, 1, 1}
             End If
         End Sub

@@ -7,15 +7,21 @@ Imports SMRUCC.genomics.SequenceModel.FASTA
 Namespace Kcat
 
     ''' <summary>
-    ''' kcat 样本表格的读写工具：支持从真实酶催化数据表（CSV/TSV）构造训练样本，
-    ''' 以及通过 fasta 文件为样本补齐蛋白质序列。
+    ''' 酶催化反应样本表格的读写工具：支持从真实数据表（CSV/TSV）构造训练样本，
+    ''' 以及通过 fasta 文件为样本补齐酶序列。
     ''' </summary>
     ''' <remarks>
     ''' 表格列的规范化名称由 <see cref="KcatSample"/> 上的 <see cref="ColumnAttribute"/> 定义，
-    ''' 即 <c>id, protein_id, sequence, smiles, kcat, vmax, km</c>。为了兼容使用属性名作为表头的旧表，
-    ''' 读取时会先检查表头并自动选择映射模式。
+    ''' 即 <c>id, protein_id, sequence, smiles, product_smiles, direction, ec_number, kcat, vmax, km</c>。
+    ''' 为了兼容使用属性名作为表头的旧表，读取时会先检查表头并自动选择映射模式；
+    ''' 产物 SMILES、方向与 EC 号都是可选列，缺失时不会导致读取失败。
     ''' </remarks>
     Public Module KcatDatasetIO
+
+        ''' <summary>用于判断表头是否为「规范化列名风格」的关键字。</summary>
+        Private ReadOnly ColumnStyleKeys As String() = New String() {
+            "protein_id", "sequence", "smiles", "product_smiles", "ec_number", "direction"
+        }
 
         ''' <summary>
         ''' 从 CSV/TSV 文件读取酶催化样本。
@@ -39,9 +45,7 @@ Namespace Kcat
             End If
 
             Dim normalized As String = header.ToLowerInvariant()
-            Dim useColumnNames As Boolean = normalized.Contains("protein_id") OrElse
-                                            normalized.Contains("sequence") OrElse
-                                            normalized.Contains("smiles")
+            Dim useColumnNames As Boolean = ColumnStyleKeys.Any(Function(key) normalized.Contains(key))
 
             Dim rows As List(Of KcatSample) = readWith(path, useColumnNames, tsv)
 
@@ -163,9 +167,13 @@ Namespace Kcat
                 .Select(Function(p) New KcatPredictionRow With {
                     .ProteinId = p.ProteinId,
                     .Smiles = p.Smiles,
+                    .ProductSmiles = p.ProductSmiles,
                     .Kcat = p.Kcat,
                     .Vmax = p.Vmax,
-                    .Km = p.Km
+                    .Km = p.Km,
+                    .Direction = p.Direction,
+                    .EcNumber = p.EcNumber,
+                    .EcOneHot = formatOneHot(p.EcOneHot)
                 }) _
                 .ToArray()
 
@@ -189,16 +197,25 @@ Namespace Kcat
             Dim rows As New List(Of KcatComparisonRow)(actual.Length)
 
             For i As Integer = 0 To Math.Min(actual.Length, predicted.Length) - 1
+                Dim observedEc As Double() = actual(i).EcOneHotVector()
+
                 Call rows.Add(New KcatComparisonRow With {
                     .ID = actual(i).ID,
                     .ProteinId = actual(i).ProteinId,
                     .Smiles = actual(i).Smiles,
+                    .ProductSmiles = actual(i).ProductSmiles,
                     .KcatObserved = actual(i).Kcat,
                     .KcatPredicted = predicted(i).Kcat,
                     .VmaxObserved = actual(i).Vmax,
                     .VmaxPredicted = predicted(i).Vmax,
                     .KmObserved = actual(i).Km,
-                    .KmPredicted = predicted(i).Km
+                    .KmPredicted = predicted(i).Km,
+                    .DirectionObserved = actual(i).Direction,
+                    .DirectionPredicted = predicted(i).Direction,
+                    .EcObserved = If(actual(i).EcLevel1 > 0, CStr(actual(i).EcLevel1), ""),
+                    .EcPredicted = predicted(i).EcNumber,
+                    .EcOneHotObserved = formatOneHot(observedEc),
+                    .EcOneHotPredicted = formatOneHot(predicted(i).EcOneHot)
                 })
             Next
 
@@ -209,6 +226,15 @@ Namespace Kcat
 
             Call writeTable(rows, path, tsv:=False)
         End Sub
+
+        ''' <summary>把 one-hot 向量格式化为分号分隔的文本，便于写入表格列。</summary>
+        ''' <param name="values">one-hot 向量。</param>
+        ''' <returns>例如 <c>0;0;1;0;0;0;0</c>；输入为空时返回空字符串。</returns>
+        Private Function formatOneHot(values As Double()) As String
+            If values Is Nothing OrElse values.Length = 0 Then Return ""
+
+            Return String.Join(";", values.Select(Function(v) CInt(Math.Round(v)).ToString()))
+        End Function
 
         ''' <summary>
         ''' 统一通过 <c>Write_csv</c> 模块写出对象集合为表格，避免扩展方法重载歧义。
@@ -228,13 +254,17 @@ Namespace Kcat
     ''' </summary>
     Public Class KcatPredictionRow
 
-        ''' <summary>蛋白质标识。</summary>
+        ''' <summary>酶标识。</summary>
         <Column("protein_id")>
         Public Property ProteinId As String
 
-        ''' <summary>代谢物 SMILES。</summary>
+        ''' <summary>底物 SMILES。</summary>
         <Column("smiles")>
         Public Property Smiles As String
+
+        ''' <summary>产物 SMILES。</summary>
+        <Column("product_smiles")>
+        Public Property ProductSmiles As String
 
         ''' <summary>预测的 kcat。</summary>
         <Column("kcat")>
@@ -248,6 +278,18 @@ Namespace Kcat
         <Column("km")>
         Public Property Km As Double
 
+        ''' <summary>预测的反应方向：0 可逆、1 不可逆。</summary>
+        <Column("direction")>
+        Public Property Direction As Integer
+
+        ''' <summary>预测的 EC 一级分类号。</summary>
+        <Column("ec_number")>
+        Public Property EcNumber As String
+
+        ''' <summary>预测的 EC 一级分类 7 维 one-hot（分号分隔）。</summary>
+        <Column("ec_onehot")>
+        Public Property EcOneHot As String
+
     End Class
 
     ''' <summary>
@@ -259,13 +301,17 @@ Namespace Kcat
         <Column("id")>
         Public Property ID As String
 
-        ''' <summary>蛋白质标识。</summary>
+        ''' <summary>酶标识。</summary>
         <Column("protein_id")>
         Public Property ProteinId As String
 
-        ''' <summary>代谢物 SMILES。</summary>
+        ''' <summary>底物 SMILES。</summary>
         <Column("smiles")>
         Public Property Smiles As String
+
+        ''' <summary>产物 SMILES。</summary>
+        <Column("product_smiles")>
+        Public Property ProductSmiles As String
 
         ''' <summary>观测的 kcat。</summary>
         <Column("kcat_observed")>
@@ -290,6 +336,30 @@ Namespace Kcat
         ''' <summary>预测的 Km。</summary>
         <Column("km_predicted")>
         Public Property KmPredicted As Double
+
+        ''' <summary>观测的反应方向。</summary>
+        <Column("direction_observed")>
+        Public Property DirectionObserved As Integer
+
+        ''' <summary>预测的反应方向。</summary>
+        <Column("direction_predicted")>
+        Public Property DirectionPredicted As Integer
+
+        ''' <summary>观测的 EC 一级分类号。</summary>
+        <Column("ec_observed")>
+        Public Property EcObserved As String
+
+        ''' <summary>预测的 EC 一级分类号。</summary>
+        <Column("ec_predicted")>
+        Public Property EcPredicted As String
+
+        ''' <summary>观测的 EC 一级分类 one-hot（分号分隔）。</summary>
+        <Column("ec_onehot_observed")>
+        Public Property EcOneHotObserved As String
+
+        ''' <summary>预测的 EC 一级分类 one-hot（分号分隔）。</summary>
+        <Column("ec_onehot_predicted")>
+        Public Property EcOneHotPredicted As String
 
     End Class
 

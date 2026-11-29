@@ -57,7 +57,8 @@ Imports SMRUCC.genomics.Model.MotifGraph.ProteinStructure.FamilyCluster
 
 Module Program
     Function Main(args As String()) As Integer
-        ' kcat 融合预测模型自测:合成数据 -> 两路 2D CNN -> MLP / XGBoost 融合 -> 评估与报告
+        ' 酶催化反应预测模型自测:合成数据 -> 酶/底物/产物三路 2D CNN -> Ensemble 集成融合
+        ' -> 连续目标/反应方向/EC 一级分类评估 -> 模型持久化往返 -> 报告
         ' 可通过第一个命令行参数指定报告输出目录
         Dim outputDir As String = If(args IsNot Nothing AndAlso args.Length > 0, args(0), Nothing)
 

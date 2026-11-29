@@ -8,17 +8,17 @@ Imports Microsoft.VisualBasic.MachineLearning.CNN.trainers
 Namespace Kcat
 
     ''' <summary>
-    ''' 一个 2D 卷积特征提取分支的封装：三层「卷积 + ReLU + 池化」之后接嵌入层与三输出回归层。
+    ''' 一个 2D 卷积特征提取分支的封装：多层「卷积 + ReLU + 池化」之后接嵌入层与辅助回归层。
     ''' </summary>
     ''' <remarks>
     ''' <para>
-    ''' 该分支的训练目标与融合头一致（三个已变换的目标值），因此卷积核会朝着动力学参数相关的
-    ''' 局部模式收敛。训练完成之后通过 <see cref="Encode"/> 沿图层链前向传播到嵌入层，
-    ''' 取出固定维度的特征向量，作为融合头的输入。
+    ''' 该分支的训练目标与融合层的目标空间一致（已编码的 11 列混合目标），因此卷积核会朝着
+    ''' 动力学参数、反应方向与 EC 一级分类相关的局部模式收敛。训练完成之后通过 <see cref="Encode"/>
+    ''' 沿图层链前向传播到嵌入层，取出固定维度的特征向量，作为集成融合层的输入。
     ''' </para>
     ''' <para>
-    ''' 分支输出层固定为三维，是因为 <c>TrainerAlgorithm.train</c> 在标签长度为 1 时会走分类分支
-    ''' 并对目标值做 <c>CInt</c> 截断，单元素标签会破坏回归训练。
+    ''' 辅助输出层的维度由 <see cref="TargetCount"/> 决定，且必须大于 1：<c>TrainerAlgorithm.train</c>
+    ''' 在标签长度为 1 时会走分类分支并对目标值做 <c>CInt</c> 截断，单元素标签会破坏回归训练。
     ''' </para>
     ''' </remarks>
     Public Class CnnBranch
@@ -44,6 +44,9 @@ Namespace Kcat
                 Return Options.EmbeddingSize
             End Get
         End Property
+
+        ''' <summary>辅助回归头的输出维度，即目标空间的列数。</summary>
+        Public ReadOnly Property TargetCount As Integer
 
         ''' <summary>用于提取嵌入向量的最后一个图层下标。</summary>
         Public ReadOnly Property EmbeddingLayerIndex As Integer
@@ -71,23 +74,28 @@ Namespace Kcat
         End Property
 
         ''' <summary>创建一个卷积分支。</summary>
-        ''' <param name="name">分支名称，例如 <c>protein</c> 或 <c>molecule</c>。</param>
+        ''' <param name="name">分支名称，例如 <c>enzyme</c>、<c>substrate</c> 或 <c>product</c>。</param>
         ''' <param name="width">输入图像宽度。</param>
         ''' <param name="height">输入图像高度。</param>
         ''' <param name="channels">输入图像通道数。</param>
         ''' <param name="options">CNN 参数。</param>
+        ''' <param name="targetCount">
+        ''' 辅助回归头的输出维度；小于等于 0 时使用 <see cref="KcatTargetIndex.Count"/>。
+        ''' </param>
         Public Sub New(name As String, width As Integer, height As Integer, channels As Integer,
-                       Optional options As CnnBranchOptions = Nothing)
+                       Optional options As CnnBranchOptions = Nothing,
+                       Optional targetCount As Integer = 0)
             Me.Name = name
             Me.InputWidth = width
             Me.InputHeight = height
             Me.InputChannels = channels
             Me.Options = If(options, New CnnBranchOptions())
+            Me.TargetCount = If(targetCount > 0, targetCount, KcatTargetIndex.Count)
 
             Dim filters As Integer() = Me.Options.ConvFilters
             Dim n As Integer = If(filters Is Nothing, 0, filters.Length)
 
-            ' 图层序列：0=input，(conv, relu, pool) × n，FC(emb)，tanh[dropout]，FC(3)，Regression
+            ' 图层序列：0=input，(conv, relu, pool) × n，FC(emb)，tanh[dropout]，FC(target)，Regression
             Me.EmbeddingLayerIndex = 3 * n + 2
 
             Call Build()
@@ -118,7 +126,7 @@ Namespace Kcat
                 Call builder.buildDropoutLayer(Options.Dropout)
             End If
 
-            Call builder.buildFullyConnectedLayer(KcatTargetIndex.Count)
+            Call builder.buildFullyConnectedLayer(TargetCount)
             Call builder.buildRegressionLayer()
 
             Me.Network = New ConvolutionalNN(builder)
@@ -128,8 +136,8 @@ Namespace Kcat
         ''' <summary>
         ''' 在预编码的图像张量上训练该分支。
         ''' </summary>
-        ''' <param name="images">形状为 [样本数, 扁平日图像] 的输入张量。</param>
-        ''' <param name="targets">形状为 [样本数, 3] 的已变换目标矩阵。</param>
+        ''' <param name="images">形状为 [样本数, 扁平图像] 的输入张量。</param>
+        ''' <param name="targets">形状为 [样本数, TargetCount] 的已编码目标矩阵。</param>
         ''' <param name="seed">打乱顺序所用的随机种子。</param>
         ''' <param name="log">可选的日志回调。</param>
         ''' <returns>每一轮训练之后的平均损失。</returns>
@@ -142,8 +150,12 @@ Namespace Kcat
             If images.Length <> targets.Length Then
                 Throw New ArgumentException("图像数量与标签数量不一致")
             End If
-            If targets(0).Length <> KcatTargetIndex.Count Then
-                Throw New ArgumentException($"分支标签必须为 {KcatTargetIndex.Count} 维")
+            If TargetCount <= 1 Then
+                Throw New InvalidOperationException(
+                    "辅助回归头的输出维度必须大于 1，否则底层训练器会把目标当作类别索引")
+            End If
+            If targets(0).Length <> TargetCount Then
+                Throw New ArgumentException($"分支标签必须为 {TargetCount} 维，实际 {targets(0).Length} 维")
             End If
 
             Call history.Clear()
@@ -278,7 +290,7 @@ Namespace Kcat
         ''' <summary>返回分支的可读描述。</summary>
         ''' <returns>包含输入尺寸与层数的文本。</returns>
         Public Overrides Function ToString() As String
-            Return $"{Name} CNN {InputWidth}x{InputHeight}x{InputChannels} -> embed {EmbeddingSize} -> {KcatTargetIndex.Count}"
+            Return $"{Name} CNN {InputWidth}x{InputHeight}x{InputChannels} -> embed {EmbeddingSize} -> {TargetCount}"
         End Function
 
     End Class

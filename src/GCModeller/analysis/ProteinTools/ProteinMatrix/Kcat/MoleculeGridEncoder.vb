@@ -1,3 +1,4 @@
+Imports System.Globalization
 Imports System.Linq
 Imports SMRUCC.genomics.Molecule.SMILES
 Imports SMRUCC.genomics.Molecule.SMILES.Graph
@@ -66,12 +67,29 @@ Namespace Kcat
             End Get
         End Property
 
-        Private ReadOnly cache As New Dictionary(Of String, Double())(StringComparer.Ordinal)
+        ''' <summary>编码缓存允许的最大条目数，超过之后不再写入（只读命中）。</summary>
+        Private Const MaxCacheEntries As Integer = 4096
+
+        ''' <summary>
+        ''' 跨实例共享的编码缓存。同一个 SMILES 常常同时作为底物与产物出现，
+        ''' 共享之后第二次编码无需重新做 2D 布局。
+        ''' </summary>
+        Private Shared ReadOnly SharedCache As New Dictionary(Of String, Double())(StringComparer.Ordinal)
+
+        ''' <summary>已知无法解析的 SMILES，避免重复尝试。</summary>
+        Private Shared ReadOnly SharedMisses As New HashSet(Of String)(StringComparer.Ordinal)
+
+        Private Shared ReadOnly CacheLock As New Object()
+
+        ''' <summary>本实例的缓存键前缀；不同网格尺寸与布局参数的编码结果不可混用。</summary>
+        Private ReadOnly cacheKeyPrefix As String
 
         ''' <summary>创建一个代谢物编码器。</summary>
         ''' <param name="options">编码参数；为空时使用默认参数。</param>
         Public Sub New(Optional options As MoleculeMatrixOptions = Nothing)
             Me.Options = If(options, New MoleculeMatrixOptions())
+            Me.cacheKeyPrefix = $"{Options.GridSize}x{Options.LayoutSeed}x{Options.LayoutIterations}x" &
+                                Options.Padding.ToString("R", CultureInfo.InvariantCulture)
         End Sub
 
         ''' <summary>返回全部通道的名称，顺序与矩阵的通道下标一致。</summary>
@@ -84,31 +102,68 @@ Namespace Kcat
         End Function
 
         ''' <summary>
-        ''' 把 SMILES 编码为扁平的分子图像张量，结果按 SMILES 缓存。
+        ''' 把 SMILES 编码为扁平的分子图像张量，结果按「编码参数 + SMILES」缓存。
         ''' </summary>
         ''' <param name="smiles">代谢物的 SMILES 结构式。</param>
         ''' <returns>长度为 <c>GridSize * GridSize * ChannelCount</c> 的扁平数组。</returns>
         Public Function Encode(smiles As String) As Double()
+            Dim parsed As Boolean
+            Dim image As Double() = encodeCached(smiles, parsed)
+
+            Return If(image Is Nothing, emptyImage(), image)
+        End Function
+
+        ''' <summary>
+        ''' 把 SMILES 编码为扁平张量；空值或无法解析时返回全零图像，并通过
+        ''' <paramref name="parsed"/> 报告是否真的解析成功。
+        ''' </summary>
+        ''' <param name="smiles">代谢物的 SMILES 结构式。</param>
+        ''' <param name="parsed">是否成功解析并栅格化。</param>
+        ''' <returns>长度为 <c>GridSize * GridSize * ChannelCount</c> 的扁平数组。</returns>
+        Public Function EncodeOrZeros(smiles As String, ByRef parsed As Boolean) As Double()
+            Dim image As Double() = encodeCached(smiles, parsed)
+
+            Return If(image Is Nothing, emptyImage(), image)
+        End Function
+
+        ''' <summary>缓存命中的编码路径。</summary>
+        Private Function encodeCached(smiles As String, ByRef parsed As Boolean) As Double()
+            parsed = False
+
             If String.IsNullOrWhiteSpace(smiles) Then
-                Return emptyImage()
+                Return Nothing
             End If
 
-            Dim key As String = smiles.Trim()
+            Dim key As String = cacheKeyPrefix & "|" & smiles.Trim()
             Dim image As Double()
 
-            If cache.TryGetValue(key, image) Then
-                Return DirectCast(image.Clone(), Double())
-            End If
+            SyncLock CacheLock
+                If SharedCache.TryGetValue(key, image) Then
+                    parsed = True
+                    Return DirectCast(image.Clone(), Double())
+                End If
+                If SharedMisses.Contains(key) Then
+                    Return Nothing
+                End If
+            End SyncLock
 
             Dim [error] As String = Nothing
 
-            If Not TryEncode(key, image, [error]) Then
-                image = emptyImage()
+            If Not TryEncode(smiles.Trim(), image, [error]) Then
+                image = Nothing
             End If
 
-            cache(key) = image
+            SyncLock CacheLock
+                If image Is Nothing Then
+                    If SharedMisses.Count < MaxCacheEntries Then Call SharedMisses.Add(key)
+                ElseIf SharedCache.Count < MaxCacheEntries Then
+                    SharedCache(key) = image
+                End If
+            End SyncLock
 
-            Return DirectCast(image.Clone(), Double())
+            parsed = image IsNot Nothing
+
+            Return If(image Is Nothing, Nothing, DirectCast(image.Clone(), Double()))
         End Function
 
         ''' <summary>
@@ -192,9 +247,21 @@ Namespace Kcat
             Return m
         End Function
 
-        ''' <summary>清空 SMILES 编码缓存。</summary>
+        ''' <summary>清空本实例编码参数对应的缓存条目。</summary>
         Public Sub ClearCache()
-            Call cache.Clear()
+            Dim prefix As String = cacheKeyPrefix & "|"
+
+            SyncLock CacheLock
+                Dim stale As String() = SharedCache.Keys.Where(Function(k) k.StartsWith(prefix, StringComparison.Ordinal)).ToArray()
+
+                For Each key As String In stale
+                    Call SharedCache.Remove(key)
+                Next
+
+                For Each key As String In SharedMisses.Where(Function(k) k.StartsWith(prefix, StringComparison.Ordinal)).ToArray()
+                    Call SharedMisses.Remove(key)
+                Next
+            End SyncLock
         End Sub
 
         ''' <summary>基于 2D 布局坐标的栅格化。</summary>

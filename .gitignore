@@ -22,6 +22,8 @@ src/GCModeller/engine/CellaOptimization
 
 !src/GCModeller/core/Bio.Assembly/Assembly/
 
+src/GCModeller/analysis/ProteinTools/ProteinMatrix/test/kcat_report
+
 node_modules
 *.lock
 *.ide

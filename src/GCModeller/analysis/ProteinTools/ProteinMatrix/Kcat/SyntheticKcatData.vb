@@ -4,7 +4,7 @@ Imports System.Text
 Namespace Kcat
 
     ''' <summary>
-    ''' 合成酶催化样本生成器：用于在没有真实标注数据的阶段验证整条融合流水线。
+    ''' 合成酶催化反应样本生成器：用于在没有真实标注数据的阶段验证整条三路编码与集成融合流水线。
     ''' </summary>
     ''' <remarks>
     ''' <para>
@@ -12,8 +12,13 @@ Namespace Kcat
     ''' 基序从固定的基序库中挑选并以随机次数植入，因此序列的局部模式与整体组成都带有可学习的信号。
     ''' </para>
     ''' <para>
-    ''' 标签由一个显式的线性公式生成（基序计数、疏水比例、底物官能团统计），
+    ''' 反应由固定的反应库挑选，每条记录同时给出底物与产物的 SMILES、反应方向与 EC 号；
+    ''' 标签由一个显式的线性公式生成（基序计数、疏水比例、底物与产物的官能团统计、反应方向），
     ''' 再叠加较小的对数正态噪声，保证存在可恢复的真实关系，但不会简单到可以靠常量预测通过。
+    ''' </para>
+    ''' <para>
+    ''' 反应库覆盖 EC 1 ~ EC 7 全部七个一级分类，且同时包含可逆与不可逆反应，
+    ''' 因此方向分类器与 EC 分类器都能获得两个以上的类别。
     ''' </para>
     ''' </remarks>
     Public Class SyntheticKcatData
@@ -33,20 +38,92 @@ Namespace Kcat
             "WWRRWWRRWW"
         }
 
-        ''' <summary>底物库，包含 SMILES 与用于生成标签的官能团统计。</summary>
-        Public Shared ReadOnly Substrates As SyntheticSubstrate() = New SyntheticSubstrate() {
-            New SyntheticSubstrate With {.Smiles = "CC(=O)O", .Aromatic = 0, .Carboxyl = 1, .Hydroxyl = 0, .Size = 4},
-            New SyntheticSubstrate With {.Smiles = "OCC(O)C(O)C(O)C(O)CO", .Aromatic = 0, .Carboxyl = 0, .Hydroxyl = 6, .Size = 12},
-            New SyntheticSubstrate With {.Smiles = "c1ccccc1O", .Aromatic = 1, .Carboxyl = 0, .Hydroxyl = 1, .Size = 7},
-            New SyntheticSubstrate With {.Smiles = "c1ccc(cc1)C(=O)O", .Aromatic = 1, .Carboxyl = 1, .Hydroxyl = 0, .Size = 9},
-            New SyntheticSubstrate With {.Smiles = "CCCCO", .Aromatic = 0, .Carboxyl = 0, .Hydroxyl = 1, .Size = 5},
-            New SyntheticSubstrate With {.Smiles = "CC(=O)C", .Aromatic = 0, .Carboxyl = 0, .Hydroxyl = 0, .Size = 4},
-            New SyntheticSubstrate With {.Smiles = "N[C@@H](C)C(=O)O", .Aromatic = 0, .Carboxyl = 1, .Hydroxyl = 0, .Size = 6},
-            New SyntheticSubstrate With {.Smiles = "O=C(O)CC(O)(CC(=O)O)C(=O)O", .Aromatic = 0, .Carboxyl = 3, .Hydroxyl = 1, .Size = 13},
-            New SyntheticSubstrate With {.Smiles = "c1ccc2ccccc2c1", .Aromatic = 2, .Carboxyl = 0, .Hydroxyl = 0, .Size = 10},
-            New SyntheticSubstrate With {.Smiles = "Nc1ccccc1", .Aromatic = 1, .Carboxyl = 0, .Hydroxyl = 0, .Size = 7},
-            New SyntheticSubstrate With {.Smiles = "OC(=O)C=CC(=O)O", .Aromatic = 0, .Carboxyl = 2, .Hydroxyl = 0, .Size = 8},
-            New SyntheticSubstrate With {.Smiles = "CCO", .Aromatic = 0, .Carboxyl = 0, .Hydroxyl = 1, .Size = 3}
+        ''' <summary>合成反应库：覆盖 EC 1 ~ EC 7，并同时包含可逆与不可逆反应。</summary>
+        Public Shared ReadOnly Reactions As SyntheticReaction() = New SyntheticReaction() {
+            New SyntheticReaction With {
+                .Name = "alcohol-dehydrogenase", .Substrate = "CCO", .Product = "CC=O",
+                .Direction = 1, .EcNumber = "1.1.1.1",
+                .SubAromatic = 0, .SubCarboxyl = 0, .SubHydroxyl = 1, .SubSize = 3,
+                .ProAromatic = 0, .ProCarboxyl = 0, .ProHydroxyl = 0, .ProSize = 3
+            },
+            New SyntheticReaction With {
+                .Name = "lactate-dehydrogenase", .Substrate = "CC(O)C(=O)O", .Product = "CC(=O)C(=O)O",
+                .Direction = 1, .EcNumber = "1.1.1.27",
+                .SubAromatic = 0, .SubCarboxyl = 1, .SubHydroxyl = 1, .SubSize = 6,
+                .ProAromatic = 0, .ProCarboxyl = 1, .ProHydroxyl = 0, .ProSize = 6
+            },
+            New SyntheticReaction With {
+                .Name = "acetate-kinase", .Substrate = "CC(=O)O", .Product = "CC(=O)OP(=O)(O)O",
+                .Direction = 1, .EcNumber = "2.7.2.1",
+                .SubAromatic = 0, .SubCarboxyl = 1, .SubHydroxyl = 0, .SubSize = 4,
+                .ProAromatic = 0, .ProCarboxyl = 1, .ProHydroxyl = 2, .ProSize = 8
+            },
+            New SyntheticReaction With {
+                .Name = "alcohol-acyltransferase", .Substrate = "CC(=O)O", .Product = "CC(=O)OCC",
+                .Direction = 0, .EcNumber = "2.3.1.84",
+                .SubAromatic = 0, .SubCarboxyl = 1, .SubHydroxyl = 0, .SubSize = 4,
+                .ProAromatic = 0, .ProCarboxyl = 1, .ProHydroxyl = 0, .ProSize = 6
+            },
+            New SyntheticReaction With {
+                .Name = "esterase", .Substrate = "CC(=O)OC", .Product = "CC(=O)O.CO",
+                .Direction = 1, .EcNumber = "3.1.1.1",
+                .SubAromatic = 0, .SubCarboxyl = 1, .SubHydroxyl = 0, .SubSize = 5,
+                .ProAromatic = 0, .ProCarboxyl = 1, .ProHydroxyl = 1, .ProSize = 6
+            },
+            New SyntheticReaction With {
+                .Name = "urease", .Substrate = "NC(N)=O", .Product = "N.O=C=O",
+                .Direction = 1, .EcNumber = "3.5.1.5",
+                .SubAromatic = 0, .SubCarboxyl = 0, .SubHydroxyl = 0, .SubSize = 4,
+                .ProAromatic = 0, .ProCarboxyl = 0, .ProHydroxyl = 0, .ProSize = 4
+            },
+            New SyntheticReaction With {
+                .Name = "fumarase", .Substrate = "OC(=O)C=CC(=O)O", .Product = "OC(=O)CC(O)C(=O)O",
+                .Direction = 0, .EcNumber = "4.2.1.2",
+                .SubAromatic = 0, .SubCarboxyl = 2, .SubHydroxyl = 0, .SubSize = 8,
+                .ProAromatic = 0, .ProCarboxyl = 2, .ProHydroxyl = 1, .ProSize = 9
+            },
+            New SyntheticReaction With {
+                .Name = "citrate-lyase", .Substrate = "OC(=O)CC(O)(CC(=O)O)C(=O)O", .Product = "OC(=O)CC(=O)C(=O)O",
+                .Direction = 1, .EcNumber = "4.1.3.6",
+                .SubAromatic = 0, .SubCarboxyl = 3, .SubHydroxyl = 1, .SubSize = 13,
+                .ProAromatic = 0, .ProCarboxyl = 2, .ProHydroxyl = 0, .ProSize = 8
+            },
+            New SyntheticReaction With {
+                .Name = "glucose-isomerase", .Substrate = "OCC(O)C(O)C(O)C(O)CO", .Product = "OCC(=O)C(O)C(O)CO",
+                .Direction = 0, .EcNumber = "5.3.1.5",
+                .SubAromatic = 0, .SubCarboxyl = 0, .SubHydroxyl = 6, .SubSize = 12,
+                .ProAromatic = 0, .ProCarboxyl = 0, .ProHydroxyl = 5, .ProSize = 12
+            },
+            New SyntheticReaction With {
+                .Name = "keto-enol-isomerase", .Substrate = "CC(=O)C", .Product = "CC(O)=C",
+                .Direction = 0, .EcNumber = "5.3.2.1",
+                .SubAromatic = 0, .SubCarboxyl = 0, .SubHydroxyl = 0, .SubSize = 4,
+                .ProAromatic = 0, .ProCarboxyl = 0, .ProHydroxyl = 1, .ProSize = 4
+            },
+            New SyntheticReaction With {
+                .Name = "asparagine-synthase", .Substrate = "OC(=O)CC(=O)O", .Product = "NC(=O)CC(=O)O",
+                .Direction = 1, .EcNumber = "6.3.1.1",
+                .SubAromatic = 0, .SubCarboxyl = 2, .SubHydroxyl = 0, .SubSize = 8,
+                .ProAromatic = 0, .ProCarboxyl = 1, .ProHydroxyl = 0, .ProSize = 8
+            },
+            New SyntheticReaction With {
+                .Name = "asparagine-ligase", .Substrate = "OC(=O)CC(N)C(=O)O", .Product = "NC(=O)CC(N)C(=O)O",
+                .Direction = 1, .EcNumber = "6.3.5.4",
+                .SubAromatic = 0, .SubCarboxyl = 2, .SubHydroxyl = 0, .SubSize = 9,
+                .ProAromatic = 0, .ProCarboxyl = 1, .ProHydroxyl = 0, .ProSize = 9
+            },
+            New SyntheticReaction With {
+                .Name = "aspartate-translocase", .Substrate = "OC(=O)CC(N)C(=O)O", .Product = "OC(=O)CC(N)C(=O)O",
+                .Direction = 1, .EcNumber = "7.1.1.1",
+                .SubAromatic = 0, .SubCarboxyl = 2, .SubHydroxyl = 0, .SubSize = 9,
+                .ProAromatic = 0, .ProCarboxyl = 2, .ProHydroxyl = 0, .ProSize = 9
+            },
+            New SyntheticReaction With {
+                .Name = "fatty-acid-translocase", .Substrate = "CCCCCCCC(=O)O", .Product = "CCCCCCCC(=O)O",
+                .Direction = 0, .EcNumber = "7.6.2.2",
+                .SubAromatic = 0, .SubCarboxyl = 1, .SubHydroxyl = 0, .SubSize = 10,
+                .ProAromatic = 0, .ProCarboxyl = 1, .ProHydroxyl = 0, .ProSize = 10
+            }
         }
 
         ''' <summary>
@@ -122,15 +199,12 @@ Namespace Kcat
             Dim buffer As New StringBuilder(randomSequence(length, hydrophobicRatio, random))
 
             ' 随机挑选 1 到 2 个基序，各自植入 1 到 4 次
-            Dim motifMask As New HashSet(Of Integer)
             Dim motifKinds As Integer = 1 + random.Next(2)
 
             For k As Integer = 1 To motifKinds
                 Dim motifIndex As Integer = random.Next(Motifs.Length)
                 Dim motif As String = Motifs(motifIndex)
                 Dim repeats As Integer = 1 + random.Next(4)
-
-                Call motifMask.Add(motifIndex)
 
                 For r As Integer = 1 To repeats
                     If buffer.Length <= motif.Length Then Exit For
@@ -143,26 +217,35 @@ Namespace Kcat
             Next
 
             Dim sequence As String = buffer.ToString()
-            Dim substrate As SyntheticSubstrate = Substrates(random.Next(Substrates.Length))
+            Dim reaction As SyntheticReaction = Reactions(random.Next(Reactions.Length))
 
             Dim motifCount As Integer = Motifs.Sum(Function(m) countOccurrences(sequence, m))
             Dim hydrophobic As Double = hydrophobicFraction(sequence)
 
             Dim logKcat As Double = 0.70 + 0.10 * motifCount + 0.90 * (hydrophobic - 0.38) +
-                                    0.16 * substrate.Aromatic + 0.10 * substrate.Carboxyl +
+                                    0.16 * reaction.SubAromatic + 0.10 * reaction.SubCarboxyl -
+                                    0.08 * reaction.SubHydroxyl +
+                                    0.12 * reaction.ProAromatic + 0.08 * reaction.ProCarboxyl -
+                                    0.06 * reaction.ProHydroxyl +
+                                    0.06 * reaction.Direction +
                                     gaussian(random) * 0.05
 
-            Dim logKm As Double = -0.90 - 0.06 * motifCount + 0.09 * substrate.Hydroxyl +
-                                  0.02 * substrate.Size +
+            Dim logKm As Double = -0.90 - 0.06 * motifCount +
+                                  0.09 * reaction.SubHydroxyl + 0.02 * reaction.SubSize +
+                                  0.05 * reaction.ProHydroxyl - 0.01 * reaction.ProSize +
                                   gaussian(random) * 0.05
 
-            Dim logVmax As Double = logKcat + 0.45 + 0.02 * substrate.Size + gaussian(random) * 0.05
+            Dim logVmax As Double = logKcat + 0.45 + 0.02 * reaction.SubSize -
+                                    0.015 * reaction.ProSize + gaussian(random) * 0.05
 
             Return New KcatSample With {
                 .ID = $"syn{index:D5}",
                 .ProteinId = $"enzyme_{index:D5}",
                 .Sequence = sequence,
-                .Smiles = substrate.Smiles,
+                .Smiles = reaction.Substrate,
+                .ProductSmiles = reaction.Product,
+                .Direction = reaction.Direction,
+                .EcNumber = reaction.EcNumber,
                 .Kcat = Math.Pow(10, logKcat),
                 .Vmax = Math.Pow(10, logVmax),
                 .Km = Math.Pow(10, logKm)
@@ -219,24 +302,62 @@ Namespace Kcat
     End Class
 
     ''' <summary>
-    ''' 合成数据使用的底物描述：SMILES 加上用于生成标签的官能团统计。
+    ''' 合成数据使用的一条反应记录：底物与产物的 SMILES、反应方向、EC 号，
+    ''' 以及用于生成标签的官能团统计。
     ''' </summary>
-    Public Class SyntheticSubstrate
+    Public Class SyntheticReaction
 
-        ''' <summary>代谢物的 SMILES 结构式。</summary>
-        Public Property Smiles As String
+        ''' <summary>反应名称，仅用于诊断输出。</summary>
+        Public Property Name As String
 
-        ''' <summary>芳香环数量。</summary>
-        Public Property Aromatic As Integer
+        ''' <summary>底物的 SMILES 结构式。</summary>
+        Public Property Substrate As String
 
-        ''' <summary>羧基数量。</summary>
-        Public Property Carboxyl As Integer
+        ''' <summary>产物的 SMILES 结构式。</summary>
+        Public Property Product As String
 
-        ''' <summary>羟基数量。</summary>
-        Public Property Hydroxyl As Integer
+        ''' <summary>反应方向：0 可逆、1 不可逆。</summary>
+        Public Property Direction As Integer
 
-        ''' <summary>重原子数量。</summary>
-        Public Property Size As Integer
+        ''' <summary>EC 号。</summary>
+        Public Property EcNumber As String
+
+        ''' <summary>底物的芳香环数量。</summary>
+        Public Property SubAromatic As Integer
+
+        ''' <summary>底物的羧基数量。</summary>
+        Public Property SubCarboxyl As Integer
+
+        ''' <summary>底物的羟基数量。</summary>
+        Public Property SubHydroxyl As Integer
+
+        ''' <summary>底物的重原子数量。</summary>
+        Public Property SubSize As Integer
+
+        ''' <summary>产物的芳香环数量。</summary>
+        Public Property ProAromatic As Integer
+
+        ''' <summary>产物的羧基数量。</summary>
+        Public Property ProCarboxyl As Integer
+
+        ''' <summary>产物的羟基数量。</summary>
+        Public Property ProHydroxyl As Integer
+
+        ''' <summary>产物的重原子数量。</summary>
+        Public Property ProSize As Integer
+
+        ''' <summary>EC 一级分类号。</summary>
+        Public ReadOnly Property EcLevel1 As Integer
+            Get
+                Return KcatTargetEncoder.EcLevel1Of(EcNumber)
+            End Get
+        End Property
+
+        ''' <summary>返回反应的可读描述。</summary>
+        ''' <returns>包含名称、EC 号与方向的文本。</returns>
+        Public Overrides Function ToString() As String
+            Return $"{Name} EC={EcNumber} direction={Direction} {Substrate} -> {Product}"
+        End Function
 
     End Class
 
