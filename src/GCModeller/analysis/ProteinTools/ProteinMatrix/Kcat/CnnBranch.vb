@@ -51,6 +51,16 @@ Namespace Kcat
         ''' <summary>底层的卷积神经网络实例。</summary>
         Public Property Network As ConvolutionalNN
 
+        ''' <summary>
+        ''' 写入 <see cref="DataBlock"/> 之前叠加的常数偏移，默认 0.5。
+        ''' </summary>
+        ''' <remarks>
+        ''' <c>DataBlock.addImageData</c> 内部固定执行 <c>v / maxValue - 0.5</c>，会把全零背景压到 <c>-0.5</c>。
+        ''' 输入因此带有一个很大的负偏置，卷积输出会被这个常数项主导，ReLU 之后大量神经元永久失活，
+        ''' 嵌入退化为常量。预先叠加 0.5 之后网络实际看到的数值重新回到以 0 为背景的正常尺度。
+        ''' </remarks>
+        Public Property InputShift As Double = 0.5
+
         Private ReadOnly history As New List(Of Double)
 
         ''' <summary>每一轮训练之后的平均损失。</summary>
@@ -77,7 +87,7 @@ Namespace Kcat
             Dim filters As Integer() = Me.Options.ConvFilters
             Dim n As Integer = If(filters Is Nothing, 0, filters.Length)
 
-            ' 图层序列：0=input，(conv, relu, pool) × n，FC(emb)，ReLU[droput]，FC(3)，Regression
+            ' 图层序列：0=input，(conv, relu, pool) × n，FC(emb)，tanh[dropout]，FC(3)，Regression
             Me.EmbeddingLayerIndex = 3 * n + 2
 
             Call Build()
@@ -85,6 +95,9 @@ Namespace Kcat
 
         ''' <summary>按当前参数重新构建（并随机初始化）卷积网络。</summary>
         Public Sub Build()
+            ' 卷积核的初始化走全局随机数序列，固定种子之后同一配置的训练结果可以复现
+            Call Microsoft.VisualBasic.Math.RandomExtensions.SetSeed(Options.Seed)
+
             Dim builder As New LayerBuilder()
 
             Call builder.buildInputLayer(New Dimension(InputWidth, InputHeight), InputChannels)
@@ -96,7 +109,10 @@ Namespace Kcat
             Next
 
             Call builder.buildFullyConnectedLayer(Options.EmbeddingSize)
-            Call builder.buildReLULayer()
+            ' 嵌入层使用 tanh 而不是 ReLU：回归分支在训练初期输出接近常数，
+            ' ReLU 会把大量神经元压到 0 并永久失活，导致嵌入退化为常量；tanh 的双极性饱和区
+            ' 仍能保留样本间的差异，梯度也不会完全消失。
+            Call builder.buildTanhLayer()
 
             If Options.Dropout > 0 Then
                 Call builder.buildDropoutLayer(Options.Dropout)
@@ -132,8 +148,19 @@ Namespace Kcat
 
             Call history.Clear()
 
-            Dim trainer As New AdamTrainer(Options.BatchSize, Options.L2Decay)
+            Dim trainer As TrainerAlgorithm
+
+            Select Case Options.Solver
+                Case CnnSolver.Adam
+                    trainer = New AdamTrainer(Options.BatchSize, Options.L2Decay)
+                Case CnnSolver.AdaGrad
+                    trainer = New AdaGradTrainer(Options.BatchSize, Options.L2Decay)
+                Case Else
+                    trainer = New SGDTrainer(Options.BatchSize, Options.L2Decay)
+            End Select
+
             trainer.learning_rate = Options.LearningRate
+            trainer.momentum = Options.Momentum
             Call trainer.SetKernel(Network)
 
             Dim block As New DataBlock(InputWidth, InputHeight, InputChannels, 0)
@@ -153,7 +180,7 @@ Namespace Kcat
                 Dim loss As Double = 0
 
                 For Each index As Integer In order
-                    Call block.addImageData(images(index), 1.0)
+                    Call writeInput(block, images(index))
 
                     Dim result = trainer.train(block, targets(index), Nothing)
 
@@ -177,7 +204,7 @@ Namespace Kcat
         Public Function Encode(image As Double()) As Double()
             Dim block As New DataBlock(InputWidth, InputHeight, InputChannels, 0)
 
-            Call block.addImageData(image, 1.0)
+            Call writeInput(block, image)
 
             Dim act As DataBlock = block
 
@@ -225,6 +252,21 @@ Namespace Kcat
             Using stream As New FileStream(path, FileMode.Open, FileAccess.Read)
                 Me.Network = ReadModelCNN.Read(stream)
             End Using
+        End Sub
+
+        ''' <summary>
+        ''' 把一张扁平图像写入输入块：先叠加 <see cref="InputShift"/> 抵消 <c>addImageData</c> 内部的 -0.5 平移。
+        ''' </summary>
+        ''' <param name="block">目标输入块。</param>
+        ''' <param name="image">扁平的输入图像。</param>
+        Private Sub writeInput(block As DataBlock, image As Double())
+            Dim shifted As Double() = New Double(image.Length - 1) {}
+
+            For i As Integer = 0 To image.Length - 1
+                shifted(i) = image(i) + InputShift
+            Next
+
+            Call block.addImageData(shifted, 1.0)
         End Sub
 
         ''' <summary>设置卷积运算使用的并行线程数量。</summary>

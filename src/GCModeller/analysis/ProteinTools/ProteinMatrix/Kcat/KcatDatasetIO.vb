@@ -83,7 +83,7 @@ Namespace Kcat
                 Return
             End If
 
-            Call list.SaveTo(path, tsv:=tsv, silent:=True)
+            Call writeTable(list, path, tsv)
         End Sub
 
         ''' <summary>
@@ -174,7 +174,7 @@ Namespace Kcat
                 Return
             End If
 
-            Call rows.SaveTo(path, tsv:=tsv, silent:=True)
+            Call writeTable(rows, path, tsv)
         End Sub
 
         ''' <summary>
@@ -207,7 +207,18 @@ Namespace Kcat
                 Return
             End If
 
-            Call rows.SaveTo(path, silent:=True)
+            Call writeTable(rows, path, tsv:=False)
+        End Sub
+
+        ''' <summary>
+        ''' 统一通过 <c>Write_csv</c> 模块写出对象集合为表格，避免扩展方法重载歧义。
+        ''' </summary>
+        ''' <typeparam name="T">行模型类型。</typeparam>
+        ''' <param name="rows">表格行集合。</param>
+        ''' <param name="path">输出文件路径。</param>
+        ''' <param name="tsv">是否使用制表符作为分隔符。</param>
+        Private Sub writeTable(Of T)(rows As IEnumerable(Of T), path As String, Optional tsv As Boolean = False)
+            Call Microsoft.VisualBasic.Data.Framework.Write_csv.SaveTo(rows, path, tsv:=tsv, silent:=True)
         End Sub
 
     End Module

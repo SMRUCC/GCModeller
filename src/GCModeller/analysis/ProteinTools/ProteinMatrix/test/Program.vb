@@ -56,17 +56,23 @@ Imports System.Text
 Imports SMRUCC.genomics.Model.MotifGraph.ProteinStructure.FamilyCluster
 
 Module Program
-    Sub Main(args As String())
+    Function Main(args As String()) As Integer
+        ' kcat 融合预测模型自测:合成数据 -> 两路 2D CNN -> MLP / XGBoost 融合 -> 评估与报告
+        ' 可通过第一个命令行参数指定报告输出目录
+        Dim outputDir As String = If(args IsNot Nothing AndAlso args.Length > 0, args(0), Nothing)
+
+        Return KcatDemo.Run(outputDir)
+
         ' Linclust 算法演示(内存构造数据,无需外部文件)
         ' Call LinclustDemo.Run()
 
         ' CDHit 聚类 + FamilyExports/SequenceCluster 导出演示(内存构造数据,无需外部文件)
         ' 默认导出到 Z:/cdhit_exports,可在调用处指定 outputDir
-        Call CDHitDemo.Run(outputDir:="Z:/cdhit_exports")
+        ' Call CDHitDemo.Run(outputDir:="Z:/cdhit_exports")
 
         ' 以下为 FamilyCluster 流式聚类测试,依赖外部数据文件,默认不运行:
         ' Call RunCluster()
-    End Sub
+    End Function
 
     Sub RunCluster()
         Dim clust As New ProteinFamilyClustering With {

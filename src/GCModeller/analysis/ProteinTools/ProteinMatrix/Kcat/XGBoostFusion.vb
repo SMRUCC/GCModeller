@@ -136,7 +136,7 @@ Namespace Kcat
                 Throw New InvalidOperationException("融合头尚未训练，无法保存")
             End If
 
-            Call Directory.CreateDirectory(directory)
+            Call IO.Directory.CreateDirectory(directory)
 
             For j As Integer = 0 To KcatTargetIndex.Count - 1
                 Dim path As String = IO.Path.Combine(directory, $"fusion_xgb_{j}.model")

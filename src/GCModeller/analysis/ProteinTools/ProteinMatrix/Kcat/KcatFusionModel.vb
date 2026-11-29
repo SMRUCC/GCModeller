@@ -48,6 +48,15 @@ Namespace Kcat
         ''' <summary>训练过程中被跳过的无效样本数量。</summary>
         Public Property SkippedSamples As Integer
 
+        Private m_features As KcatFeatureSet
+
+        ''' <summary>最近一次特征抽取的结果；未执行过 <see cref="PrepareFeatures"/> 时为 <c>Nothing</c>。</summary>
+        Public ReadOnly Property LastFeatures As KcatFeatureSet
+            Get
+                Return m_features
+            End Get
+        End Property
+
         ''' <summary>模型是否已经训练完成或从磁盘装载。</summary>
         Public ReadOnly Property IsTrained As Boolean
             Get
@@ -73,6 +82,22 @@ Namespace Kcat
         ''' <param name="log">可选的训练日志回调。</param>
         ''' <returns>训练报告，包含损失曲线与训练集指标。</returns>
         Public Function Train(samples As IEnumerable(Of KcatSample), Optional log As Action(Of String) = Nothing) As KcatTrainingReport
+            Call PrepareFeatures(samples, log)
+
+            Return FitFusion(log)
+        End Function
+
+        ''' <summary>
+        ''' 第一阶段：编码全部样本、训练两个卷积分支并抽取拼接特征。
+        ''' </summary>
+        ''' <remarks>
+        ''' 该步骤与融合后端无关，因此可以先执行一次，再分别用 MLP 与 XGBoost 训练融合头做对比，
+        ''' 避免重复计算代价最高的卷积训练。
+        ''' </remarks>
+        ''' <param name="samples">训练样本集合。</param>
+        ''' <param name="log">可选的训练日志回调。</param>
+        ''' <returns>抽取得到的特征集合。</returns>
+        Public Function PrepareFeatures(samples As IEnumerable(Of KcatSample), Optional log As Action(Of String) = Nothing) As KcatFeatureSet
             If samples Is Nothing Then
                 Throw New ArgumentNullException(NameOf(samples))
             End If
@@ -145,7 +170,7 @@ Namespace Kcat
             Dim moleculeSize As Integer = Options.MoleculeBranch.EmbeddingSize
             Dim features As Double()() = concat(proteinEmbedding, moleculeEmbedding, proteinSize, moleculeSize)
 
-            ' 4) 分块标准化后训练融合头
+            ' 4) 分块标准化
             Dim scaler As New FeatureScaler()
 
             Call scaler.Fit(features, New Integer()() {
@@ -155,25 +180,52 @@ Namespace Kcat
 
             Me.Scaler = scaler
 
-            Dim scaled As Double()() = scaler.Transform(features)
+            Dim featureSet As New KcatFeatureSet With {
+                .SampleCount = valid.Count,
+                .Skipped = skipped,
+                .Samples = valid.ToArray(),
+                .ProteinEmbedding = proteinEmbedding,
+                .MoleculeEmbedding = moleculeEmbedding,
+                .Features = features,
+                .ScaledFeatures = scaler.Transform(features),
+                .Targets = targets,
+                .NormalizedTargets = normalized,
+                .ProteinLoss = proteinLoss,
+                .MoleculeLoss = moleculeLoss
+            }
+
+            m_features = featureSet
+
+            Return featureSet
+        End Function
+
+        ''' <summary>
+        ''' 第二阶段：用当前 <see cref="KcatOptions.Fusion"/> 配置训练融合头。
+        ''' </summary>
+        ''' <param name="log">可选的训练日志回调。</param>
+        ''' <returns>训练报告，包含损失曲线与训练集指标。</returns>
+        Public Function FitFusion(Optional log As Action(Of String) = Nothing) As KcatTrainingReport
+            If lastFeatures Is Nothing Then
+                Throw New InvalidOperationException("请先调用 PrepareFeatures 抽取分支特征")
+            End If
 
             Me.Fusion = createFusion(Options.Fusion.Backend, Options.Fusion)
 
             Call log?.Invoke($"training fusion head: {Fusion.Name}")
 
-            Call Fusion.Fit(scaled, normalized)
+            Call Fusion.Fit(lastFeatures.ScaledFeatures, lastFeatures.NormalizedTargets)
 
-            Dim predicted As Double()() = transform.Inverse(Fusion.Predict(scaled))
-            Dim metrics As KcatMetric() = KcatEvaluation.Evaluate(predicted, targets)
+            Dim predicted As Double()() = Transform.Inverse(Fusion.Predict(lastFeatures.ScaledFeatures))
+            Dim metrics As KcatMetric() = KcatEvaluation.Evaluate(predicted, lastFeatures.Targets)
 
             Return New KcatTrainingReport With {
-                .SampleCount = valid.Count,
-                .Skipped = skipped,
+                .SampleCount = lastFeatures.SampleCount,
+                .Skipped = lastFeatures.Skipped,
                 .Backend = Fusion.Name,
-                .ProteinEmbeddingSize = proteinSize,
-                .MoleculeEmbeddingSize = moleculeSize,
-                .ProteinLoss = proteinLoss,
-                .MoleculeLoss = moleculeLoss,
+                .ProteinEmbeddingSize = Options.ProteinBranch.EmbeddingSize,
+                .MoleculeEmbeddingSize = Options.MoleculeBranch.EmbeddingSize,
+                .ProteinLoss = lastFeatures.ProteinLoss,
+                .MoleculeLoss = lastFeatures.MoleculeLoss,
                 .FusionLoss = If(TypeOf Fusion Is MlpFusion, DirectCast(Fusion, MlpFusion).LossHistory, New Double() {}),
                 .Metrics = metrics,
                 .Options = Options.DeepClone()
@@ -242,7 +294,7 @@ Namespace Kcat
                 Throw New InvalidOperationException("模型尚未训练，无法保存")
             End If
 
-            Call Directory.CreateDirectory(directory)
+            Call IO.Directory.CreateDirectory(directory)
 
             Call KcatModelText.Save(Path.Combine(directory, "options.txt"), Options)
             Call KcatModelText.Save(Path.Combine(directory, "transform.txt"), Transform)
@@ -341,6 +393,57 @@ Namespace Kcat
                 Case Else
                     Throw New NotSupportedException($"不支持的融合后端：{backend}")
             End Select
+        End Function
+
+    End Class
+
+    ''' <summary>
+    ''' 分支特征抽取的结果：包含两个卷积分支的嵌入、拼接后的特征以及目标矩阵。
+    ''' </summary>
+    Public Class KcatFeatureSet
+
+        ''' <summary>参与特征抽取的样本数量。</summary>
+        Public Property SampleCount As Integer
+
+        ''' <summary>被跳过的无效样本数量。</summary>
+        Public Property Skipped As Integer
+
+        ''' <summary>参与特征抽取的样本。</summary>
+        Public Property Samples As KcatSample()
+
+        ''' <summary>蛋白分支的嵌入矩阵，形状为 [样本数, 蛋白嵌入维度]。</summary>
+        Public Property ProteinEmbedding As Double()()
+
+        ''' <summary>代谢物分支的嵌入矩阵，形状为 [样本数, 代谢物嵌入维度]。</summary>
+        Public Property MoleculeEmbedding As Double()()
+
+        ''' <summary>拼接之后的原始特征矩阵（未标准化）。</summary>
+        Public Property Features As Double()()
+
+        ''' <summary>标准化之后的拼接特征矩阵。</summary>
+        Public Property ScaledFeatures As Double()()
+
+        ''' <summary>原始量纲的目标矩阵，形状为 [样本数, 3]。</summary>
+        Public Property Targets As Double()()
+
+        ''' <summary>目标变换空间下的标签矩阵，形状为 [样本数, 3]。</summary>
+        Public Property NormalizedTargets As Double()()
+
+        ''' <summary>蛋白分支每一轮的损失。</summary>
+        Public Property ProteinLoss As Double()
+
+        ''' <summary>代谢物分支每一轮的损失。</summary>
+        Public Property MoleculeLoss As Double()
+
+        ''' <summary>返回特征维度的描述文本。</summary>
+        ''' <returns>包含两路嵌入维度与拼接维度的文本。</returns>
+        Public Overrides Function ToString() As String
+            Dim proteinSize As Integer = If(ProteinEmbedding IsNot Nothing AndAlso ProteinEmbedding.Length > 0,
+                                            ProteinEmbedding(0).Length, 0)
+            Dim moleculeSize As Integer = If(MoleculeEmbedding IsNot Nothing AndAlso MoleculeEmbedding.Length > 0,
+                                             MoleculeEmbedding(0).Length, 0)
+
+            Return $"features n={SampleCount} protein={proteinSize} molecule={moleculeSize} concat={proteinSize + moleculeSize}"
         End Function
 
     End Class

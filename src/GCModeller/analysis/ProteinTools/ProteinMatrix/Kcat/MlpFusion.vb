@@ -116,7 +116,7 @@ Namespace Kcat
                 Throw New InvalidOperationException("融合头尚未训练，无法保存")
             End If
 
-            Call Directory.CreateDirectory(directory)
+            Call IO.Directory.CreateDirectory(directory)
 
             Dim prefix As String = IO.Path.Combine(directory, "fusion_mlp")
             Dim meta As New MlpFusionMeta With {

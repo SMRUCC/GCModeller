@@ -111,6 +111,22 @@ Namespace Kcat
     End Class
 
     ''' <summary>
+    ''' 卷积分支可用的参数更新算法。
+    ''' </summary>
+    Public Enum CnnSolver
+
+        ''' <summary>Adam 自适应矩估计。收敛快但在小批量下容易振荡。</summary>
+        Adam
+
+        ''' <summary>带惯性的随机梯度下降，数值最稳定，适合作特征提取分支。</summary>
+        SGD
+
+        ''' <summary>AdaGrad 累积梯度平方。</summary>
+        AdaGrad
+
+    End Enum
+
+    ''' <summary>
     ''' 单个 2D CNN 特征提取分支的训练参数。
     ''' </summary>
     Public Class CnnBranchOptions
@@ -139,7 +155,16 @@ Namespace Kcat
         ''' <summary>每批更新的样本数量。</summary>
         Public Property BatchSize As Integer = 16
 
-        ''' <summary>Adam 优化器的学习率。</summary>
+        ''' <summary>权重初始化的随机种子，保证同一配置下的训练结果可复现。</summary>
+        Public Property Seed As Integer = 42
+
+        ''' <summary>参数更新算法，默认使用数值最稳定的 SGD。</summary>
+        Public Property Solver As CnnSolver = CnnSolver.SGD
+
+        ''' <summary>SGD 的动量系数。</summary>
+        Public Property Momentum As Double = 0.9
+
+        ''' <summary>优化器的学习率。</summary>
         Public Property LearningRate As Double = 0.002
 
         ''' <summary>L2 正则化系数。</summary>
@@ -533,7 +558,9 @@ Namespace Kcat
                     Dim s As Double = Math.Sqrt(acc / x.Length)
 
                     Mean(c) = m
-                    Std(c) = If(s <= 0.000000001, 1.0, s)
+                    ' 阈值取得足够小：分支嵌入的尺度可能非常小但仍有真实差异，
+                    ' 过早退化为 1.0 会把整列特征压成常数，导致融合头失效。
+                    Std(c) = If(s <= 0.000000000001, 1.0, s)
                 Next
             Next
         End Sub
@@ -763,13 +790,13 @@ Namespace Kcat
             End If
 
             Dim parts As String() = raw.Split(";"c)
-            Dim array As Array = Array.CreateInstance(elementType, parts.Length)
+            Dim values As Array = Array.CreateInstance(elementType, parts.Length)
 
             For i As Integer = 0 To parts.Length - 1
-                array.SetValue(decodeScalar(elementType, parts(i)), i)
+                values.SetValue(decodeScalar(elementType, parts(i)), i)
             Next
 
-            Return array
+            Return values
         End Function
 
     End Module
