@@ -71,20 +71,62 @@ Namespace Graph
     Public Class DeBruijnGraph : Inherits Builder
 
         ReadOnly k As Integer
+        ReadOnly minKmerCount As Integer
         ' 使用 Dictionary 来存储 K-mer 到节点 ID 的映射，或者直接存储节点对象
         ' 为了覆盖度统计，这里建议使用 Dictionary(Of String, Integer) 来计数
         ReadOnly kmerCounts As New Dictionary(Of String, Integer)
+        Private pendingReads As IEnumerable(Of FastQ)
+        Private graphBuilt As Boolean = False
 
         Public Sub New(reads As IEnumerable(Of FastQ), Optional k As Integer = 31)
-            MyBase.New(reads)
-            Me.k = k
+            Call Me.New(reads, k, 2)
         End Sub
 
+        ''' <summary>
+        ''' 构建 De Bruijn 图，可指定低频 k-mer 的过滤阈值
+        ''' </summary>
+        Public Sub New(reads As IEnumerable(Of FastQ), k As Integer, minKmerCount As Integer)
+            ' VB.NET 要求构造函数调用必须是第一条语句，基类会虚调用 ProcessReads；
+            ' 因此 ProcessReads 只缓存 reads，真正的建图延迟到字段初始化完成后执行。
+            MyBase.New(reads)
+
+            If k < 2 Then
+                Throw New ArgumentException("k must be at least 2 for De Bruijn graph assembly", NameOf(k))
+            End If
+            If minKmerCount < 1 Then
+                Throw New ArgumentException("minKmerCount must be at least 1", NameOf(minKmerCount))
+            End If
+
+            Me.k = k
+            Me.minKmerCount = minKmerCount
+        End Sub
+
+        ''' <summary>
+        ''' 基类构造阶段仅缓存 reads，避免在 k 等字段初始化之前建图
+        ''' </summary>
         Protected Overrides Sub ProcessReads(reads As IEnumerable(Of FQ.FastQ))
+            Me.pendingReads = reads
+        End Sub
+
+        Public Overrides ReadOnly Property Graph As NetworkGraph
+            Get
+                Call BuildGraph()
+
+                Return MyBase.Graph
+            End Get
+        End Property
+
+        Private Sub BuildGraph()
+            If graphBuilt Then
+                Return
+            End If
+
+            graphBuilt = True
+
             ' --- 第一步：统计 K-mer 计数 ---
             ' 注意：这里我们不需要先存所有的 k-mer，可以流式处理，
             ' 但为了后续建图方便，我们通常还是存 k-mer 计数。
-            For Each read As FastQ In reads
+            For Each read As FastQ In pendingReads
                 For Each kmer As String In KSeq.KmerSpans(NucleicAcid.Canonical(read.SequenceData), k)
                     If kmerCounts.ContainsKey(kmer) Then
                         kmerCounts(kmer) += 1
@@ -98,8 +140,8 @@ Namespace Graph
             ' 在这个算法中：节点 = (k-1)-mer，边 = k-mer
             ' 每个 k-mer 直接就定义了起点和终点节点。
             For Each kmer As String In kmerCounts.Keys
-                ' 过滤低频 k-mer（去噪），比如小于 2 的可能是错误
-                If kmerCounts(kmer) < 2 Then
+                ' 过滤低频 k-mer（去噪），低于阈值的可能是测序错误
+                If kmerCounts(kmer) < minKmerCount Then
                     Continue For
                 End If
 
@@ -133,14 +175,20 @@ Namespace Graph
         End Sub
 
         Public Function AssembleContigs() As List(Of String)
+            Call BuildGraph()
+
             Dim contigs As New List(Of String)
             Dim visitedEdges As New HashSet(Of Object) ' 用于记录已经处理过的边，防止重复计算
 
             ' --- 第一阶段：从“非线性”节点出发，寻找线性路径 ---
             ' 遍历所有节点，寻找路径的起点（入度!=1 或 出度!=1）
             For Each node As Node In g.vertex
-                Dim inDegree As Integer = node.degree.In
-                Dim outDegree As Integer = node.degree.Out
+                If node.directedVertex Is Nothing Then
+                    Continue For
+                End If
+
+                Dim inDegree As Integer = node.directedVertex.inDegree
+                Dim outDegree As Integer = node.directedVertex.outDegree
 
                 ' 判断是否为路径的“起始/终止/分支”点
                 Dim isBranchOrTip As Boolean = (inDegree <> 1) OrElse (outDegree <> 1)
@@ -187,7 +235,9 @@ Namespace Graph
             ' 检查是否可以继续前行：
             ' 继续的条件是：目标节点必须只有 1 个入边 AND 1 个出边 (线性节点)
             ' 并且下一条边还没有被访问过
-            If nextNode.degree.In = 1 AndAlso nextNode.degree.Out = 1 Then
+            If nextNode.directedVertex IsNot Nothing AndAlso
+               nextNode.directedVertex.inDegree = 1 AndAlso
+               nextNode.directedVertex.outDegree = 1 Then
                 Dim nextEdge As Edge = nextNode.directedVertex.outgoingEdges.First() ' 取唯一的出边
 
                 If Not visitedEdges.Contains(nextEdge) Then

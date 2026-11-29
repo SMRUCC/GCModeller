@@ -63,7 +63,7 @@ Namespace Graph
 
         Protected ReadOnly g As New NetworkGraph
 
-        Public ReadOnly Property Graph As NetworkGraph
+        Public Overridable ReadOnly Property Graph As NetworkGraph
             Get
                 Return g
             End Get
