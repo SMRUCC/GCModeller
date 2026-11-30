@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat.EnsembleKcatFusion</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>EnsembleKcatFusion {SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>EnsembleKcatFusion</h2>
+
+        <h3>Description</h3>
+
+        <p>基于集成学习（Ensemble）的融合层：三路 CNN 嵌入拼接之后，由 5 个集成模型共同给出 酶催化反应的完整预测（kcat / Vmax / Km 回归、反应方向二分类、EC 一级分类 7 分类）。</p>
+
+<p>集成模块的 <code>IRegressor.Predict</code> 与 <code>IClassifier</code> 都是单输出契约，因此回归端 必须「按目标拆模型」：kcat / Vmax / Km 各训练一个 <a href="cref:T:Microsoft.VisualBasic.MachineLearning.Bootstrapping.Ensemble.VotingRegressor">VotingRegressor</a>， 每个投票器内部是随机森林 + XGBoost + SVR 的加权平均。</p>
+
+<p>分类端的选择受基学习器能力限制：<code>LogisticClassifierLearner</code> 与 <code>XGBoostClassifierLearner</code> 只支持二分类，因此反应方向使用这两者， 而 7 类的 EC 一级分类必须使用支持多类的 SVM 与朴素贝叶斯。</p>
+
+<p>持久化：五个子模型各自写成一个 <code>EnsembleModelStore</code> 模型包 （<code>fusion/kcat</code>、<code>fusion/vmax</code>、<code>fusion/km</code>、<code>fusion/direction</code>、<code>fusion/ec</code>）， 装载过程是零重训的。</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat
+export class EnsembleKcatFusion {
+   # 每个连续目标上各基学习器的训练集 R²，行对应目标、列对应基学习器 （随机森林 / XGBoost / SVR）。用于诊断某个算法是否被性能守卫剔除。
+   BaseScores: <a href="/vignettes/clr/System/Double[].html">Double[][]</a>;
+   # 三个连续目标的回归投票器，顺序为 <code>kcat, Vmax, Km</code>。
+   ContinuousModels: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/Bootstrapping/Ensemble/VotingRegressor.html">VotingRegressor[]</a>;
+   # 方向分类器被禁用时使用的常数输出。
+   DirectionConstant: integer;
+   # 反应方向的二分类投票器；训练集方向类别不足时为 <code>Nothing</code>。
+   DirectionModel: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/Bootstrapping/Ensemble/VotingClassifier.html">VotingClassifier</a>;
+   # EC 一级分类的投票器；可用类别不足时为 <code>Nothing</code>。
+   EcModel: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/Bootstrapping/Ensemble/VotingClassifier.html">VotingClassifier</a>;
+   # 目标编解码器，提供连续目标的逆变换与 EC one-hot 的解析。
+   Encoder: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/KcatTargetEncoder.html">KcatTargetEncoder</a>;
+   # 融合层输入的特征维度。
+   FeatureCount: integer;
+   # 融合层是否已经训练完成或从模型目录装载。
+   IsFitted: boolean;
+   # 集成层参数。
+   Options: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/EnsembleOptions.html">EnsembleOptions</a>;
+   # 训练数据质量问题与降级说明。
+   Warnings: string;
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        <ol>
+<li>use by <i>property</i> member <code>BaseScores</code>: <a href="/vignettes/clr/System/Double[].html">Double[]</a></li>
+<li>use by <i>property</i> member <code>ContinuousModels</code>: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/Bootstrapping/Ensemble/VotingRegressor.html">VotingRegressor</a></li>
+<li>use by <i>property</i> member <code>DirectionModel</code>: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/Bootstrapping/Ensemble/VotingClassifier.html">VotingClassifier</a></li>
+<li>use by <i>property</i> member <code>EcModel</code>: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/Bootstrapping/Ensemble/VotingClassifier.html">VotingClassifier</a></li>
+<li>use by <i>property</i> member <code>Encoder</code>: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/KcatTargetEncoder.html">KcatTargetEncoder</a></li>
+<li>use by <i>property</i> member <code>Options</code>: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/EnsembleOptions.html">EnsembleOptions</a></li>
+</ol>
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>

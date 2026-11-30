@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat.CnnBranch</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>CnnBranch {SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>CnnBranch</h2>
+
+        <h3>Description</h3>
+
+        <p>一个 2D 卷积特征提取分支的封装：多层「卷积 + ReLU + 池化」之后接嵌入层与辅助回归层。</p>
+
+<p>该分支的训练目标与融合层的目标空间一致（已编码的 11 列混合目标），因此卷积核会朝着 动力学参数、反应方向与 EC 一级分类相关的局部模式收敛。训练完成之后通过 <a href="cref:M:SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat.CnnBranch.Encode(System.Double[])">CnnBranch.Encode()</a> 沿图层链前向传播到嵌入层，取出固定维度的特征向量，作为集成融合层的输入。</p>
+
+<p>辅助输出层的维度由 <a href="cref:P:SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat.CnnBranch.TargetCount">CnnBranch.TargetCount</a> 决定，且必须大于 1：<code>TrainerAlgorithm.train</code> 在标签长度为 1 时会走分类分支并对目标值做 <code>CInt</code> 截断，单元素标签会破坏回归训练。</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat
+export class CnnBranch {
+   # 用于提取嵌入向量的最后一个图层下标。
+   EmbeddingLayerIndex: integer;
+   # 嵌入向量的维度。
+   EmbeddingSize: integer;
+   # 输入图像的通道数。
+   InputChannels: integer;
+   # 输入图像的高度。
+   InputHeight: integer;
+   # 写入 <a href="cref:T:Microsoft.VisualBasic.MachineLearning.CNN.data.DataBlock">DataBlock</a> 之前叠加的常数偏移，默认 0.5。
+   InputShift: double;
+   # 输入图像的宽度。
+   InputWidth: integer;
+   # 每一轮训练之后的平均损失。
+   LossHistory: <a href="/vignettes/clr/System/Collections/Generic/IReadOnlyList`1.html">IReadOnlyList`1</a>;
+   # 分支名称，用于日志与模型文件命名。
+   Name: string;
+   # 底层的卷积神经网络实例。
+   Network: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/ConvolutionalNN.html">ConvolutionalNN</a>;
+   # 分支的训练参数。
+   Options: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/CnnBranchOptions.html">CnnBranchOptions</a>;
+   # 辅助回归头的输出维度，即目标空间的列数。
+   TargetCount: integer;
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        <ol>
+<li>use by <i>property</i> member <code>LossHistory</code>: <a href="/vignettes/clr/System/Collections/Generic/IReadOnlyList`1.html">IReadOnlyList`1</a></li>
+<li>use by <i>property</i> member <code>Network</code>: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/ConvolutionalNN.html">ConvolutionalNN</a></li>
+<li>use by <i>property</i> member <code>Options</code>: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/CnnBranchOptions.html">CnnBranchOptions</a></li>
+</ol>
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>

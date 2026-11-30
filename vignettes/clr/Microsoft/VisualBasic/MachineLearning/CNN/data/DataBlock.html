@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Microsoft.VisualBasic.MachineLearning.CNN.data.DataBlock</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>DataBlock {Microsoft.VisualBasic.MachineLearning.CNN.data}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>DataBlock</h2>
+
+        <h3>Description</h3>
+
+        <p>Holding all the data handled by the network. So a layer will receive this class and return a similar block as a output that will be used by the next layer in the chain.</p>
+
+<p>@author Daniel Persson (mailto.woden@gmail.com)</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace Microsoft.VisualBasic.MachineLearning.CNN.data
+export class DataBlock {
+   # Gets the number of channels (depth) of the block.
+   Depth: integer;
+   # Gets the gradient vector that corresponds one to one with <a href="cref:P:Microsoft.VisualBasic.MachineLearning.CNN.data.DataBlock.Weights">DataBlock.Weights</a>.
+   Gradients: double;
+   # Gets the width of the block.
+   SX: integer;
+   # Gets the height of the block.
+   SY: integer;
+   # Optional diagnostic label that identifies where this block came from.
+   trace: string;
+   # the multiple class classify probability weight (or the prediction result)
+   Weights: double;
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        this clr type has no other .net clr type reference.
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>

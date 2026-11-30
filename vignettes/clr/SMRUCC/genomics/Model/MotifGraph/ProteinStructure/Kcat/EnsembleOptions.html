@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat.EnsembleOptions</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>EnsembleOptions {SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>EnsembleOptions</h2>
+
+        <h3>Description</h3>
+
+        <p>集成学习融合层的配置。</p>
+
+<p>融合层由五个集成模型组成：kcat / Vmax / Km 三个回归目标各用一个 <code>VotingRegressor</code>（随机森林 + XGBoost + SVR 的加权平均）， 反应方向用一个二分类 <code>VotingClassifier</code>（逻辑回归 + XGBoost）， EC 号一级分类用一个 7 类 <code>VotingClassifier</code>（SVM + 朴素贝叶斯）。</p>
+
+<p>基学习器的选择受集成模块的硬约束限制：<code>LogisticClassifierLearner</code> 与 <code>XGBoostClassifierLearner</code> 只支持二分类，多分类必须使用 SVM 或朴素贝叶斯， 因此方向与 EC 的分类器基学习器清单不可互换。</p>
+
+<p>本类型只包含基础类型与基础类型数组，<a href="cref:T:SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat.KcatModelText">KcatModelText</a> 可以逐字段往返。</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat
+export class EnsembleOptions {
+   # 离散目标（方向与 EC one-hot）在写入 CNN 辅助回归头之前的放大系数。
+   AuxScale: double;
+   # XGBoost 分类器（反应方向）单棵树的最大深度。
+   ClassifierMaxDepth: integer;
+   # XGBoost 分类器（反应方向）的提升轮数。
+   ClassifierRounds: integer;
+   # 方向分类投票器中「逻辑回归 / XGBoost」的权重。
+   DirectionWeights: double;
+   # EC 分类器的投票模式，默认软投票（概率加权平均）。
+   EcVoting: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/Bootstrapping/Ensemble/VotingMode.html">VotingMode</a>;
+   # EC 分类投票器中「SVM / 朴素贝叶斯」的权重。
+   EcWeights: double;
+   # 随机森林单棵树允许的最大分支数。
+   ForestMaxBranch: integer;
+   # 随机森林的树的棵数。
+   ForestTrees: integer;
+   # 是否启用「基学习器性能守卫」。
+   GuardBaseModels: boolean;
+   # 核方法基学习器（SVR / SVM）最多使用的训练行数；小于等于 0 表示不限。
+   MaxKernelSamples: integer;
+   # 基学习器参与投票所需的最小训练集 R²。
+   MinBaseR2: double;
+   # 某个类别参与训练所需的最少样本数。样本数不足的类别会被剔除并记录告警， 避免 SVM 与朴素贝叶斯在极少数类上退化。
+   MinSamplesPerClass: integer;
+   # 回归投票器中「随机森林 / XGBoost / SVR」的权重。
+   RegressionWeights: double;
+   # 基学习器的随机种子。
+   Seed: integer;
+   # SVR 的惩罚系数。
+   SvrC: double;
+   # SVR 的不敏感带宽度。
+   SvrEpsilon: double;
+   # SVR 的 RBF 核宽度；小于等于 0 时自动取特征数的倒数。
+   SvrGamma: double;
+   # XGBoost 回归器单棵树的最大深度。
+   XGBoostMaxDepth: integer;
+   # XGBoost 回归器的提升轮数。
+   XGBoostRounds: integer;
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        <ol>
+<li>use by <i>property</i> member <code>EcVoting</code>: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/Bootstrapping/Ensemble/VotingMode.html">VotingMode</a></li>
+</ol>
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>

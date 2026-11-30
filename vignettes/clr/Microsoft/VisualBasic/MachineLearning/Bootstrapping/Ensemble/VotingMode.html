@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Microsoft.VisualBasic.MachineLearning.Bootstrapping.Ensemble.VotingMode</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>VotingMode {Microsoft.VisualBasic.MachineLearning.Bootstrapping.Ensemble}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>VotingMode</h2>
+
+        <h3>Description</h3>
+
+        <p>Voting 集成器的聚合方式</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace Microsoft.VisualBasic.MachineLearning.Bootstrapping.Ensemble
+export class VotingMode extends <a href="/vignettes/clr/System/Enum.html">Enum</a> {
+   # 硬投票：每个基模型先取 argmax，再按「一模型一票」（或加权）多数决
+   Hard: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/Bootstrapping/Ensemble/VotingMode.html">VotingMode</a> = 0;
+
+   # 软投票：对各基模型的概率向量做加权平均后取 argmax，要求基模型都能给出概率
+   Soft: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/Bootstrapping/Ensemble/VotingMode.html">VotingMode</a> = 1;
+
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        <ol>
+<li>this class extends from <a href="/vignettes/clr/System/Enum.html">Enum</a> class: <a href="/vignettes/clr/System/Enum.html">Enum</a></li>
+<li>use by <i>field</i> member <code>Hard</code>: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/Bootstrapping/Ensemble/VotingMode.html">VotingMode</a></li>
+<li>use by <i>field</i> member <code>Soft</code>: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/Bootstrapping/Ensemble/VotingMode.html">VotingMode</a></li>
+</ol>
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>

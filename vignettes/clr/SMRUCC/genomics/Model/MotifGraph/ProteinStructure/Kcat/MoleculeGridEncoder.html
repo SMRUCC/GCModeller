@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat.MoleculeGridEncoder</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>MoleculeGridEncoder {SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>MoleculeGridEncoder</h2>
+
+        <h3>Description</h3>
+
+        <p>把代谢物的 SMILES 结构式编码为固定尺寸的多通道二维「分子图像」矩阵。</p>
+
+<p>编码流程：解析 SMILES 得到分子图，生成 2D 平面布局坐标，把坐标归一化并居中之后栅格化到 <code>GridSize × GridSize</code> 的网格上，每个原子写入元素类别、形式电荷、芳香性、原子度、 氢原子数与键级和等通道，每条化学键再用 Bresenham 直线写入键通道。</p>
+
+<p>当 2D 布局失败（分子过于刚性、坐标退化或解析异常）时，自动回退为「原子下标邻接矩阵」的 栅格化形式，保证任何可解析的分子都能产出确定形状的矩阵。</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat
+export class MoleculeGridEncoder {
+   # 输出的通道数量。
+   ChannelCount_: integer;
+   # 输出矩阵的边长。
+   GridSize: integer;
+   # 编码参数。
+   Options: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/MoleculeMatrixOptions.html">MoleculeMatrixOptions</a>;
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        <ol>
+<li>use by <i>property</i> member <code>Options</code>: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/MoleculeMatrixOptions.html">MoleculeMatrixOptions</a></li>
+</ol>
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>

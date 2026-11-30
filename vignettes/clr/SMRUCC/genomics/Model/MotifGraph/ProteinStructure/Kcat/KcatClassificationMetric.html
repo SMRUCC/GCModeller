@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat.KcatClassificationMetric</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>KcatClassificationMetric {SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>KcatClassificationMetric</h2>
+
+        <h3>Description</h3>
+
+        <p>二分类目标的评估指标（反应方向）。</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat
+export class KcatClassificationMetric {
+   # 准确率。
+   Accuracy: double;
+   # 参与评估的样本数量。
+   Count: integer;
+   # 宏平均 F1。
+   MacroF1: double;
+   # 负类（可逆反应）的 F1。
+   NegativeF1: double;
+   # 正类（不可逆反应）的 F1。
+   PositiveF1: double;
+   # 观测为正类的样本数量。
+   Positives: integer;
+   # 目标名称。
+   Target: string;
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        this clr type has no other .net clr type reference.
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>

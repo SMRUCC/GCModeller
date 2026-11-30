@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat.Dataset.KcatTrainingResult</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>KcatTrainingResult {SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat.Dataset}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>KcatTrainingResult</h2>
+
+        <h3>Description</h3>
+
+        <p>训练 + 验证结果：模型、训练报告、训练/测试集指标与测试集预测。</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat.Dataset
+export class KcatTrainingResult {
+   # 测试集上的平均 R²。
+   MeanR2: double;
+   # 训练好的模型。
+   Model: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/KcatFusionModel.html">KcatFusionModel</a>;
+   # 模型目录（调用 <a href="cref:M:SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat.Dataset.KcatTrainingResult.Save(System.String,System.String@,System.String@,System.String@)">KcatTrainingResult.Save()</a> 之后才有值）。
+   ModelDir: string;
+   # 训练报告（损失曲线与配置快照）。
+   Report: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/KcatTrainingReport.html">KcatTrainingReport</a>;
+   # 测试集指标。
+   Test: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/Dataset/KcatEvaluationResult.html">KcatEvaluationResult</a>;
+   # 测试集预测结果。
+   TestPredictions: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/KcatPrediction.html">KcatPrediction[]</a>;
+   # 评估所用的测试样本（用于模型往返比对的探针）。
+   TestSamples: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/KcatSample.html">KcatSample[]</a>;
+   # 训练集指标。
+   Train: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/Dataset/KcatEvaluationResult.html">KcatEvaluationResult</a>;
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        <ol>
+<li>use by <i>property</i> member <code>Model</code>: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/KcatFusionModel.html">KcatFusionModel</a></li>
+<li>use by <i>property</i> member <code>Report</code>: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/KcatTrainingReport.html">KcatTrainingReport</a></li>
+<li>use by <i>property</i> member <code>Test</code>: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/Dataset/KcatEvaluationResult.html">KcatEvaluationResult</a></li>
+<li>use by <i>property</i> member <code>TestPredictions</code>: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/KcatPrediction.html">KcatPrediction</a></li>
+<li>use by <i>property</i> member <code>TestSamples</code>: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/KcatSample.html">KcatSample</a></li>
+<li>use by <i>property</i> member <code>Train</code>: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/Dataset/KcatEvaluationResult.html">KcatEvaluationResult</a></li>
+</ol>
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>

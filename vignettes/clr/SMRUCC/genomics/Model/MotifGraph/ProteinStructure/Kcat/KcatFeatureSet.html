@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat.KcatFeatureSet</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>KcatFeatureSet {SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>KcatFeatureSet</h2>
+
+        <h3>Description</h3>
+
+        <p>分支特征抽取的结果：包含三路卷积的嵌入、拼接后的特征以及目标矩阵。</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat
+export class KcatFeatureSet {
+   # CNN 辅助头训练空间下的目标矩阵，形状为 [样本数, 11]。
+   EncodedTargets: <a href="/vignettes/clr/System/Double[].html">Double[][]</a>;
+   # 酶分支的嵌入矩阵，形状为 [样本数, 酶嵌入维度]。
+   EnzymeEmbedding: <a href="/vignettes/clr/System/Double[].html">Double[][]</a>;
+   # 酶分支每一轮的损失。
+   EnzymeLoss: double;
+   # 拼接之后的原始特征矩阵（未标准化）。
+   Features: <a href="/vignettes/clr/System/Double[].html">Double[][]</a>;
+   # 产物 SMILES 缺失（使用零图像）的样本数量。
+   MissingProducts: integer;
+   # 产物分支的嵌入矩阵，形状为 [样本数, 产物嵌入维度]。
+   ProductEmbedding: <a href="/vignettes/clr/System/Double[].html">Double[][]</a>;
+   # 产物分支每一轮的损失。
+   ProductLoss: double;
+   # 参与特征抽取的样本数量。
+   SampleCount: integer;
+   # 参与特征抽取的样本。
+   Samples: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/KcatSample.html">KcatSample[]</a>;
+   # 标准化之后的拼接特征矩阵。
+   ScaledFeatures: <a href="/vignettes/clr/System/Double[].html">Double[][]</a>;
+   # 被跳过的无效样本数量。
+   Skipped: integer;
+   # 底物分支的嵌入矩阵，形状为 [样本数, 底物嵌入维度]。
+   SubstrateEmbedding: <a href="/vignettes/clr/System/Double[].html">Double[][]</a>;
+   # 底物分支每一轮的损失。
+   SubstrateLoss: double;
+   # 原始量纲的目标矩阵，形状为 [样本数, 11]。
+   Targets: <a href="/vignettes/clr/System/Double[].html">Double[][]</a>;
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        <ol>
+<li>use by <i>property</i> member <code>EncodedTargets</code>: <a href="/vignettes/clr/System/Double[].html">Double[]</a></li>
+<li>use by <i>property</i> member <code>EnzymeEmbedding</code>: <a href="/vignettes/clr/System/Double[].html">Double[]</a></li>
+<li>use by <i>property</i> member <code>Features</code>: <a href="/vignettes/clr/System/Double[].html">Double[]</a></li>
+<li>use by <i>property</i> member <code>ProductEmbedding</code>: <a href="/vignettes/clr/System/Double[].html">Double[]</a></li>
+<li>use by <i>property</i> member <code>Samples</code>: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/KcatSample.html">KcatSample</a></li>
+<li>use by <i>property</i> member <code>ScaledFeatures</code>: <a href="/vignettes/clr/System/Double[].html">Double[]</a></li>
+<li>use by <i>property</i> member <code>SubstrateEmbedding</code>: <a href="/vignettes/clr/System/Double[].html">Double[]</a></li>
+<li>use by <i>property</i> member <code>Targets</code>: <a href="/vignettes/clr/System/Double[].html">Double[]</a></li>
+</ol>
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>

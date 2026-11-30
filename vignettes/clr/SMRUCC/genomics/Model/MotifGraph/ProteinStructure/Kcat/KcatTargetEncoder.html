@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat.KcatTargetEncoder</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>KcatTargetEncoder {SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>KcatTargetEncoder</h2>
+
+        <h3>Description</h3>
+
+        <p>11 列混合目标的编解码器：连续动力学目标走 <a href="cref:T:SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat.KcatTargetTransform">KcatTargetTransform</a> 的 log10 加 z-score 变换，反应方向与 EC 一级分类 one-hot 走独立的分段编码。</p>
+
+<p>目标空间的列序由 <a href="cref:T:SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat.KcatTargetIndex">KcatTargetIndex</a> 定义： <code>kcat, Vmax, Km</code>（0~2）、<code>direction</code>（3）、<code>EC1 ~ EC7</code>（4~10）。</p>
+
+<p>连续量的量级跨度很大，必须先取对数再标准化；方向与 one-hot 本身是 0/1，若直接混入 同一个平方误差，梯度会被连续列淹没。因此在编码时对离片段乘以 <a href="cref:P:SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat.KcatTargetEncoder.AuxScale">KcatTargetEncoder.AuxScale</a> 提升其在 CNN 辅助回归头中损失权重。该放大只作用于辅助头，融合层直接使用原始的 方向标签与 one-hot 目标，不做缩放。</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat
+export class KcatTargetEncoder {
+   # 离散目标在 CNN 辅助回归头中的放大系数。
+   AuxScale: double;
+   # 连续目标的 log10 与 z-score 变换参数。
+   Continuous: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/KcatTargetTransform.html">KcatTargetTransform</a>;
+   # 连续目标的变换参数是否已经拟合。
+   IsFitted: boolean;
+   # 拟合阶段产生的数据质量告警（方向缺失、EC 号无法解析等）。
+   Warnings: string;
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        <ol>
+<li>use by <i>property</i> member <code>Continuous</code>: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/KcatTargetTransform.html">KcatTargetTransform</a></li>
+</ol>
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>

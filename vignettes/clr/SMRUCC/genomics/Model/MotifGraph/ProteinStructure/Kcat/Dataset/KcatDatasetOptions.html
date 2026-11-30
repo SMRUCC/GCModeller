@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat.Dataset.KcatDatasetOptions</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>KcatDatasetOptions {SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat.Dataset}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>KcatDatasetOptions</h2>
+
+        <h3>Description</h3>
+
+        <p>kcat 训练数据集构建的全部可调参数。</p>
+
+<p>数据来源为三份本地/远程资源：BRENDA 的 JSON（测量值）、ChEBI 的 obo（化合物名称 → SMILES）、 UniProt 的 REST 接口（accession → 酶序列）。</p>
+
+<p>该类型只承载参数与校验，不做任何 IO；实际的解析与下载由 <a href="cref:T:SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat.Dataset.ChebiCompoundIndex">ChebiCompoundIndex</a>、<a href="cref:T:SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat.Dataset.UniProtSequenceProvider">UniProtSequenceProvider</a> 与 <a href="cref:T:SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat.Dataset.KcatDatasetPipeline">KcatDatasetPipeline</a> 完成。</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat.Dataset
+export class KcatDatasetOptions {
+   # BRENDA 数据文件路径（JSON 或 TXT，按扩展名自动识别）。
+   BrendaPath: string;
+   # 只解析前多少个 EC 条目（小于等于 0 表示全量）；用于让脚本测试在可控时间内跑完。
+   BrendaTake: integer;
+   # ChEBI 名称索引的缓存文件路径；文件存在时直接加载，避免重复解析数百 MB 的 obo。
+   ChebiCachePath: string;
+   # ChEBI 的 obo 文件路径。
+   ChebiOboPath: string;
+   # 辅因子名称黑名单：作为底物时丢弃该测量，作为产物时让位给真正的反应产物。
+   Cofactors: string;
+   # 三路 CNN 的训练轮数。
+   Epochs: integer;
+   # 模型输入网格的边长。
+   GridSize: integer;
+   # 连续标签缺失时的处理策略。
+   ImputeKm: boolean;
+   # 训练融合层所用的随机种子。
+   ModelSeed: integer;
+   # 是否强制重建 ChEBI 缓存。
+   RebuildChebiCache: boolean;
+   # 是否只保留带 UniProt 登录号的记录（激活序列补全的前提）。
+   RequireAccession: boolean;
+   # 分层抽样后的样本上限；小于等于 0 表示使用全部候选样本（全量模式）。
+   SampleSize: integer;
+   # 抽样与划分所用的随机种子，固定之后结果可复现。
+   Seed: integer;
+   # 训练集占比，剩余部分作为测试集。
+   TrainRatio: double;
+   # UniProt 序列的本地缓存目录，每个 accession 一个 fasta 文件。
+   UniProtCacheDir: string;
+   # UniProt 并发下载的线程上限。
+   UniProtConcurrency: integer;
+   # 单条序列下载失败之后的额外重试次数。
+   UniProtRetry: integer;
+   # 单条序列下载的超时时间（毫秒）。
+   UniProtTimeoutMs: integer;
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        this clr type has no other .net clr type reference.
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>

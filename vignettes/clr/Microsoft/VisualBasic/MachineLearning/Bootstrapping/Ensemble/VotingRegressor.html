@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Microsoft.VisualBasic.MachineLearning.Bootstrapping.Ensemble.VotingRegressor</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>VotingRegressor {Microsoft.VisualBasic.MachineLearning.Bootstrapping.Ensemble}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>VotingRegressor</h2>
+
+        <h3>Description</h3>
+
+        <p>Voting 回归器：对各基回归器的预测值做加权平均。</p>
+
+<p>回归没有「概率」概念，因此这里只有加权均值；若需要抗异常值的聚合， 请使用 <a href="cref:T:Microsoft.VisualBasic.MachineLearning.Bootstrapping.Ensemble.BaggingRegressor">BaggingRegressor</a> 的中位数聚合。</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace Microsoft.VisualBasic.MachineLearning.Bootstrapping.Ensemble
+export class VotingRegressor {
+   # 基模型数量
+   BaseModelCount: integer;
+   # 训练后的基模型
+   BaseModels: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/Bootstrapping/Ensemble/IRegressor.html">IRegressor[]</a>;
+   # 训练期的特征维度；<code>0</code> 表示未知
+   FeatureWidth: integer;
+   ModelCategory: string;
+   ModelKind: string;
+   # 调用方提供的原始权重（归一化之前）；<code>Nothing</code> 表示构造时未指定、按等权处理。 模型持久化保存的正是这份原始值。
+   OriginalWeights: double;
+   # 是否并行训练基模型（默认关闭，避免与算法库内部并行嵌套）
+   Parallel: boolean;
+   # 归一化后的聚合权重
+   Weights: double;
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        <ol>
+<li>use by <i>property</i> member <code>BaseModels</code>: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/Bootstrapping/Ensemble/IRegressor.html">IRegressor</a></li>
+</ol>
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>

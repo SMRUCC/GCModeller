@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat.KcatSample</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>KcatSample {SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>KcatSample</h2>
+
+        <h3>Description</h3>
+
+        <p>一条酶催化反应样本：酶序列、底物 SMILES、产物 SMILES，以及动力学参数、反应方向与 EC 号标签。</p>
+
+<p>该类型同时作为 CSV/TSV 表格的行模型使用，列名与 <a href="cref:P:Microsoft.VisualBasic.ComponentModel.DataSourceModel.SchemaMaps.DataAttribute.Name">DataAttribute.Name</a> 保持一致， 以便直接通过 <code>LoadCsv(Of KcatSample)(explicit:=True)</code> 读取真实酶催化数据表。</p>
+
+<p>产物 SMILES 与方向、EC 号都是可选列：缺失的产物在编码阶段退化为全零图像， 缺失的方向记为 <code>-1</code>、缺失或非法 EC 号解析为 0，两者都不会被纳入对应的分类器训练。</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat
+export class KcatSample {
+   # 反应方向：0 表示可逆反应、1 表示不可逆反应；-1 表示未标注。
+   Direction: integer;
+   # EC 号的一级分类号；0 表示没有可用标签。
+   EcLevel1: integer;
+   # EC 号，例如 <code>1.1.1.1</code>；只使用其一级分类。
+   EcNumber: string;
+   # 样本的唯一标识。
+   ID: string;
+   # 催化常数 kcat（单位 s^-1）。
+   Kcat: double;
+   # 米氏常数 Km。
+   Km: double;
+   # 产物的 SMILES 结构式；为空时对应分支输入全零图像。
+   ProductSmiles: string;
+   # 蛋白质序列的标识，同时用于从 fasta 文件中反查序列。
+   ProteinId: string;
+   # 酶的氨基酸序列。
+   Sequence: string;
+   # 底物的 SMILES 结构式。
+   Smiles: string;
+   # 最大反应速率 Vmax。
+   Vmax: double;
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        this clr type has no other .net clr type reference.
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>

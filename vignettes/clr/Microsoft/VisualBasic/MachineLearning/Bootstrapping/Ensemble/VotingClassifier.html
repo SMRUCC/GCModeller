@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Microsoft.VisualBasic.MachineLearning.Bootstrapping.Ensemble.VotingClassifier</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>VotingClassifier {Microsoft.VisualBasic.MachineLearning.Bootstrapping.Ensemble}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>VotingClassifier</h2>
+
+        <h3>Description</h3>
+
+        <p>Voting 分类器：把多个异质分类器的输出聚合成一个概率向量。</p>
+
+<p><code>Soft</code> 模式对概率做加权平均；<code>Hard</code> 模式先按 <code>argmax</code> 取标签， 再按加权票数聚合成概率向量（票数占比），因此两种模式都满足 <code>IClassifier</code> 的概率契约。</p>
+
+<p>每个基模型的概率向量都会先通过 <code>ProbabilityMath.AlignTo</code> 对齐到 全局 <code>Classes</code>，因此基模型的类别顺序不同也不会互相污染。</p>
+
+<p>可持久化：<a href="cref:M:Microsoft.VisualBasic.MachineLearning.Bootstrapping.Ensemble.VotingClassifier.Save(System.String)">VotingClassifier.Save()</a> 把基模型、归一化权重与投票模式写入模型包， <a href="cref:M:Microsoft.VisualBasic.MachineLearning.Bootstrapping.Ensemble.Persistence.EnsembleModelStore.LoadClassifier(System.String)">EnsembleModelStore.LoadClassifier()</a> 用 <code>Sub New(trained, classes, weights, mode, featureWidth)</code> 零重训恢复。</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace Microsoft.VisualBasic.MachineLearning.Bootstrapping.Ensemble
+export class VotingClassifier {
+   # 基模型数量
+   BaseModelCount: integer;
+   # 训练后的基模型
+   BaseModels: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/Bootstrapping/Ensemble/IClassifier.html">IClassifier[]</a>;
+   Classes: double;
+   # 训练期的特征维度；<code>0</code> 表示未知
+   FeatureWidth: integer;
+   ModelCategory: string;
+   ModelKind: string;
+   # 调用方提供的原始权重（归一化之前）；<code>Nothing</code> 表示构造时未指定、按等权处理。 模型持久化保存的正是这份原始值。
+   OriginalWeights: double;
+   # 是否并行训练基模型（与 <a href="cref:P:Microsoft.VisualBasic.MachineLearning.Bootstrapping.Ensemble.VotingRegressor.Parallel">VotingRegressor.Parallel</a> 对称）。 默认关闭，避免与算法库内部的并行实现相互嵌套。
+   Parallel: boolean;
+   # 当前投票模式
+   Voting: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/Bootstrapping/Ensemble/VotingMode.html">VotingMode</a>;
+   # 归一化后的聚合权重
+   Weights: double;
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        <ol>
+<li>use by <i>property</i> member <code>BaseModels</code>: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/Bootstrapping/Ensemble/IClassifier.html">IClassifier</a></li>
+<li>use by <i>property</i> member <code>Voting</code>: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/Bootstrapping/Ensemble/VotingMode.html">VotingMode</a></li>
+</ol>
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>

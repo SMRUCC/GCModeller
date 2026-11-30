@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat.CnnBranchOptions</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>CnnBranchOptions {SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>CnnBranchOptions</h2>
+
+        <h3>Description</h3>
+
+        <p>单个 2D CNN 特征提取分支的训练参数。</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat
+export class CnnBranchOptions {
+   # 每批更新的样本数量。
+   BatchSize: integer;
+   # 各卷积层的输出通道数量，数组长度即卷积层数量。默认三层。
+   ConvFilters: integer;
+   # 全连接层的 dropout 概率，0 表示不使用 dropout。
+   Dropout: double;
+   # 分支输出的特征向量维度。
+   EmbeddingSize: integer;
+   # 训练轮数。
+   Epochs: integer;
+   # 每个训练轮次最多参与更新的样本数量；小于等于 0 表示使用全部样本。
+   EpochSampleSize: integer;
+   # 卷积核的边长（方形核）。
+   KernelSize: integer;
+   # L2 正则化系数。
+   L2Decay: double;
+   # 优化器的学习率。
+   LearningRate: double;
+   # SGD 的动量系数。
+   Momentum: double;
+   # 卷积的零填充宽度。
+   Padding: integer;
+   # 最大池化窗口的边长。
+   PoolSize: integer;
+   # 权重初始化的随机种子，保证同一配置下的训练结果可复现。
+   Seed: integer;
+   # 参数更新算法，默认使用数值最稳定的 SGD。
+   Solver: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/CnnSolver.html">CnnSolver</a>;
+   # 卷积的滑动步长。
+   Stride: integer;
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        <ol>
+<li>use by <i>property</i> member <code>Solver</code>: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/CnnSolver.html">CnnSolver</a></li>
+</ol>
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>

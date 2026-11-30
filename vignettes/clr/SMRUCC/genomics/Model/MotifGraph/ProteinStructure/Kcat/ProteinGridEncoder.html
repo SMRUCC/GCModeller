@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat.ProteinGridEncoder</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>ProteinGridEncoder {SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>ProteinGridEncoder</h2>
+
+        <h3>Description</h3>
+
+        <p>把任意长度的蛋白质氨基酸序列编码为固定尺寸的二维「氨基酸距离矩阵」。</p>
+
+<p>编码流程：先把序列等分成 <code>GridSize</code> 个片段（片段数不超过残基数量）， 每个片段计算一个残基描述子向量（20 维氨基酸组成 + 5 维理化性质）， 再计算片段之间的欧氏距离得到距离矩阵，同时计算余弦相似度得到第二个通道。 由于片段顺序与序列顺序一致，该矩阵保留了序列的全局排布信息，同时尺寸固定，适合 2D 卷积。</p>
+
+<p>输出为扁平 <a href="cref:T:System.Double">Double</a> 数组，顺序为 <code>(row, col, channel)</code>， 与 <code>DataBlock</code> 的 channel-last 内存布局 <code>index = (SX*y + x)*Depth + depth</code> 一致。</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat
+export class ProteinGridEncoder {
+   # 输出的通道数量。
+   ChannelCount: integer;
+   # 输出矩阵的边长。
+   GridSize: integer;
+   # 编码参数。
+   Options: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/ProteinMatrixOptions.html">ProteinMatrixOptions</a>;
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        <ol>
+<li>use by <i>property</i> member <code>Options</code>: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/ProteinMatrixOptions.html">ProteinMatrixOptions</a></li>
+</ol>
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>

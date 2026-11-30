@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat.KcatPrediction</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>KcatPrediction {SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>KcatPrediction</h2>
+
+        <h3>Description</h3>
+
+        <p>模型对一条「酶序列 + 底物 SMILES + 产物 SMILES」输入的预测结果， 连续数值已还原到原始物理量纲，方向与 EC 一级分类以离散标签给出。</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat
+export class KcatPrediction {
+   # 预测的反应方向：0 可逆、1 不可逆；-1 表示模型无法给出方向。
+   Direction: integer;
+   # 预测的 EC 一级分类号；0 表示模型无法给出分类。
+   EcLevel1: integer;
+   # 返回 EC 一级分类号的文本形式；无法预测时为空字符串。
+   EcNumber: string;
+   # EC 一级分类的 7 维 one-hot 预测。
+   EcOneHot: double;
+   # EC 一级分类的 7 维概率预测（下标 0 对应 EC 1），用于 top-k 评估。
+   EcProbability: double;
+   # 预测的催化常数 kcat。
+   Kcat: double;
+   # 预测的米氏常数 Km。
+   Km: double;
+   # 输入产物的 SMILES。
+   ProductSmiles: string;
+   # 输入酶的标识（如果提供）。
+   ProteinId: string;
+   # 输入底物的 SMILES。
+   Smiles: string;
+   # 预测的最大反应速率 Vmax。
+   Vmax: double;
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        this clr type has no other .net clr type reference.
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>

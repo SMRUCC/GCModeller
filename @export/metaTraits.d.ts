@@ -128,11 +128,13 @@ declare namespace metaTraits {
        * 
         * @param dir 每一个子目录是一个微生物基因组，目录名即物种名，
         *  其中包含一个 Pfam.csv 文件
+        * @param filename 
+        * + default value Is ``'Pfam.csv'``.
         * @param env 
         * + default value Is ``null``.
         * @return 一个以基因组名为键的 list，每一个元素是该基因组的蛋白质组 Pfam 注释
       */
-      function pfam_proteomes(dir: string, env?: object): object;
+      function pfam_proteomes(dir: string, filename?: string, env?: object): object;
    }
    module save {
       /**

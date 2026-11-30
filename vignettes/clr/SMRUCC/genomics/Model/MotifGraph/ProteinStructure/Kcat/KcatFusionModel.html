@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat.KcatFusionModel</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>KcatFusionModel {SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>KcatFusionModel</h2>
+
+        <h3>Description</h3>
+
+        <p>酶催化反应预测模型：酶序列、底物 SMILES、产物 SMILES 三路 2D CNN 各自提取特征， 拼接之后由集成学习（Ensemble）融合，输出 kcat / Vmax / Km、反应方向与 EC 一级分类。</p>
+
+<p>训练采用二阶段后期融合：先让三路卷积分支各自回归 11 列混合目标（连续动力学参数 + 方向 + EC one-hot），使卷积核朝着与反应相关的局部模式收敛；再把三路嵌入层的激活 拼接起来，训练集成融合层。这样既绕开了现有 CNN 实现不支持多输入图结构的限制， 又能让三路特征在同一个目标空间里对齐。</p>
+
+<p>特征拼接的顺序固定为「酶嵌入 → 底物嵌入 → 产物嵌入」，与 <a href="cref:T:SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat.FeatureScaler">FeatureScaler</a> 的分块标准化以及模型持久化保持一致；模型目录内保存了目标编解码参数、标准化参数、 三路 CNN 与五个集成子模型，装载后可直接用于预测。</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat
+export class KcatFusionModel {
+   # 11 列混合目标的编解码器。
+   Encoder: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/KcatTargetEncoder.html">KcatTargetEncoder</a>;
+   # 酶序列的卷积分支。
+   EnzymeBranch: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/CnnBranch.html">CnnBranch</a>;
+   # 集成学习融合层。
+   Fusion: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/EnsembleKcatFusion.html">EnsembleKcatFusion</a>;
+   # 模型是否已经训练完成或从磁盘装载。
+   IsTrained: boolean;
+   # 最近一次特征抽取的结果；未执行过 <a href="cref:M:SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat.KcatFusionModel.PrepareFeatures(System.Collections.Generic.IEnumerable{SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat.KcatSample},System.Action{System.String})">KcatFusionModel.PrepareFeatures()</a> 时为 <code>Nothing</code>。
+   LastFeatures: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/KcatFeatureSet.html">KcatFeatureSet</a>;
+   # 模型配置。
+   Options: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/KcatOptions.html">KcatOptions</a>;
+   # 产物的卷积分支。
+   ProductBranch: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/CnnBranch.html">CnnBranch</a>;
+   # 产物结构编码器。
+   ProductEncoder: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/MoleculeGridEncoder.html">MoleculeGridEncoder</a>;
+   # 酶序列编码器。
+   ProteinEncoder: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/ProteinGridEncoder.html">ProteinGridEncoder</a>;
+   # 拼接特征的标准化参数。
+   Scaler: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/FeatureScaler.html">FeatureScaler</a>;
+   # 训练过程中被跳过的无效样本数量。
+   SkippedSamples: integer;
+   # 底物的卷积分支。
+   SubstrateBranch: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/CnnBranch.html">CnnBranch</a>;
+   # 底物结构编码器。
+   SubstrateEncoder: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/MoleculeGridEncoder.html">MoleculeGridEncoder</a>;
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        <ol>
+<li>use by <i>property</i> member <code>Encoder</code>: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/KcatTargetEncoder.html">KcatTargetEncoder</a></li>
+<li>use by <i>property</i> member <code>EnzymeBranch</code>: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/CnnBranch.html">CnnBranch</a></li>
+<li>use by <i>property</i> member <code>Fusion</code>: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/EnsembleKcatFusion.html">EnsembleKcatFusion</a></li>
+<li>use by <i>property</i> member <code>LastFeatures</code>: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/KcatFeatureSet.html">KcatFeatureSet</a></li>
+<li>use by <i>property</i> member <code>Options</code>: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/KcatOptions.html">KcatOptions</a></li>
+<li>use by <i>property</i> member <code>ProductBranch</code>: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/CnnBranch.html">CnnBranch</a></li>
+<li>use by <i>property</i> member <code>ProductEncoder</code>: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/MoleculeGridEncoder.html">MoleculeGridEncoder</a></li>
+<li>use by <i>property</i> member <code>ProteinEncoder</code>: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/ProteinGridEncoder.html">ProteinGridEncoder</a></li>
+<li>use by <i>property</i> member <code>Scaler</code>: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/FeatureScaler.html">FeatureScaler</a></li>
+<li>use by <i>property</i> member <code>SubstrateBranch</code>: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/CnnBranch.html">CnnBranch</a></li>
+<li>use by <i>property</i> member <code>SubstrateEncoder</code>: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/MoleculeGridEncoder.html">MoleculeGridEncoder</a></li>
+</ol>
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>

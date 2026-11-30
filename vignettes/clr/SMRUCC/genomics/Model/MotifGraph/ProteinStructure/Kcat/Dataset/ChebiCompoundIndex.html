@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat.Dataset.ChebiCompoundIndex</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>ChebiCompoundIndex {SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat.Dataset}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>ChebiCompoundIndex</h2>
+
+        <h3>Description</h3>
+
+        <p>ChEBI 本体中「化合物名称 → SMILES」的索引。</p>
+
+<p>数据源是 260MB 级别的 <code>chebi.obo</code>；SMILES 存放在 <code>property_value: chemrof:smiles_string "..." xsd:string</code> 行里， 而 <code>BasicTerm</code> 只暴露 id/name/def/is_a/namespace，因此必须走 <a href="cref:M:SMRUCC.genomics.foundation.OBO_Foundry.IO.Models.RawTerm.GetData">RawTerm.GetData()</a> 读取原始字段。</p>
+
+<p>BRENDA 的化合物命名与 ChEBI 不完全一致（希腊字母、正负号、括号、空格）， 因此这里维护两级索引：<code>exact</code> 是原样小写键，<code>loose</code> 是归一化键。 查询先精确后归一化，仍未命中则记入 <a href="cref:P:SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat.Dataset.ChebiCompoundIndex.Unmatched">ChebiCompoundIndex.Unmatched</a> 供人工补全。</p>
+
+<p><a href="cref:M:SMRUCC.genomics.foundation.OBO_Foundry.IO.Models.OBOFile.GetRawTerms">OBOFile.GetRawTerms()</a> 首次遍历会把全部 term 缓存在内存中， 所以解析一次之后必须把紧凑索引写入 TSV 缓存，后续运行直接读缓存。</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat.Dataset
+export class ChebiCompoundIndex {
+   # 精确索引的条目数量。
+   Count: integer;
+   # 索引是否已经装载了内容。
+   IsEmpty: boolean;
+   # 归一化索引的条目数量。
+   LooseCount: integer;
+   # 已经查询过但没有命中的化合物名称。
+   Unmatched: string;
+   # 索引对应的 ChEBI 数据版本（obo 头部 <code>data-version</code>）。
+   Version: string;
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        this clr type has no other .net clr type reference.
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>

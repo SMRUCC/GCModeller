@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Microsoft.VisualBasic.MachineLearning.CNN.LayerTypes</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>LayerTypes {Microsoft.VisualBasic.MachineLearning.CNN}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>LayerTypes</h2>
+
+        <h3>Description</h3>
+
+        <p>Identifies the kind of a CNN layer; the <a href="cref:T:System.ComponentModel.DescriptionAttribute">DescriptionAttribute</a> value is the tag persisted in the model file.</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace Microsoft.VisualBasic.MachineLearning.CNN
+export class LayerTypes extends <a href="/vignettes/clr/System/Enum.html">Enum</a> {
+   # Convolution layer (<code>conv</code>).
+   [@desc "conv"]
+   Convolution: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/LayerTypes.html">LayerTypes</a> = 0;
+
+   # Input layer (<code>input</code>).
+   [@desc "input"]
+   Input: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/LayerTypes.html">LayerTypes</a> = 1;
+
+   # Output layer (<code>output</code>).
+   [@desc "output"]
+   Output: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/LayerTypes.html">LayerTypes</a> = 2;
+
+   # Max pooling layer (<code>pool</code>).
+   [@desc "pool"]
+   Pool: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/LayerTypes.html">LayerTypes</a> = 3;
+
+   # Rectified linear unit activation (<code>relu</code>).
+   [@desc "relu"]
+   ReLU: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/LayerTypes.html">LayerTypes</a> = 4;
+
+   # Softmax activation (<code>softmax</code>).
+   [@desc "softmax"]
+   SoftMax: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/LayerTypes.html">LayerTypes</a> = 5;
+
+   # Sigmoid activation (<code>sigmoid</code>).
+   [@desc "sigmoid"]
+   Sigmoid: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/LayerTypes.html">LayerTypes</a> = 6;
+
+   # Hyperbolic tangent activation (<code>tanh</code>).
+   [@desc "tanh"]
+   Tanh: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/LayerTypes.html">LayerTypes</a> = 7;
+
+   # Maxout activation (<code>maxout</code>).
+   [@desc "maxout"]
+   Maxout: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/LayerTypes.html">LayerTypes</a> = 8;
+
+   # Local response normalization (<code>lrn</code>).
+   [@desc "lrn"]
+   LRN: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/LayerTypes.html">LayerTypes</a> = 9;
+
+   # Dropout regularization (<code>dropout</code>).
+   [@desc "dropout"]
+   Dropout: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/LayerTypes.html">LayerTypes</a> = 10;
+
+   # Fully connected (linear) layer (<code>fully_connect</code>).
+   [@desc "fully_connect"]
+   FullyConnected: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/LayerTypes.html">LayerTypes</a> = 11;
+
+   # Alias of <a href="cref:F:Microsoft.VisualBasic.MachineLearning.CNN.LayerTypes.FullyConnected">LayerTypes.FullyConnected</a> (<code>linear</code>).
+   [@desc "linear"]
+   Linear: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/LayerTypes.html">LayerTypes</a> = 11;
+
+   # Regression loss layer (<code>regression</code>).
+   [@desc "regression"]
+   Regression: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/LayerTypes.html">LayerTypes</a> = 12;
+
+   # Support vector machine loss layer (<code>svm</code>).
+   [@desc "svm"]
+   SVM: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/LayerTypes.html">LayerTypes</a> = 13;
+
+   # Transposed (de)convolution layer (<code>conv_transpose</code>).
+   [@desc "conv_transpose"]
+   Conv2DTranspose: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/LayerTypes.html">LayerTypes</a> = 14;
+
+   # Skip connection concat layer (<code>concat</code>).
+   [@desc "concat"]
+   Concat: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/LayerTypes.html">LayerTypes</a> = 15;
+
+   # Fourier feature mapping layer (<code>fourier_feature</code>).
+   [@desc "fourier_feature"]
+   FourierFeature: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/LayerTypes.html">LayerTypes</a> = 16;
+
+   # Leaky ReLU activation (<code>leaky_relu</code>).
+   [@desc "leaky_relu"]
+   LeakyReLU: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/LayerTypes.html">LayerTypes</a> = 17;
+
+   # Gaussian activation (<code>gaussian</code>).
+   [@desc "gaussian"]
+   Gaussian: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/LayerTypes.html">LayerTypes</a> = 18;
+
+   # Exponential linear unit activation (<code>elu</code>).
+   [@desc "elu"]
+   Elu: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/LayerTypes.html">LayerTypes</a> = 19;
+
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        <ol>
+<li>this class extends from <a href="/vignettes/clr/System/Enum.html">Enum</a> class: <a href="/vignettes/clr/System/Enum.html">Enum</a></li>
+<li>use by <i>field</i> member <code>Convolution</code>: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/LayerTypes.html">LayerTypes</a></li>
+<li>use by <i>field</i> member <code>Input</code>: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/LayerTypes.html">LayerTypes</a></li>
+<li>use by <i>field</i> member <code>Output</code>: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/LayerTypes.html">LayerTypes</a></li>
+<li>use by <i>field</i> member <code>Pool</code>: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/LayerTypes.html">LayerTypes</a></li>
+<li>use by <i>field</i> member <code>ReLU</code>: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/LayerTypes.html">LayerTypes</a></li>
+<li>use by <i>field</i> member <code>SoftMax</code>: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/LayerTypes.html">LayerTypes</a></li>
+<li>use by <i>field</i> member <code>Sigmoid</code>: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/LayerTypes.html">LayerTypes</a></li>
+<li>use by <i>field</i> member <code>Tanh</code>: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/LayerTypes.html">LayerTypes</a></li>
+<li>use by <i>field</i> member <code>Maxout</code>: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/LayerTypes.html">LayerTypes</a></li>
+<li>use by <i>field</i> member <code>LRN</code>: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/LayerTypes.html">LayerTypes</a></li>
+<li>use by <i>field</i> member <code>Dropout</code>: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/LayerTypes.html">LayerTypes</a></li>
+<li>use by <i>field</i> member <code>FullyConnected</code>: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/LayerTypes.html">LayerTypes</a></li>
+<li>use by <i>field</i> member <code>Linear</code>: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/LayerTypes.html">LayerTypes</a></li>
+<li>use by <i>field</i> member <code>Regression</code>: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/LayerTypes.html">LayerTypes</a></li>
+<li>use by <i>field</i> member <code>SVM</code>: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/LayerTypes.html">LayerTypes</a></li>
+<li>use by <i>field</i> member <code>Conv2DTranspose</code>: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/LayerTypes.html">LayerTypes</a></li>
+<li>use by <i>field</i> member <code>Concat</code>: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/LayerTypes.html">LayerTypes</a></li>
+<li>use by <i>field</i> member <code>FourierFeature</code>: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/LayerTypes.html">LayerTypes</a></li>
+<li>use by <i>field</i> member <code>LeakyReLU</code>: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/LayerTypes.html">LayerTypes</a></li>
+<li>use by <i>field</i> member <code>Gaussian</code>: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/LayerTypes.html">LayerTypes</a></li>
+<li>use by <i>field</i> member <code>Elu</code>: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/LayerTypes.html">LayerTypes</a></li>
+</ol>
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>

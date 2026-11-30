@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat.KcatTrainingReport</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>KcatTrainingReport {SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>KcatTrainingReport</h2>
+
+        <h3>Description</h3>
+
+        <p>酶催化反应模型的训练报告。</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat
+export class KcatTrainingReport {
+   # 融合层名称。
+   Backend: string;
+   # 训练集上的反应方向分类指标。
+   DirectionMetric: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/KcatClassificationMetric.html">KcatClassificationMetric</a>;
+   # 训练集上的 EC 一级分类指标。
+   EcMetric: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/KcatEcMetric.html">KcatEcMetric</a>;
+   # 酶嵌入的维度。
+   EnzymeEmbeddingSize: integer;
+   # 酶分支每一轮的损失。
+   EnzymeLoss: double;
+   # 训练集上三个连续目标 R² 的平均值。
+   MeanR2: double;
+   # 训练集上三个连续目标的指标。
+   Metrics: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/KcatMetric.html">KcatMetric[]</a>;
+   # 产物 SMILES 缺失（使用零图像）的样本数量。
+   MissingProducts: integer;
+   # 训练所用的完整配置快照。
+   Options: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/KcatOptions.html">KcatOptions</a>;
+   # 产物嵌入的维度。
+   ProductEmbeddingSize: integer;
+   # 产物分支每一轮的损失。
+   ProductLoss: double;
+   # 参与训练的有效样本数量。
+   SampleCount: integer;
+   # 被跳过的无效样本数量。
+   Skipped: integer;
+   # 底物嵌入的维度。
+   SubstrateEmbeddingSize: integer;
+   # 底物分支每一轮的损失。
+   SubstrateLoss: double;
+   # 融合层给出的数据质量与降级告警。
+   Warnings: string;
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        <ol>
+<li>use by <i>property</i> member <code>DirectionMetric</code>: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/KcatClassificationMetric.html">KcatClassificationMetric</a></li>
+<li>use by <i>property</i> member <code>EcMetric</code>: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/KcatEcMetric.html">KcatEcMetric</a></li>
+<li>use by <i>property</i> member <code>Metrics</code>: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/KcatMetric.html">KcatMetric</a></li>
+<li>use by <i>property</i> member <code>Options</code>: <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/KcatOptions.html">KcatOptions</a></li>
+</ol>
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>

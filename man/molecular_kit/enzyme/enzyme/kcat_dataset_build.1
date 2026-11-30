@@ -1,0 +1,27 @@
+.\" man page create by R# package system.
+.TH ENZYME 2 2000-1月 "kcat_dataset_build" "kcat_dataset_build"
+.SH NAME
+kcat_dataset_build \- 
+.SH SYNOPSIS
+\fIkcat_dataset_build(\fBbrenda\fR as string, 
+\fBchebi\fR as string, 
+\fBchebi_cache\fR as string = \fB<NULL>\fR, 
+\fBuniprot_cache\fR as string = "uniprot-cache", 
+\fBsample_size\fR as integer = 3000, 
+\fBtrain_ratio\fR as double = 0.75, 
+\fBseed\fR as integer = 42, 
+\fBbrenda_take\fR as integer = 0, 
+\fBconcurrency\fR as integer = 8, 
+\fBtimeout_ms\fR as integer = 15000, 
+\fBgrid\fR as integer = 24, 
+\fBepochs\fR as integer = 25, 
+\fBindex\fR as <generic> ChebiCompoundIndex = \fB<NULL>\fR, 
+[\fB<Environment>\fR]);\fR
+.SH SEE ALSO
+enzyme
+.SH FILES
+.PP
+molecular_kit.dll
+.PP
+.SH AUTHOR
+Written by \fBxie.guigang@gcmodeller.org\fR

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat.Dataset.KcatDatasetStatistics</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>KcatDatasetStatistics {SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat.Dataset}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>KcatDatasetStatistics</h2>
+
+        <h3>Description</h3>
+
+        <p>数据集构建过程中每一级的样本数量统计，用于解释「为什么最后只剩下这么多样本」。</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat.Dataset
+export class KcatDatasetStatistics {
+   # BRENDA 导出的测量行数（已按登录号过滤）。
+   BrendaMeasurements: integer;
+   # 候选样本数量（底物与产物 SMILES 都齐备）。
+   Candidates: integer;
+   # ChEBI 索引的条目数量。
+   ChebiEntries: integer;
+   # 只有辅因子产物、但仍被保留的行数。
+   CofactorOnlyProduct: integer;
+   # 因为底物是辅因子而丢弃的行数。
+   CofactorSubstrateSkipped: integer;
+   # Km 缺失并按同 EC 中位数插补的数量。
+   KmImputed: integer;
+   # Km 完全缺失且无法插补而剔除的候选数量。
+   KmMissing: integer;
+   # 产物名称无法映射到 SMILES 的行数。
+   ProductMissing: integer;
+   # 拿到序列但标签或字段不合法而被剔除的样本数量。
+   Rejected: integer;
+   # 分层抽样之后的样本数量。
+   Sampled: integer;
+   # UniProt 缓存命中的条数。
+   SequenceCacheHits: integer;
+   # UniProt 实际下载的条数。
+   SequenceDownloaded: integer;
+   # 序列下载失败/缺失而被剔除的样本数量。
+   SequenceMissing: integer;
+   # 通过归一化（非精确）匹配到底物 SMILES 的行数。
+   SubstrateLooseMatched: integer;
+   # 底物名称无法映射到 SMILES 的行数。
+   SubstrateMissing: integer;
+   # 最终测试集样本数量。
+   TestCount: integer;
+   # 最终训练集样本数量。
+   TrainCount: integer;
+   # 样本覆盖的 UniProt 登录号数量。
+   UniqueAccession: integer;
+   # 样本覆盖的 EC 数量。
+   UniqueEc: integer;
+   # kcat 有效（正数）的测量行数。
+   ValidKcat: integer;
+   # 缺少 Vmax（比活或分子量缺失）而剔除的候选数量。
+   VmaxMissing: integer;
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        this clr type has no other .net clr type reference.
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>
