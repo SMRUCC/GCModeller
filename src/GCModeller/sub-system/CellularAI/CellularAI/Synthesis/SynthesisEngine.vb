@@ -46,6 +46,7 @@ Namespace Synthesis
         Private m_tieSums As New Dictionary(Of Integer, Double)
         Private m_libraries As Double()
         Private m_columns As ControlColumns
+        Private ReadOnly m_columnsGate As New Object
 
         Private Sub New(controls As CsrMatrix, fractions As Double(), meanCpm As Double(),
                         eligible As Boolean(), depth As Integer, log2Cg As Double())
@@ -82,7 +83,11 @@ Namespace Synthesis
         Public ReadOnly Property Columns As ControlColumns
             Get
                 If m_columns Is Nothing Then
-                    m_columns = New ControlColumns(Controls)
+                    SyncLock m_columnsGate
+                        If m_columns Is Nothing Then
+                            m_columns = New ControlColumns(Controls)
+                        End If
+                    End SyncLock
                 End If
 
                 Return m_columns

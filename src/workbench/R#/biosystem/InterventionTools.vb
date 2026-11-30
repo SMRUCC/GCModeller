@@ -48,23 +48,20 @@ Module InterventionTools
     ''' </remarks>
     <ExportAPI("knockouts")>
     <RApiReturn(GetType(InterventionResult), GetType(GlobalPerturbationResult))>
-    Public Function KnockoutGene(bnlearn As Object, <RRawVectorArgument(TypeCodes.string)> geneNames As Object, Optional verbose As Boolean = False) As Object
+    Public Function KnockoutGene(bnlearn As Object, <RRawVectorArgument(TypeCodes.string)> geneNames As Object,
+                                 Optional verbose As Boolean = False,
+                                 Optional parallel As Boolean = False) As Object
         If TypeOf bnlearn Is ModularNetworkPipeline Then
             Return DirectCast(bnlearn, ModularNetworkPipeline).InsilicoPerturbation(CLRVector.asCharacter(geneNames), InterventionMode.Knockout).ToArray
         Else
-            Dim result As New List(Of InterventionResult)
-
             If TypeOf bnlearn Is vbObject Then
                 bnlearn = DirectCast(bnlearn, vbObject).target
             ElseIf bnlearn Is Nothing Then
                 Return Nothing
             End If
 
-            For Each geneName As String In TqdmWrapper.Wrap(CLRVector.asCharacter(geneNames), wrap_console:=verbose)
-                Call result.Add(DirectCast(bnlearn, InsilicoPerturbationExperiment).KnockoutGene(geneName))
-            Next
-
-            Return result.ToArray
+            Return RunAll(DirectCast(bnlearn, InsilicoPerturbationExperiment), CLRVector.asCharacter(geneNames),
+                          InterventionMode.Knockout, verbose, parallel)
         End If
     End Function
 
@@ -89,23 +86,20 @@ Module InterventionTools
     ''' </returns>
     <ExportAPI("overexpress")>
     <RApiReturn(GetType(InterventionResult), GetType(GlobalPerturbationResult))>
-    Public Function overexpress(bnlearn As Object, <RRawVectorArgument(TypeCodes.string)> geneNames As Object, Optional verbose As Boolean = False) As Object
+    Public Function overexpress(bnlearn As Object, <RRawVectorArgument(TypeCodes.string)> geneNames As Object,
+                                Optional verbose As Boolean = False,
+                                Optional parallel As Boolean = False) As Object
         If TypeOf bnlearn Is ModularNetworkPipeline Then
             Return DirectCast(bnlearn, ModularNetworkPipeline).InsilicoPerturbation(CLRVector.asCharacter(geneNames), InterventionMode.Overexpression).ToArray
         Else
-            Dim result As New List(Of InterventionResult)
-
             If TypeOf bnlearn Is vbObject Then
                 bnlearn = DirectCast(bnlearn, vbObject).target
             ElseIf bnlearn Is Nothing Then
                 Return Nothing
             End If
 
-            For Each geneName As String In TqdmWrapper.Wrap(CLRVector.asCharacter(geneNames), wrap_console:=verbose)
-                Call result.Add(DirectCast(bnlearn, InsilicoPerturbationExperiment).OverexpressGene(geneName))
-            Next
-
-            Return result.ToArray
+            Return RunAll(DirectCast(bnlearn, InsilicoPerturbationExperiment), CLRVector.asCharacter(geneNames),
+                          InterventionMode.Overexpression, verbose, parallel)
         End If
     End Function
 
@@ -130,24 +124,69 @@ Module InterventionTools
     ''' </returns>
     <ExportAPI("knockdown")>
     <RApiReturn(GetType(InterventionResult), GetType(GlobalPerturbationResult))>
-    Public Function knockdownGene(bnlearn As Object, <RRawVectorArgument(TypeCodes.string)> geneNames As Object, Optional verbose As Boolean = False) As Object
+    Public Function knockdownGene(bnlearn As Object, <RRawVectorArgument(TypeCodes.string)> geneNames As Object,
+                                  Optional verbose As Boolean = False,
+                                  Optional parallel As Boolean = False) As Object
         If TypeOf bnlearn Is ModularNetworkPipeline Then
             Return DirectCast(bnlearn, ModularNetworkPipeline).InsilicoPerturbation(CLRVector.asCharacter(geneNames), InterventionMode.Knockdown).ToArray
         Else
-            Dim result As New List(Of InterventionResult)
-
             If TypeOf bnlearn Is vbObject Then
                 bnlearn = DirectCast(bnlearn, vbObject).target
             ElseIf bnlearn Is Nothing Then
                 Return Nothing
             End If
 
-            For Each geneName As String In TqdmWrapper.Wrap(CLRVector.asCharacter(geneNames), wrap_console:=verbose)
-                Call result.Add(DirectCast(bnlearn, InsilicoPerturbationExperiment).KnockDownGene(geneName))
+            Return RunAll(DirectCast(bnlearn, InsilicoPerturbationExperiment), CLRVector.asCharacter(geneNames),
+                          InterventionMode.Knockdown, verbose, parallel)
+        End If
+    End Function
+
+    ''' <summary>
+    ''' 逐基因执行扰动；<paramref name="parallel"/> 为 <c>True</c> 时并行执行，
+    ''' 但<b>返回顺序仍与基因顺序一致</b>（先按位置写结果，再整体返回）。
+    ''' </summary>
+    ''' <remarks>
+    ''' 之所以默认串行：单次扰动内部已经用了多核（合成内核按基因并行），
+    ''' 再在外层并行会造成嵌套并行、把线程池打满反而更慢。
+    ''' 只有在"每个扰动都很小、需要靠外层并发吃满 CPU"时才建议开启。
+    ''' </remarks>
+    Private Function RunAll(experiment As InsilicoPerturbationExperiment, names As String(),
+                            mode As InterventionMode, verbose As Boolean,
+                            parallel As Boolean) As InterventionResult()
+        If names Is Nothing OrElse names.Length = 0 Then
+            Return New InterventionResult() {}
+        End If
+
+        If Not parallel OrElse names.Length < 2 Then
+            Dim serial As New List(Of InterventionResult)
+
+            For Each geneName As String In TqdmWrapper.Wrap(names, wrap_console:=verbose)
+                Call serial.Add(RunOne(experiment, geneName, mode))
             Next
 
-            Return result.ToArray
+            Return serial.ToArray
         End If
+
+        Dim result(names.Length - 1) As InterventionResult
+
+        Call System.Threading.Tasks.Parallel.For(0, names.Length,
+            Sub(i As Integer)
+                result(i) = RunOne(experiment, names(i), mode)
+            End Sub)
+
+        Return result
+    End Function
+
+    Private Function RunOne(experiment As InsilicoPerturbationExperiment, geneName As String,
+                            mode As InterventionMode) As InterventionResult
+        Select Case mode
+            Case InterventionMode.Knockout
+                Return experiment.KnockoutGene(geneName)
+            Case InterventionMode.Knockdown
+                Return experiment.KnockDownGene(geneName)
+            Case Else
+                Return experiment.OverexpressGene(geneName)
+        End Select
     End Function
 
     <ExportAPI("target_gene")>

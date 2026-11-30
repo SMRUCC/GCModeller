@@ -119,6 +119,7 @@ Public Module virtualCellularTools
     ''' <param name="model">由 <c>model.build</c> 或 <c>model.open</c> 得到的模型</param>
     ''' <param name="cells">默认合成细胞数；<c>intervention</c> 包的 api 未显式指定时使用</param>
     ''' <param name="seed">随机种子</param>
+    ''' <param name="threads">合成内核的并行度；<c>0</c>（默认）用满所有核心，<c>1</c> 为串行</param>
     ''' <returns>
     ''' 实现了 <see cref="InsilicoPerturbationExperiment"/> 的 <see cref="CellularAIPerturbation"/>，
     ''' 可直接传给 <c>intervention::overexpress</c> / <c>knockouts</c> / <c>knockdown</c>。
@@ -127,9 +128,11 @@ Public Module virtualCellularTools
     <RApiReturn(GetType(CellularAIPerturbation))>
     Public Function AsPerturbation(model As VirtualCellModel,
                                    Optional cells As Integer = 400,
-                                   Optional seed As Integer = 0) As CellularAIPerturbation
+                                   Optional seed As Integer = 0,
+                                   Optional threads As Integer = 0) As CellularAIPerturbation
         Return New CellularAIPerturbation(model, seed) With {
-            .DefaultCells = If(cells > 0, cells, 400)
+            .DefaultCells = If(cells > 0, cells, 400),
+            .MaxDegreeOfParallelism = If(threads > 0, threads, 0)
         }
     End Function
 
