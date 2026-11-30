@@ -167,27 +167,35 @@ Namespace Kcat.Dataset
         ''' <param name="grid">输入网格边长。</param>
         ''' <param name="epochs">三路 CNN 的训练轮数。</param>
         ''' <param name="seed">随机种子。</param>
+        ''' <param name="minSamplesPerClass">类别参与训练所需的最少样本数。</param>
+        ''' <param name="epochSampleSize">每个 epoch 参与更新的样本上限；0 表示全部。</param>
+        ''' <param name="maxKernelSamples">SVR / SVM 最多使用的训练行数；0 表示不限。</param>
         ''' <returns>模型配置。</returns>
         Public Function CreateDefaultOptions(Optional grid As Integer = 24, Optional epochs As Integer = 25,
                                              Optional seed As Integer = 42,
-                                             Optional minSamplesPerClass As Integer = 5) As KcatOptions
+                                             Optional minSamplesPerClass As Integer = 5,
+                                             Optional epochSampleSize As Integer = 0,
+                                             Optional maxKernelSamples As Integer = 1200) As KcatOptions
             Dim proteinBranch As New CnnBranchOptions With {
                 .EmbeddingSize = 16,
                 .ConvFilters = New Integer() {8, 16, 16},
                 .Epochs = epochs,
-                .Dropout = 0.15
+                .Dropout = 0.15,
+                .EpochSampleSize = epochSampleSize
             }
             Dim moleculeBranch As New CnnBranchOptions With {
                 .EmbeddingSize = 12,
                 .ConvFilters = New Integer() {8, 16, 16},
                 .Epochs = epochs,
-                .Dropout = 0.2
+                .Dropout = 0.2,
+                .EpochSampleSize = epochSampleSize
             }
             Dim productBranch As New CnnBranchOptions With {
                 .EmbeddingSize = 12,
                 .ConvFilters = New Integer() {8, 16, 16},
                 .Epochs = epochs,
-                .Dropout = 0.2
+                .Dropout = 0.2,
+                .EpochSampleSize = epochSampleSize
             }
 
             Return New KcatOptions With {
@@ -205,6 +213,7 @@ Namespace Kcat.Dataset
                     .ClassifierRounds = 60,
                     .ClassifierMaxDepth = 4,
                     .MinSamplesPerClass = Math.Max(1, minSamplesPerClass),
+                    .MaxKernelSamples = maxKernelSamples,
                     .Seed = seed
                 },
                 .Seed = seed

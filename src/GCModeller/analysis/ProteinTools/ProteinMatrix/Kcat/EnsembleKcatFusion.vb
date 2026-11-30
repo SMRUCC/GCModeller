@@ -320,7 +320,15 @@ Namespace Kcat
             scores = New Double(learners.Length - 1) {}
 
             For i As Integer = 0 To learners.Length - 1
-                trained(i) = learners(i).Fit(x, y)
+                Dim fitX As Double()() = x
+                Dim fitY As Double() = y
+
+                ' 只有核方法做行数上限，其余学习器始终使用全部样本
+                If TypeOf learners(i) Is Ens.SvmRegressorLearner Then
+                    Call randomSubset(x, y, Options.MaxKernelSamples, fitX, fitY)
+                End If
+
+                trained(i) = learners(i).Fit(fitX, fitY)
                 scores(i) = r2(trained(i), x, y)
             Next
 
@@ -386,6 +394,55 @@ Namespace Kcat
             If Double.IsNaN(ssResidual) OrElse Double.IsInfinity(ssResidual) Then Return Double.MinValue
 
             Return 1.0 - ssResidual / ssTotal
+        End Function
+
+        ''' <summary>
+        ''' 按行数上限随机抽取训练数据；不超过上限时原样返回。
+        ''' </summary>
+        ''' <param name="x">完整特征矩阵。</param>
+        ''' <param name="y">完整标签向量。</param>
+        ''' <param name="limit">行数上限；小于等于 0 表示不限。</param>
+        ''' <param name="subsetX">抽取之后的特征矩阵。</param>
+        ''' <param name="subsetY">抽取之后的标签向量。</param>
+        Private Sub randomSubset(x As Double()(), y As Double(), limit As Integer,
+                                 ByRef subsetX As Double()(), ByRef subsetY As Double())
+            If limit <= 0 OrElse x.Length <= limit Then
+                subsetX = x
+                subsetY = y
+                Return
+            End If
+
+            Dim random As New Random(Options.Seed)
+            Dim index As Integer() = Enumerable.Range(0, x.Length) _
+                .OrderBy(Function(i) random.Next()) _
+                .Take(limit) _
+                .ToArray()
+
+            subsetX = index.Select(Function(i) x(i)).ToArray()
+            subsetY = index.Select(Function(i) y(i)).ToArray()
+        End Sub
+
+        ''' <summary>
+        ''' 按类别分层抽取训练行，每个类别至少保留 1 条，避免截断把小类别整类删掉。
+        ''' </summary>
+        ''' <param name="index">待抽取的行下标。</param>
+        ''' <param name="level">每一行对应的类别号。</param>
+        ''' <param name="limit">行数上限；小于等于 0 表示不限。</param>
+        ''' <returns>抽取之后的行下标。</returns>
+        Private Function stratifiedSubset(index As Integer(), level As Integer(), limit As Integer) As Integer()
+            If limit <= 0 OrElse index.Length <= limit Then Return index
+
+            Dim random As New Random(Options.Seed)
+            Dim picked As New List(Of Integer)
+
+            For Each bucket In index.GroupBy(Function(i) level(i))
+                Dim items As Integer() = bucket.OrderBy(Function(i) random.Next()).ToArray()
+                Dim quota As Integer = Math.Max(1, CInt(Math.Round(items.Length * limit / CDbl(index.Length))))
+
+                Call picked.AddRange(items.Take(Math.Min(quota, items.Length)))
+            Next
+
+            Return picked.ToArray()
         End Function
 
         ''' <summary>训练反应方向的二分类投票器，必要时降级为常数输出。</summary>
@@ -468,12 +525,20 @@ Namespace Kcat
                 Call warnings.Add($"EC level(s) without enough samples are not predictable: {missing}")
             End If
 
-            Dim features As Double()() = index.Select(Function(i) x(i)).ToArray()
-            Dim y As Double() = index.Select(Function(i) CDbl(level(i))).ToArray()
+            ' 核方法的训练代价随样本量平方增长，这里按类别分层截断，保证每个类别都仍有代表
+            Dim kept As Integer() = stratifiedSubset(index, level, Options.MaxKernelSamples)
+            Dim features As Double()() = kept.Select(Function(i) x(i)).ToArray()
+            Dim y As Double() = kept.Select(Function(i) CDbl(level(i))).ToArray()
             Dim learners As New List(Of Ens.IClassifierLearner) From {
                 New Ens.SvmClassifierLearner With {.C = 8.0, .IndexOffset = 1},
                 New Ens.NaiveBayesClassifierLearner With {.Smoothing = 1.0}
             }
+
+            If kept.Length < index.Length Then
+                Call warnings.Add(
+                    $"EC classifier is trained on a stratified subset of {kept.Length}/{index.Length} samples " &
+                    $"(MaxKernelSamples={Options.MaxKernelSamples})")
+            End If
             Dim voting As New Ens.VotingClassifier(learners, Options.EcWeights, Options.EcVoting)
 
             Call voting.Train(features, y)

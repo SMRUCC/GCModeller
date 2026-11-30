@@ -389,6 +389,8 @@ Public Module enzyme_tools
                               Optional epochs As Integer = 0,
                               Optional seed As Integer = -1,
                               Optional min_class_samples As Integer = 5,
+                              Optional epoch_sample_size As Integer = 0,
+                              Optional max_kernel_samples As Integer = 1200,
                               Optional env As Environment = Nothing) As Object
         If dataset Is Nothing Then
             Return RInternal.debug.stop("the kcat dataset is nothing!", env)
@@ -405,7 +407,9 @@ Public Module enzyme_tools
             If(grid > 0, grid, defaultGrid),
             If(epochs > 0, epochs, defaultEpochs),
             If(seed >= 0, seed, defaultSeed),
-            min_class_samples)
+            min_class_samples,
+            epoch_sample_size,
+            max_kernel_samples)
 
         Try
             Return KcatModelTrainer.Train(dataset, options, logger("kcat"))

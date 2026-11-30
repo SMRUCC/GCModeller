@@ -247,9 +247,14 @@ Namespace Kcat
 
             Me.Fusion = New EnsembleKcatFusion(Encoder, Options.Ensemble)
 
-            Call log?.Invoke($"training fusion layer: {Fusion}")
+            Call log?.Invoke($"training fusion layer: {EnsembleKcatFusion.Name} " &
+                             $"features={m_features.ScaledFeatures(0).Length} " &
+                             $"targets={KcatTargetIndex.Count} " &
+                             $"samples={m_features.ScaledFeatures.Length}")
 
             Call Fusion.Fit(m_features.ScaledFeatures, m_features.Targets)
+
+            Call log?.Invoke($"fusion layer fitted: {Fusion}")
 
             For Each warning As String In Fusion.Warnings
                 Call log?.Invoke("fusion warning: " & warning)

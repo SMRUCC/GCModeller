@@ -1,3 +1,4 @@
+Imports System.Diagnostics
 Imports System.IO
 Imports System.Linq
 Imports Microsoft.VisualBasic.MachineLearning.CNN
@@ -178,6 +179,9 @@ Namespace Kcat
             Dim block As New DataBlock(InputWidth, InputHeight, InputChannels, 0)
             Dim random As New Random(seed)
             Dim order As Integer() = Enumerable.Range(0, images.Length).ToArray()
+            Dim limit As Integer = If(Options.EpochSampleSize > 0,
+                                      Math.Min(Options.EpochSampleSize, images.Length),
+                                      images.Length)
 
             For epoch As Integer = 1 To Options.Epochs
                 ' Fisher-Yates 洗牌，保证每个 epoch 的样本顺序不同
@@ -190,8 +194,12 @@ Namespace Kcat
                 Next
 
                 Dim loss As Double = 0
+                Dim watch As Stopwatch = Stopwatch.StartNew()
 
-                For Each index As Integer In order
+                ' 只取洗牌之后的前 limit 条：大样本集时每轮抽样，多轮累计仍覆盖全部样本
+                For k As Integer = 0 To limit - 1
+                    Dim index As Integer = order(k)
+
                     Call writeInput(block, images(index))
 
                     Dim result = trainer.train(block, targets(index), Nothing)
@@ -199,10 +207,13 @@ Namespace Kcat
                     loss += result.Loss
                 Next
 
-                Dim mean As Double = loss / images.Length
+                watch.Stop()
+
+                Dim mean As Double = loss / Math.Max(limit, 1)
 
                 Call history.Add(mean)
-                Call log?.Invoke($"[{Name}] epoch {epoch}/{Options.Epochs} loss={mean:G6}")
+                Call log?.Invoke($"[{Name}] epoch {epoch}/{Options.Epochs} loss={mean:G6} " &
+                                 $"n={limit} {watch.ElapsedMilliseconds} ms")
             Next
 
             Return history.ToArray()

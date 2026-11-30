@@ -92,7 +92,14 @@ DebugAudit::capture_as("full_test_rows", nrow(test_frame));
 # ------------------------------------------------------------
 print("[STEP] 3/5 train on the full dataset");
 
-let result = enzyme::kcat_train(dataset, grid = 20, epochs = 15, min_class_samples = 1);
+let result = enzyme::kcat_train(
+    dataset,
+    grid = 20,
+    epochs = 15,
+    min_class_samples = 1,
+    epoch_sample_size = 1200,
+    max_kernel_samples = 1200
+);
 
 print(enzyme::kcat_metrics(result, part = "train"));
 print(enzyme::kcat_metrics(result, part = "test"));

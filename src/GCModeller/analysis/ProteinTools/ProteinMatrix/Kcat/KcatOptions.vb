@@ -185,6 +185,16 @@ Namespace Kcat
         ''' <summary>每批更新的样本数量。</summary>
         Public Property BatchSize As Integer = 16
 
+        ''' <summary>
+        ''' 每个训练轮次最多参与更新的样本数量；小于等于 0 表示使用全部样本。
+        ''' </summary>
+        ''' <remarks>
+        ''' 纯托管实现的 2D 卷积在数万条样本上单轮耗时随样本量超线性增长（大数组分配触发
+        ''' LOH 回收），因此大样本集时按轮随机抽样：每一轮都重新洗牌并截取前
+        ''' <c>EpochSampleSize</c> 条，多个轮次累计仍然覆盖全部样本。
+        ''' </remarks>
+        Public Property EpochSampleSize As Integer = 0
+
         ''' <summary>权重初始化的随机种子，保证同一配置下的训练结果可复现。</summary>
         Public Property Seed As Integer = 42
 
@@ -329,6 +339,17 @@ Namespace Kcat
 
         ''' <summary>基学习器参与投票所需的最小训练集 R²。</summary>
         Public Property MinBaseR2 As Double = 0.05
+
+        ''' <summary>
+        ''' 核方法基学习器（SVR / SVM）最多使用的训练行数；小于等于 0 表示不限。
+        ''' </summary>
+        ''' <remarks>
+        ''' 随机森林与 XGBoost 的训练代价随样本量近似线性，可以直接吃下全部样本；
+        ''' 而 libsvm 的求解器在高维标准化特征上容易跑到迭代上限，代价随样本量平方增长。
+        ''' 因此只对核方法做行数上限：SVR 用随机子样本，EC 的 SVM 用按类别分层的子样本，
+        ''' 以保证各类别都仍有代表，其余学习器始终使用全部样本。
+        ''' </remarks>
+        Public Property MaxKernelSamples As Integer = 1200
 
         ''' <summary>校验参数合法性。</summary>
         ''' <param name="error">校验失败时的错误说明。</param>
