@@ -39,6 +39,33 @@ Namespace Synthesis
     ''' </remarks>
     Public Module CellSynthesizer
 
+        ''' <summary>
+        ''' 一次"逐基因放置求解"允许物化的对照谱字节预算。
+        ''' </summary>
+        ''' <remarks>
+        ''' <para>
+        ''' 求解时会把每个基因的对照 CPM 升序谱（<c>Single</c>，长度 = 对照细胞数）
+        ''' 连续拼成一块交给内核。模型自带对照（数百细胞）时整批只有几 MB；
+        ''' 但注入外部上下文后对照细胞可达数万，整批会到 GB 级。
+        ''' </para>
+        ''' <para>
+        ''' 分块只改变"内部分组"，不改变任何基因的输入与随机数消费顺序，因此数值恒定。
+        ''' </para>
+        ''' </remarks>
+        Public Const SpectraBudgetBytes As Long = 384L * 1024 * 1024
+
+        ''' <summary>按字节预算算出单块的基因数。</summary>
+        Private Function ChunkGenes(controlCells As Integer) As Integer
+            If controlCells <= 0 Then
+                Return Integer.MaxValue
+            End If
+
+            Dim perGene As Long = CLng(controlCells) * 4L
+            Dim genes As Long = SpectraBudgetBytes \ perGene
+
+            Return CInt(std.Max(1L, std.Min(CLng(Integer.MaxValue), genes)))
+        End Function
+
         ''' <summary>合成一个扰动。</summary>
         ''' <param name="threads">批内并行度；<c>0</c> 表示用满所有核心，<c>1</c> 表示串行</param>
         Public Function Synthesize(engine As SynthesisEngine, job As SynthesisJob,
@@ -139,38 +166,79 @@ Namespace Synthesis
                     Next
                 Next
 
-                Dim result As BlockPlaceResult = BlockPlacement.Solve(New BlockPlaceRequest With {
-                    .Genes = index,
-                    .Totals = totals,
-                    .ZTargets = zt,
-                    .Noise = noise,
-                    .Libraries = libraries,
-                    .Targets = targets,
-                    .ControlCpm = controlCpm,
-                    .ZTolerance = tolerance,
-                    .Columns = engine.Columns,
-                    .Kernel = ShiftKernel.FromModel(model),
-                    .PlannedZ = options.PlannedZ,
-                    .OvershootZ = options.OvershootZ,
-                    .RepairR = options.RepairR,
-                    .RMax = options.Rmax,
-                    .Bisections = options.NBis,
-                    .Ltol = options.Ltol,
-                    .MaxDegreeOfParallelism = threads
-                })
+                ' ---- 5a) 分块求解 ----
+                ' 对照细胞可能很多（外部上下文注入时可达数万），把"全部可调用基因的对照谱"
+                ' 一次性物化会到 GB 级。按字节预算切成若干块：基因之间完全独立，
+                ' 噪声也已按基因主序预生成，因此分块不改变任何数值。
+                Dim limits(J - 1) As Double
+                Dim settled(J - 1) As Double
+                Dim kernel As ShiftKernel = ShiftKernel.FromModel(model)
+                Dim chunk As Integer = ChunkGenes(engine.Columns.CellCount)
+                Dim offset As Integer = 0
 
-                For m As Integer = 0 To J - 1
-                    Dim gene As Integer = index(m)
-                    Dim row As Double() = counts(gene)
-                    Dim solved As Integer() = result.Counts(m)
+                While offset < J
+                    Dim len As Integer = std.Min(chunk, J - offset)
+                    Dim genesChunk(len - 1) As Integer
+                    Dim totalsChunk(len - 1) As Double
+                    Dim targetsChunk(len - 1) As Double
+                    Dim cpmChunk(len - 1) As Double
+                    Dim toleranceChunk(len - 1) As Double
+                    Dim ztChunk(len - 1) As Double
+                    Dim noiseChunk(len - 1)() As Double
 
-                    For c As Integer = 0 To n - 1
-                        row(c) = std.Max(CDbl(solved(c)), 0.0)
+                    For k As Integer = 0 To len - 1
+                        genesChunk(k) = index(offset + k)
+                        totalsChunk(k) = totals(offset + k)
+                        targetsChunk(k) = targets(offset + k)
+                        cpmChunk(k) = controlCpm(offset + k)
+                        toleranceChunk(k) = tolerance(offset + k)
+                        ztChunk(k) = zt(offset + k)
+                        noiseChunk(k) = noise(offset + k)
                     Next
-                Next
+
+                    Dim solved As BlockPlaceResult = BlockPlacement.Solve(New BlockPlaceRequest With {
+                        .Genes = genesChunk,
+                        .Totals = totalsChunk,
+                        .ZTargets = ztChunk,
+                        .Noise = noiseChunk,
+                        .Libraries = libraries,
+                        .Targets = targetsChunk,
+                        .ControlCpm = cpmChunk,
+                        .ZTolerance = toleranceChunk,
+                        .Columns = engine.Columns,
+                        .Kernel = kernel,
+                        .PlannedZ = options.PlannedZ,
+                        .OvershootZ = options.OvershootZ,
+                        .RepairR = options.RepairR,
+                        .RMax = options.Rmax,
+                        .Bisections = options.NBis,
+                        .Ltol = options.Ltol,
+                        .MaxDegreeOfParallelism = threads
+                    })
+
+                    For k As Integer = 0 To len - 1
+                        Dim gene As Integer = genesChunk(k)
+                        Dim row As Double() = counts(gene)
+                        Dim values As Integer() = solved.Counts(k)
+
+                        For c As Integer = 0 To n - 1
+                            row(c) = std.Max(CDbl(values(c)), 0.0)
+                        Next
+
+                        limits(offset + k) = solved.ZLimits(k)
+                        settled(offset + k) = solved.ZTargets(k)
+                    Next
+
+                    offset += len
+                End While
 
                 ' ---- 6) 降级基因用实际库大小重解 ----
-                Call ResolveDemoted(engine, job, model, result, zTargets, index, noise, libraries, counts)
+                Call ResolveDemoted(engine, job, model,
+                                    New BlockPlaceResult With {
+                                        .ZLimits = limits,
+                                        .ZTargets = settled
+                                    },
+                                    zTargets, index, noise, libraries, counts)
             End If
 
             ' ---- 7) 输出 CSR（基因主序 → 行主序，两遍扫描）----

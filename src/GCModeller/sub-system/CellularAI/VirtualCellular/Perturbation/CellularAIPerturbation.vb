@@ -48,7 +48,7 @@ Namespace Perturbation
         ''' 由 <c>intervention</c> 包调用时不会传值；把规模放在对象上，
         ''' 既保持了接口签名不变，又让 R# 侧可以在 <c>as_perturbation</c> 里一次性配置。
         ''' </remarks>
-        Public Property DefaultCells As Integer = 400
+        Public Property DefaultCells As Integer = 1200
 
         ''' <summary>
         ''' 合成内核的并行度：<c>0</c> = 用满所有核心，<c>1</c> = 串行。
@@ -63,6 +63,8 @@ Namespace Perturbation
         Private ReadOnly m_diagnosticsGate As New Object
 
         Private m_lastBackend As String = "cpu"
+        Private m_perturbContext As PerturbContext
+        Private m_contextEngine As SynthesisEngine
 
         ''' <summary>最近一次扰动实际使用的求解后端名（<c>cpu</c> / <c>cuda</c>）。</summary>
         Public ReadOnly Property LastBackend As String
@@ -138,7 +140,67 @@ Namespace Perturbation
         ''' <summary>撤销上下文。</summary>
         Public Sub ClearContext()
             m_context = Nothing
+            m_perturbContext = Nothing
+            m_contextEngine = Nothing
         End Sub
+
+        ''' <summary>
+        ''' 注入<b>单细胞上下文</b>：用一组真实细胞（细胞 × 基因）作为扰动的对照分布，
+        ''' 取代模型自带的对照细胞。
+        ''' </summary>
+        ''' <param name="context">上下文对象；<c>Nothing</c> 等价于 <see cref="ClearContext"/></param>
+        ''' <remarks>
+        ''' <para>
+        ''' 基因轴会被对齐到模型轴（<see cref="PerturbContext.AlignTo"/>），
+        ''' 之后用对齐后的矩阵构建<b>上下文专属</b>的 <see cref="SynthesisEngine"/>：
+        ''' 逐基因比例、平均 CPM、可调用标记、文库大小中位数都会换成这组细胞的统计量。
+        ''' </para>
+        ''' <para>
+        ''' 模型里学到的扰动响应（signature 面板）不变——这正是"同一扰动、不同细胞背景"
+        ''' 的语义。引擎惰性构建并缓存，同一上下文连续做多个扰动时只算一次。
+        ''' </para>
+        ''' </remarks>
+        Public Function SetContext(context As PerturbContext) As CellularAIPerturbation
+            m_perturbContext = context
+            m_contextEngine = Nothing
+
+            If context IsNot Nothing Then
+                ' 早失败：基因轴完全对不上时在这里就报错，而不是等合成到一半
+                Dim aligned As CsrMatrix = context.AlignTo(m_model.Genes)
+
+                If aligned.ColumnDimension <> m_model.GeneCount Then
+                    Throw New InvalidOperationException(
+                        $"the context '{context.Name}' can not be aligned onto the model gene axis: {aligned.ColumnDimension} vs {m_model.GeneCount}")
+                End If
+            End If
+
+            Return Me
+        End Function
+
+        ''' <summary>当前注入的单细胞上下文（未注入时为 <c>Nothing</c>）。</summary>
+        Public ReadOnly Property Context As PerturbContext
+            Get
+                Return m_perturbContext
+            End Get
+        End Property
+
+        ''' <summary>
+        ''' 本次扰动实际使用的合成引擎：注入了上下文就用上下文建的引擎，否则用模型缓存的引擎。
+        ''' </summary>
+        Private ReadOnly Property Engine As SynthesisEngine
+            Get
+                If m_perturbContext Is Nothing Then
+                    Return m_model.Engine
+                End If
+
+                If m_contextEngine Is Nothing Then
+                    m_contextEngine = SynthesisEngine.Create(
+                        m_perturbContext.AlignTo(m_model.Genes), m_model.Options)
+                End If
+
+                Return m_contextEngine
+            End Get
+        End Property
 
         ''' <summary>虚拟敲除：目标基因置零（近似 −12 log2）。</summary>
         Public Function KnockoutGene(geneName As String, Optional nSamples As Integer = 0) As InterventionResult Implements InsilicoPerturbationExperiment.KnockoutGene
@@ -164,8 +226,19 @@ Namespace Perturbation
 
 #Region "run"
 
-        ''' <summary>一次虚拟扰动的完整执行。</summary>
+        ''' <summary>一次虚拟扰动（只返回差异表达汇总）。</summary>
         Public Function Run(targets As String(), mode As InterventionMode, nSamples As Integer) As InterventionResult
+            Return RunBlock(targets, mode, nSamples).Result
+        End Function
+
+        ''' <summary>
+        ''' 一次虚拟扰动的完整执行：同时返回单细胞计数矩阵与差异表达汇总。
+        ''' </summary>
+        ''' <remarks>
+        ''' 与 <see cref="Run"/> 的差别只在于<b>不丢弃</b>合成出来的 <c>CsrMatrix</c>。
+        ''' 需要做单细胞层面的下游分析（聚类 / UMAP / 细胞类型打分）时用这个入口。
+        ''' </remarks>
+        Public Function RunBlock(targets As String(), mode As InterventionMode, nSamples As Integer) As PerturbationBlock
             Dim genes As String() = m_model.Genes
             Dim map As Dictionary(Of String, Integer) = m_model.Index
             Dim indices As New List(Of Integer)
@@ -181,11 +254,18 @@ Namespace Perturbation
             Next
 
             If indices.Count = 0 Then
-                Return Undefined(targets, mode)
+                Return New PerturbationBlock With {
+                    .Context = ContextName,
+                    .Perturbation = String.Join("+", If(targets, New String() {})),
+                    .Genes = DirectCast(genes.Clone(), String()),
+                    .Barcodes = New String() {},
+                    .Counts = Nothing,
+                    .Result = Undefined(targets, mode)
+                }
             End If
 
             Dim cells As Integer = If(nSamples > 0, nSamples, std.Max(DefaultCells, 1))
-            Dim engine As SynthesisEngine = m_model.Engine
+            Dim engine As SynthesisEngine = Me.Engine
             Dim wildtype As Double() = ControlMeanCpm(engine)
             Dim wildtypeSd As Double() = ControlSd(engine)
 
@@ -267,12 +347,48 @@ Namespace Perturbation
                 Me.Diagnostics("nnz") = block.NonZeros
                 Me.Diagnostics("depth") = librarySize
                 Me.Diagnostics("synthesis_ms") = clock.ElapsedMilliseconds
+                Me.Diagnostics("context_cells") = engine.CellCount
 
                 m_lastBackend = If(SynthesisBackend.Current Is Nothing, "cpu", SynthesisBackend.Current.Name)
             End SyncLock
 
-            Return result
+            Return New PerturbationBlock With {
+                .Context = ContextName,
+                .Perturbation = String.Join("+", names.ToArray),
+                .Genes = DirectCast(genes.Clone(), String()),
+                .Barcodes = MakeBarcodes(cells, names.ToArray),
+                .Counts = block,
+                .Result = result,
+                .ElapsedMilliseconds = clock.ElapsedMilliseconds
+            }
         End Function
+
+        ''' <summary>上下文名（未注入时为 <c>model</c>）。</summary>
+        Public ReadOnly Property ContextName As String
+            Get
+                Return If(m_perturbContext Is Nothing OrElse String.IsNullOrEmpty(m_perturbContext.Name),
+                          "model", m_perturbContext.Name)
+            End Get
+        End Property
+
+        ''' <summary>
+        ''' 合成细胞的 barcode：<c>{上下文}_{扰动}_c0001</c>。
+        ''' </summary>
+        ''' <remarks>
+        ''' 命名带上上下文与扰动，是为了让 12 套结果落到同一个分析脚本里时不会互相覆盖，
+        ''' 也便于按 barcode 反查来源。序号固定 4 位，保证字典序 = 数值序。
+        ''' </remarks>
+        Private Function MakeBarcodes(cells As Integer, names As String()) As String()
+            Dim tag As String = $"{ContextName}_{String.Join("-", names)}"
+            Dim barcodes(cells - 1) As String
+
+            For i As Integer = 0 To cells - 1
+                barcodes(i) = $"{tag}_c{i + 1:D4}"
+            Next
+
+            Return barcodes
+        End Function
+
 
         Private ReadOnly Property nModels As Integer
             Get

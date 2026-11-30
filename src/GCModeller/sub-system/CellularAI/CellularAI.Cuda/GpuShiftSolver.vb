@@ -49,6 +49,16 @@ Namespace Cuda
         ''' <summary>本次运行的盈亏平衡细胞数（低于它整批交回 CPU）。</summary>
         Public Property BreakEvenCells As Integer = DefaultBreakEvenCells
 
+        ''' <summary>
+        ''' 对照细胞数上限：超过它就整批交回 CPU。
+        ''' </summary>
+        ''' <remarks>
+        ''' 注入外部上下文（例如 4 万多个细胞）时，每批都要把 <c>基因数 × 对照细胞数</c> 的
+        ''' 对照谱上传到设备，单次可达 GB 级；而内层收益只与"合成细胞数"成正比。
+        ''' 因此在对照侧过大时 GPU 必然亏，直接走 CPU。
+        ''' </remarks>
+        Public Property MaxControlCells As Integer = 4096
+
         ''' <summary>判断"平移已经贴到区间上界"的容差。</summary>
         Public Const UpperEpsilon As Double = 1.0E-9
 
@@ -125,6 +135,11 @@ Namespace Cuda
 
             ' 合成细胞数太少时，设备往返的开销盖过内层的计算收益（见 BreakEvenCells 的实测说明）
             If n < BreakEvenCells Then
+                Return m_cpu.Solve(request)
+            End If
+
+            ' 对照侧太大时，每批上传的对照谱会到 GB 级
+            If m > MaxControlCells Then
                 Return m_cpu.Solve(request)
             End If
 

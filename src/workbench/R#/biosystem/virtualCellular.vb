@@ -45,6 +45,39 @@ Public Module virtualCellularTools
     End Function
 
     ''' <summary>
+    ''' <b>单趟扫描</b>表达矩阵，抽出多个"细胞上下文"，可直接作为虚拟扰动的对照输入。
+    ''' </summary>
+    ''' <param name="expr">表达矩阵 CSV（行=基因，列=细胞）</param>
+    ''' <param name="meta">细胞元数据 CSV（含 ID / type / stage 等列）</param>
+    ''' <param name="groups">
+    ''' 选择器，语法 <c>字段:值</c>：<c>type:normal</c>（全等）、
+    ''' <c>stage:II</c> / <c>stage:IV</c>（<b>前缀匹配</b>，<c>IV</c> 同时命中 <c>IVB</c>/<c>IVC</c>）
+    ''' </param>
+    ''' <param name="limit">每组最多保留的细胞数；<c>0</c> 表示用该组全部细胞</param>
+    ''' <returns><see cref="PerturbContext"/> 数组，顺序与 <paramref name="groups"/> 一致</returns>
+    ''' <remarks>
+    ''' 4.6 GB 的矩阵解析一遍约十几分钟，因此这里只扫一次：先把所有分组的细胞取并集建成矩阵，
+    ''' 再按行切分（<c>O(nnz)</c>）。返回的上下文各自持有"细胞 × 基因"的 CSR。
+    ''' </remarks>
+    <ExportAPI("load_contexts")>
+    <RApiReturn(GetType(PerturbContext))>
+    Public Function LoadContexts(expr As String, meta As String, groups As String(),
+                                 Optional limit As Integer = 0) As PerturbContext()
+        Return ExpressionStream.LoadContexts(expr, meta, groups, limit, verbose:=True)
+    End Function
+
+    ''' <summary>上下文摘要（名称 / 细胞数 / 基因数 / 非零数）。</summary>
+    <ExportAPI("context.info")>
+    <RApiReturn(GetType(String))>
+    Public Function ContextInfo(context As PerturbContext) As String
+        If context Is Nothing Then
+            Return ""
+        End If
+
+        Return context.Info()
+    End Function
+
+    ''' <summary>
     ''' 由加载好的表达数据装配虚拟细胞模型（纯计算，不写任何文件）。
     ''' </summary>
     ''' <param name="exp">由 <c>load_expr</c> 得到的表达数据（含对照矩阵与细胞元数据）</param>
@@ -121,6 +154,10 @@ Public Module virtualCellularTools
     ''' <param name="cells">默认合成细胞数；<c>intervention</c> 包的 api 未显式指定时使用</param>
     ''' <param name="seed">随机种子</param>
     ''' <param name="threads">合成内核的并行度；<c>0</c>（默认）用满所有核心，<c>1</c> 为串行</param>
+    ''' <param name="context">
+    ''' 可选的单细胞上下文（由 <c>load_contexts</c> 得到）：用它替换模型自带的对照细胞，
+    ''' 即"在另一组细胞的背景下做同一个扰动"。<c>NULL</c> 表示沿用模型对照。
+    ''' </param>
     ''' <returns>
     ''' 实现了 <see cref="InsilicoPerturbationExperiment"/> 的 <see cref="CellularAIPerturbation"/>，
     ''' 可直接传给 <c>intervention::overexpress</c> / <c>knockouts</c> / <c>knockdown</c>。
@@ -128,13 +165,34 @@ Public Module virtualCellularTools
     <ExportAPI("as_perturbation")>
     <RApiReturn(GetType(CellularAIPerturbation))>
     Public Function AsPerturbation(model As VirtualCellModel,
-                                   Optional cells As Integer = 400,
+                                   Optional cells As Integer = 1200,
                                    Optional seed As Integer = 0,
-                                   Optional threads As Integer = 0) As CellularAIPerturbation
-        Return New CellularAIPerturbation(model, seed) With {
-            .DefaultCells = If(cells > 0, cells, 400),
+                                   Optional threads As Integer = 0,
+                                   Optional context As PerturbContext = Nothing) As CellularAIPerturbation
+        Dim experiment As New CellularAIPerturbation(model, seed) With {
+            .DefaultCells = If(cells > 0, cells, 1200),
             .MaxDegreeOfParallelism = If(threads > 0, threads, 0)
         }
+
+        If context IsNot Nothing Then
+            Call experiment.SetContext(context)
+        End If
+
+        Return experiment
+    End Function
+
+    ''' <summary>
+    ''' 一次带单细胞矩阵输出的虚拟扰动（过表达，可多基因联合）。
+    ''' </summary>
+    ''' <param name="experiment">由 <c>as_perturbation</c> 得到的实验对象（可带上下文）</param>
+    ''' <param name="genes">目标基因</param>
+    ''' <param name="cells">合成细胞数；<c>0</c> 表示用实验对象的默认值（1200）</param>
+    ''' <returns>同时包含单细胞计数矩阵与差异表达汇总的 <see cref="PerturbationBlock"/></returns>
+    <ExportAPI("perturbation.cells")>
+    <RApiReturn(GetType(PerturbationBlock))>
+    Public Function PerturbationCells(experiment As CellularAIPerturbation, genes As String(),
+                                      Optional cells As Integer = 0) As PerturbationBlock
+        Return experiment.RunBlock(If(genes, New String() {}), InterventionMode.Overexpression, cells)
     End Function
 
     ''' <summary>
@@ -193,19 +251,21 @@ Public Module virtualCellularTools
     End Function
 
     ''' <summary>显著变化的基因（纯查询，无 IO）。</summary>
-    ''' <param name="result">一次扰动结果</param>
+    ''' <param name="result">一次扰动结果（<see cref="InterventionResult"/> 或 <see cref="PerturbationBlock"/>）</param>
     <ExportAPI("perturbation.significant")>
     <RApiReturn(GetType(String))>
-    Public Function SignificantGenes(result As InterventionResult) As String()
-        If result Is Nothing OrElse result.GeneNames Is Nothing OrElse result.IsSignificant Is Nothing Then
+    Public Function SignificantGenes(result As Object) As String()
+        Dim detail As InterventionResult = AsResult(result)
+
+        If detail Is Nothing OrElse detail.GeneNames Is Nothing OrElse detail.IsSignificant Is Nothing Then
             Return New String() {}
         End If
 
         Dim genes As New List(Of String)
 
-        For i As Integer = 0 To result.GeneNames.Length - 1
-            If result.IsSignificant(i) Then
-                Call genes.Add(result.GeneNames(i))
+        For i As Integer = 0 To detail.GeneNames.Length - 1
+            If detail.IsSignificant(i) Then
+                Call genes.Add(detail.GeneNames(i))
             End If
         Next
 
@@ -213,29 +273,62 @@ Public Module virtualCellularTools
     End Function
 
     ''' <summary>导出差异表达表（纯 IO）。</summary>
-    ''' <param name="result">一次扰动结果</param>
+    ''' <param name="result">一次扰动结果（<see cref="InterventionResult"/> 或 <see cref="PerturbationBlock"/>）</param>
     ''' <param name="path">输出 CSV 路径</param>
     <ExportAPI("export.de")>
     <RApiReturn(GetType(String))>
-    Public Function ExportDe(result As InterventionResult, path As String) As String
+    Public Function ExportDe(result As Object, path As String) As String
         Call EnsureFolder(path)
-        Call ResultExporter.WriteDe(result, path)
+        Call ResultExporter.WriteDe(AsResult(result), path)
 
         Return path
     End Function
 
     ''' <summary>导出 Top 变化清单（纯 IO）。</summary>
-    ''' <param name="result">一次扰动结果</param>
+    ''' <param name="result">一次扰动结果（<see cref="InterventionResult"/> 或 <see cref="PerturbationBlock"/>）</param>
     ''' <param name="path">输出 CSV 路径</param>
     ''' <param name="top_n">导出前多少个基因，默认 200</param>
     <ExportAPI("export.summary")>
     <RApiReturn(GetType(String))>
-    Public Function ExportSummary(result As InterventionResult, path As String,
+    Public Function ExportSummary(result As Object, path As String,
                                   Optional top_n As Integer = 200) As String
         Call EnsureFolder(path)
-        Call ResultExporter.WriteSummary(result, path, top_n)
+        Call ResultExporter.WriteSummary(AsResult(result), path, top_n)
 
         Return path
+    End Function
+
+    ''' <summary>
+    ''' 导出单细胞结果矩阵（纯 IO）。
+    ''' </summary>
+    ''' <param name="block">由 <c>perturbation.cells</c> 得到的扰动块</param>
+    ''' <param name="folder">输出目录</param>
+    ''' <param name="format">
+    ''' <c>"mtx"</c>（默认，MatrixMarket 三件套：<c>matrix.mtx</c> + <c>barcodes.tsv</c> + <c>genes.tsv</c>）
+    ''' 或 <c>"csv"</c>（基因 × 细胞的稠密表）
+    ''' </param>
+    <ExportAPI("export.cells")>
+    <RApiReturn(GetType(String))>
+    Public Function ExportCells(block As PerturbationBlock, folder As String,
+                                Optional format As String = "mtx") As String
+        Call Directory.CreateDirectory(folder)
+
+        Return SMRUCC.genomics.Analysis.VirtualCellular.IO.CellMatrixExporter.Write(block, folder, format)
+    End Function
+
+    ''' <summary>把 <see cref="InterventionResult"/> 或 <see cref="PerturbationBlock"/> 统一成前者。</summary>
+    Private Function AsResult(value As Object) As InterventionResult
+        If value Is Nothing Then
+            Return Nothing
+        End If
+
+        Dim block As PerturbationBlock = TryCast(value, PerturbationBlock)
+
+        If block IsNot Nothing Then
+            Return block.Result
+        End If
+
+        Return DirectCast(value, InterventionResult)
     End Function
 
     Private Sub EnsureFolder(path As String)

@@ -2,6 +2,7 @@ Imports System.IO
 Imports Microsoft.VisualBasic.ComponentModel.Collection
 Imports Microsoft.VisualBasic.Math.LinearAlgebra.Matrix.Compressed
 Imports SMRUCC.genomics.Analysis.HTS.DataFrame
+Imports SMRUCC.genomics.GCModeller.Workbench.ExperimentDesigner
 Imports std = System.Math
 
 Namespace Data
@@ -102,6 +103,225 @@ Namespace Data
                 .MissingMetadata = metadata.MissingBarcodes(keptCells)
             }
         End Function
+
+        ''' <summary>
+        ''' <b>单趟扫描</b>同时抽出多个上下文的细胞子集（健康 / 二期 / 三期 / 四期……），
+        ''' 每个子集是一个独立可用的 <see cref="PerturbContext"/>。
+        ''' </summary>
+        ''' <param name="exprPath">表达矩阵 CSV（行=基因，列=细胞）</param>
+        ''' <param name="metaPath">细胞元数据 CSV</param>
+        ''' <param name="groups">
+        ''' 选择器数组，语法 <c>字段:值</c>：
+        ''' <c>type:normal</c>（忽略大小写全等）、<c>stage:II</c> /
+        ''' <c>stage:IV</c>（<b>前缀匹配</b>，因此 <c>IV</c> 会同时命中 <c>IVB</c> 与 <c>IVC</c>）。
+        ''' </param>
+        ''' <param name="limitPerGroup">
+        ''' 每组最多保留的细胞数；<c>0</c> 表示不限制（默认，用该组全部细胞）。
+        ''' 限制时按表内顺序等距抽样，避免随机抽样引入块效应。
+        ''' </param>
+        ''' <param name="verbose">是否打印 nnz / 耗时诊断</param>
+        ''' <remarks>
+        ''' <para>
+        ''' <b>为什么必须单趟</b>：4.6 GB 的表达矩阵解析一遍约 14 分钟，
+        ''' "每个上下文各扫一遍"会线性放大成小时级。这里把 4 组的细胞取并集，
+        ''' 一次 <see cref="Document.StreamRows"/> 建成并集矩阵，再按行切分成 4 份（<c>O(nnz)</c>）。
+        ''' </para>
+        ''' <para>
+        ''' <b>行序语义</b>：<c>AsCsrMatrix(rows, sample_ids)</c> 的行序 = <paramref name="keptCells"/>
+        ''' 顺序（即表头顺序），因此切分时只需"细胞 barcode → 并集行号"的映射。
+        ''' </para>
+        ''' <para>
+        ''' 返回的上下文按 <paramref name="groups"/> 的顺序排列；某个选择器命中 0 个细胞时直接抛错，
+        ''' 避免"少跑了一个上下文却以为成功"。
+        ''' </para>
+        ''' </remarks>
+        Public Shared Function LoadContexts(exprPath As String, metaPath As String, groups As String(),
+                                            Optional limitPerGroup As Integer = 0,
+                                            Optional verbose As Boolean = True) As PerturbContext()
+            If Not File.Exists(exprPath) Then
+                Throw New FileNotFoundException($"expression matrix not found: {exprPath}", exprPath)
+            End If
+            If groups Is Nothing OrElse groups.Length = 0 Then
+                Throw New ArgumentException("at least one context group is required", NameOf(groups))
+            End If
+
+            Dim metadata As CellMetadata = CellMetadata.Load(metaPath)
+            Dim header As String() = ReadHeader(exprPath)
+            Dim allCells As String() = header.Skip(1).ToArray
+            Dim selectors As (Field As String, Value As String, Name As String)() = groups.Select(AddressOf ParseSelector).ToArray
+            Dim members As New List(Of List(Of String))
+
+            For i As Integer = 0 To selectors.Length - 1
+                Call members.Add(New List(Of String))
+            Next
+
+            ' ---- 分组（保持表头顺序）----
+            For Each barcode As String In allCells
+                Dim info As SampleInfo = metadata.Find(barcode)
+
+                If info Is Nothing Then
+                    Continue For
+                End If
+
+                For i As Integer = 0 To selectors.Length - 1
+                    If Matches(info, selectors(i).Field, selectors(i).Value) Then
+                        Call members(i).Add(barcode)
+                    End If
+                Next
+            Next
+
+            For i As Integer = 0 To selectors.Length - 1
+                If members(i).Count = 0 Then
+                    Throw New InvalidOperationException(
+                        $"the context selector '{groups(i)}' matches no cell; check the metadata columns")
+                End If
+                If limitPerGroup > 0 AndAlso members(i).Count > limitPerGroup Then
+                    members(i) = Stride(members(i), limitPerGroup)
+                End If
+            Next
+
+            ' ---- 并集（保持表头顺序）----
+            Dim keep As New HashSet(Of String)(StringComparer.Ordinal)
+
+            For i As Integer = 0 To selectors.Length - 1
+                For Each barcode As String In members(i)
+                    Call keep.Add(barcode)
+                Next
+            Next
+
+            Dim keptCells As String() = allCells.Where(Function(id) keep.Contains(id)).ToArray
+
+            If keptCells.Length = 0 Then
+                Throw New InvalidOperationException("no cell survives the context selectors")
+            End If
+
+            Dim excludes As Index(Of String) = Nothing
+
+            If keptCells.Length <> allCells.Length Then
+                excludes = New Index(Of String)(allCells.Where(Function(id) Not keep.Contains(id)).ToArray)
+            End If
+
+            Dim genesSink As New List(Of String)
+            Dim union As CsrMatrix = MatrixBuilder.AsCsrMatrix(
+                Trace(Document.StreamRows(exprPath, excludes), genesSink), keptCells, verbose)
+
+            Return Split(union, genesSink.ToArray, keptCells, selectors, members)
+        End Function
+
+#Region "context helpers"
+
+        ''' <summary>把并集矩阵按组成员切成若干上下文。</summary>
+        Private Shared Function Split(union As CsrMatrix, genes As String(), keptCells As String(),
+                                      selectors As (Field As String, Value As String, Name As String)(),
+                                      members As List(Of List(Of String))) As PerturbContext()
+            Dim rowOf As New Dictionary(Of String, Integer)(StringComparer.Ordinal)
+
+            For i As Integer = 0 To keptCells.Length - 1
+                rowOf(keptCells(i)) = i
+            Next
+
+            Dim result(selectors.Length - 1) As PerturbContext
+
+            For i As Integer = 0 To selectors.Length - 1
+                Dim rows(members(i).Count - 1) As Integer
+
+                For k As Integer = 0 To rows.Length - 1
+                    rows(k) = rowOf(members(i)(k))
+                Next
+
+                result(i) = New PerturbContext With {
+                    .Name = selectors(i).Name,
+                    .Genes = DirectCast(genes.Clone(), String()),
+                    .Cells = members(i).ToArray,
+                    .Counts = SliceRows(union, rows)
+                }
+            Next
+
+            Return result
+        End Function
+
+        ''' <summary>按行下标切片（CSR 行切片，<c>O(nnz)</c>）。</summary>
+        Private Shared Function SliceRows(source As CsrMatrix, rows As Integer()) As CsrMatrix
+            Dim indptr As Integer() = source.Indptr
+            Dim total As Long = 0
+
+            For Each r As Integer In rows
+                total += indptr(r + 1) - indptr(r)
+            Next
+
+            Dim newPtr(rows.Length) As Integer
+            Dim newIndices(CInt(total) - 1) As Integer
+            Dim newValues(CInt(total) - 1) As Double
+            Dim at As Integer = 0
+
+            For i As Integer = 0 To rows.Length - 1
+                Dim r As Integer = rows(i)
+                Dim start As Integer = indptr(r)
+                Dim len As Integer = indptr(r + 1) - start
+
+                If len > 0 Then
+                    Call Array.Copy(source.Indices, start, newIndices, at, len)
+                    Call Array.Copy(source.Values, start, newValues, at, len)
+                    at += len
+                End If
+
+                newPtr(i + 1) = at
+            Next
+
+            Return New CsrMatrix(rows.Length, source.ColumnDimension, newPtr, newIndices, newValues)
+        End Function
+
+        ''' <summary>解析 <c>字段:值</c> 选择器。</summary>
+        Private Shared Function ParseSelector(text As String) As (Field As String, Value As String, Name As String)
+            If String.IsNullOrWhiteSpace(text) Then
+                Throw New ArgumentException("the context selector is empty", NameOf(text))
+            End If
+
+            Dim at As Integer = text.IndexOf(":"c)
+
+            If at <= 0 OrElse at >= text.Length - 1 Then
+                Throw New ArgumentException($"the context selector '{text}' must be in the form 'field:value'", NameOf(text))
+            End If
+
+            Dim field As String = text.Substring(0, at).Trim()
+            Dim value As String = text.Substring(at + 1).Trim()
+            Dim name As String = If(String.Equals(field, "type", StringComparison.OrdinalIgnoreCase),
+                                    value,
+                                    $"{field}_{value}")
+
+            Return (field, value, name)
+        End Function
+
+        ''' <summary>判断一条元数据记录是否命中选择器。</summary>
+        Private Shared Function Matches(info As SampleInfo, field As String, value As String) As Boolean
+            Dim actual As String = CellMetadata.ValueOf(info, field)
+
+            If String.Equals(field, "stage", StringComparison.OrdinalIgnoreCase) Then
+                ' 期别用前缀匹配：IV 要同时命中 IVB / IVC
+                If CellMetadata.IsMissingStage(value) Then
+                    Return CellMetadata.IsMissingStage(actual)
+                End If
+
+                Return actual IsNot Nothing AndAlso
+                    actual.Trim().StartsWith(value.Trim(), StringComparison.OrdinalIgnoreCase)
+            End If
+
+            Return String.Equals(If(actual, "").Trim(), value.Trim(), StringComparison.OrdinalIgnoreCase)
+        End Function
+
+        ''' <summary>等距抽样（保持顺序）。</summary>
+        Private Shared Function Stride(members As List(Of String), limit As Integer) As List(Of String)
+            Dim result As New List(Of String)(limit)
+            Dim ratio As Double = members.Count / CDbl(limit)
+
+            For i As Integer = 0 To limit - 1
+                Call result.Add(members(CInt(std.Floor(i * ratio))))
+            Next
+
+            Return result
+        End Function
+
+#End Region
 
 #Region "kernels"
 
