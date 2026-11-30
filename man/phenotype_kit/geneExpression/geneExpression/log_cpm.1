@@ -1,7 +1,7 @@
 .\" man page create by R# package system.
 .TH GENEEXPRESSION 1 2000-1月 "log_cpm" "log_cpm"
 .SH NAME
-log_cpm \- normalize data by sample column
+log_cpm \- normalize data by sample column, log2(CPM + prior) normalization of the HTS hits matrix
 .SH SYNOPSIS
 \fIlog_cpm(\fBmat\fR as <generic> Matrix, 
 \fBscale\fR as double = 1000000, 
@@ -9,23 +9,17 @@ log_cpm \- normalize data by sample column
 \fBbase\fR as double = 2);\fR
 .SH DESCRIPTION
 .PP
-normalize data by sample column
+normalize data by sample column, log2(CPM + prior) normalization of the HTS hits matrix
 .PP
 .SH OPTIONS
 .PP
-\fBmatrix\fB \fR\- a gene expression matrix. 
-.PP
-.PP
 \fBscale\fB \fR\- 
  the total sum scale of each sample column after the normalization, by 
- default is 10000.
+ default is 10000. The CPM scale factor, default is 1e6.
 . 
 .PP
 .PP
 \fBmat\fB \fR\- A raw hits count expression matrix object.. 
-.PP
-.PP
-\fBscale\fB \fR\- The CPM scale factor, default is 1e6.. 
 .PP
 .PP
 \fBprior\fB \fR\- The pseudo count that added to the CPM value before the log transform, default is 1.. 

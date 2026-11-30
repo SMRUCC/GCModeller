@@ -1,0 +1,57 @@
+﻿stage 1: value syntax unit test
+stage 2: data availability json=True txt=True
+stage 3: JSON reader (take 20)
+loading BRENDA Json data: F:\brenda\brenda_2026_1.json
+loaded 20 EC entries
+json: 20 EC entries in 123 ms, release=2026.1, version=2.0.0
+json statistics:
+release            : 2026.1
+format             : Json
+EC entries         : 20
+proteins           : 393 (with accession 144)
+turnover numbers   : 825 (valid 817)
+Km values          : 1613 (valid 1583)
+specific activity  : 346 (valid 338)
+kcat/Km values     : 228
+molecular weights  : 318
+direction          : irreversible=8 reversible=8 unknown=4
+top warnings:
+        67 x Km: concentration unit ignored because the comment looks like a buffer recipe
+        30 x Km: BRENDA missing-value sentinel (-999)
+        16 x Km: concentration unit in comment ignored, default mM is used
+         9 x MolecularWeight: value is a range, midpoint is used
+         8 x TurnoverNumber: BRENDA missing-value sentinel (-999)
+         8 x SpecificActivity: BRENDA missing-value sentinel (-999)
+         7 x TurnoverNumber: value is a range, midpoint is used
+         2 x KcatKm: concentration unit in comment ignored, default mM is used
+         1 x Km: value is a range, midpoint is used
+         1 x KcatKm: BRENDA missing-value sentinel (-999)
+
+kcat values converted from other time units: 17
+stage 4: TXT reader (take 20)
+loading BRENDA Text data: F:\brenda\brenda_2026_1.txt
+loaded 20 EC entries
+txt: 20 EC entries in 45 ms, release=2026.1
+sample accession: #96# Flavobacterium frigidimaris Q8L3C9
+stage 5: cross check json vs txt
+cross check:
+compared EC entries : 19
+consistent entries  : 10 (52.6%)
+only in json        : 1
+only in text        : 0
+count mismatches    : 9
+  json-only: 1.1.1.109
+  1.1.1.1      TN  600/559  Km 1051/950 
+  1.1.1.10     TN   98/97   Km  149/144 
+  1.1.1.100    TN   30/30   Km   72/65  
+  1.1.1.101    TN    1/1    Km   25/16  
+  1.1.1.103    TN   37/37   Km   92/87  
+  1.1.1.105    TN    2/2    Km   31/28  
+  1.1.1.107    TN    8/6    Km   16/14  
+  1.1.1.108    TN   36/29   Km  113/95  
+  1.1.1.11     TN   12/7    Km   27/23  
+
+stage 6: kcat dataset export
+dataset: measurements=426 samples=337 skipped(no accession)=575
+sample header: id,protein_id,sequence,smiles,product_smiles,direction,ec_number,kcat,vmax,km
+stage 8: writing reports

@@ -45,6 +45,7 @@ Namespace Synthesis
         Private m_cpmRows As New Dictionary(Of Integer, Double())
         Private m_tieSums As New Dictionary(Of Integer, Double)
         Private m_libraries As Double()
+        Private m_columns As ControlColumns
 
         Private Sub New(controls As CsrMatrix, fractions As Double(), meanCpm As Double(),
                         eligible As Boolean(), depth As Integer, log2Cg As Double())
@@ -67,6 +68,24 @@ Namespace Synthesis
         Public ReadOnly Property CellCount As Integer
             Get
                 Return Controls.RowDimension
+            End Get
+        End Property
+
+        ''' <summary>
+        ''' 对照矩阵的<b>基因主序</b>视图（惰性构建一次，<c>O(nnz)</c>）。
+        ''' </summary>
+        ''' <remarks>
+        ''' 合成内核是逐基因的，需要"某个基因在所有对照细胞上的 CPM 升序谱"。
+        ''' 直接沿细胞主序的 CSR 找列是 <c>O(nnz)/次</c>，全基因就是 <c>O(G·nnz)</c>；
+        ''' 这里一次性物化列结构，把逐基因取值降到 <c>O(m)</c>。
+        ''' </remarks>
+        Public ReadOnly Property Columns As ControlColumns
+            Get
+                If m_columns Is Nothing Then
+                    m_columns = New ControlColumns(Controls)
+                End If
+
+                Return m_columns
             End Get
         End Property
 

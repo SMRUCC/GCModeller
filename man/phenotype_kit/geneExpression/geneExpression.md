@@ -53,7 +53,7 @@ the gene expression matrix data toolkit
 + [average](geneExpression/average.1) calculate average value of the gene expression for
 + [z_score](geneExpression/z_score.1) Z-score normalized of the expression data matrix
 + [pca](geneExpression/pca.1) do PCA on a gene expressin matrix
-+ [log_cpm](geneExpression/log_cpm.1) normalize data by sample column
++ [log_cpm](geneExpression/log_cpm.1) normalize data by sample column, log2(CPM + prior) normalization of the HTS hits matrix
 + [totalSumNorm](geneExpression/totalSumNorm.1) 
 + [relative](geneExpression/relative.1) normalize data by feature rows
 + [expression.cmeans_pattern](geneExpression/expression.cmeans_pattern.1) This function performs clustering analysis of time course data. 
@@ -84,7 +84,7 @@ the gene expression matrix data toolkit
 + [add_gauss](geneExpression/add_gauss.1) add random gauss noise to the matrix
 + [as.abundance_matrix](geneExpression/as.abundance_matrix.1) create the abundance matrix from a collection of the metagenomics 
 + [as.time_serials](geneExpression/as.time_serials.1) 
-+ [decompose_community](geneExpression/decompose_community.1) 
++ [decompose_community](geneExpression/decompose_community.1) Decompose the union-quantified synthetic community expression matrix into the
 + [write.decomposition](geneExpression/write.decomposition.1) Write the per-strain expression matrices of the community decomposition result to CSV files.
 + [feature_mean](geneExpression/feature_mean.1) Calculate the mean value of one feature row over the given samples.
 + [strain_genes](geneExpression/strain_genes.1) Get the gene id list of one strain from the genome gene table.

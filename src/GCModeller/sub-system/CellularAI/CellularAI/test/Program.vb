@@ -29,8 +29,14 @@ Module Program
                 Return M6ScoringAudit.Run()
             Case "m7"
                 Return M7PipelineAudit.Run()
+            Case "p0"
+                Return P0GoldenSnapshot.Run()
+            Case "p1"
+                Return P1PerfAudit.Run()
+            Case "p2"
+                Return P2EquivalenceAudit.Run()
             Case Else
-                Call Console.WriteLine($"unknown audit '{selector}'; known: m0")
+                Call Console.WriteLine($"unknown audit '{selector}'; known: m0..m7, p0, p1, p2")
                 Return 2
         End Select
     End Function

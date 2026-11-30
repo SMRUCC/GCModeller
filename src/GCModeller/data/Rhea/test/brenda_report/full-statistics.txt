@@ -1,0 +1,24 @@
+﻿release            : 2026.1
+format             : Json
+EC entries         : 8129
+proteins           : 111901 (with accession 40865)
+turnover numbers   : 89524 (valid 88276)
+Km values          : 174718 (valid 167419)
+specific activity  : 55781 (valid 49050)
+kcat/Km values     : 44658
+molecular weights  : 68001
+direction          : irreversible=942 reversible=1336 unknown=5851
+top warnings:
+      8058 x Km: concentration unit ignored because the comment looks like a buffer recipe
+      7299 x Km: BRENDA missing-value sentinel (-999)
+      6731 x SpecificActivity: BRENDA missing-value sentinel (-999)
+      4074 x Km: concentration unit in comment ignored, default mM is used
+      3307 x KcatKm: concentration unit ignored because the comment looks like a buffer recipe
+      2009 x Km: value is a range, midpoint is used
+      1719 x MolecularWeight: value is a range, midpoint is used
+      1248 x TurnoverNumber: BRENDA missing-value sentinel (-999)
+      1073 x KcatKm: concentration unit in comment ignored, default mM is used
+      1032 x KcatKm: BRENDA missing-value sentinel (-999)
+       920 x MolecularWeight: BRENDA missing-value sentinel (-999)
+       672 x TurnoverNumber: value is a range, midpoint is used
+        30 x KcatKm: value is a range, midpoint is used

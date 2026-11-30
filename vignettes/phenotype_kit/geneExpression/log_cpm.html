@@ -2,7 +2,7 @@
 <html>
 
 <head>
-    <title>normalize data by sample column</title>
+    <title>normalize data by sample column, log2(CPM + prior) normalization of the HTS hits matrix</title>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
     <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
@@ -18,7 +18,7 @@
             </tr>
         </table>
 
-        <h2>normalize data by sample column</h2>
+        <h2>normalize data by sample column, log2(CPM + prior) normalization of the HTS hits matrix</h2>
 
         <h3>Description</h3>
 
@@ -37,20 +37,12 @@
 
         <table>
             
-<dt>matrix</dt>
-<dd><p>a gene expression matrix</p></dd>
-
-
 <dt>scale</dt>
-<dd><p>the total sum scale of each sample column after the normalization, by default is 10000. [as double]</p></dd>
+<dd><p>the total sum scale of each sample column after the normalization, by default is 10000. The CPM scale factor, default is 1e6. [as double]</p></dd>
 
 
 <dt>mat</dt>
 <dd><p>A raw hits count expression matrix object. [as <a href="/vignettes/clr/SMRUCC/genomics/Analysis/HTS/DataFrame/Matrix.html">Matrix</a>]</p></dd>
-
-
-<dt>scale</dt>
-<dd><p>The CPM scale factor, default is 1e6. [as double]</p></dd>
 
 
 <dt>prior</dt>

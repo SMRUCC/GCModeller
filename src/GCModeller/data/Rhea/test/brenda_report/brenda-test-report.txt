@@ -1,0 +1,19 @@
+﻿{
+  "captures": {
+    "jsonAvailable": "1",
+    "textAvailable": "1",
+    "jsonTurnover": "825",
+    "jsonValidTurnover": "817",
+    "jsonKm": "1613",
+    "jsonAccessions": "144",
+    "kcatUnitConverted": "17",
+    "crossCompared": "19",
+    "crossMatchRatio": "0.5263157894736842",
+    "measurementRows": "426",
+    "sampleRows": "337",
+    "skippedNoAccession": "575"
+  },
+  "failureCount": 0,
+  "records": [
+  ]
+}
