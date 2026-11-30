@@ -297,16 +297,46 @@ Namespace Data
             Dim actual As String = CellMetadata.ValueOf(info, field)
 
             If String.Equals(field, "stage", StringComparison.OrdinalIgnoreCase) Then
-                ' 期别用前缀匹配：IV 要同时命中 IVB / IVC
-                If CellMetadata.IsMissingStage(value) Then
-                    Return CellMetadata.IsMissingStage(actual)
-                End If
-
-                Return actual IsNot Nothing AndAlso
-                    actual.Trim().StartsWith(value.Trim(), StringComparison.OrdinalIgnoreCase)
+                Return MatchStage(actual, value)
             End If
 
             Return String.Equals(If(actual, "").Trim(), value.Trim(), StringComparison.OrdinalIgnoreCase)
+        End Function
+
+        ''' <summary>
+        ''' 期别匹配：全等，或"期别 + 单个亚期字母"（如 <c>IV</c> → <c>IVB</c>/<c>IVC</c>）。
+        ''' </summary>
+        ''' <remarks>
+        ''' 不能简单用 <c>StartsWith</c>：那样 <c>II</c> 会把 <c>III</c> 一起命中
+        ''' （III 以 II 开头），把"二期"错算成"二期 + 三期"。
+        ''' 这里要求余下部分恰好是<b>一个非罗马数字字母</b>（A/B/C…），
+        ''' 于是 <c>II→III</c> 不命中，而 <c>IV→IVB</c> 命中。
+        ''' </remarks>
+        Private Shared Function MatchStage(actual As String, value As String) As Boolean
+            If CellMetadata.IsMissingStage(value) Then
+                Return CellMetadata.IsMissingStage(actual)
+            End If
+            If actual Is Nothing Then
+                Return False
+            End If
+
+            Dim label As String = actual.Trim()
+            Dim want As String = value.Trim()
+
+            If String.Equals(label, want, StringComparison.OrdinalIgnoreCase) Then
+                Return True
+            End If
+            If Not label.StartsWith(want, StringComparison.OrdinalIgnoreCase) Then
+                Return False
+            End If
+            If label.Length <> want.Length + 1 Then
+                Return False
+            End If
+
+            Dim suffix As Char = Char.ToUpperInvariant(label(label.Length - 1))
+
+            ' 罗马数字（I/V/X）说明这是另一个期别，不是亚期
+            Return Char.IsLetter(suffix) AndAlso suffix <> "I"c AndAlso suffix <> "V"c AndAlso suffix <> "X"c
         End Function
 
         ''' <summary>等距抽样（保持顺序）。</summary>

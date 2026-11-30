@@ -77,6 +77,37 @@ Public Module virtualCellularTools
         Return context.Info()
     End Function
 
+    ''' <summary>上下文名（用作输出目录名，例如 <c>normal</c> / <c>stage_II</c>）。</summary>
+    <ExportAPI("context.name")>
+    <RApiReturn(GetType(String))>
+    Public Function ContextName(context As PerturbContext) As String
+        Return If(context?.Name, "")
+    End Function
+
+    ''' <summary>上下文的细胞数。</summary>
+    <ExportAPI("context.cells")>
+    <RApiReturn(GetType(Integer))>
+    Public Function ContextCells(context As PerturbContext) As Integer
+        Return If(context Is Nothing, 0, context.CellCount)
+    End Function
+
+    ''' <summary>释放上下文占用的矩阵内存（处理完一个上下文后调用）。</summary>
+    <ExportAPI("context.release")>
+    Public Sub ReleaseContext(context As PerturbContext)
+        Call context?.Release()
+    End Sub
+
+    ''' <summary>一次扰动的摘要（上下文 / 扰动 / 细胞数 / 非零数 / 耗时）。</summary>
+    <ExportAPI("perturbation.info")>
+    <RApiReturn(GetType(String))>
+    Public Function PerturbationInfo(block As PerturbationBlock) As String
+        If block Is Nothing Then
+            Return ""
+        End If
+
+        Return $"{block.Context}/{block.Perturbation}: {block.CellCount} cell x {If(block.Genes, New String() {}).Length} gene, {block.NonZeros} nnz, {block.ElapsedMilliseconds} ms"
+    End Function
+
     ''' <summary>
     ''' 由加载好的表达数据装配虚拟细胞模型（纯计算，不写任何文件）。
     ''' </summary>

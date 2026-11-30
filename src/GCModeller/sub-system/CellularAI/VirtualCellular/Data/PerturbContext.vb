@@ -61,35 +61,41 @@ Namespace Data
         ''' <summary>
         ''' 把上下文矩阵对齐到目标基因轴并缓存。
         ''' </summary>
-        ''' <param name="genes">目标基因轴（通常是模型基因轴）</param>
+        ''' <param name="targetGenes">目标基因轴（通常是模型基因轴）</param>
         ''' <remarks>
+        ''' <para>
         ''' 轴完全一致时直接复用原矩阵（绝大多数情况：上下文与模型来自同一份表达矩阵）。
-        ''' 否则按"目标轴名 → 下标"重映射：目标轴里没有的基因丢弃，上下文里没有的基因保持 0；
+        ''' 否则按"目标轴名 → 下标"重映射：目标轴里没有的基因丢弃、上下文里没有的基因保持 0；
         ''' 每行的列下标保持升序，满足 CSR 的规范形式。
+        ''' </para>
+        ''' <para>
+        ''' <b>参数特意不叫 <c>genes</c></b>：VB 不区分大小写，参数会遮蔽同名的 <see cref="Genes"/> 属性，
+        ''' 写成 <c>If(Genes, ...)</c> 取到的其实是参数（=目标轴），对齐就永远"看起来已经对齐"。
+        ''' </para>
         ''' </remarks>
-        Public Function AlignTo(genes As String()) As CsrMatrix
-            If genes Is Nothing Then
-                Throw New ArgumentNullException(NameOf(genes))
+        Public Function AlignTo(targetGenes As String()) As CsrMatrix
+            If targetGenes Is Nothing Then
+                Throw New ArgumentNullException(NameOf(targetGenes))
             End If
             If Counts Is Nothing Then
                 Throw New InvalidOperationException($"the context '{Name}' has no counts matrix")
             End If
 
-            If m_aligned IsNot Nothing AndAlso ReferenceEquals(m_alignedFor, genes) Then
+            If m_aligned IsNot Nothing AndAlso ReferenceEquals(m_alignedFor, targetGenes) Then
                 Return m_aligned
             End If
 
-            Dim source As String() = If(Genes, New String() {})
+            Dim source As String() = If(Me.Genes, New String() {})
 
-            If source.Length = genes.Length AndAlso SameAxis(source, genes) Then
+            If source.Length = targetGenes.Length AndAlso SameAxis(source, targetGenes) Then
                 m_aligned = Counts
-                m_alignedFor = genes
+                m_alignedFor = targetGenes
 
                 Return m_aligned
             End If
 
-            m_aligned = Remap(source, genes)
-            m_alignedFor = genes
+            m_aligned = Remap(source, targetGenes)
+            m_alignedFor = targetGenes
 
             Return m_aligned
         End Function
@@ -141,13 +147,15 @@ Namespace Data
             Dim columns(source.Length - 1) As Integer
 
             For i As Integer = 0 To source.Length - 1
-                Dim at As Integer = -1
+                Dim at As Integer = 0
 
-                If source(i) IsNot Nothing Then
-                    Call map.TryGetValue(source(i), at)
+                ' 注意：Dictionary.TryGetValue 在未命中时会把 out 参数置为默认值 0，
+                ' 因此必须用返回值判断，不能靠"初始化成 -1"来表达缺失。
+                If source(i) IsNot Nothing AndAlso map.TryGetValue(source(i), at) Then
+                    columns(i) = at
+                Else
+                    columns(i) = -1
                 End If
-
-                columns(i) = at
             Next
 
             Dim rows As Integer = Counts.RowDimension

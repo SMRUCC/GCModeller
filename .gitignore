@@ -748,3 +748,10 @@ test/omics/community/community.zip
 test/virtualcellular-model.zip
 src/GCModeller/sub-system/CellularAI/CellularAI/test/golden/synthesis_snapshot_seed777.tsv
 src/GCModeller/sub-system/CellularAI/CellularAI/test/golden/synthesis_snapshot.tsv
+test/virtualcellular_cells/mtx2/matrix.mtx
+test/virtualcellular_cells/mtx2/genes.tsv
+test/virtualcellular_cells/mtx2/barcodes.tsv
+test/virtualcellular_cells/mtx/matrix.mtx
+test/virtualcellular_cells/mtx/genes.tsv
+test/virtualcellular_cells/mtx/barcodes.tsv
+test/virtualcellular_cells/cells_report.txt

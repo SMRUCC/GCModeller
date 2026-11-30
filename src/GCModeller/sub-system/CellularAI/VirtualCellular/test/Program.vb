@@ -26,8 +26,12 @@ Public Module Program
                 Return ModelAudit.Run(If(args.Length > 1, args(1), Nothing))
             Case "pert"
                 Return PerturbAudit.Run(If(args.Length > 1, args(1), Nothing))
+            Case "ctx"
+                Return ContextAudit.Run()
+            Case "cells"
+                Return CellBlockAudit.Run()
             Case Else
-                Call Console.WriteLine("usage: VirtualCellular.test <conv|meta|model|pert> [path]")
+                Call Console.WriteLine("usage: VirtualCellular.test <conv|meta|model|pert|ctx|cells> [path]")
                 Return 1
         End Select
     End Function
