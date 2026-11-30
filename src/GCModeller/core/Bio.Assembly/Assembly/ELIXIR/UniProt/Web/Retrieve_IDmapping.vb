@@ -185,8 +185,8 @@ Namespace Assembly.Uniprot.Web
                 Return Nothing
             End If
 
-            Dim lines = path.ReadAllLines.Skip(1)
-            Dim maps As Dictionary(Of String, String()) = lines _
+            Dim dataLines As IEnumerable(Of String) = path.ReadAllLines.Skip(1)
+            Dim maps As Dictionary(Of String, String()) = dataLines _
                 .Select(Function(l) l.Split(ASCII.TAB)) _
                 .Select(Function(t)
                             Dim mapped$() = t(1).Split(","c)
