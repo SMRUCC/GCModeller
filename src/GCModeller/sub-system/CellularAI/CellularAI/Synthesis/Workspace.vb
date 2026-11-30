@@ -46,6 +46,9 @@ Namespace Synthesis
         ''' <summary>基数排序的桶计数（256）。</summary>
         Public Property Buckets As Integer()
 
+        ''' <summary>质量削平时的"计数降序、并列按下标升序"细胞次序。</summary>
+        Public Property SortedCell As Integer()
+
         ''' <summary>当前基因的对照升序谱（<see cref="Single"/>，float32 栅格）。</summary>
         Public Property Spectrum As Single()
 
@@ -62,6 +65,7 @@ Namespace Synthesis
                 Best = New Double(nCells - 1) {}
                 Quantiles = New Double(nCells - 1) {}
                 Ordering = New Integer(nCells - 1) {}
+                SortedCell = New Integer(nCells - 1) {}
             End If
 
             If ControlCount <> nControl Then

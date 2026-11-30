@@ -21,23 +21,29 @@ Namespace Synthesis
     ''' <item><description><b>不可调用基因</b>（<c>mean_cpm ≤ eligible_cpm</c> 但总量 &gt; 0）：
     ''' 按库大小概率<b>突发散布</b>——把总量拆成若干块、每块落在一个随机细胞上，
     ''' 形成"少数细胞、大幅上调"的形态，而不是均匀撒开；</description></item>
-    ''' <item><description><b>可调用基因</b>：先生成 <c>J×n</c> 的独立噪声，再用 copula 把
-    ''' "基因名次"与"文库大小名次"耦合，交给 <see cref="BlockPlacement"/> 逐基因求解；
-    ''' </description></item>
+    ''' <item><description><b>可调用基因</b>：先用 copula 把"基因名次"与"文库大小名次"耦合，
+    ''' 再逐基因做平移二分（见 <see cref="BlockPlacement"/>）；</description></item>
     ''' <item><description><b>降级重解</b>：被判为"反向离群"的基因用<b>实际库大小</b>再解一次
     ''' （rank-neutral），因为这些基因的计数变了，其它基因的分母也变了。</description></item>
     ''' </list>
     ''' <para>
+    ''' <b>存储布局</b>：中间计数是<b>基因主序</b>（<c>counts(gene)(cell)</c>），这样并行求解时
+    ''' 每个线程只写自己基因的那一行、彼此不共享缓存行；最后用"计数 → 前缀和 → 填充"
+    ''' 两遍扫描直接组装 CSR，不再需要第二份 <c>细胞 × 基因</c> 的稠密副本。
+    ''' </para>
+    ''' <para>
     ''' <b>随机性来源</b>：全部来自 <see cref="SynthesisJob.Seed"/> 派生的
     ''' <see cref="Pcg64"/>；文库排列与突发散布用<b>克隆出来的子流</b>，
-    ''' 保证"同种子同结果"且与并行度无关。
+    ''' 保证"同种子同结果"且与并行度无关。噪声仍按"先基因后细胞"的顺序抽取。
     ''' </para>
     ''' </remarks>
     Public Module CellSynthesizer
 
         ''' <summary>合成一个扰动。</summary>
+        ''' <param name="threads">批内并行度；<c>0</c> 表示用满所有核心，<c>1</c> 表示串行</param>
         Public Function Synthesize(engine As SynthesisEngine, job As SynthesisJob,
-                                   model As CellularAiModel) As CsrMatrix
+                                   model As CellularAiModel,
+                                   Optional threads As Integer = 0) As CsrMatrix
             If engine Is Nothing Then
                 Throw New ArgumentNullException(NameOf(engine))
             End If
@@ -79,8 +85,8 @@ Namespace Synthesis
                     NameOf(job))
             End If
 
-            ' ---- 3) 计数矩阵 ----
-            Dim counts As Double()() = RectangularArray.Matrix(Of Double)(n, nGenes)
+            ' ---- 3) 计数矩阵（基因主序）----
+            Dim counts As Double()() = RectangularArray.Matrix(Of Double)(nGenes, n)
 
             ' ---- 4) 不可调用基因：突发散布 ----
             Dim scatter As Pcg64 = child.Clone()
@@ -126,59 +132,49 @@ Namespace Synthesis
 
                 ' 噪声按"逐基因"抽取，顺序固定（先基因后细胞）
                 For k As Integer = 0 To J - 1
+                    Dim row As Double() = noise(k)
+
                     For c As Integer = 0 To n - 1
-                        noise(k)(c) = generator.StandardNormal()
+                        row(c) = generator.StandardNormal()
                     Next
                 Next
 
-                Call SynthesisEngineAccess.Bind(engine)
-
-                Dim result As BlockPlaceResult
-
-                Try
-                    result = BlockPlacement.Solve(New BlockPlaceRequest With {
-                        .Genes = index,
-                        .Totals = totals,
-                        .ZTargets = zt,
-                        .Noise = noise,
-                        .Libraries = libraries,
-                        .Targets = targets,
-                        .ControlCpm = controlCpm,
-                        .ZTolerance = tolerance,
-                        .Kernel = ShiftKernel.FromModel(model),
-                        .PlannedZ = options.PlannedZ,
-                        .OvershootZ = options.OvershootZ,
-                        .RepairR = options.RepairR,
-                        .RMax = options.RMax,
-                        .Bisections = options.NBis,
-                        .Ltol = options.Ltol
-                    })
-                Finally
-                    Call SynthesisEngineAccess.Release()
-                End Try
+                Dim result As BlockPlaceResult = BlockPlacement.Solve(New BlockPlaceRequest With {
+                    .Genes = index,
+                    .Totals = totals,
+                    .ZTargets = zt,
+                    .Noise = noise,
+                    .Libraries = libraries,
+                    .Targets = targets,
+                    .ControlCpm = controlCpm,
+                    .ZTolerance = tolerance,
+                    .Columns = engine.Columns,
+                    .Kernel = ShiftKernel.FromModel(model),
+                    .PlannedZ = options.PlannedZ,
+                    .OvershootZ = options.OvershootZ,
+                    .RepairR = options.RepairR,
+                    .RMax = options.Rmax,
+                    .Bisections = options.NBis,
+                    .Ltol = options.Ltol,
+                    .MaxDegreeOfParallelism = threads
+                })
 
                 For m As Integer = 0 To J - 1
                     Dim gene As Integer = index(m)
+                    Dim row As Double() = counts(gene)
+                    Dim solved As Integer() = result.Counts(m)
 
                     For c As Integer = 0 To n - 1
-                        counts(c)(gene) = std.Max(result.Counts(m)(c), 0)
+                        row(c) = std.Max(CDbl(solved(c)), 0.0)
                     Next
                 Next
 
                 ' ---- 6) 降级基因用实际库大小重解 ----
-                Call ResolveDemoted(engine, job, model, result, zTargets, index, noise, libraries, counts, generator)
+                Call ResolveDemoted(engine, job, model, result, zTargets, index, noise, libraries, counts)
             End If
 
-            ' ---- 7) 输出 CSR ----
-            Dim dense As Double()() = RectangularArray.Matrix(Of Double)(n, nGenes)
-
-            For c As Integer = 0 To n - 1
-                For g As Integer = 0 To nGenes - 1
-                    dense(c)(g) = std.Max(std.Floor(counts(c)(g)), 0.0)
-                Next
-            Next
-
-            Return CompressedBuilder.FromDense(dense)
+            ' ---- 7) 输出 CSR（基因主序 → 行主序，两遍扫描）----
+            Return Assemble(counts, n, nGenes)
         End Function
 
         ''' <summary>批量合成（按扰动并行；每个作业只写自己的槽位）。</summary>
@@ -199,21 +195,87 @@ Namespace Synthesis
 
             If degreeOfParallelism = 1 OrElse jobs.Length < 2 OrElse work < 2000000L Then
                 For i As Integer = 0 To jobs.Length - 1
-                    blocks(i) = Synthesize(engine, jobs(i), model)
+                    ' 串行分支沿用"完全单线程"的语义，避免把内核并行度藏在里面
+                    blocks(i) = Synthesize(engine, jobs(i), model, threads:=1)
                 Next
             Else
                 Dim options As New System.Threading.Tasks.ParallelOptions()
 
                 options.MaxDegreeOfParallelism = If(degreeOfParallelism > 0, degreeOfParallelism, -1)
 
+                ' 并行已经发生在作业之间，作业内部保持串行（避免嵌套并行）
                 Call System.Threading.Tasks.Parallel.For(0, jobs.Length, options,
                     Sub(i As Integer)
-                        blocks(i) = Synthesize(engine, jobs(i), model)
+                        blocks(i) = Synthesize(engine, jobs(i), model, threads:=1)
                     End Sub)
             End If
 
             Return blocks
         End Function
+
+#Region "assembly"
+
+        ''' <summary>
+        ''' 基因主序计数 → CSR：第一遍计数每行的非零数、第二遍按"基因升序、细胞升序"填充。
+        ''' </summary>
+        ''' <remarks>
+        ''' 输出与 <c>CompressedBuilder.FromDense</c> 逐位一致（跳过精确 0、行内列下标升序），
+        ''' 但不需要先把计数转成 <c>细胞 × 基因</c> 的稠密锯齿矩阵。
+        ''' </remarks>
+        Private Function Assemble(counts As Double()(), n As Integer, nGenes As Integer) As CsrMatrix
+            Dim rowNnz(n - 1) As Integer
+
+            For g As Integer = 0 To nGenes - 1
+                Dim row As Double() = counts(g)
+
+                For c As Integer = 0 To n - 1
+                    If CountOf(row(c)) > 0.0 Then
+                        rowNnz(c) += 1
+                    End If
+                Next
+            Next
+
+            Dim indptr(n) As Integer
+            Dim nnz As Integer = 0
+
+            For c As Integer = 0 To n - 1
+                indptr(c) = nnz
+                nnz += rowNnz(c)
+            Next
+
+            indptr(n) = nnz
+
+            Dim indices(nnz - 1) As Integer
+            Dim values(nnz - 1) As Double
+            Dim cursor(n - 1) As Integer
+
+            For g As Integer = 0 To nGenes - 1
+                Dim row As Double() = counts(g)
+
+                For c As Integer = 0 To n - 1
+                    Dim value As Double = CountOf(row(c))
+
+                    If value > 0.0 Then
+                        Dim at As Integer = indptr(c) + cursor(c)
+
+                        indices(at) = g
+                        values(at) = value
+                        cursor(c) = cursor(c) + 1
+                    End If
+                Next
+            Next
+
+            Return New CsrMatrix(n, nGenes, indptr, indices, values)
+        End Function
+
+        ''' <summary>最终计数：非负整数（<c>Max(Floor(x), 0)</c>）。</summary>
+        Private Function CountOf(value As Double) As Double
+            Dim count As Double = std.Floor(value)
+
+            Return If(count > 0.0, count, 0.0)
+        End Function
+
+#End Region
 
 #Region "helpers"
 
@@ -247,6 +309,8 @@ Namespace Synthesis
                 Return
             End If
 
+            Dim row As Double() = counts(gene)
+
             For b As Integer = 0 To bursts - 1
                 Dim size As Double = baseSize + If(b < remainder, 1.0, 0.0)
 
@@ -257,7 +321,7 @@ Namespace Synthesis
                 Dim target As Double = generator.NextDouble() * sum
                 Dim cell As Integer = LowerBound(cumulative, target)
 
-                counts(cell)(gene) += size
+                row(cell) += size
             Next
         End Sub
 
@@ -283,19 +347,25 @@ Namespace Synthesis
         ''' </summary>
         Private Sub ResolveDemoted(engine As SynthesisEngine, job As SynthesisJob, model As CellularAiModel,
                                    result As BlockPlaceResult, zTargets As Double(), index As Integer(),
-                                   noise As Double()(), libraries As Double(), counts As Double()(),
-                                   generator As Pcg64)
+                                   noise As Double()(), libraries As Double(), counts As Double()())
             Dim n As Integer = libraries.Length
+            Dim nGenes As Integer = engine.GeneCount
             Dim actual(n - 1) As Double
 
             For c As Integer = 0 To n - 1
-                Dim sum As Double = 0.0
+                actual(c) = 0.0
+            Next
 
-                For g As Integer = 0 To engine.GeneCount - 1
-                    sum += counts(c)(g)
+            For g As Integer = 0 To nGenes - 1
+                Dim row As Double() = counts(g)
+
+                For c As Integer = 0 To n - 1
+                    actual(c) += row(c)
                 Next
+            Next
 
-                actual(c) = std.Max(sum, 1.0)
+            For c As Integer = 0 To n - 1
+                actual(c) = std.Max(actual(c), 1.0)
             Next
 
             Dim ranks As Double() = Planning.CallSizing.RankOf(actual)
@@ -306,33 +376,35 @@ Namespace Synthesis
             Next
 
             Dim kernel As ShiftKernel = ShiftKernel.FromModel(model)
+            Dim ws As New Workspace
+            Dim columns As ControlColumns = engine.Columns
+            Dim solved(n - 1) As Double
 
-            Call SynthesisEngineAccess.Bind(engine)
+            For j As Integer = 0 To index.Length - 1
+                Dim gene As Integer = index(j)
 
-            Try
-                For j As Integer = 0 To index.Length - 1
-                    Dim gene As Integer = index(j)
+                If result.ZLimits(j) <> -1.0 Then
+                    Continue For
+                End If
+                If result.ZTargets(j) <> 0.0 OrElse zTargets(gene) = 0.0 Then
+                    Continue For
+                End If
 
-                    If result.ZLimits(j) <> -1.0 Then
-                        Continue For
-                    End If
-                    If result.ZTargets(j) <> 0.0 OrElse zTargets(gene) = 0.0 Then
-                        Continue For
-                    End If
+                Dim spectrum As Single() = columns.SortedCpm(gene)
+                Dim tie As Double = ControlColumns.TieSum(spectrum)
 
-                    Dim sorted As Double() = engine.SortedCpm(gene)
-                    Dim tie As Double = engine.TieSum(gene)
-                    Dim quantiles = QuantileBuilder.QuantilesFrom(noise(j), zl, 0.0)
-                    Dim run = BlockSolver.SolveShift(quantiles.Q, quantiles.Ordering, sorted, tie,
-                                                     actual, job.Totals(gene), 0.0, kernel)
+                Call ws.Ensure(n, spectrum.Length)
+                Call QuantileBuilder.QuantilesInto(ws, noise(j), zl, 0.0, ws.Quantiles, ws.Ordering)
 
-                    For c As Integer = 0 To n - 1
-                        counts(c)(gene) = std.Max(run.Counts(c), 0.0)
-                    Next
+                Call BlockSolver.SolveShiftInto(ws, ws.Quantiles, ws.Ordering, spectrum, tie,
+                                                actual, job.Totals(gene), 0.0, kernel, solved)
+
+                Dim row As Double() = counts(gene)
+
+                For c As Integer = 0 To n - 1
+                    row(c) = std.Max(solved(c), 0.0)
                 Next
-            Finally
-                Call SynthesisEngineAccess.Release()
-            End Try
+            Next
         End Sub
 
 #End Region

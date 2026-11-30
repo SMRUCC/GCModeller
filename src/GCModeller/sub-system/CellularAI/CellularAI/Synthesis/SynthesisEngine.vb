@@ -105,22 +105,12 @@ Namespace Synthesis
                 Return cached
             End If
 
-            Dim n As Integer = Controls.RowDimension
-            Dim values(n - 1) As Double
-            Dim libraries As Double() = LibrarySizes
+            Dim spectrum As Single() = Columns.SortedCpm(gene)
+            Dim values(spectrum.Length - 1) As Double
 
-            For i As Integer = 0 To n - 1
-                Dim librarySize As Double = std.Max(libraries(i), 0.000000000001)
-
-                For k As Integer = Controls.Indptr(i) To Controls.Indptr(i + 1) - 1
-                    If Controls.Indices(k) = gene Then
-                        values(i) = CDbl(CSng(1000000.0 * Controls.Values(k) / librarySize))
-                        Exit For
-                    End If
-                Next
+            For i As Integer = 0 To spectrum.Length - 1
+                values(i) = CDbl(spectrum(i))
             Next
-
-            Call Array.Sort(values)
 
             m_cpmRows(gene) = values
 

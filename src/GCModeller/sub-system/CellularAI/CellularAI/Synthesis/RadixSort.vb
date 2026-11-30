@@ -34,8 +34,9 @@ Namespace Synthesis
             For shift As Integer = 0 To 56 Step 8
                 Call Array.Clear(buckets, 0, 256)
 
+                ' 算术右移 + 掩码：对有符号键也能取出正确的字节（低位不受符号扩展影响）
                 For i As Integer = 0 To n - 1
-                    Dim slot As Integer = CInt((CULng(srcK(i)) >> shift) And 255UL)
+                    Dim slot As Integer = CInt((srcK(i) >> shift) And &HFFL)
 
                     buckets(slot) += 1
                 Next
@@ -50,7 +51,7 @@ Namespace Synthesis
                 Next
 
                 For i As Integer = 0 To n - 1
-                    Dim slot As Integer = CInt((CULng(srcK(i)) >> shift) And 255UL)
+                    Dim slot As Integer = CInt((srcK(i) >> shift) And &HFFL)
                     Dim at As Integer = buckets(slot)
 
                     dstK(at) = srcK(i)

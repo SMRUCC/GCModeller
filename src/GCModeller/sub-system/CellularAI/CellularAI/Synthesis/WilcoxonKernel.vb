@@ -95,6 +95,101 @@ Namespace Synthesis
             Return (u - n * m / 2.0) / std.Sqrt(variance)
         End Function
 
+        ''' <summary>
+        ''' 合成内层的精确秩和 z：<b>零分配</b>、<c>O(n + m)</c> 的合并扫描版本。
+        ''' </summary>
+        ''' <param name="ws">线程内复用缓冲</param>
+        ''' <param name="counts">每个细胞的计数（长度 n，非负）</param>
+        ''' <param name="librarySizes">每个细胞的总计数</param>
+        ''' <param name="sortedCpm">对照侧已升序的 CPM 谱（float32 栅格，长度 m）</param>
+        ''' <param name="controlTieSum">对照侧并列和</param>
+        ''' <remarks>
+        ''' <para>
+        ''' 与 <see cref="ZExact"/> 数值等价（同样的 float32 栅格、同样的游程合并、同样的方差校正），
+        ''' 但走了两条更快的路：
+        ''' </para>
+        ''' <list type="bullet">
+        ''' <item><description>栅格键是<b>保序 Int32</b>（非负 float32 的位模式本身有序），
+        ''' 于是"排序 + 并列合并"变成一次 4 趟基数排序 + 整数游程扫描；</description></item>
+        ''' <item><description>样本游程与对照谱都是升序的，因此"C 落在对照谱的哪个区间"可以用
+        ''' <b>双指针扫描</b>（<c>O(n+m)</c>）代替每个游程各做一次二分（<c>O(n log m)</c>）。</description></item>
+        ''' </list>
+        ''' </remarks>
+        Friend Function ZExactSorted(ws As Workspace, counts As Double(), librarySizes As Double(),
+                                     sortedCpm As Single(), controlTieSum As Double) As Double
+            Dim n As Integer = counts.Length
+            Dim m As Integer = If(sortedCpm Is Nothing, 0, sortedCpm.Length)
+
+            If n = 0 OrElse m = 0 Then
+                Return 0.0
+            End If
+
+            Call ws.Ensure(n, m)
+
+            Dim keys As Integer() = ws.Keys
+
+            For c As Integer = 0 To n - 1
+                Dim value As Double = If(librarySizes(c) > 0.0, 1000000.0 * counts(c) / librarySizes(c), 0.0)
+                Dim grid As Single = CSng(value)
+
+                If grid < 0.0F Then
+                    grid = 0.0F
+                End If
+
+                keys(c) = BitConverter.SingleToInt32Bits(grid)
+            Next
+
+            Call RadixSort.SortInt32(keys, n, ws.KeysTemp, ws.Buckets)
+
+            Dim u As Double = 0.0
+            Dim adjustment As Double = 0.0
+            Dim i As Integer = 0
+            Dim lo As Integer = 0
+            Dim hi As Integer = 0
+
+            While i < n
+                Dim key As Integer = keys(i)
+                Dim j As Integer = i
+
+                While j + 1 < n AndAlso keys(j + 1) = key
+                    j += 1
+                End While
+
+                Dim v As Single = BitConverter.Int32BitsToSingle(key)
+
+                While lo < m AndAlso sortedCpm(lo) < v
+                    lo += 1
+                End While
+
+                hi = lo
+
+                While hi < m AndAlso sortedCpm(hi) = v
+                    hi += 1
+                End While
+
+                Dim c As Double = j - i + 1
+                Dim overlap As Double = hi - lo
+
+                u += c * (lo + 0.5 * overlap)
+
+                Dim merged As Double = overlap + c
+
+                adjustment += (merged * merged * merged - merged) - (overlap * overlap * overlap - overlap)
+
+                i = j + 1
+            End While
+
+            Dim total As Double = m + n
+            Dim correction As Double = 1.0 - (controlTieSum + adjustment) / (total * total * total - total)
+            Dim variance As Double = correction * n * m * (total + 1.0) / 12.0
+
+            If variance <= 1.0E-24 Then
+                Return 0.0
+            End If
+
+            Return (u - n * m / 2.0) / std.Sqrt(variance)
+        End Function
+
         ''' <summary>第一个 <c>≥ v</c> 的位置。</summary>
         Private Function LowerBound(values As Double(), v As Single) As Integer
             Dim lo As Integer = 0

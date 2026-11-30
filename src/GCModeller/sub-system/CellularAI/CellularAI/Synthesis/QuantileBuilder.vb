@@ -22,6 +22,10 @@ Namespace Synthesis
     ''' <c>Σ(前 i 个) − (i+1)·下一个值 ≥ E</c> 的前缀，把前缀整体压到同一个水位，
     ''' 余数同样按名次分配。这比"随机扣减"更稳定：不会把某个基因扣成 0 而破坏秩结构。</description></item>
     ''' </list>
+    ''' <para>
+    ''' <b>性能</b>：内层版本（<c>*Into</c>）把排序换成"稳定基数排序 + 复用缓冲"，
+    ''' 且削平顺序与 <c>OrderByDescending(counts).ThenBy(i)</c> 完全一致（键降序、并列按下标升序）。
+    ''' </para>
     ''' </remarks>
     Public Module QuantileBuilder
 
@@ -38,19 +42,41 @@ Namespace Synthesis
         Public Function Build(q As Double(), ordering As Integer(), sortedCpm As Double(),
                               librarySizes As Double(), total As Double,
                               shift As Double, ntop As Integer) As Double()
+            Dim counts(q.Length - 1) As Double
+            Dim window(q.Length - 1) As Single
+            Dim ws As New Workspace
+
+            Call BuildInto(ws, q, ordering, window, librarySizes, total, shift, ntop, counts)
+
+            Return counts
+        End Function
+
+        ''' <summary>
+        ''' 由分位生成整数计数（内层热路径：零分配）。
+        ''' </summary>
+        ''' <param name="ws">线程内复用缓冲</param>
+        ''' <param name="counts">输出缓冲（长度 = 细胞数），本方法会完全覆盖它</param>
+        Friend Sub BuildInto(ws As Workspace, q As Double(), ordering As Integer(), sortedCpm As Single(),
+                             librarySizes As Double(), total As Double,
+                             shift As Double, ntop As Integer, counts As Double())
             Dim n As Integer = q.Length
             Dim m As Integer = If(sortedCpm Is Nothing, 0, sortedCpm.Length)
-            Dim counts(n - 1) As Double
 
-            If n = 0 OrElse m = 0 Then
-                Return counts
+            If n = 0 Then
+                Return
+            End If
+
+            If m = 0 Then
+                Call Array.Clear(counts, 0, n)
+
+                Return
             End If
 
             Dim mass As Double = 0.0
 
             For c As Integer = 0 To n - 1
                 Dim position As Double = shift + (q(c) - 0.5)
-                Dim value As Double = 0.0
+                Dim value As Single = 0.0F
 
                 If position > 0.0 Then
                     Dim index As Integer = CInt(std.Floor(position * m))
@@ -66,31 +92,40 @@ Namespace Synthesis
                 End If
 
                 Dim scaled As Double = std.Floor(value * librarySizes(c) * 0.000001 + 0.5)
+                Dim count As Double = If(scaled > 0.0, scaled, 0.0)
 
-                counts(c) = If(scaled > 0.0, scaled, 0.0)
-                mass += counts(c)
+                counts(c) = count
+                mass += count
             Next
 
             If mass < total Then
                 Call FillShortfall(counts, ordering, total - mass, ntop)
             ElseIf mass > total Then
-                Call TrimExcess(counts, mass - total)
+                Call TrimExcess(ws, counts, mass - total)
             End If
-
-            Return counts
-        End Function
+        End Sub
 
         ''' <summary>
         ''' 稀疏化：只让 <c>nz = n − round(w·n)</c> 个细胞持有计数（总量不变），
         ''' 用于"该基因的 z 冲得太高、需要压低非零细胞数"的过冲修复。
         ''' </summary>
         Public Function BuildSparse(ordering As Integer(), total As Double, w As Double) As Double()
+            Dim counts(ordering.Length - 1) As Double
+
+            Call BuildSparseInto(ordering, total, w, counts)
+
+            Return counts
+        End Function
+
+        ''' <summary>稀疏化的零分配版本。</summary>
+        Friend Sub BuildSparseInto(ordering As Integer(), total As Double, w As Double, counts As Double())
             Dim n As Integer = ordering.Length
-            Dim counts(n - 1) As Double
 
             If n = 0 Then
-                Return counts
+                Return
             End If
+
+            Call Array.Clear(counts, 0, n)
 
             Dim nonzero As Integer = n - CInt(std.Floor(w * n + 0.5))
 
@@ -104,9 +139,7 @@ Namespace Synthesis
             For j As Integer = 0 To nonzero - 1
                 counts(ordering(j)) = share + If(j < remainder, 1.0, 0.0)
             Next
-
-            Return counts
-        End Function
+        End Sub
 
         ''' <summary>
         ''' copula 混合：<c>e = r·z_l + √(1−r²)·e₀</c>，再按 <c>e</c> 的名次给出分位与降序下标。
@@ -119,28 +152,45 @@ Namespace Synthesis
             Dim n As Integer = noise.Length
             Dim q(n - 1) As Double
             Dim ordering(n - 1) As Integer
+            Dim ws As New Workspace
 
-            If n = 0 Then
-                Return (q, ordering)
-            End If
-
-            Dim scale As Double = std.Sqrt(std.Max(1.0 - correlation * correlation, 0.0))
-            Dim latent(n - 1) As Double
-
-            For i As Integer = 0 To n - 1
-                latent(i) = correlation * libraryRank(i) + scale * noise(i)
-            Next
-
-            Dim order As Integer() = Enumerable.Range(0, n).
-                OrderBy(Function(i) latent(i)).ThenBy(Function(i) i).ToArray
-
-            For i As Integer = 0 To n - 1
-                q(order(i)) = (i + 0.5) / n
-                ordering(i) = order(n - 1 - i)
-            Next
+            Call QuantilesInto(ws, noise, libraryRank, correlation, q, ordering)
 
             Return (q, ordering)
         End Function
+
+        ''' <summary>
+        ''' copula 分位的零分配版本：稳定排序保证"值相同则按下标升序"，
+        ''' 与 <c>OrderBy(e).ThenBy(i)</c> 的排列逐位一致。
+        ''' </summary>
+        Friend Sub QuantilesInto(ws As Workspace, noise As Double(), libraryRank As Double(),
+                                 correlation As Double, q As Double(), ordering As Integer())
+            Dim n As Integer = noise.Length
+
+            If n = 0 Then
+                Return
+            End If
+
+            Call ws.Ensure(n, ws.ControlCount)
+
+            Dim keyed As Long() = ws.Keyed
+            Dim index As Integer() = ws.Index
+            Dim scale As Double = std.Sqrt(std.Max(1.0 - correlation * correlation, 0.0))
+
+            For i As Integer = 0 To n - 1
+                Dim latent As Double = correlation * libraryRank(i) + scale * noise(i)
+
+                keyed(i) = RadixSort.KeyOf(latent)
+                index(i) = i
+            Next
+
+            Call RadixSort.SortInt64(keyed, index, n, ws.KeyedTemp, ws.IndexTemp, ws.Buckets)
+
+            For i As Integer = 0 To n - 1
+                q(index(i)) = (i + 0.5) / n
+                ordering(i) = index(n - 1 - i)
+            Next
+        End Sub
 
         ''' <summary>该扰动下的平均 CPM（<c>1e6·Σ x/L / n</c>）。</summary>
         Public Function MeanCpm(counts As Double(), librarySizes As Double()) As Double
@@ -181,11 +231,55 @@ Namespace Synthesis
             Next
         End Sub
 
-        ''' <summary>总量超出：从最大的计数开始做水位削平。</summary>
-        Private Sub TrimExcess(counts As Double(), excess As Double)
+        ''' <summary>
+        ''' 总量超出：从最大的计数开始做水位削平。
+        ''' </summary>
+        ''' <remarks>
+        ''' 遍历顺序必须是"计数降序、并列按下标升序"（与 <c>OrderByDescending(counts).ThenBy(i)</c> 一致），
+        ''' 否则余数会落到不同的细胞上。这里用稳定基数排序得到"升序 + 并列按下标升序"，
+        ''' 再按"同值游程从后往前、游程内部从前往后"的顺序遍历，得到完全相同的次序。
+        ''' </remarks>
+        Private Sub TrimExcess(ws As Workspace, counts As Double(), excess As Double)
             Dim n As Integer = counts.Length
-            Dim order As Integer() = Enumerable.Range(0, n).
-                OrderByDescending(Function(i) counts(i)).ThenBy(Function(i) i).ToArray
+
+            If n <= 0 Then
+                Return
+            End If
+
+            Call ws.Ensure(n, ws.ControlCount)
+
+            Dim keyed As Long() = ws.Keyed
+            Dim index As Integer() = ws.Index
+
+            For i As Integer = 0 To n - 1
+                keyed(i) = RadixSort.KeyOf(counts(i))
+                index(i) = i
+            Next
+
+            Call RadixSort.SortInt64(keyed, index, n, ws.KeyedTemp, ws.IndexTemp, ws.Buckets)
+
+            ' 升序稳定排序 → 按"同值游程从后往前、游程内从前往后"展平，
+            ' 得到与 OrderByDescending(counts).ThenBy(i) 完全一致的次序
+            Dim order As Integer() = ws.SortedCell
+            Dim write As Integer = 0
+            Dim cursor As Integer = n - 1
+
+            While cursor >= 0
+                Dim key As Long = keyed(cursor)
+                Dim start As Integer = cursor
+
+                While start > 0 AndAlso keyed(start - 1) = key
+                    start -= 1
+                End While
+
+                For k As Integer = start To cursor
+                    order(write) = index(k)
+                    write += 1
+                Next
+
+                cursor = start - 1
+            End While
+
             Dim cumulative As Double = 0.0
 
             For i As Integer = 0 To n - 1

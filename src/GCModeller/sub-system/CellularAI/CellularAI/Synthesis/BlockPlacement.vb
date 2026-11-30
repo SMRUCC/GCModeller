@@ -1,3 +1,4 @@
+Imports Microsoft.VisualBasic.Math.SIMD
 Imports std = System.Math
 
 Namespace Synthesis
@@ -29,6 +30,9 @@ Namespace Synthesis
         ''' <summary>逐基因的 z 容差。</summary>
         Public Property ZTolerance As Double()
 
+        ''' <summary>对照矩阵的基因主序视图（替代"逐基因扫描整张 CSR"）。</summary>
+        Public Property Columns As ControlColumns
+
         ''' <summary>平移二分参数。</summary>
         Public Property Kernel As ShiftKernel
 
@@ -50,6 +54,9 @@ Namespace Synthesis
         ''' <summary>平均 CPM 的相对容差（<c>ltol</c>）。</summary>
         Public Property Ltol As Double = 0.01
 
+        ''' <summary>批内并行度：<c>0</c> = 用满所有核心，<c>1</c> = 串行。</summary>
+        Public Property MaxDegreeOfParallelism As Integer = 0
+
     End Class
 
     ''' <summary>逐基因放置求解的结果。</summary>
@@ -66,6 +73,12 @@ Namespace Synthesis
 
         ''' <summary>降级后的目标 z（与输入同长）。</summary>
         Public Property ZTargets As Double()
+
+        ''' <summary>本次求解执行的批次数（诊断：GPU 是否真的用上了）。</summary>
+        Public Property Batches As Integer
+
+        ''' <summary>实际使用的后端名。</summary>
+        Public Property Backend As String
 
     End Class
 
@@ -90,6 +103,12 @@ Namespace Synthesis
     ''' （与微调方向相反），说明排序与方向冲突，把它降级为 rank-neutral（<c>zt = 0</c>、<c>zlim = -1</c>），
     ''' 由调用方用实际文库大小重解一次。静默保留会让整个扰动的方向谱出现反号基因。
     ''' </para>
+    ''' <para>
+    ''' <b>性能结构</b>：求解按"轮次"组织——同一轮里的基因共享一个 copula 相关系数，
+    ''' 因此可以整批下发给 <see cref="SynthesisBackend.Current"/>（CPU 后端在批内按基因并行，
+    ''' GPU 后端在设备上一次性算完）。r 二分天然是"对半分桶"的，所以轮次数是
+    ''' <c>1 + 7 + 1 + n_bis</c> 量级，而不是基因数。每个基因经历的 <c>r</c> 序列与串行实现完全相同。
+    ''' </para>
     ''' </remarks>
     Public Module BlockPlacement
 
@@ -102,153 +121,129 @@ Namespace Synthesis
             Dim genes As Integer() = request.Genes
             Dim nGenes As Integer = genes.Length
             Dim n As Integer = request.Libraries.Length
+            Dim solver As IShiftSolver = SynthesisBackend.Current
 
             Dim counts(nGenes - 1)() As Integer
             Dim correlations(nGenes - 1) As Double
             Dim limits(nGenes - 1) As Double
             Dim targets As Double() = DirectCast(request.ZTargets.Clone(), Double())
+
+            If nGenes = 0 OrElse n = 0 Then
+                Return New BlockPlaceResult With {
+                    .Counts = counts,
+                    .Correlations = correlations,
+                    .ZLimits = limits,
+                    .ZTargets = targets,
+                    .Backend = solver.Name
+                }
+            End If
+
             Dim kernel As ShiftKernel = request.Kernel
             Dim tolerance As Double = kernel.Tolerance
+            Dim columns As ControlColumns = request.Columns
 
-            ' 文库大小的正态得分（名次 → Φ⁻¹((rank+0.5)/n)）
-            Dim ranks As Double() = Planning.CallSizing.RankOf(request.Libraries)
-            Dim zl(n - 1) As Double
+            If columns Is Nothing Then
+                Throw New ArgumentException("the request must carry the control columns", NameOf(request))
+            End If
 
-            For i As Integer = 0 To n - 1
-                zl(i) = Microsoft.VisualBasic.Math.Statistics.NormalDistribution.InvCDF((ranks(i) + 0.5) / n)
-            Next
+            ' ---- 0) 文库大小的正态得分 + 逐基因对照谱（一次性、按基因并行）----
+            Dim zl As Double() = NormalScores(request.Libraries)
+            Dim spectra(nGenes - 1)() As Single
+            Dim tieSums(nGenes - 1) As Double
+
+            SimdParallel.ForRange(nGenes,
+                Sub(start, ends)
+                    For j As Integer = start To ends - 1
+                        Dim spectrum As Single() = columns.SortedCpm(genes(j))
+
+                        spectra(j) = spectrum
+                        tieSums(j) = ControlColumns.TieSum(spectrum)
+                    Next
+                End Sub, 64)
+
+            Dim bestCounts(nGenes - 1)() As Double
+            Dim bestCpm(nGenes - 1) As Double
+            Dim baselineZ(nGenes - 1) As Double
+            Dim cpmTarget(nGenes - 1) As Double
+            Dim batches As Integer = 0
 
             For j As Integer = 0 To nGenes - 1
-                Dim gene As Integer = genes(j)
-                Dim key As String = Nothing      ' 占位：保持与上游一致的"逐基因独立"语义
-                Dim sorted As Double() = SynthesisEngineAccess.SortedCpm(gene)
-                Dim tie As Double = SynthesisEngineAccess.TieSum(gene)
-                Dim total As Double = request.Totals(j)
-                Dim target As Double = targets(j)
-                Dim toleranceJ As Double = request.ZTolerance(j)
+                cpmTarget(j) = request.Targets(j)
+            Next
 
-                ' ---- r = 0 ----
-                Dim zero As (Q As Double(), Ordering As Integer()) =
-                    QuantileBuilder.QuantilesFrom(request.Noise(j), zl, 0.0)
-                Dim baseRun As (Counts As Double(), Z As Double) =
-                    BlockSolver.SolveShift(zero.Q, zero.Ordering, sorted, tie,
-                                           request.Libraries, total, target, kernel)
-                Dim best As Double() = baseRun.Counts
-                Dim bestZ As Double = baseRun.Z
-                Dim bestCpm As Double = QuantileBuilder.MeanCpm(best, request.Libraries)
-                Dim bestR As Double = 0.0
-                Dim limit As Double = std.Max(std.Abs(baseRun.Z - target), tolerance) + toleranceJ
-                Dim repaired As Boolean = std.Abs(target) < request.PlannedZ AndAlso
-                                          (std.Abs(baseRun.Z) - std.Abs(target)) > request.OvershootZ
+            ' ---- 1) r = 0：全量基线 ----
+            Dim all As Integer() = Sequence(nGenes)
+            Dim baseline As ShiftBatchResult = RunBatch(solver, request, all, 0.0, spectra, tieSums, zl)
 
-                Dim cpmTarget As Double = request.Targets(j)
+            batches += 1
 
-                If repaired Then
-                    Dim bestError As Double = std.Abs(baseRun.Z - target)
-                    Dim bestGap As Double = Double.MaxValue
-                    Dim inBand As Boolean = False
-                    Dim ra As Double = request.RepairR(0)
-                    Dim rb As Double = request.RepairR(1)
-                    Dim rc As Double = request.RMax
-                    Dim candidates As Double() = New Double() {ra, rb, rc, -ra, -rb, -rc, 0.0}
+            For k As Integer = 0 To all.Length - 1
+                Dim j As Integer = all(k)
 
-                    For ig As Integer = 0 To candidates.Length - 1
-                        Dim attempt As (Counts As Double(), Z As Double, Cpm As Double) =
-                            Probe(request, j, sorted, tie, zl, candidates(ig), total, target, kernel)
-                        Dim gap As Double = TargetGap(attempt.Cpm, cpmTarget)
-                        Dim error_ As Double = std.Abs(attempt.Z - target)
+                bestCounts(j) = baseline.Counts(k)
+                bestCpm(j) = baseline.Cpm(k)
+                baselineZ(j) = baseline.Z(k)
+                limits(j) = std.Max(std.Abs(baseline.Z(k) - targets(j)), tolerance) + request.ZTolerance(j)
+            Next
 
-                        If error_ <= tolerance + toleranceJ Then
-                            If (Not inBand) OrElse gap < bestGap Then
-                                inBand = True
-                                bestGap = gap
-                                bestError = error_
-                                bestCpm = attempt.Cpm
-                                bestR = candidates(ig)
-                                best = attempt.Counts
-                            End If
-                        ElseIf (Not inBand) AndAlso error_ < bestError Then
-                            bestError = error_
-                            bestGap = gap
-                            bestCpm = attempt.Cpm
-                            bestR = candidates(ig)
-                            best = attempt.Counts
-                        End If
-                    Next
+            ' ---- 2) 分类 ----
+            Dim repaired As New List(Of Integer)
+            Dim bisected As New List(Of Integer)
+            Dim direction(nGenes - 1) As Double
+            Dim deviation(nGenes - 1) As Double
 
-                    limit = std.Max(bestError, tolerance) + toleranceJ
-                ElseIf cpmTarget > 0.0 AndAlso bestCpm > 0.0 Then
-                    Dim deviation As Double = std.Log(bestCpm / cpmTarget, 2.0)
-                    Dim bestDeviation As Double = std.Abs(deviation)
+            For j As Integer = 0 To nGenes - 1
+                Dim shouldRepair As Boolean = std.Abs(targets(j)) < request.PlannedZ AndAlso
+                                              (std.Abs(baselineZ(j)) - std.Abs(targets(j))) > request.OvershootZ
 
-                    If bestDeviation >= request.Ltol Then
-                        Dim direction As Double = If(deviation > 0.0, 1.0, -1.0)
-                        Dim low As Double = 0.0
-                        Dim high As Double = direction * request.RMax
-                        Dim done As Boolean = False
+                If shouldRepair Then
+                    Call repaired.Add(j)
+                ElseIf cpmTarget(j) > 0.0 AndAlso bestCpm(j) > 0.0 Then
+                    Dim dev As Double = std.Log(bestCpm(j) / cpmTarget(j), 2.0)
 
-                        ' 先探上界：若已经达标就直接收敛
-                        Dim edge As (Counts As Double(), Z As Double, Cpm As Double) =
-                            Probe(request, j, sorted, tie, zl, high, total, target, kernel)
+                    deviation(j) = dev
 
-                        If edge.Cpm > 0.0 AndAlso std.Abs(edge.Z - target) <= limit Then
-                            Dim gapEdge As Double = std.Log(edge.Cpm / cpmTarget, 2.0)
-
-                            If std.Abs(gapEdge) < bestDeviation Then
-                                bestDeviation = std.Abs(gapEdge)
-                                bestCpm = edge.Cpm
-                                bestR = high
-                                best = edge.Counts
-                            End If
-                            If gapEdge * direction > 0.0 Then
-                                done = True
-                            End If
-                        End If
-
-                        For iteration As Integer = 1 To std.Max(request.Bisections, 1)
-                            If done OrElse bestDeviation < request.Ltol Then
-                                Exit For
-                            End If
-
-                            Dim mid As Double = 0.5 * (low + high)
-                            Dim attempt As (Counts As Double(), Z As Double, Cpm As Double) =
-                                Probe(request, j, sorted, tie, zl, mid, total, target, kernel)
-                            Dim okZ As Boolean = attempt.Cpm > 0.0 AndAlso std.Abs(attempt.Z - target) <= limit
-
-                            If Not okZ Then
-                                high = mid
-                                Continue For
-                            End If
-
-                            Dim gapMid As Double = std.Log(attempt.Cpm / cpmTarget, 2.0)
-
-                            If std.Abs(gapMid) < bestDeviation Then
-                                bestDeviation = std.Abs(gapMid)
-                                bestCpm = attempt.Cpm
-                                bestR = mid
-                                best = attempt.Counts
-                            End If
-
-                            If gapMid * direction > 0.0 Then
-                                low = mid
-                            Else
-                                high = mid
-                            End If
-                        Next
+                    If std.Abs(dev) >= request.Ltol Then
+                        Call bisected.Add(j)
                     End If
                 End If
+            Next
 
-                counts(j) = Array.ConvertAll(best, Function(v) CInt(v))
-                correlations(j) = bestR
-                limits(j) = limit
+            ' ---- 3) 过冲修复：7 个候选 r，按候选值分批 ----
+            If repaired.Count > 0 Then
+                Call Repair(solver, request, repaired, spectra, tieSums, zl, targets, baselineZ, cpmTarget,
+                            bestCounts, bestCpm, correlations, limits, tolerance, batches)
+            End If
 
-                ' 反向离群 → 降级为 rank-neutral
-                If target <> 0.0 AndAlso std.Abs(target) < request.PlannedZ AndAlso
-                    cpmTarget > 0.0 AndAlso bestCpm > 0.0 AndAlso
-                    (bestCpm - request.ControlCpm(j)) * target < 0.0 Then
+            ' ---- 4) r 二分：按"当前 mid"分桶，每桶一次批量下发 ----
+            If bisected.Count > 0 Then
+                Call BisectCorrelation(solver, request, bisected, spectra, tieSums, zl, targets, cpmTarget,
+                                       deviation, direction, bestCounts, bestCpm, correlations, limits,
+                                       tolerance, batches)
+            End If
+
+            ' ---- 5) 收尾：降级判定 + 整数化 ----
+            For j As Integer = 0 To nGenes - 1
+                If targets(j) <> 0.0 AndAlso std.Abs(targets(j)) < request.PlannedZ AndAlso
+                    cpmTarget(j) > 0.0 AndAlso bestCpm(j) > 0.0 AndAlso
+                    (bestCpm(j) - request.ControlCpm(j)) * targets(j) < 0.0 Then
 
                     targets(j) = 0.0
                     limits(j) = -1.0
+                End If
+
+                Dim row As Double() = bestCounts(j)
+
+                If row Is Nothing Then
+                    counts(j) = New Integer(n - 1) {}
+                Else
+                    Dim cell(n - 1) As Integer
+
+                    For c As Integer = 0 To n - 1
+                        cell(c) = CInt(row(c))
+                    Next
+
+                    counts(j) = cell
                 End If
             Next
 
@@ -256,21 +251,251 @@ Namespace Synthesis
                 .Counts = counts,
                 .Correlations = correlations,
                 .ZLimits = limits,
-                .ZTargets = targets
+                .ZTargets = targets,
+                .Batches = batches,
+                .Backend = solver.Name
             }
         End Function
 
-        ''' <summary>在给定相关系数下解一次，返回计数、z 与平均 CPM。</summary>
-        Private Function Probe(request As BlockPlaceRequest, j As Integer, sorted As Double(), tie As Double,
-                               zl As Double(), correlation As Double, total As Double,
-                               target As Double, kernel As ShiftKernel) As (Counts As Double(), Z As Double, Cpm As Double)
-            Dim quantiles As (Q As Double(), Ordering As Integer()) =
-                QuantileBuilder.QuantilesFrom(request.Noise(j), zl, correlation)
-            Dim run As (Counts As Double(), Z As Double) =
-                BlockSolver.SolveShift(quantiles.Q, quantiles.Ordering, sorted, tie,
-                                       request.Libraries, total, target, kernel)
+#Region "rounds"
 
-            Return (run.Counts, run.Z, QuantileBuilder.MeanCpm(run.Counts, request.Libraries))
+        ''' <summary>过冲修复：候选 r 逐个成批求解，再按原规则挑最优。</summary>
+        Private Sub Repair(solver As IShiftSolver, request As BlockPlaceRequest, repaired As List(Of Integer),
+                           spectra As Single()(), tieSums As Double(), zl As Double(), targets As Double(),
+                           baselineZ As Double(), cpmTarget As Double(), bestCounts As Double()(),
+                           bestCpm As Double(), correlations As Double(), limits As Double(),
+                           tolerance As Double, ByRef batches As Integer)
+            Dim ra As Double = request.RepairR(0)
+            Dim rb As Double = request.RepairR(1)
+            Dim rc As Double = request.RMax
+            Dim candidates As Double() = {ra, rb, rc, -ra, -rb, -rc, 0.0}
+            Dim subset As Integer() = repaired.ToArray
+            Dim nAttempts As Integer = candidates.Length
+
+            ' 逐候选一次批量求解（候选顺序与串行实现一致）
+            Dim attempts(nAttempts - 1) As ShiftBatchResult
+
+            For ig As Integer = 0 To nAttempts - 1
+                attempts(ig) = RunBatch(solver, request, subset, candidates(ig), spectra, tieSums, zl)
+                batches += 1
+            Next
+
+            For k As Integer = 0 To subset.Length - 1
+                Dim j As Integer = subset(k)
+                Dim target As Double = targets(j)
+                Dim toleranceJ As Double = request.ZTolerance(j)
+                Dim bestError As Double = std.Abs(baselineZ(j) - target)
+                Dim bestGap As Double = Double.MaxValue
+                Dim inBand As Boolean = False
+                Dim chosen As Integer = -1
+
+                For ig As Integer = 0 To nAttempts - 1
+                    Dim attemptCpm As Double = attempts(ig).Cpm(k)
+                    Dim gap As Double = TargetGap(attemptCpm, cpmTarget(j))
+                    Dim error_ As Double = std.Abs(attempts(ig).Z(k) - target)
+
+                    If error_ <= tolerance + toleranceJ Then
+                        If (Not inBand) OrElse gap < bestGap Then
+                            inBand = True
+                            bestGap = gap
+                            bestError = error_
+                            chosen = ig
+                        End If
+                    ElseIf (Not inBand) AndAlso error_ < bestError Then
+                        bestError = error_
+                        bestGap = gap
+                        chosen = ig
+                    End If
+                Next
+
+                If chosen >= 0 Then
+                    bestCpm(j) = attempts(chosen).Cpm(k)
+                    correlations(j) = candidates(chosen)
+                    bestCounts(j) = attempts(chosen).Counts(k)
+                End If
+
+                limits(j) = std.Max(bestError, tolerance) + toleranceJ
+            Next
+        End Sub
+
+        ''' <summary>r 二分：按"上界探测 + 每轮 mid"分桶批量下发。</summary>
+        Private Sub BisectCorrelation(solver As IShiftSolver, request As BlockPlaceRequest,
+                                      bisected As List(Of Integer), spectra As Single()(), tieSums As Double(),
+                                      zl As Double(), targets As Double(), cpmTarget As Double(),
+                                      deviation As Double(), direction As Double(), bestCounts As Double()(),
+                                      bestCpm As Double(), correlations As Double(), limits As Double(),
+                                      tolerance As Double, ByRef batches As Integer)
+            Dim nGenes As Integer = targets.Length
+            Dim low(nGenes - 1) As Double
+            Dim high(nGenes - 1) As Double
+            Dim done(nGenes - 1) As Boolean
+            Dim bestDev(nGenes - 1) As Double
+            Dim active As New List(Of Integer)
+
+            For Each j As Integer In bisected
+                Dim dir As Double = If(deviation(j) > 0.0, 1.0, -1.0)
+
+                direction(j) = dir
+                low(j) = 0.0
+                high(j) = dir * request.RMax
+                bestDev(j) = std.Abs(deviation(j))
+
+                Call active.Add(j)
+            Next
+
+            ' 上界探测：high 只有 ±rmax 两个取值，最多两个批次
+            Dim edgeGroups As Dictionary(Of Double, List(Of Integer)) = GroupBy(active, high)
+
+            For Each group As KeyValuePair(Of Double, List(Of Integer)) In edgeGroups
+                Dim subset As Integer() = group.Value.ToArray
+                Dim result As ShiftBatchResult = RunBatch(solver, request, subset, group.Key, spectra, tieSums, zl)
+
+                batches += 1
+
+                For k As Integer = 0 To subset.Length - 1
+                    Dim j As Integer = subset(k)
+                    Dim attemptCpm As Double = result.Cpm(k)
+
+                    If attemptCpm > 0.0 AndAlso std.Abs(result.Z(k) - targets(j)) <= limits(j) Then
+                        Dim gapEdge As Double = std.Log(attemptCpm / cpmTarget(j), 2.0)
+
+                        If std.Abs(gapEdge) < bestDev(j) Then
+                            bestDev(j) = std.Abs(gapEdge)
+                            bestCpm(j) = attemptCpm
+                            correlations(j) = group.Key
+                            bestCounts(j) = result.Counts(k)
+                        End If
+                        If gapEdge * direction(j) > 0.0 Then
+                            done(j) = True
+                        End If
+                    End If
+                Next
+            Next
+
+            For iteration As Integer = 1 To std.Max(request.Bisections, 1)
+                Dim pending As New List(Of Integer)
+
+                For Each j As Integer In active
+                    If Not done(j) AndAlso bestDev(j) >= request.Ltol Then
+                        Call pending.Add(j)
+                    End If
+                Next
+
+                If pending.Count = 0 Then
+                    Exit For
+                End If
+
+                Dim mids(nGenes - 1) As Double
+
+                For Each j As Integer In pending
+                    mids(j) = 0.5 * (low(j) + high(j))
+                Next
+
+                Dim groups As Dictionary(Of Double, List(Of Integer)) = GroupBy(pending, mids)
+
+                For Each group As KeyValuePair(Of Double, List(Of Integer)) In groups
+                    Dim subset As Integer() = group.Value.ToArray
+                    Dim result As ShiftBatchResult = RunBatch(solver, request, subset, group.Key, spectra, tieSums, zl)
+
+                    batches += 1
+
+                    For k As Integer = 0 To subset.Length - 1
+                        Dim j As Integer = subset(k)
+                        Dim attemptCpm As Double = result.Cpm(k)
+                        Dim okZ As Boolean = attemptCpm > 0.0 AndAlso
+                                             std.Abs(result.Z(k) - targets(j)) <= limits(j)
+
+                        If Not okZ Then
+                            high(j) = group.Key
+
+                            Continue For
+                        End If
+
+                        Dim gapMid As Double = std.Log(attemptCpm / cpmTarget(j), 2.0)
+
+                        If std.Abs(gapMid) < bestDev(j) Then
+                            bestDev(j) = std.Abs(gapMid)
+                            bestCpm(j) = attemptCpm
+                            correlations(j) = group.Key
+                            bestCounts(j) = result.Counts(k)
+                        End If
+
+                        If gapMid * direction(j) > 0.0 Then
+                            low(j) = group.Key
+                        Else
+                            high(j) = group.Key
+                        End If
+                    Next
+                Next
+            Next
+        End Sub
+
+#End Region
+
+#Region "helpers"
+
+        ''' <summary>按某个键把基因分组（键是复用同一算术表达式得到的 double，可直接做字典键）。</summary>
+        Private Function GroupBy(genes As List(Of Integer), key As Double()) As Dictionary(Of Double, List(Of Integer))
+            Dim groups As New Dictionary(Of Double, List(Of Integer))
+
+            For Each j As Integer In genes
+                Dim k As Double = key(j)
+                Dim bucket As List(Of Integer) = Nothing
+
+                If Not groups.TryGetValue(k, bucket) Then
+                    bucket = New List(Of Integer)
+                    groups(k) = bucket
+                End If
+
+                Call bucket.Add(j)
+            Next
+
+            Return groups
+        End Function
+
+        ''' <summary>一次批量求解，并把噪声按局部下标组织成请求。</summary>
+        Private Function RunBatch(solver As IShiftSolver, request As BlockPlaceRequest, subset As Integer(),
+                                  correlation As Double, spectra As Single()(),
+                                  tieSums As Double(), zl As Double()) As ShiftBatchResult
+            Dim batch As New ShiftBatchRequest With {
+                .Indices = subset,
+                .Correlation = correlation,
+                .Totals = request.Totals,
+                .Targets = request.ZTargets,
+                .Noise = request.Noise,
+                .CellCount = request.Libraries.Length,
+                .LibraryRank = zl,
+                .Libraries = request.Libraries,
+                .Spectra = spectra,
+                .TieSums = tieSums,
+                .Kernel = request.Kernel,
+                .MaxDegreeOfParallelism = request.MaxDegreeOfParallelism
+            }
+
+            Return solver.Solve(batch)
+        End Function
+
+        ''' <summary>文库大小 → 正态得分（名次 → Φ⁻¹((rank+0.5)/n)）。</summary>
+        Public Function NormalScores(libraries As Double()) As Double()
+            Dim n As Integer = libraries.Length
+            Dim zl(n - 1) As Double
+            Dim ranks As Double() = Planning.CallSizing.RankOf(libraries)
+
+            For i As Integer = 0 To n - 1
+                zl(i) = Microsoft.VisualBasic.Math.Statistics.NormalDistribution.InvCDF((ranks(i) + 0.5) / n)
+            Next
+
+            Return zl
+        End Function
+
+        Private Function Sequence(n As Integer) As Integer()
+            Dim list(n - 1) As Integer
+
+            For i As Integer = 0 To n - 1
+                list(i) = i
+            Next
+
+            Return list
         End Function
 
         ''' <summary><c>|log2(mcpm / target)|</c>；任一非正时返回 0（与上游一致）。</summary>
@@ -282,37 +507,7 @@ Namespace Synthesis
             Return 0.0
         End Function
 
-    End Module
-
-    ''' <summary>
-    ''' 供放置求解访问"控制侧序统计"的桥：由 <see cref="CellSynthesizer"/> 在调用前绑定引擎。
-    ''' </summary>
-    ''' <remarks>
-    ''' 之所以不把引擎作为参数层层传递，是因为放置求解是<b>纯数值</b>的（只读序统计表），
-    ''' 而 VB 的元组/ByRef 组合会让签名变得难以阅读。绑定是单线程的、作用域仅限一次
-    ''' <c>Synthesize</c> 调用，因此不会引入跨线程共享。
-    ''' </remarks>
-    Friend Module SynthesisEngineAccess
-
-        Private m_engine As SynthesisEngine
-
-        ''' <summary>绑定当前引擎（每次合成调用开始时设置）。</summary>
-        Public Sub Bind(engine As SynthesisEngine)
-            m_engine = engine
-        End Sub
-
-        ''' <summary>解除绑定。</summary>
-        Public Sub Release()
-            m_engine = Nothing
-        End Sub
-
-        Public Function SortedCpm(gene As Integer) As Double()
-            Return m_engine.SortedCpm(gene)
-        End Function
-
-        Public Function TieSum(gene As Integer) As Double
-            Return m_engine.TieSum(gene)
-        End Function
+#End Region
 
     End Module
 End Namespace

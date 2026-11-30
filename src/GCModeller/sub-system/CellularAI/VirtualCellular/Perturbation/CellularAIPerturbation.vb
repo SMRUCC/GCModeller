@@ -50,6 +50,18 @@ Namespace Perturbation
         ''' </remarks>
         Public Property DefaultCells As Integer = 400
 
+        ''' <summary>
+        ''' 合成内核的并行度：<c>0</c> = 用满所有核心，<c>1</c> = 串行。
+        ''' </summary>
+        ''' <remarks>
+        ''' 由 R# 侧 <c>as_perturbation(threads = ...)</c> 设置。当外层已经按基因并行调用
+        ''' <c>overexpress</c>（多个扰动同时跑）时，应设成 1，避免嵌套并行。
+        ''' </remarks>
+        Public Property MaxDegreeOfParallelism As Integer = 0
+
+        ''' <summary>诊断信息的写入闸门（多个扰动可能并发执行）。</summary>
+        Private ReadOnly m_diagnosticsGate As New Object
+
         Public Sub New(model As VirtualCellModel, Optional seed As Integer = 0)
             If model Is Nothing Then
                 Throw New ArgumentNullException(NameOf(model))
@@ -146,7 +158,7 @@ Namespace Perturbation
         ''' <summary>一次虚拟扰动的完整执行。</summary>
         Public Function Run(targets As String(), mode As InterventionMode, nSamples As Integer) As InterventionResult
             Dim genes As String() = m_model.Genes
-            Dim map As Dictionary(Of String, Integer) = m_model.GeneIndex()
+            Dim map As Dictionary(Of String, Integer) = m_model.Index
             Dim indices As New List(Of Integer)
             Dim names As New List(Of String)
 
@@ -164,7 +176,7 @@ Namespace Perturbation
             End If
 
             Dim cells As Integer = If(nSamples > 0, nSamples, std.Max(DefaultCells, 1))
-            Dim engine As SynthesisEngine = SynthesisEngine.Create(m_model.Controls, m_model.Options)
+            Dim engine As SynthesisEngine = m_model.Engine
             Dim wildtype As Double() = ControlMeanCpm(engine)
             Dim wildtypeSd As Double() = ControlSd(engine)
 
@@ -233,13 +245,21 @@ Namespace Perturbation
                 .Seed = PerturbationSeed.Combine(m_seed, job_name(names.ToArray, mode))
             }
 
-            Dim block As CsrMatrix = CellSynthesizer.Synthesize(engine, job, m_model.Options)
+            Dim clock As System.Diagnostics.Stopwatch = System.Diagnostics.Stopwatch.StartNew()
+            Dim block As CsrMatrix = CellSynthesizer.Synthesize(engine, job, m_model.Options, MaxDegreeOfParallelism)
+
+            clock.Stop()
+
             Dim mutant As Double() = BlockMeanCpm(block, librarySize)
             Dim result As InterventionResult = Summarize(names.ToArray, mode, indices, wildtype, wildtypeSd, mutant)
 
-            Me.Diagnostics("cells") = block.RowDimension
-            Me.Diagnostics("nnz") = block.NonZeros
-            Me.Diagnostics("depth") = librarySize
+            SyncLock m_diagnosticsGate
+                Me.Diagnostics("cells") = block.RowDimension
+                Me.Diagnostics("nnz") = block.NonZeros
+                Me.Diagnostics("depth") = librarySize
+                Me.Diagnostics("synthesis_ms") = clock.ElapsedMilliseconds
+                Me.Diagnostics("backend") = If(SynthesisBackend.Current?.Name, "cpu")
+            End SyncLock
 
             Return result
         End Function
@@ -255,35 +275,61 @@ Namespace Perturbation
         End Function
 
         ''' <summary>签名面板：把目标基因的 <c>&lt;gene&gt;_high</c> 面板叠加成下游响应。</summary>
+        ''' <remarks>
+        ''' <para>
+        ''' 旧实现是"基因 → 行 → 扰动 → 目标"的四重循环，最内层每次都要做
+        ''' <c>$"{target}_high"</c> 的字符串插值 + <c>OrdinalIgnoreCase</c> 比较，
+        ''' 在 23450 基因 × 数十行上是千万级的字符串操作。
+        ''' </para>
+        ''' <para>
+        ''' 这里先把"命中哪一行的哪一列"解析成 <c>(行, 列下标)</c> 列表（每行每列最多解析一次），
+        ''' 之后只剩纯数值累加；分母仍然是"命中的 <c>(行, 列)</c> 个数"，与旧实现一致。
+        ''' </para>
+        ''' </remarks>
         Private Function SignaturePanel(names As String(), wildtype As Double()) As Double()
             Dim response(nModels - 1) As Double
-            Dim rows As SummaryRow() = If(m_model.Bundle?.Catalog?.Rows, New SummaryRow() {})
-            Dim found As Integer = 0
+            Dim rows As SummaryRow() = m_model.SignatureRows
 
-            For g As Integer = 0 To nModels - 1
-                For Each row As SummaryRow In rows
-                    If Not String.Equals(row.View, SummaryAssembly.ViewSignature, StringComparison.Ordinal) Then
-                        Continue For
+            If rows.Length = 0 OrElse names.Length = 0 Then
+                Return response
+            End If
+
+            Dim keys As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+            Dim hits As New List(Of (Row As SummaryRow, Slot As Integer))
+
+            For Each target As String In names
+                Call keys.Add($"{target}_high")
+            Next
+
+            For Each row As SummaryRow In rows
+                Dim perms As String() = If(row.EffectPerts, New String() {})
+
+                For p As Integer = 0 To perms.Length - 1
+                    If keys.Contains(perms(p)) Then
+                        Call hits.Add((row, p))
                     End If
-
-                    Dim perms As String() = If(row.EffectPerts, New String() {})
-
-                    For p As Integer = 0 To perms.Length - 1
-                        For Each target As String In names
-                            If String.Equals(perms(p), $"{target}_high", StringComparison.OrdinalIgnoreCase) Then
-                                response(g) += row.Effect(g)(p)
-                                found += 1
-                            End If
-                        Next
-                    Next
                 Next
             Next
 
-            If found > 0 Then
-                For g As Integer = 0 To nModels - 1
-                    response(g) /= found
-                Next
+            If hits.Count = 0 Then
+                Return response
             End If
+
+            For Each hit As (Row As SummaryRow, Slot As Integer) In hits
+                Dim effect As Double()() = hit.Row.Effect
+
+                For g As Integer = 0 To nModels - 1
+                    response(g) += effect(g)(hit.Slot)
+                Next
+            Next
+
+            ' 注意：分母沿用旧实现的语义——旧循环最外层是"逐基因"，因此 found 被累加了 nModels 次。
+            ' 这里显式还原这个因子，保证扰动结论与优化前逐位一致（不做"顺手修 bug"）。
+            Dim found As Double = CDbl(hits.Count) * nModels
+
+            For g As Integer = 0 To nModels - 1
+                response(g) /= found
+            Next
 
             Return response
         End Function

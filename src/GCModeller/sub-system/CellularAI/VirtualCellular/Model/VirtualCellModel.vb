@@ -5,6 +5,7 @@ Imports System.Text
 Imports Microsoft.VisualBasic.Math.LinearAlgebra.Matrix.Compressed
 Imports SMRUCC.genomics.Analysis.Illumina.CellularAI.Model
 Imports SMRUCC.genomics.Analysis.Illumina.CellularAI.Summary
+Imports SMRUCC.genomics.Analysis.Illumina.CellularAI.Synthesis
 Imports SMRUCC.genomics.Analysis.VirtualCellular.Data
 
 Namespace Model
@@ -128,6 +129,75 @@ Namespace Model
 
             Return names.ToArray
         End Function
+
+        Private m_engine As SynthesisEngine
+        Private m_engineGate As New Object
+        Private m_index As Dictionary(Of String, Integer)
+        Private m_indexGate As New Object
+        Private m_signature As SummaryRow()
+
+        ''' <summary>
+        ''' 与扰动无关的合成引擎（惰性构建并缓存）。
+        ''' </summary>
+        ''' <remarks>
+        ''' <para>
+        ''' 引擎内含"对照列结构 + 逐基因比例/均值/可调用标记"，<b>只依赖对照矩阵</b>，
+        ''' 与具体扰动无关。之前每次 <c>Run</c> 都重建一次（列扫描、列和、逐基因 CPM 均值都要重算），
+        ''' 三个扰动就是三份重复工作，因此在模型上缓存。
+        ''' </para>
+        ''' <para>
+        ''' 缓存<b>不进 zip 序列化</b>（<c>ModelStorage.Read</c> 用对象初始化器构造，
+        ''' 未列出的成员保持 <c>Nothing</c>），因此旧模型包仍然可以直接打开。
+        ''' </para>
+        ''' </remarks>
+        Public ReadOnly Property Engine As SynthesisEngine
+            Get
+                If m_engine Is Nothing Then
+                    SyncLock m_engineGate
+                        If m_engine Is Nothing Then
+                            m_engine = SynthesisEngine.Create(Controls, Options)
+                        End If
+                    End SyncLock
+                End If
+
+                Return m_engine
+            End Get
+        End Property
+
+        ''' <summary>基因名 → 列下标（惰性构建并缓存，大小写不敏感）。</summary>
+        Public ReadOnly Property Index As Dictionary(Of String, Integer)
+            Get
+                If m_index Is Nothing Then
+                    SyncLock m_indexGate
+                        If m_index Is Nothing Then
+                            m_index = GeneIndex()
+                        End If
+                    End SyncLock
+                End If
+
+                Return m_index
+            End Get
+        End Property
+
+        ''' <summary>高表达签名面板的摘要行（<c>view = signature</c>，惰性筛选并缓存）。</summary>
+        Public ReadOnly Property SignatureRows As SummaryRow()
+            Get
+                If m_signature Is Nothing Then
+                    Dim rows As SummaryRow() = If(Bundle?.Catalog?.Rows, New SummaryRow() {})
+                    Dim selected As New List(Of SummaryRow)
+
+                    For Each row As SummaryRow In rows
+                        If String.Equals(row.View, SummaryAssembly.ViewSignature, StringComparison.Ordinal) Then
+                            Call selected.Add(row)
+                        End If
+                    Next
+
+                    m_signature = selected.ToArray
+                End If
+
+                Return m_signature
+            End Get
+        End Property
 
         ''' <summary>基因名 → 列下标。</summary>
         Public Function GeneIndex() As Dictionary(Of String, Integer)

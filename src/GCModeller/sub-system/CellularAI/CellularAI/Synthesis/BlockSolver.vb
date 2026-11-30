@@ -127,6 +127,142 @@ Namespace Synthesis
         End Function
 
         ''' <summary>
+        ''' 合成内层的平移二分（<b>零分配</b>版本）：结果写进 <paramref name="result"/>，返回实现的 z。
+        ''' </summary>
+        ''' <remarks>
+        ''' 与 <see cref="SolveShift"/> 的控制流完全一致（同一区间、同一迭代上限、同一"保留最优尝试"策略、
+        ''' 同样的稀疏回退），只是把每次尝试的缓冲与排序都换成了工作区里的复用对象，
+        ''' 并把 <see cref="WilcoxonKernel.ZExact"/> 换成 <see cref="WilcoxonKernel.ZExactSorted"/>。
+        ''' </remarks>
+        Friend Function SolveShiftInto(ws As Workspace, q As Double(), ordering As Integer(),
+                                       sortedCpm As Single(), controlTieSum As Double,
+                                       librarySizes As Double(), total As Double, target As Double,
+                                       kernel As ShiftKernel, result As Double()) As Double
+            Dim n As Integer = q.Length
+
+            If n = 0 Then
+                Return 0.0
+            End If
+
+            Call ws.Ensure(n, ws.ControlCount)
+
+            Dim work As Double() = ws.Counts
+
+            Call QuantileBuilder.BuildInto(ws, q, ordering, sortedCpm, librarySizes,
+                                           total, kernel.Lower, kernel.NTop, work)
+
+            Dim zLow As Double = WilcoxonKernel.ZExactSorted(ws, work, librarySizes, sortedCpm, controlTieSum)
+
+            If target <= zLow Then
+                Call Array.Copy(work, result, n)
+
+                Return zLow
+            End If
+
+            Call QuantileBuilder.BuildInto(ws, q, ordering, sortedCpm, librarySizes,
+                                           total, kernel.Upper, kernel.NTop, work)
+
+            Dim zHigh As Double = WilcoxonKernel.ZExactSorted(ws, work, librarySizes, sortedCpm, controlTieSum)
+
+            If target >= zHigh Then
+                Call Array.Copy(work, result, n)
+
+                Return SparseFallbackInto(ws, ordering, sortedCpm, controlTieSum, librarySizes,
+                                          total, target, kernel, result, zHigh)
+            End If
+
+            Dim bestError As Double = Double.MaxValue
+            Dim bestZ As Double = 0.0
+            Dim lo As Double = kernel.Lower
+            Dim hi As Double = kernel.Upper
+
+            For iteration As Integer = 1 To std.Max(kernel.Iterations, 1)
+                Dim mid As Double = 0.5 * (lo + hi)
+
+                Call QuantileBuilder.BuildInto(ws, q, ordering, sortedCpm, librarySizes,
+                                               total, mid, kernel.NTop, work)
+
+                Dim z As Double = WilcoxonKernel.ZExactSorted(ws, work, librarySizes, sortedCpm, controlTieSum)
+                Dim error_ As Double = std.Abs(z - target)
+
+                If error_ < bestError Then
+                    bestError = error_
+                    bestZ = z
+                    Call Array.Copy(work, result, n)
+                End If
+                If error_ < kernel.Tolerance Then
+                    Exit For
+                End If
+
+                If z < target Then
+                    lo = mid
+                Else
+                    hi = mid
+                End If
+            Next
+
+            Return bestZ
+        End Function
+
+        ''' <summary>零分配版本的稀疏回退（见 <see cref="SparseFallback"/>）。</summary>
+        Private Function SparseFallbackInto(ws As Workspace, ordering As Integer(), sortedCpm As Single(),
+                                            controlTieSum As Double, librarySizes As Double(), total As Double,
+                                            target As Double, kernel As ShiftKernel,
+                                            result As Double(), ByRef bestZ As Double) As Double
+            Dim probe As Double() = ws.Best
+            Dim n As Integer = ordering.Length
+            Dim previousW As Double = 0.0
+
+            For iteration As Integer = 1 To 38
+                Dim w As Double = kernel.SparsifyStep * iteration
+
+                Call QuantileBuilder.BuildSparseInto(ordering, total, w, probe)
+
+                Dim z As Double = WilcoxonKernel.ZExactSorted(ws, probe, librarySizes, sortedCpm, controlTieSum)
+
+                If z >= target Then
+                    Dim lowW As Double = previousW
+                    Dim highW As Double = w
+                    Dim innerZ As Double = z
+
+                    Call Array.Copy(probe, result, n)
+
+                    For inner As Integer = 1 To 12
+                        Dim mid As Double = 0.5 * (lowW + highW)
+
+                        Call QuantileBuilder.BuildSparseInto(ordering, total, mid, probe)
+
+                        z = WilcoxonKernel.ZExactSorted(ws, probe, librarySizes, sortedCpm, controlTieSum)
+
+                        If z >= target Then
+                            highW = mid
+                            innerZ = z
+
+                            Call Array.Copy(probe, result, n)
+                        Else
+                            lowW = mid
+                        End If
+                        If std.Abs(z - target) < kernel.Tolerance Then
+                            Exit For
+                        End If
+                    Next
+
+                    Return innerZ
+                End If
+
+                If z > bestZ Then
+                    bestZ = z
+
+                    Call Array.Copy(probe, result, n)
+                End If
+
+                previousW = w
+            Next
+
+            Return bestZ
+        End Function
+
+        ''' <summary>
         ''' 平移已到上限仍不达标：按稀疏度扫描 + 内层二分。
         ''' </summary>
         Private Function SparseFallback(q As Double(), ordering As Integer(), sortedCpm As Double(),
