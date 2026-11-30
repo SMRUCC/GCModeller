@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SMRUCC.genomics.Assembly.NCBI.GenBank.GBFF.File</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>File {SMRUCC.genomics.Assembly.NCBI.GenBank.GBFF}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>File</h2>
+
+        <h3>Description</h3>
+
+        <p>NCBI GenBank database file.</p>
+
+<p>The National Center for Biotechnology Information (NCBI) GenBank® database is a comprehensive, annotated collection of all publicly available nucleotide sequences and their protein translations.</p>
+
+<p>文件结构说明:</p>
+
+
+<ul>
+<li><code>LOCUS</code>: 记录的摘要信息(编号/长度/分子类型/拓扑结构/分类代码/更新日期)</li>
+<li><code>DEFINITION</code>: 记录的描述信息</li>
+<li><code>ACCESSION</code>/<code>VERSION</code>: 记录的编号以及版本号</li>
+<li><code>DBLINK</code>: 关联的外部数据库编号</li>
+<li><code>KEYWORDS</code>: 关键词</li>
+<li><code>SOURCE</code>/<code>ORGANISM</code>: 物种信息以及分类学谱系</li>
+<li><code>REFERENCE</code>: 引用文献</li>
+<li><code>COMMENT</code>: 附加的注释说明</li>
+<li><code>FEATURES</code>: 位点注释数据表</li>
+<li><code>CONTIG</code>: <code>CON</code>类型的记录之中用于拼接序列的片段列表</li>
+<li><code>ORIGIN</code>: 序列数据</li>
+</ul>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace SMRUCC.genomics.Assembly.NCBI.GenBank.GBFF
+export class File {
+   # LocusID, GI or AccessionID
+   Accession: <a href="/vignettes/clr/SMRUCC/genomics/Assembly/NCBI/GenBank/GBFF/Keywords/ACCESSION.html">ACCESSION</a>;
+   Comment: <a href="/vignettes/clr/SMRUCC/genomics/Assembly/NCBI/GenBank/GBFF/Keywords/COMMENT.html">COMMENT</a>;
+   # <code>CONTIG</code>段: 对于<code>CON</code>类型的记录(例如人基因组的染色体)，这个字段描述了 序列是由哪些片段拼接而成的
+   Contig: <a href="/vignettes/clr/SMRUCC/genomics/Assembly/NCBI/GenBank/GBFF/Keywords/CONTIG.html">CONTIG</a>;
+   DbLinks: <a href="/vignettes/clr/SMRUCC/genomics/Assembly/NCBI/GenBank/GBFF/Keywords/DBLINK.html">DBLINK</a>;
+   # The definition value for this organism's GenBank data.
+   Definition: <a href="/vignettes/clr/SMRUCC/genomics/Assembly/NCBI/GenBank/GBFF/Keywords/DEFINITION.html">DEFINITION</a>;
+   Features: <a href="/vignettes/clr/SMRUCC/genomics/Assembly/NCBI/GenBank/GBFF/Keywords/FEATURES/FEATURES.html">FEATURES</a>;
+   # 这个Genbank对象是否具有序列数据
+   HasSequenceData: boolean;
+   # 这个记录是否为<code>CON</code>(constructed)类型
+   IsCON: boolean;
+   # Is plasmid source?
+   isPlasmid: boolean;
+   # This GenBank data is the WGS(Whole genome shotgun) type data.
+   IsWGS: boolean;
+   Keywords: <a href="/vignettes/clr/SMRUCC/genomics/Assembly/NCBI/GenBank/GBFF/Keywords/KEYWORDS.html">KEYWORDS</a>;
+   # The brief entry information of this genbank data.
+   Locus: <a href="/vignettes/clr/SMRUCC/genomics/Assembly/NCBI/GenBank/GBFF/Keywords/LOCUS.html">LOCUS</a>;
+   # This GenBank keyword section stores the sequence data for this database.
+   Origin: <a href="/vignettes/clr/SMRUCC/genomics/Assembly/NCBI/GenBank/GBFF/Keywords/ORIGIN.html">ORIGIN</a>;
+   # <code>PRIMARY</code>段
+   Primary: <a href="/vignettes/clr/SMRUCC/genomics/Assembly/NCBI/GenBank/GBFF/Keywords/PRIMARY.html">PRIMARY</a>;
+   # <code>PROJECT</code>段的值
+   Project: string;
+   # 未被显式解析的其它字段的原始文本行: 保留这些数据用于保证解析之后再写出的往返保真性
+   RawSections: list;
+   Reference: <a href="/vignettes/clr/SMRUCC/genomics/Assembly/NCBI/GenBank/GBFF/Keywords/REFERENCE.html">REFERENCE</a>;
+   # <code>SEGMENT</code>段的值(形如<code>1 of 10</code>)
+   Segment: string;
+   # 物种信息
+   Source: <a href="/vignettes/clr/SMRUCC/genomics/Assembly/NCBI/GenBank/GBFF/Keywords/SOURCE.html">SOURCE</a>;
+   # Gets the original source brief entry information of this genome.(获取这个基因组的摘要信息)
+   SourceFeature: <a href="/vignettes/clr/SMRUCC/genomics/Assembly/NCBI/GenBank/GBFF/Keywords/FEATURES/Feature.html">Feature</a>;
+   # the organism species name and strain information of this genbank data, this property is a combination of the source feature's species name and the source feature's strain qualifier value.
+   Species: string;
+   # get ncbi taxonomy id
+   Taxon: string;
+   # 分子的拓扑结构
+   Topology: string;
+   Version: <a href="/vignettes/clr/SMRUCC/genomics/Assembly/NCBI/GenBank/GBFF/Keywords/VERSION.html">VERSION</a>;
+   # <code>WGS</code>/<code>WGS_SCAFLD</code>段的值
+   Wgs: string;
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        <ol>
+<li>use by <i>property</i> member <code>Accession</code>: <a href="/vignettes/clr/SMRUCC/genomics/Assembly/NCBI/GenBank/GBFF/Keywords/ACCESSION.html">ACCESSION</a></li>
+<li>use by <i>property</i> member <code>Comment</code>: <a href="/vignettes/clr/SMRUCC/genomics/Assembly/NCBI/GenBank/GBFF/Keywords/COMMENT.html">COMMENT</a></li>
+<li>use by <i>property</i> member <code>Contig</code>: <a href="/vignettes/clr/SMRUCC/genomics/Assembly/NCBI/GenBank/GBFF/Keywords/CONTIG.html">CONTIG</a></li>
+<li>use by <i>property</i> member <code>DbLinks</code>: <a href="/vignettes/clr/SMRUCC/genomics/Assembly/NCBI/GenBank/GBFF/Keywords/DBLINK.html">DBLINK</a></li>
+<li>use by <i>property</i> member <code>Definition</code>: <a href="/vignettes/clr/SMRUCC/genomics/Assembly/NCBI/GenBank/GBFF/Keywords/DEFINITION.html">DEFINITION</a></li>
+<li>use by <i>property</i> member <code>Features</code>: <a href="/vignettes/clr/SMRUCC/genomics/Assembly/NCBI/GenBank/GBFF/Keywords/FEATURES/FEATURES.html">FEATURES</a></li>
+<li>use by <i>property</i> member <code>Keywords</code>: <a href="/vignettes/clr/SMRUCC/genomics/Assembly/NCBI/GenBank/GBFF/Keywords/KEYWORDS.html">KEYWORDS</a></li>
+<li>use by <i>property</i> member <code>Locus</code>: <a href="/vignettes/clr/SMRUCC/genomics/Assembly/NCBI/GenBank/GBFF/Keywords/LOCUS.html">LOCUS</a></li>
+<li>use by <i>property</i> member <code>Origin</code>: <a href="/vignettes/clr/SMRUCC/genomics/Assembly/NCBI/GenBank/GBFF/Keywords/ORIGIN.html">ORIGIN</a></li>
+<li>use by <i>property</i> member <code>Primary</code>: <a href="/vignettes/clr/SMRUCC/genomics/Assembly/NCBI/GenBank/GBFF/Keywords/PRIMARY.html">PRIMARY</a></li>
+<li>use by <i>property</i> member <code>RawSections</code>: list</li>
+<li>use by <i>property</i> member <code>Reference</code>: <a href="/vignettes/clr/SMRUCC/genomics/Assembly/NCBI/GenBank/GBFF/Keywords/REFERENCE.html">REFERENCE</a></li>
+<li>use by <i>property</i> member <code>Source</code>: <a href="/vignettes/clr/SMRUCC/genomics/Assembly/NCBI/GenBank/GBFF/Keywords/SOURCE.html">SOURCE</a></li>
+<li>use by <i>property</i> member <code>SourceFeature</code>: <a href="/vignettes/clr/SMRUCC/genomics/Assembly/NCBI/GenBank/GBFF/Keywords/FEATURES/Feature.html">Feature</a></li>
+<li>use by <i>property</i> member <code>Version</code>: <a href="/vignettes/clr/SMRUCC/genomics/Assembly/NCBI/GenBank/GBFF/Keywords/VERSION.html">VERSION</a></li>
+</ol>
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>

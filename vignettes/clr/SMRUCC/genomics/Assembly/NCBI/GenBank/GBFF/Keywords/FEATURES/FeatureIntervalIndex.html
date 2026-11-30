@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SMRUCC.genomics.Assembly.NCBI.GenBank.GBFF.Keywords.FEATURES.FeatureIntervalIndex</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>FeatureIntervalIndex {SMRUCC.genomics.Assembly.NCBI.GenBank.GBFF.Keywords.FEATURES}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>FeatureIntervalIndex</h2>
+
+        <h3>Description</h3>
+
+        <p>位点的位置区间索引。</p>
+
+<p>旧版本的<code>GetByLocation</code>是对整个位点列表进行线性扫描(<code>O(n)</code>)， 对于人基因组这种具有数万个位点的染色体记录而言，每一次区间查询都是极其昂贵的。</p>
+
+<p>这里的实现是: 按照位点的起始位置排序，同时维护一个"前缀最大终止位置"的数组， 于是区间查询可以通过两次二分查找定位到候选的位点范围，复杂度为<code>O(log n + k)</code>， 其中<code>k</code>为实际重叠的位点数量。额外的内存开销约为<code>n*(8+4)</code>字节。</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace SMRUCC.genomics.Assembly.NCBI.GenBank.GBFF.Keywords.FEATURES
+export class FeatureIntervalIndex {
+   # 索引之中的位点数量
+   Count: integer;
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        this clr type has no other .net clr type reference.
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>

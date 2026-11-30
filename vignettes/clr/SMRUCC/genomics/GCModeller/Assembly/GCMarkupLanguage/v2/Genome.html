@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SMRUCC.genomics.GCModeller.Assembly.GCMarkupLanguage.v2.Genome</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>Genome {SMRUCC.genomics.GCModeller.Assembly.GCMarkupLanguage.v2}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>Genome</h2>
+
+        <h3>Description</h3>
+
+        
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace SMRUCC.genomics.GCModeller.Assembly.GCMarkupLanguage.v2
+export class Genome {
+   # DNA结合位点列表
+   bindingSites: <a href="/vignettes/clr/SMRUCC/genomics/GCModeller/Assembly/GCMarkupLanguage/v2/BindingSite.html">BindingSite[]</a>;
+   # 整个基因组的GC百分含量，取值范围为[0,1]
+   gcContent: double;
+   # 整个基因组的长度(bp)
+   genomeSize: integer;
+   # 质粒复制子的数量
+   plasmidCount: integer;
+   # 启动子(转录起始位点)列表
+   promoters: <a href="/vignettes/clr/SMRUCC/genomics/GCModeller/Assembly/GCMarkupLanguage/v2/Promoter.html">Promoter[]</a>;
+   # 蛋白质序列上面的结构域以及功能位点
+   proteinFeatures: <a href="/vignettes/clr/SMRUCC/genomics/GCModeller/Assembly/GCMarkupLanguage/v2/ProteinFeature.html">ProteinFeature[]</a>;
+   proteins: <a href="/vignettes/clr/SMRUCC/genomics/GCModeller/Assembly/GCMarkupLanguage/v2/protein.html">protein[]</a>;
+   # 转录调控网络
+   regulations: <a href="/vignettes/clr/SMRUCC/genomics/GCModeller/Assembly/GCMarkupLanguage/v2/transcription.html">transcription[]</a>;
+   # 调控组：转录因子以及其所调控的全部转录单元
+   regulons: <a href="/vignettes/clr/SMRUCC/genomics/GCModeller/Assembly/GCMarkupLanguage/v2/Regulon.html">Regulon[]</a>;
+   # 一个完整的基因组是由若干个复制子所构成的，复制子主要是指基因组和细菌的质粒基因组
+   replicons: <a href="/vignettes/clr/SMRUCC/genomics/GCModeller/Assembly/GCMarkupLanguage/v2/replicon.html">replicon[]</a>;
+   # 转录终止子列表
+   terminators: <a href="/vignettes/clr/SMRUCC/genomics/GCModeller/Assembly/GCMarkupLanguage/v2/Terminator.html">Terminator[]</a>;
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        <ol>
+<li>use by <i>property</i> member <code>bindingSites</code>: <a href="/vignettes/clr/SMRUCC/genomics/GCModeller/Assembly/GCMarkupLanguage/v2/BindingSite.html">BindingSite</a></li>
+<li>use by <i>property</i> member <code>promoters</code>: <a href="/vignettes/clr/SMRUCC/genomics/GCModeller/Assembly/GCMarkupLanguage/v2/Promoter.html">Promoter</a></li>
+<li>use by <i>property</i> member <code>proteinFeatures</code>: <a href="/vignettes/clr/SMRUCC/genomics/GCModeller/Assembly/GCMarkupLanguage/v2/ProteinFeature.html">ProteinFeature</a></li>
+<li>use by <i>property</i> member <code>proteins</code>: <a href="/vignettes/clr/SMRUCC/genomics/GCModeller/Assembly/GCMarkupLanguage/v2/protein.html">protein</a></li>
+<li>use by <i>property</i> member <code>regulations</code>: <a href="/vignettes/clr/SMRUCC/genomics/GCModeller/Assembly/GCMarkupLanguage/v2/transcription.html">transcription</a></li>
+<li>use by <i>property</i> member <code>regulons</code>: <a href="/vignettes/clr/SMRUCC/genomics/GCModeller/Assembly/GCMarkupLanguage/v2/Regulon.html">Regulon</a></li>
+<li>use by <i>property</i> member <code>replicons</code>: <a href="/vignettes/clr/SMRUCC/genomics/GCModeller/Assembly/GCMarkupLanguage/v2/replicon.html">replicon</a></li>
+<li>use by <i>property</i> member <code>terminators</code>: <a href="/vignettes/clr/SMRUCC/genomics/GCModeller/Assembly/GCMarkupLanguage/v2/Terminator.html">Terminator</a></li>
+</ol>
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>

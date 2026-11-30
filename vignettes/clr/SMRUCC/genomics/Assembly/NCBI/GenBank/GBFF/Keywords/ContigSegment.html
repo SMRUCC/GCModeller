@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SMRUCC.genomics.Assembly.NCBI.GenBank.GBFF.Keywords.ContigSegment</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>ContigSegment {SMRUCC.genomics.Assembly.NCBI.GenBank.GBFF.Keywords}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>ContigSegment</h2>
+
+        <h3>Description</h3>
+
+        <p><code>CONTIG</code>段之中的一个片段。</p>
+
+<p>形如:</p>
+
+
+<pre><code> CONTIG      join(gap(10000),NT_077402.3:1..197666,gap(50000),NT_077402.3:247666..500000)</code></pre>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace SMRUCC.genomics.Assembly.NCBI.GenBank.GBFF.Keywords
+export class ContigSegment {
+   # 片段所属的记录的编号(<code>gap</code>片段为空)
+   Accession: string;
+   # <code>gap</code>片段的长度(仅当<a href="cref:P:SMRUCC.genomics.Assembly.NCBI.GenBank.GBFF.Keywords.ContigSegment.IsGap">ContigSegment.IsGap</a>=<code>True</code>的时候有效)
+   GapLength: integer;
+   # 这个片段是否为一个<code>gap</code>(即未知的序列区域)
+   IsGap: boolean;
+   Left: integer;
+   # 片段所包含的碱基数量
+   Length: integer;
+   Right: integer;
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        this clr type has no other .net clr type reference.
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>

@@ -8,13 +8,19 @@
 *.snupkg
 .vs/
 
+*.exe
+*.dll
+*.pdb
+
+assembly/net10.0/
+
 obj
 bin
 App
 
 src/GCModeller/engine/CellaLoader/
 src/GCModeller/engine/Cella/
-assembly/
+
 test/ncbi/GCF_000009985.1/
 src/GCModeller/data/MoleculeKit/SMILES/test/output/
 src/GCModeller/engine/vCella

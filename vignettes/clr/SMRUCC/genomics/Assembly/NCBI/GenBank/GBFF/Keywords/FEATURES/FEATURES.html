@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SMRUCC.genomics.Assembly.NCBI.GenBank.GBFF.Keywords.FEATURES.FEATURES</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>FEATURES {SMRUCC.genomics.Assembly.NCBI.GenBank.GBFF.Keywords.FEATURES}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>FEATURES</h2>
+
+        <h3>Description</h3>
+
+        <p>GenBank记录之中的<code>FEATURES</code>段: 位点注释数据的列表。</p>
+
+<p>这里的索引(按照类型分组索引以及位置区间索引)全部是惰性构建的: 当列表被修改的时候，索引会被标记为失效，在下一次查询的时候才会重新构建。 由于读取大型数据库文件的时候一般只会进行查询操作，因此这种方式不会带来额外的初始化开销。</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace SMRUCC.genomics.Assembly.NCBI.GenBank.GBFF.Keywords.FEATURES
+export class FEATURES extends <a href="/vignettes/clr/SMRUCC/genomics/Assembly/NCBI/GenBank/GBFF/Keywords/KeyWord.html">KeyWord</a> {
+   # 位点的数量
+   Count: integer;
+   # 位置区间索引
+   Interval: <a href="/vignettes/clr/SMRUCC/genomics/Assembly/NCBI/GenBank/GBFF/Keywords/FEATURES/FeatureIntervalIndex.html">FeatureIntervalIndex</a>;
+   # 解析过程之中所跳过的非法行的数量
+   InvalidLines: integer;
+   # 按照类型名称分组的索引
+   Keys: <a href="/vignettes/clr/SMRUCC/genomics/Assembly/NCBI/GenBank/GBFF/Keywords/FEATURES/FeatureKeyIndex.html">FeatureKeyIndex</a>;
+   # The <code>source</code> feature definition.
+   source: <a href="/vignettes/clr/SMRUCC/genomics/Assembly/NCBI/GenBank/GBFF/Keywords/FEATURES/Feature.html">Feature</a>;
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        <ol>
+<li>this class extends from <a href="/vignettes/clr/SMRUCC/genomics/Assembly/NCBI/GenBank/GBFF/Keywords/KeyWord.html">KeyWord</a> class: <a href="/vignettes/clr/SMRUCC/genomics/Assembly/NCBI/GenBank/GBFF/Keywords/KeyWord.html">KeyWord</a></li>
+<li>use by <i>property</i> member <code>Interval</code>: <a href="/vignettes/clr/SMRUCC/genomics/Assembly/NCBI/GenBank/GBFF/Keywords/FEATURES/FeatureIntervalIndex.html">FeatureIntervalIndex</a></li>
+<li>use by <i>property</i> member <code>Keys</code>: <a href="/vignettes/clr/SMRUCC/genomics/Assembly/NCBI/GenBank/GBFF/Keywords/FEATURES/FeatureKeyIndex.html">FeatureKeyIndex</a></li>
+<li>use by <i>property</i> member <code>source</code>: <a href="/vignettes/clr/SMRUCC/genomics/Assembly/NCBI/GenBank/GBFF/Keywords/FEATURES/Feature.html">Feature</a></li>
+</ol>
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>

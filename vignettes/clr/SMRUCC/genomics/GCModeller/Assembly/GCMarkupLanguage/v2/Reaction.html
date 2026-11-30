@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SMRUCC.genomics.GCModeller.Assembly.GCMarkupLanguage.v2.Reaction</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>Reaction {SMRUCC.genomics.GCModeller.Assembly.GCMarkupLanguage.v2}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>Reaction</h2>
+
+        <h3>Description</h3>
+
+        <p>the reaction graph model</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace SMRUCC.genomics.GCModeller.Assembly.GCMarkupLanguage.v2
+export class Reaction {
+   # 反应前后的原子映射关系
+   atomMappings: string;
+   baseline: double;
+   # [forward, reverse] boundary of the reaction speed
+   bounds: double;
+   # the compartment location of the reaction
+   compartment: string;
+   # 标准自由能变化(kJ/mol)
+   deltaG: double;
+   # 标准自由能变化的计算误差(kJ/mol)
+   deltaGError: double;
+   # 反应的热力学方向。
+   # 
+   # 在旧版本的数据结构之中需要通过 <code>bounds</code> 来进行猜测，在新版本之中直接使用 这个显式的方向标志来表示反应在生理条件之下的实际方向。
+   direction: <a href="/vignettes/clr/SMRUCC/genomics/GCModeller/Assembly/GCMarkupLanguage/v2/ReactionDirection.html">ReactionDirection</a>;
+   ec_number: string;
+   # 催化当前反应的酶的蛋白质编号列表
+   enzymes: string;
+   # the debug view of the current equation model
+   equation: string;
+   # 反应的平衡常数
+   equilibriumConstant: double;
+   # 当前反应所关联的文献证据编号
+   evidence: string;
+   gibbs: double;
+   # unique reference id of current reaction link
+   ID: string;
+   # 这个反应模型是否是需要酶促才会发生了生化反应过程？
+   is_enzymatic: boolean;
+   name: string;
+   note: string;
+   # 当前反应所属于的代谢通路的编号列表
+   pathways: string;
+   product: <a href="/vignettes/clr/SMRUCC/genomics/GCModeller/Assembly/GCMarkupLanguage/v2/CompoundFactor.html">CompoundFactor[]</a>;
+   # 当前反应是否是自发反应(不需要酶的催化就可以发生)
+   spontaneous: boolean;
+   # 反应的标准还原电位
+   stdReductionPotential: double;
+   substrate: <a href="/vignettes/clr/SMRUCC/genomics/GCModeller/Assembly/GCMarkupLanguage/v2/CompoundFactor.html">CompoundFactor[]</a>;
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        <ol>
+<li>use by <i>property</i> member <code>direction</code>: <a href="/vignettes/clr/SMRUCC/genomics/GCModeller/Assembly/GCMarkupLanguage/v2/ReactionDirection.html">ReactionDirection</a></li>
+<li>use by <i>property</i> member <code>product</code>: <a href="/vignettes/clr/SMRUCC/genomics/GCModeller/Assembly/GCMarkupLanguage/v2/CompoundFactor.html">CompoundFactor</a></li>
+<li>use by <i>property</i> member <code>substrate</code>: <a href="/vignettes/clr/SMRUCC/genomics/GCModeller/Assembly/GCMarkupLanguage/v2/CompoundFactor.html">CompoundFactor</a></li>
+</ol>
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>

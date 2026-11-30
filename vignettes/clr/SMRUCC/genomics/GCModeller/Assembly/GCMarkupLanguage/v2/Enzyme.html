@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SMRUCC.genomics.GCModeller.Assembly.GCMarkupLanguage.v2.Enzyme</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>Enzyme {SMRUCC.genomics.GCModeller.Assembly.GCMarkupLanguage.v2}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>Enzyme</h2>
+
+        <h3>Description</h3>
+
+        <p>酶分子对象</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace SMRUCC.genomics.GCModeller.Assembly.GCMarkupLanguage.v2
+export class Enzyme {
+   # 酶分子所催化的反应列表
+   catalysis: <a href="/vignettes/clr/SMRUCC/genomics/GCModeller/Assembly/GCMarkupLanguage/v2/Catalysis.html">Catalysis[]</a>;
+   # 酶的辅因子编号列表
+   cofactors: string;
+   # 酶的动力学反应方向
+   direction: <a href="/vignettes/clr/SMRUCC/genomics/GCModeller/Assembly/GCMarkupLanguage/v2/ReactionDirection.html">ReactionDirection</a>;
+   ECNumber: string;
+   # 酶的催化常数kcat
+   kcat: double;
+   # 酶的催化效率kcat/Km
+   kcatKm: double;
+   # 酶的米氏常数Km
+   km: double;
+   KO: string;
+   # 酶的细胞定位
+   localization: string;
+   # the protein id of this enzyme
+   proteinID: string;
+   # 复合物类型的酶所具有的亚基编号列表
+   subunits: string;
+   # 酶的最大反应速率Vmax
+   vmax: double;
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        <ol>
+<li>use by <i>property</i> member <code>catalysis</code>: <a href="/vignettes/clr/SMRUCC/genomics/GCModeller/Assembly/GCMarkupLanguage/v2/Catalysis.html">Catalysis</a></li>
+<li>use by <i>property</i> member <code>direction</code>: <a href="/vignettes/clr/SMRUCC/genomics/GCModeller/Assembly/GCMarkupLanguage/v2/ReactionDirection.html">ReactionDirection</a></li>
+</ol>
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>
