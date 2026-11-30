@@ -127,7 +127,7 @@ Namespace Data
         ''' 一次 <see cref="Document.StreamRows"/> 建成并集矩阵，再按行切分成 4 份（<c>O(nnz)</c>）。
         ''' </para>
         ''' <para>
-        ''' <b>行序语义</b>：<c>AsCsrMatrix(rows, sample_ids)</c> 的行序 = <paramref name="keptCells"/>
+        ''' <b>行序语义</b>：<c>AsCsrMatrix(rows, sample_ids)</c> 的行序 = "keptCells"
         ''' 顺序（即表头顺序），因此切分时只需"细胞 barcode → 并集行号"的映射。
         ''' </para>
         ''' <para>
