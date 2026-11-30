@@ -1,0 +1,48 @@
+.\" man page create by R# package system.
+.TH VIRTUALCELLULAR 1 2000-1月 "gpu.enable" "gpu.enable"
+.SH NAME
+gpu.enable \- 启用 CUDA 后端（虚拟扰动合成的 GPU 加速）。
+.SH SYNOPSIS
+\fIgpu.enable(\fBdevice\fR as integer = 0, 
+\fBnvrtc\fR as string = \fB<NULL>\fR, 
+\fBimage\fR as string = \fB<NULL>\fR, 
+\fBmin_cells\fR as integer = 0);\fR
+.SH DESCRIPTION
+.PP
+启用 CUDA 后端（虚拟扰动合成的 GPU 加速）。
+.PP
+.SH OPTIONS
+.PP
+\fBdevice\fB \fR\- 设备序号，默认 0. 
+.PP
+.PP
+\fBnvrtc\fB \fR\- 可选的 NVRTC 目录（默认自动探测）. 
+.PP
+.PP
+\fBimage\fB \fR\- 可选的预编译镜像（*.cubin）路径，跳过 NVRTC 编译. 
+.PP
+.PP
+\fBmin_cells\fB \fR\- 
+ 盈亏平衡的"每基因合成细胞数"（默认 512）：小于它时整批交回 CPU，
+ 因为设备往返的开销会盖过内层计算收益。传 1 可强制走设备做对比。
+. 
+.PP
+.SH DETAILS
+.PP
+成功时会把 GPU 后端注册到 `SynthesisBackend`，之后的 `as_perturbation` /
+ `overexpress` 自动走设备；失败（没有驱动、没有 NVRTC、内核编译失败、
+ 显存不足……）时返回 `FALSE` 并静默回退 CPU，请用 `gpu.status()` 查原因。
+ 
+
+
+ 
+
+
+ 默认不启用：CPU 路径已经用满多核，GPU 只在"合成规模很大且驱动/工具链齐全"时才有额外收益。
+.PP
+.SH SEE ALSO
+VirtualCellular
+.SH FILES
+.PP
+biosystem.dll
+.PP

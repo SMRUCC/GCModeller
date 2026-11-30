@@ -28,8 +28,10 @@
 
         <div style="width: 100%; padding-left: 3%; color: black;">
             <pre><code class='language-R' style="color: black; font-weight:normal;"><strong>as_perturbation</strong>(<i>model</i>,
-    <i>cells</i> = <span style='color: green;'>400</span>,
-    <i>seed</i> = <span style='color: green;'>0</span>);</code></pre>
+    <i>cells</i> = <span style='color: green;'>1200</span>,
+    <i>seed</i> = <span style='color: green;'>0</span>,
+    <i>threads</i> = <span style='color: green;'>0</span>,
+    <i>context</i> = <span style='color: blue !important;'>NULL</span>);</code></pre>
         </div>
 
         <h3>Arguments</h3>
@@ -46,6 +48,14 @@
 
 <dt>seed</dt>
 <dd><p>随机种子. [as integer]</p></dd>
+
+
+<dt>threads</dt>
+<dd><p>合成内核的并行度；<code>0</code>（默认）用满所有核心，<code>1</code> 为串行. [as integer]</p></dd>
+
+
+<dt>context</dt>
+<dd><p>可选的单细胞上下文（由 <code>load_contexts</code> 得到）：用它替换模型自带的对照细胞， 即"在另一组细胞的背景下做同一个扰动"。<code>NULL</code> 表示沿用模型对照。. [as <a href="/vignettes/clr/SMRUCC/genomics/Analysis/VirtualCellular/Data/PerturbContext.html">PerturbContext</a>]</p></dd>
 
         </table>
 

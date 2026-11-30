@@ -19,6 +19,8 @@ declare namespace intervention {
      *  [InterventionResult](cref:T:SMRUCC.genomics.BioSystem.Intervention.InterventionResult) object will be generated for each gene.
      * @param verbose 
      * + default value Is ``false``.
+     * @param parallel 
+     * + default value Is ``false``.
      * @return a vector of the [InterventionResult](cref:T:SMRUCC.genomics.BioSystem.Intervention.InterventionResult) perturbation result: the 
      *  ``WildtypeMeans`` is the wildtype expression value of each gene, the 
      *  ``MutantMeans`` is the expression value of each gene after the gene has been 
@@ -26,7 +28,7 @@ declare namespace intervention {
      *  ``IsSignificant`` data is the differential analysis result of the 
      *  perturbation.
    */
-   function knockdown(bnlearn: any, geneNames: any, verbose?: boolean): object|object;
+   function knockdown(bnlearn: any, geneNames: any, verbose?: boolean, parallel?: boolean): object|object;
    /**
     * run the in silico gene knockout experiment on the given network model
     * 
@@ -42,6 +44,8 @@ declare namespace intervention {
      *  [InterventionResult](cref:T:SMRUCC.genomics.BioSystem.Intervention.InterventionResult) object will be generated for each gene.
      * @param verbose 
      * + default value Is ``false``.
+     * @param parallel 
+     * + default value Is ``false``.
      * @return a vector of the [InterventionResult](cref:T:SMRUCC.genomics.BioSystem.Intervention.InterventionResult) perturbation result: the 
      *  ``WildtypeMeans`` is the wildtype expression value of each gene, the 
      *  ``MutantMeans`` is the expression value of each gene after the gene has been 
@@ -49,7 +53,7 @@ declare namespace intervention {
      *  ``IsSignificant`` data is the differential analysis result of the 
      *  perturbation.
    */
-   function knockouts(bnlearn: any, geneNames: any, verbose?: boolean): object|object;
+   function knockouts(bnlearn: any, geneNames: any, verbose?: boolean, parallel?: boolean): object|object;
    /**
     * export the virtual permutation result as csv table files
     * 
@@ -100,6 +104,8 @@ declare namespace intervention {
      *  one [InterventionResult](cref:T:SMRUCC.genomics.BioSystem.Intervention.InterventionResult) object will be generated for each gene.
      * @param verbose 
      * + default value Is ``false``.
+     * @param parallel 
+     * + default value Is ``false``.
      * @return a vector of the [InterventionResult](cref:T:SMRUCC.genomics.BioSystem.Intervention.InterventionResult) perturbation result: the 
      *  ``WildtypeMeans`` is the wildtype expression value of each gene, the 
      *  ``MutantMeans`` is the expression value of each gene after the gene has been 
@@ -107,7 +113,7 @@ declare namespace intervention {
      *  ``IsSignificant`` data is the differential analysis result of the 
      *  perturbation.
    */
-   function overexpress(bnlearn: any, geneNames: any, verbose?: boolean): object|object;
+   function overexpress(bnlearn: any, geneNames: any, verbose?: boolean, parallel?: boolean): object|object;
    /**
    */
    function target_gene(result: object): string;

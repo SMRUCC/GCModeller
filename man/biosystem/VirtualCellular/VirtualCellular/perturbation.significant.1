@@ -3,14 +3,14 @@
 .SH NAME
 perturbation.significant \- 显著变化的基因（纯查询，无 IO）。
 .SH SYNOPSIS
-\fIperturbation.significant(\fBresult\fR as <generic> InterventionResult);\fR
+\fIperturbation.significant(\fBresult\fR as any);\fR
 .SH DESCRIPTION
 .PP
 显著变化的基因（纯查询，无 IO）。
 .PP
 .SH OPTIONS
 .PP
-\fBresult\fB \fR\- 一次扰动结果. 
+\fBresult\fB \fR\- 一次扰动结果（[InterventionResult](cref:T:SMRUCC.genomics.BioSystem.Intervention.InterventionResult) 或 [PerturbationBlock](cref:T:SMRUCC.genomics.Analysis.VirtualCellular.Perturbation.PerturbationBlock)）. 
 .PP
 .SH SEE ALSO
 VirtualCellular

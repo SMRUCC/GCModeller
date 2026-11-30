@@ -3,7 +3,7 @@
 .SH NAME
 export.de \- 导出差异表达表（纯 IO）。
 .SH SYNOPSIS
-\fIexport.de(\fBresult\fR as <generic> InterventionResult, 
+\fIexport.de(\fBresult\fR as any, 
 \fBpath\fR as string);\fR
 .SH DESCRIPTION
 .PP
@@ -11,7 +11,7 @@ export.de \- 导出差异表达表（纯 IO）。
 .PP
 .SH OPTIONS
 .PP
-\fBresult\fB \fR\- 一次扰动结果. 
+\fBresult\fB \fR\- 一次扰动结果（[InterventionResult](cref:T:SMRUCC.genomics.BioSystem.Intervention.InterventionResult) 或 [PerturbationBlock](cref:T:SMRUCC.genomics.Analysis.VirtualCellular.Perturbation.PerturbationBlock)）. 
 .PP
 .PP
 \fBpath\fB \fR\- 输出 CSV 路径. 

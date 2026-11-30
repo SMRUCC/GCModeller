@@ -1,0 +1,44 @@
+.\" man page create by R# package system.
+.TH VIRTUALCELLULAR 1 2000-1月 "load_contexts" "load_contexts"
+.SH NAME
+load_contexts \- 单趟扫描表达矩阵，抽出多个"细胞上下文"，可直接作为虚拟扰动的对照输入。
+.SH SYNOPSIS
+\fIload_contexts(\fBexpr\fR as string, 
+\fBmeta\fR as string, 
+\fBgroups\fR as string, 
+\fBlimit\fR as integer = 0);\fR
+.SH DESCRIPTION
+.PP
+单趟扫描表达矩阵，抽出多个"细胞上下文"，可直接作为虚拟扰动的对照输入。
+.PP
+.SH OPTIONS
+.PP
+\fBexpr\fB \fR\- 表达矩阵 CSV（行=基因，列=细胞）. 
+.PP
+.PP
+\fBmeta\fB \fR\- 细胞元数据 CSV（含 ID / type / stage 等列）. 
+.PP
+.PP
+\fBgroups\fB \fR\- 
+ 选择器，语法 `字段:值`：`type:normal`（全等）、
+ `stage:II` / `stage:IV`（前缀匹配，`IV` 同时命中 `IVB`/`IVC`）
+. 
+.PP
+.PP
+\fBlimit\fB \fR\- 每组最多保留的细胞数；`0` 表示用该组全部细胞. 
+.PP
+.SH VALUE
+.PP
+[PerturbContext](cref:T:SMRUCC.genomics.Analysis.VirtualCellular.Data.PerturbContext) 数组，顺序与 **groups** 一致
+.PP
+.SH DETAILS
+.PP
+4.6 GB 的矩阵解析一遍约十几分钟，因此这里只扫一次：先把所有分组的细胞取并集建成矩阵，
+ 再按行切分（`O(nnz)`）。返回的上下文各自持有"细胞 × 基因"的 CSR。
+.PP
+.SH SEE ALSO
+VirtualCellular
+.SH FILES
+.PP
+biosystem.dll
+.PP

@@ -4,8 +4,10 @@
 as_perturbation \- 把模型包装成虚拟扰动实验对象（纯计算，不做任何 IO）。
 .SH SYNOPSIS
 \fIas_perturbation(\fBmodel\fR as <generic> VirtualCellModel, 
-\fBcells\fR as integer = 400, 
-\fBseed\fR as integer = 0);\fR
+\fBcells\fR as integer = 1200, 
+\fBseed\fR as integer = 0, 
+\fBthreads\fR as integer = 0, 
+\fBcontext\fR as <generic> PerturbContext = \fB<NULL>\fR);\fR
 .SH DESCRIPTION
 .PP
 把模型包装成虚拟扰动实验对象（纯计算，不做任何 IO）。
@@ -19,6 +21,15 @@ as_perturbation \- 把模型包装成虚拟扰动实验对象（纯计算，不�
 .PP
 .PP
 \fBseed\fB \fR\- 随机种子. 
+.PP
+.PP
+\fBthreads\fB \fR\- 合成内核的并行度；`0`（默认）用满所有核心，`1` 为串行. 
+.PP
+.PP
+\fBcontext\fB \fR\- 
+ 可选的单细胞上下文（由 `load_contexts` 得到）：用它替换模型自带的对照细胞，
+ 即"在另一组细胞的背景下做同一个扰动"。`NULL` 表示沿用模型对照。
+. 
 .PP
 .SH VALUE
 .PP

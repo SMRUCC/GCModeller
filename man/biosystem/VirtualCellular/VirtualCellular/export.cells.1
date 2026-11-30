@@ -1,0 +1,31 @@
+.\" man page create by R# package system.
+.TH VIRTUALCELLULAR 1 2000-1月 "export.cells" "export.cells"
+.SH NAME
+export.cells \- 导出单细胞结果矩阵（纯 IO）。
+.SH SYNOPSIS
+\fIexport.cells(\fBblock\fR as <generic> PerturbationBlock, 
+\fBfolder\fR as string, 
+\fBformat\fR as string = "mtx");\fR
+.SH DESCRIPTION
+.PP
+导出单细胞结果矩阵（纯 IO）。
+.PP
+.SH OPTIONS
+.PP
+\fBblock\fB \fR\- 由 `perturbation.cells` 得到的扰动块. 
+.PP
+.PP
+\fBfolder\fB \fR\- 输出目录. 
+.PP
+.PP
+\fBformat\fB \fR\- 
+ `"mtx"`（默认，MatrixMarket 三件套：`matrix.mtx` + `barcodes.tsv` + `genes.tsv`）
+ 或 `"csv"`（基因 × 细胞的稠密表）
+. 
+.PP
+.SH SEE ALSO
+VirtualCellular
+.SH FILES
+.PP
+biosystem.dll
+.PP

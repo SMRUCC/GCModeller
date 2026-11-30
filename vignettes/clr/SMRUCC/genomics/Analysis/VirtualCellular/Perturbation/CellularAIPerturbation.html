@@ -45,12 +45,20 @@
 export class CellularAIPerturbation {
    # 当前上下文对齐模式。
    AlignmentMode: <a href="/vignettes/clr/SMRUCC/genomics/BioSystem/ContextAlignmentMode.html">ContextAlignmentMode</a>;
+   # 当前注入的单细胞上下文（未注入时为 <code>Nothing</code>）。
+   Context: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/VirtualCellular/Data/PerturbContext.html">PerturbContext</a>;
+   # 上下文名（未注入时为 <code>model</code>）。
+   ContextName: string;
    # 默认合成细胞数：接口方法的 <code>nSamples</code> 传 0 时使用。
    DefaultCells: integer;
    # 最近一次扰动的诊断信息。
    Diagnostics: list;
    # 是否已注入上下文。
    HasContext: boolean;
+   # 最近一次扰动实际使用的求解后端名（<code>cpu</code> / <code>cuda</code>）。
+   LastBackend: string;
+   # 合成内核的并行度：<code>0</code> = 用满所有核心，<code>1</code> = 串行。
+   MaxDegreeOfParallelism: integer;
    # 模型。
    Model: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/VirtualCellular/Model/VirtualCellModel.html">VirtualCellModel</a>;
 }
@@ -61,6 +69,7 @@ export class CellularAIPerturbation {
 
         <ol>
 <li>use by <i>property</i> member <code>AlignmentMode</code>: <a href="/vignettes/clr/SMRUCC/genomics/BioSystem/ContextAlignmentMode.html">ContextAlignmentMode</a></li>
+<li>use by <i>property</i> member <code>Context</code>: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/VirtualCellular/Data/PerturbContext.html">PerturbContext</a></li>
 <li>use by <i>property</i> member <code>Diagnostics</code>: list</li>
 <li>use by <i>property</i> member <code>Model</code>: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/VirtualCellular/Model/VirtualCellModel.html">VirtualCellModel</a></li>
 </ol>

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SMRUCC.genomics.Analysis.Illumina.CellularAI.Synthesis.ControlColumns</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>ControlColumns {SMRUCC.genomics.Analysis.Illumina.CellularAI.Synthesis}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>ControlColumns</h2>
+
+        <h3>Description</h3>
+
+        <p>对照矩阵的基因主序视图：一次性把 <code>细胞 × 基因</code> 的 CSR 转成 "每个基因一列" 的稀疏列结构，之后逐基因取值是 <code>O(m)</code> 而不是 <code>O(nnz)</code>。</p>
+
+<p>为什么需要它：合成内核是逐基因的（每个基因要一份"对照侧 CPM 的升序谱"）， 而对照矩阵是细胞主序的。若每次都沿 CSR 找某一列，单基因是 <code>O(nnz)</code>， 全基因就是 <code>O(G·nnz)</code>——23k 基因、上亿非零时这是小时级的开销。 这里用一次两遍扫描（计数 → 前缀和 → 填充）建好列结构，总代价 <code>O(nnz)</code>。</p>
+
+<p>数值语义必须与旧实现逐位一致（<code>ZExact</code> 的 float32 栅格依赖它）： 缺失细胞取 0、CPM 用 <code>1e6·count/librarySize</code>、再经 "CSng" 往返， 最后整体升序排序。</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace SMRUCC.genomics.Analysis.Illumina.CellularAI.Synthesis
+export class ControlColumns {
+   # 对照细胞数（行数）。
+   CellCount: integer;
+   # 基因数（列数）。
+   GeneCount: integer;
+   # 每个对照细胞的总计数（行和，与 CSR 同源）。
+   Libraries: double;
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        this clr type has no other .net clr type reference.
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>

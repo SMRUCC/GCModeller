@@ -106,6 +106,42 @@ table caption {font-size:14px;font-weight:bolder;}
   <td></td>
 </tr>
 <tr>
+  <td id="load_contexts">
+    <a href="./VirtualCellular/load_contexts.html">load_contexts</a>
+  </td>
+  <td><p>单趟扫描表达矩阵，抽出多个"细胞上下文"，可直接作为虚拟扰动的对照输入。</p></td>
+</tr>
+<tr>
+  <td id="context.info">
+    <a href="./VirtualCellular/context.info.html">context.info</a>
+  </td>
+  <td><p>上下文摘要（名称 / 细胞数 / 基因数 / 非零数）。</p></td>
+</tr>
+<tr>
+  <td id="context.name">
+    <a href="./VirtualCellular/context.name.html">context.name</a>
+  </td>
+  <td><p>上下文名（用作输出目录名，例如 <code>normal</code> / <code>stage_II</code>）。</p></td>
+</tr>
+<tr>
+  <td id="context.cells">
+    <a href="./VirtualCellular/context.cells.html">context.cells</a>
+  </td>
+  <td><p>上下文的细胞数。</p></td>
+</tr>
+<tr>
+  <td id="context.release">
+    <a href="./VirtualCellular/context.release.html">context.release</a>
+  </td>
+  <td><p>释放上下文占用的矩阵内存（处理完一个上下文后调用）。</p></td>
+</tr>
+<tr>
+  <td id="perturbation.info">
+    <a href="./VirtualCellular/perturbation.info.html">perturbation.info</a>
+  </td>
+  <td><p>一次扰动的摘要（上下文 / 扰动 / 细胞数 / 非零数 / 耗时）。</p></td>
+</tr>
+<tr>
   <td id="model.build">
     <a href="./VirtualCellular/model.build.html">model.build</a>
   </td>
@@ -142,10 +178,34 @@ table caption {font-size:14px;font-weight:bolder;}
   <td><p>把模型包装成虚拟扰动实验对象（纯计算，不做任何 IO）。</p></td>
 </tr>
 <tr>
+  <td id="perturbation.cells">
+    <a href="./VirtualCellular/perturbation.cells.html">perturbation.cells</a>
+  </td>
+  <td><p>一次带单细胞矩阵输出的虚拟扰动（过表达，可多基因联合）。</p></td>
+</tr>
+<tr>
   <td id="overexpress_genes">
     <a href="./VirtualCellular/overexpress_genes.html">overexpress_genes</a>
   </td>
   <td><p>联合过表达（接口只定义了单基因，多基因场景走这个入口）。</p></td>
+</tr>
+<tr>
+  <td id="gpu.enable">
+    <a href="./VirtualCellular/gpu.enable.html">gpu.enable</a>
+  </td>
+  <td><p>启用 CUDA 后端（虚拟扰动合成的 GPU 加速）。</p></td>
+</tr>
+<tr>
+  <td id="gpu.disable">
+    <a href="./VirtualCellular/gpu.disable.html">gpu.disable</a>
+  </td>
+  <td><p>关闭 CUDA 后端，回到 CPU 求解。</p></td>
+</tr>
+<tr>
+  <td id="gpu.status">
+    <a href="./VirtualCellular/gpu.status.html">gpu.status</a>
+  </td>
+  <td><p>当前加速后端的状态摘要（诊断用）。</p></td>
 </tr>
 <tr>
   <td id="perturbation.significant">
@@ -164,6 +224,18 @@ table caption {font-size:14px;font-weight:bolder;}
     <a href="./VirtualCellular/export.summary.html">export.summary</a>
   </td>
   <td><p>导出 Top 变化清单（纯 IO）。</p></td>
+</tr>
+<tr>
+  <td id="export.cells">
+    <a href="./VirtualCellular/export.cells.html">export.cells</a>
+  </td>
+  <td><p>导出单细胞结果矩阵（纯 IO）。</p></td>
+</tr>
+<tr>
+  <td id="export.context">
+    <a href="./VirtualCellular/export.context.html">export.context</a>
+  </td>
+  <td><p>把上下文对照矩阵本身导出为文件（下游分析需要"未扰动的对照组"）。</p></td>
 </tr></tbody>
       </table>
     </div>

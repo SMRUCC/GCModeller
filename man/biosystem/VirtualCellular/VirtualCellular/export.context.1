@@ -1,0 +1,35 @@
+.\" man page create by R# package system.
+.TH VIRTUALCELLULAR 1 2000-1月 "export.context" "export.context"
+.SH NAME
+export.context \- 把上下文对照矩阵本身导出为文件（下游分析需要"未扰动的对照组"）。
+.SH SYNOPSIS
+\fIexport.context(\fBcontext\fR as <generic> PerturbContext, 
+\fBfolder\fR as string, 
+\fBformat\fR as string = "mtx");\fR
+.SH DESCRIPTION
+.PP
+把上下文对照矩阵本身导出为文件（下游分析需要"未扰动的对照组"）。
+.PP
+.SH OPTIONS
+.PP
+\fBcontext\fB \fR\- 由 `load_contexts` 得到的上下文. 
+.PP
+.PP
+\fBfolder\fB \fR\- 输出目录. 
+.PP
+.PP
+\fBformat\fB \fR\- `"mtx"`（默认，稀疏三件套）或 `"csv"`（基因 × 细胞稠密表）. 
+.PP
+.SH DETAILS
+.PP
+导出的是该上下文自己的基因轴与细胞轴（不是对齐到模型轴之后的版本），
+ 因此行名/列名与原始 `expression.csv` 完全对应。
+ 上下文比较大时（例如健康组 4.2 万细胞）会走流式写出，几秒钟到一两分钟。
+ 已被 `context.release` 释放的上下文无法再导出，会直接报错。
+.PP
+.SH SEE ALSO
+VirtualCellular
+.SH FILES
+.PP
+biosystem.dll
+.PP

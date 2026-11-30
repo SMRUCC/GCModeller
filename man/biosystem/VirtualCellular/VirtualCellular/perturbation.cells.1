@@ -1,0 +1,32 @@
+.\" man page create by R# package system.
+.TH VIRTUALCELLULAR 1 2000-1月 "perturbation.cells" "perturbation.cells"
+.SH NAME
+perturbation.cells \- 一次带单细胞矩阵输出的虚拟扰动（过表达，可多基因联合）。
+.SH SYNOPSIS
+\fIperturbation.cells(\fBexperiment\fR as <generic> CellularAIPerturbation, 
+\fBgenes\fR as string, 
+\fBcells\fR as integer = 0);\fR
+.SH DESCRIPTION
+.PP
+一次带单细胞矩阵输出的虚拟扰动（过表达，可多基因联合）。
+.PP
+.SH OPTIONS
+.PP
+\fBexperiment\fB \fR\- 由 `as_perturbation` 得到的实验对象（可带上下文）. 
+.PP
+.PP
+\fBgenes\fB \fR\- 目标基因. 
+.PP
+.PP
+\fBcells\fB \fR\- 合成细胞数；`0` 表示用实验对象的默认值（1200）. 
+.PP
+.SH VALUE
+.PP
+同时包含单细胞计数矩阵与差异表达汇总的 [PerturbationBlock](cref:T:SMRUCC.genomics.Analysis.VirtualCellular.Perturbation.PerturbationBlock)
+.PP
+.SH SEE ALSO
+VirtualCellular
+.SH FILES
+.PP
+biosystem.dll
+.PP

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SMRUCC.genomics.Analysis.VirtualCellular.Data.PerturbContext</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>PerturbContext {SMRUCC.genomics.Analysis.VirtualCellular.Data}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>PerturbContext</h2>
+
+        <h3>Description</h3>
+
+        <p>虚拟扰动的上下文：一组真实单细胞（细胞 × 基因）作为"对照组"， 取代模型里自带的那批对照细胞。</p>
+
+<p>语义：CellularAI 的合成是一个"以对照分布为模板"的重采样过程—— 逐基因的 CPM 谱、文库大小中位数、可调用基因判定全部来自对照矩阵。 把上下文换成"二期患者的细胞"，等于问"如果这些二期细胞被过表达 BATF， 会长成什么样"，而模型学到的扰动响应（签名面板）保持不变。</p>
+
+<p>基因轴对齐：上下文来自原始表达矩阵时，基因轴与模型未必同序， 因此提供 <a href="cref:M:SMRUCC.genomics.Analysis.VirtualCellular.Data.PerturbContext.AlignTo(System.String[])">PerturbContext.AlignTo()</a> 做一次重映射（缺失基因置零、多余基因丢弃）， 并把结果缓存下来（<a href="cref:P:SMRUCC.genomics.Analysis.VirtualCellular.Data.PerturbContext.Aligned">PerturbContext.Aligned</a>），避免每次扰动都重算。</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace SMRUCC.genomics.Analysis.VirtualCellular.Data
+export class PerturbContext {
+   # 对齐到指定基因轴之后的矩阵（惰性 + 缓存）。
+   Aligned: <a href="/vignettes/clr/Microsoft/VisualBasic/Math/LinearAlgebra/Matrix/Compressed/CsrMatrix.html">CsrMatrix</a>;
+   # 对齐后的细胞数。
+   CellCount: integer;
+   # 细胞轴（与 <a href="cref:P:SMRUCC.genomics.Analysis.VirtualCellular.Data.PerturbContext.Counts">PerturbContext.Counts</a> 的行对应）。
+   Cells: string;
+   # 上下文计数矩阵（细胞 × 基因）。
+   Counts: <a href="/vignettes/clr/Microsoft/VisualBasic/Math/LinearAlgebra/Matrix/Compressed/CsrMatrix.html">CsrMatrix</a>;
+   # 基因轴（与 <a href="cref:P:SMRUCC.genomics.Analysis.VirtualCellular.Data.PerturbContext.Counts">PerturbContext.Counts</a> 的列对应）。
+   Genes: string;
+   # 上下文名（例如 <code>normal</code> / <code>stage:II</code>）。
+   Name: string;
+   # 非零个数。
+   NonZeros: integer;
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        <ol>
+<li>use by <i>property</i> member <code>Aligned</code>: <a href="/vignettes/clr/Microsoft/VisualBasic/Math/LinearAlgebra/Matrix/Compressed/CsrMatrix.html">CsrMatrix</a></li>
+<li>use by <i>property</i> member <code>Counts</code>: <a href="/vignettes/clr/Microsoft/VisualBasic/Math/LinearAlgebra/Matrix/Compressed/CsrMatrix.html">CsrMatrix</a></li>
+</ol>
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>

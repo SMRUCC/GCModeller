@@ -3,7 +3,7 @@
 .SH NAME
 export.summary \- 导出 Top 变化清单（纯 IO）。
 .SH SYNOPSIS
-\fIexport.summary(\fBresult\fR as <generic> InterventionResult, 
+\fIexport.summary(\fBresult\fR as any, 
 \fBpath\fR as string, 
 \fBtop_n\fR as integer = 200);\fR
 .SH DESCRIPTION
@@ -12,7 +12,7 @@ export.summary \- 导出 Top 变化清单（纯 IO）。
 .PP
 .SH OPTIONS
 .PP
-\fBresult\fB \fR\- 一次扰动结果. 
+\fBresult\fB \fR\- 一次扰动结果（[InterventionResult](cref:T:SMRUCC.genomics.BioSystem.Intervention.InterventionResult) 或 [PerturbationBlock](cref:T:SMRUCC.genomics.Analysis.VirtualCellular.Perturbation.PerturbationBlock)）. 
 .PP
 .PP
 \fBpath\fB \fR\- 输出 CSV 路径. 

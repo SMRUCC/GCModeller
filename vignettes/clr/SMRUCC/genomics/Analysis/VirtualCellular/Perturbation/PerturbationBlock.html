@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SMRUCC.genomics.Analysis.VirtualCellular.Perturbation.PerturbationBlock</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>PerturbationBlock {SMRUCC.genomics.Analysis.VirtualCellular.Perturbation}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>PerturbationBlock</h2>
+
+        <h3>Description</h3>
+
+        <p>一次虚拟扰动的完整产出：既包含汇总后的差异表达结果， 也包含合成出来的单细胞计数矩阵。</p>
+
+<p>之前的 <code>Run</code> 只把矩阵拿去算均值就丢掉了；需要做单细胞层面的后续分析时， 必须把矩阵本身带出来。这里把"矩阵 + 细胞轴 + 统计结果"打成一个对象， 导出层（<code>export.cells</code> / <code>export.de</code> / <code>export.summary</code>） 都以它为输入。</p>
+
+<p>矩阵方向：<a href="cref:P:SMRUCC.genomics.Analysis.VirtualCellular.Perturbation.PerturbationBlock.Counts">PerturbationBlock.Counts</a> 是"细胞 × 基因"的 CSR， 行数 = 合成细胞数，列数 = 模型基因轴（与 <a href="cref:P:SMRUCC.genomics.Analysis.VirtualCellular.Perturbation.PerturbationBlock.Genes">PerturbationBlock.Genes</a> 一一对应）。 计数是非负整数（以 <a href="cref:T:System.Double">Double</a> 存放，但取值都是整数）。</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace SMRUCC.genomics.Analysis.VirtualCellular.Perturbation
+export class PerturbationBlock {
+   # 细胞轴（= 矩阵的行）。
+   Barcodes: string;
+   # 合成细胞数（<code>= Counts.RowDimension</code>）。
+   CellCount: integer;
+   # 上下文名（健康人 / 二期 / 三期 / 四期，或 <code>model</code> 表示模型自带对照）。
+   Context: string;
+   # 合成出来的单细胞计数矩阵（细胞 × 基因）。
+   Counts: <a href="/vignettes/clr/Microsoft/VisualBasic/Math/LinearAlgebra/Matrix/Compressed/CsrMatrix.html">CsrMatrix</a>;
+   # 病人生成耗时（毫秒，仅统计计数合成阶段）。
+   ElapsedMilliseconds: integer;
+   # 基因轴（= 矩阵的列）。
+   Genes: string;
+   # 非零计数个数。
+   NonZeros: integer;
+   # 扰动名（多基因用 <code>+</code> 连接）。
+   Perturbation: string;
+   # 同一批细胞汇总得到的差异表达结果。
+   Result: <a href="/vignettes/clr/SMRUCC/genomics/BioSystem/Intervention/InterventionResult.html">InterventionResult</a>;
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        <ol>
+<li>use by <i>property</i> member <code>Counts</code>: <a href="/vignettes/clr/Microsoft/VisualBasic/Math/LinearAlgebra/Matrix/Compressed/CsrMatrix.html">CsrMatrix</a></li>
+<li>use by <i>property</i> member <code>Result</code>: <a href="/vignettes/clr/SMRUCC/genomics/BioSystem/Intervention/InterventionResult.html">InterventionResult</a></li>
+</ol>
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>
