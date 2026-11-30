@@ -2580,6 +2580,7 @@
       <BuildType Solution="Surveillance-of-infectious-diseases|*" Project="Release" />
       <BuildType Solution="vcellkit|*" Project="Release" />
       <BuildType Solution="Voyager1|*" Project="Release" />
+      <Platform Solution="Debug|x64" Project="x64" />
       <Platform Solution="Rsharp_app_release|x64" Project="x64" />
     </Project>
     <Project Path="GCModeller/sub-system/CellularAI/VirtualCellular/VirtualCellular.vbproj">
@@ -2613,6 +2614,7 @@
       <BuildType Solution="Surveillance-of-infectious-diseases|*" Project="Release" />
       <BuildType Solution="vcellkit|*" Project="Release" />
       <BuildType Solution="Voyager1|*" Project="Release" />
+      <Platform Solution="Debug|x64" Project="x64" />
       <Platform Solution="Rsharp_app_release|x64" Project="x64" />
     </Project>
     <Project Path="GCModeller/sub-system/FBA/FBA.Core/FBA.Core.NET5.vbproj">

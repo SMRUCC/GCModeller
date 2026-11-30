@@ -121,7 +121,7 @@ Public Class TraitAnnotation
     ''' 
     <MethodImpl(MethodImplOptions.AggressiveInlining)>
     Public Shared Function ParseTable(file As String) As IEnumerable(Of TraitAnnotation)
-        Return file.LoadCsv(Of TraitAnnotation)(mute:=True, tsv:=True)
+        Return file.LoadCsv(Of TraitAnnotation)(mute:=True, tsv:=Not file.ExtensionSuffix("csv"))
     End Function
 
     Public Shared Iterator Function CreateProfiles(annos As IEnumerable(Of TraitAnnotation)) As IEnumerable(Of metaTraitData)
