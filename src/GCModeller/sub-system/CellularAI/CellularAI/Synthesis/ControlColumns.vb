@@ -16,7 +16,7 @@ Namespace Synthesis
     ''' </para>
     ''' <para>
     ''' <b>数值语义必须与旧实现逐位一致</b>（<c>ZExact</c> 的 float32 栅格依赖它）：
-    ''' 缺失细胞取 0、CPM 用 <c>1e6·count/librarySize</c>、再经 <see cref="CSng"/> 往返，
+    ''' 缺失细胞取 0、CPM 用 <c>1e6·count/librarySize</c>、再经 "CSng" 往返，
     ''' 最后整体升序排序。
     ''' </para>
     ''' </remarks>

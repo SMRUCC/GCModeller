@@ -96,7 +96,7 @@ Namespace Synthesis
     ''' </summary>
     ''' <remarks>
     ''' 注册发生在程序启动阶段、求解开始之前，因此读取侧不需要加锁；
-    ''' 这里仍然用 <see cref="SyncLock"/> 保护写入，避免 R# 会话里并发注册。
+    ''' 这里仍然用 "SyncLock" 保护写入，避免 R# 会话里并发注册。
     ''' </remarks>
     Public Module SynthesisBackend
 

@@ -1,8 +1,8 @@
 Imports System.IO
 Imports Microsoft.VisualBasic.CommandLine.Reflection
 Imports Microsoft.VisualBasic.Scripting.MetaData
-Imports SMRUCC.genomics.Analysis.Illumina.CellularAI.Cuda
 Imports SMRUCC.genomics.Analysis.Illumina.CellularAI.Model
+Imports SMRUCC.genomics.Analysis.VirtualCellular.Cuda
 Imports SMRUCC.genomics.Analysis.VirtualCellular.Data
 Imports SMRUCC.genomics.Analysis.VirtualCellular.IO
 Imports SMRUCC.genomics.Analysis.VirtualCellular.Model
