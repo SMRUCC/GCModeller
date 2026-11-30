@@ -10,7 +10,7 @@ Imports std = System.Math
 Namespace IO
 
     ''' <summary>
-    ''' 把虚拟扰动得到的单细胞计数矩阵写成文件。
+    ''' 把"细胞 × 基因"的稀疏计数矩阵写成单细胞工具链可读的文件。
     ''' </summary>
     ''' <remarks>
     ''' <para>
@@ -23,10 +23,16 @@ Namespace IO
     ''' <c>expression.csv</c> 同向，可以直接回灌上游流程），首列是基因名、首行是 barcode。
     ''' </para>
     ''' <para>
-    ''' <b>写后自检</b>：mtx 写完立刻用 <see cref="MTXFormat.ReadMatrix"/> 读回，
-    ''' 比对行列数与非零数。这一步很便宜（毫秒级到百毫秒级），但能立刻暴露
-    ''' "写了个空文件/截断文件"这类静默失败。
+    ''' <b>两条 mtx 写出路径</b>：
     ''' </para>
+    ''' <list type="bullet">
+    ''' <item><description><b>小矩阵</b>（行×列 ≤ <see cref="DenseGridLimit"/>）：走
+    ''' <see cref="MTXFormat.WriteMatrix"/>，并用 <see cref="MTXFormat.ReadMatrix"/> 读回来
+    ''' 逐个核对维度与非零数——扰动结果（1200 × 23,450）属于这一类，几秒钟就能完成自检。</description></item>
+    ''' <item><description><b>大矩阵</b>（上下文对照矩阵可达 4 万细胞 × 2.3 万基因 = 十亿格）：
+    ''' <c>WriteMatrix</c> 内部要对整个 <c>M×N</c> 稠密栅格做字典探测，十亿级会到几分钟且毫无必要；
+    ''' 这里改为按 CSR 行序流式写出同一个格式，并核对写出的条目数与文件头声明一致。</description></item>
+    ''' </list>
     ''' </remarks>
     Public Module CellMatrixExporter
 
@@ -37,6 +43,15 @@ Namespace IO
         Public Const MatrixFile As String = "matrix.mtx"
         Public Const BarcodesFile As String = "barcodes.tsv"
         Public Const GenesFile As String = "genes.tsv"
+
+        ''' <summary>
+        ''' 走"稠密栅格遍历 + 读回自检"的规模上限（行 × 列）。
+        ''' </summary>
+        ''' <remarks>
+        ''' 3200 万格（约 1200 × 26,000）在 3 秒内可以完成写出 + 回读校验；
+        ''' 再往上就应该换成流式写出，否则时间全花在空格的字典探测上。
+        ''' </remarks>
+        Public Const DenseGridLimit As Long = 32000000L
 
         ''' <summary>
         ''' 导出一次扰动的单细胞矩阵，返回写出文件的路径（mtx 返回 <c>matrix.mtx</c>）。
@@ -55,42 +70,137 @@ Namespace IO
                 Throw New InvalidOperationException("the perturbation block carries no single cell matrix")
             End If
 
+            Return WriteMatrix(block.Counts, block.Genes, block.Barcodes, folder, format)
+        End Function
+
+        ''' <summary>
+        ''' 把任意"细胞 × 基因"的计数矩阵写成单细胞文件（mtx 三件套或稠密 CSV）。
+        ''' </summary>
+        ''' <param name="counts">计数矩阵（行 = 细胞，列 = 基因）</param>
+        ''' <param name="genes">基因轴（列名）</param>
+        ''' <param name="barcodes">细胞轴（行名）</param>
+        ''' <param name="folder">输出目录</param>
+        ''' <param name="format"><c>"mtx"</c>（默认）或 <c>"csv"</c></param>
+        ''' <returns>写出的矩阵文件路径</returns>
+        Public Function WriteMatrix(counts As CsrMatrix, genes As String(), barcodes As String(),
+                                    folder As String,
+                                    Optional format As String = DefaultFormat) As String
+            If counts Is Nothing Then
+                Throw New ArgumentNullException(NameOf(counts))
+            End If
+
             Call Directory.CreateDirectory(folder)
 
             Select Case If(format, DefaultFormat).Trim().ToLowerInvariant()
                 Case "csv"
-                    Return WriteCsv(block, folder)
+                    Return WriteCsv(counts, genes, barcodes, folder)
                 Case Else
-                    Return WriteMtx(block, folder)
+                    Return WriteMtx(counts, genes, barcodes, folder)
             End Select
         End Function
 
 #Region "matrix market"
 
-        Private Function WriteMtx(block As PerturbationBlock, folder As String) As String
+        Private Function WriteMtx(counts As CsrMatrix, genes As String(), barcodes As String(),
+                                  folder As String) As String
             Dim target As String = Path.Combine(folder, MatrixFile)
-            Dim temp As String = target & ".tmp"
-            Dim counts As CsrMatrix = block.Counts
+            Dim grid As Long = CLng(counts.RowDimension) * CLng(counts.ColumnDimension)
 
-            ' CSR → (row, col, value) 三元组 → SparseMatrix
-            Dim rr As Integer() = Nothing
-            Dim cc As Integer() = Nothing
-            Dim vv As Double() = Nothing
+            If grid <= DenseGridLimit Then
+                Dim temp As String = target & ".tmp"
 
-            Call Triplets(counts, rr, cc, vv)
+                ' CSR → (row, col, value) 三元组 → SparseMatrix → MTXFormat
+                Dim rr As Integer() = Nothing
+                Dim cc As Integer() = Nothing
+                Dim vv As Double() = Nothing
 
-            Dim sparse As New SparseMatrix(rr, cc, vv, counts.RowDimension, counts.ColumnDimension)
+                Call Triplets(counts, rr, cc, vv)
 
-            Call MTXFormat.WriteMatrix(sparse, temp)
-            Call Replace(temp, target)
+                Dim sparse As New SparseMatrix(rr, cc, vv, counts.RowDimension, counts.ColumnDimension)
 
-            Call WriteLines(Path.Combine(folder, BarcodesFile), block.Barcodes)
-            Call WriteLines(Path.Combine(folder, GenesFile), block.Genes)
+                Call MTXFormat.WriteMatrix(sparse, temp)
+                Call Replace(temp, target)
 
-            Call Verify(target, counts)
+                Call Verify(target, counts)
+            Else
+                Call WriteMtxStreaming(target, counts)
+            End If
+
+            Call WriteLines(Path.Combine(folder, BarcodesFile), barcodes)
+            Call WriteLines(Path.Combine(folder, GenesFile), genes)
 
             Return target
         End Function
+
+        ''' <summary>
+        ''' 大矩阵的流式 mtx 写出：逐行（细胞）顺序输出非零条目，格式与
+        ''' <see cref="MTXFormat.WriteMatrix"/> 完全一致（1-based、coordinate real general）。
+        ''' </summary>
+        Private Sub WriteMtxStreaming(target As String, counts As CsrMatrix)
+            Dim temp As String = target & ".tmp"
+            Dim rows As Integer = counts.RowDimension
+            Dim cols As Integer = counts.ColumnDimension
+            Dim indptr As Integer() = counts.Indptr
+            Dim indices As Integer() = counts.Indices
+            Dim values As Double() = counts.Values
+
+            ' 文件头里的条目数必须等于真正写出的非零行数（显式 0 不计入）
+            Dim entries As Long = 0
+
+            For k As Integer = 0 To values.Length - 1
+                If values(k) <> 0.0 Then
+                    entries += 1
+                End If
+            Next
+
+            Using writer As New StreamWriter(temp, append:=False, encoding:=New UTF8Encoding(False), bufferSize:=1 << 20)
+                Call writer.WriteLine("%%MatrixMarket matrix coordinate real general")
+                Call writer.WriteLine("% written by sciBASIC# MTXFormat")
+                Call writer.WriteLine($"{rows}  {cols}  {entries}")
+
+                Dim line As New StringBuilder(64)
+
+                For r As Integer = 0 To rows - 1
+                    For k As Integer = indptr(r) To indptr(r + 1) - 1
+                        Dim v As Double = values(k)
+
+                        If v <> 0.0 Then
+                            Call line.Clear()
+                            Call line.Append(r + 1).Append("  ").Append(indices(k) + 1).
+                                Append("  ").Append(v.ToString("g", Globalization.CultureInfo.InvariantCulture))
+                            Call writer.WriteLine(line.ToString())
+                        End If
+                    Next
+                Next
+            End Using
+
+            Call Replace(temp, target)
+            Call VerifyHeader(target, rows, cols, entries)
+        End Sub
+
+        ''' <summary>只核对文件头（大矩阵不做整表回读，避免为了自检再扫一遍几 GB）。</summary>
+        Private Sub VerifyHeader(path As String, rows As Integer, cols As Integer, entries As Long)
+            Using reader As New StreamReader(path, Encoding.UTF8)
+                Dim banner As String = reader.ReadLine()
+
+                If banner Is Nothing OrElse Not banner.StartsWith("%%MatrixMarket", StringComparison.Ordinal) Then
+                    Throw New InvalidDataException($"the mtx banner is broken: {path}")
+                End If
+
+                Call reader.ReadLine()      ' 注释行
+
+                Dim dims As String = reader.ReadLine()
+                Dim parts As String() = If(dims, "").Split(New Char() {" "c, vbTab}, StringSplitOptions.RemoveEmptyEntries)
+
+                If parts.Length <> 3 Then
+                    Throw New InvalidDataException($"the mtx dimension line is broken: '{dims}' ({path})")
+                End If
+                If parts(0) <> rows.ToString() OrElse parts(1) <> cols.ToString() OrElse parts(2) <> entries.ToString() Then
+                    Throw New InvalidDataException(
+                        $"the mtx dimension line does not match: '{dims}' vs {rows} x {cols} x {entries} ({path})")
+                End If
+            End Using
+        End Sub
 
         ''' <summary>把写出的 mtx 读回来核对维度与非零数。</summary>
         Private Sub Verify(path As String, expected As CsrMatrix)
@@ -115,12 +225,10 @@ Namespace IO
 #Region "csv"
 
         ''' <summary>写"基因 × 细胞"的稠密 CSV（与输入表达矩阵同向）。</summary>
-        Private Function WriteCsv(block As PerturbationBlock, folder As String) As String
-            Dim target As String = Path.Combine(folder, $"matrix.csv")
+        Private Function WriteCsv(counts As CsrMatrix, genes As String(), cells As String(),
+                                  folder As String) As String
+            Dim target As String = Path.Combine(folder, "matrix.csv")
             Dim temp As String = target & ".tmp"
-            Dim counts As CsrMatrix = block.Counts
-            Dim genes As String() = block.Genes
-            Dim cells As String() = block.Barcodes
 
             ' 先转成"基因主序"，这样逐行写出时内存访问是连续的
             Dim ptr As Integer()

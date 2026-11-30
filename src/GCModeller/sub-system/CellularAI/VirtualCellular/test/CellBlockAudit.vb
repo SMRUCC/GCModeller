@@ -140,6 +140,24 @@ Public Module CellBlockAudit
             Next
 
             Call DebugAudit.AreEqual(0, mismatch, "the csv cells match the in-memory matrix")
+
+            ' ---- 大矩阵的流式 mtx 写出（上下文对照矩阵走这条路径）----
+            ' 6000 × 6000 = 3600 万格 > DenseGridLimit，但非零只有几千，因此这个用例很快
+            Dim large As CsrMatrix = SparseFixture(6000, 6000, 2000)
+            Dim bigDir As String = Path.Combine(work, "big")
+            Dim bigPath As String = CellMatrixExporter.WriteMatrix(
+                large,
+                Enumerable.Range(0, 6000).Select(Function(i) $"G{i:D5}").ToArray,
+                Enumerable.Range(0, 6000).Select(Function(i) $"C{i:D5}").ToArray,
+                bigDir, "mtx")
+
+            Dim big As SparseMatrix = MTXFormat.ReadMatrix(bigPath)
+
+            Call DebugAudit.AreEqual(6000, big.RowDimension, "the streamed mtx keeps the row count")
+            Call DebugAudit.AreEqual(6000, big.ColumnDimension, "the streamed mtx keeps the column count")
+            Call DebugAudit.AreEqual(CInt(large.NonZeros), big.nnz, "the streamed mtx keeps every non-zero")
+            Call DebugAudit.AreEqual(6000, CountLines(Path.Combine(bigDir, CellMatrixExporter.BarcodesFile)),
+                                     "the streamed mtx writes one barcode per cell")
         Catch ex As Exception
             Call DebugAudit.Mark("cells.crash", ex.ToString())
             DebugAudit.Test(False, $"the single cell audit should not throw: {ex.Message}")
@@ -197,6 +215,31 @@ Public Module CellBlockAudit
         Next
 
         Return New CsrMatrix(rows.Length, source.ColumnDimension, ptr, indices, values)
+    End Function
+
+    ''' <summary>构造一个 <paramref name="rows"/> × <paramref name="cols"/> 的稀疏矩阵（每行若干非零）。</summary>
+    Private Function SparseFixture(rows As Integer, cols As Integer, perRow As Integer) As CsrMatrix
+        Dim ptr(rows) As Integer
+        Dim indices As New List(Of Integer)
+        Dim values As New List(Of Double)
+        Dim rnd As New Random(7)
+
+        For r As Integer = 0 To rows - 1
+            Dim picked As New SortedSet(Of Integer)
+
+            While picked.Count < perRow
+                Call picked.Add(rnd.Next(cols))
+            End While
+
+            For Each col As Integer In picked
+                Call indices.Add(col)
+                Call values.Add(rnd.Next(1, 100))
+            Next
+
+            ptr(r + 1) = indices.Count
+        Next
+
+        Return New CsrMatrix(rows, cols, ptr, indices.ToArray, values.ToArray)
     End Function
 
     Private Function Cell(m As CsrMatrix, row As Integer, col As Integer) As Double

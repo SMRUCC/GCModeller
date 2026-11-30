@@ -347,6 +347,34 @@ Public Module virtualCellularTools
         Return SMRUCC.genomics.Analysis.VirtualCellular.IO.CellMatrixExporter.Write(block, folder, format)
     End Function
 
+    ''' <summary>
+    ''' 把上下文对照矩阵本身导出为文件（下游分析需要"未扰动的对照组"）。
+    ''' </summary>
+    ''' <param name="context">由 <c>load_contexts</c> 得到的上下文</param>
+    ''' <param name="folder">输出目录</param>
+    ''' <param name="format"><c>"mtx"</c>（默认，稀疏三件套）或 <c>"csv"</c>（基因 × 细胞稠密表）</param>
+    ''' <remarks>
+    ''' 导出的是<b>该上下文自己的基因轴与细胞轴</b>（不是对齐到模型轴之后的版本），
+    ''' 因此行名/列名与原始 <c>expression.csv</c> 完全对应。
+    ''' 上下文比较大时（例如健康组 4.2 万细胞）会走流式写出，几秒钟到一两分钟。
+    ''' 已被 <c>context.release</c> 释放的上下文无法再导出，会直接报错。
+    ''' </remarks>
+    <ExportAPI("export.context")>
+    <RApiReturn(GetType(String))>
+    Public Function ExportContext(context As PerturbContext, folder As String,
+                                  Optional format As String = "mtx") As String
+        If context Is Nothing Then
+            Throw New ArgumentNullException(NameOf(context))
+        End If
+        If context.Counts Is Nothing Then
+            Throw New InvalidOperationException(
+                $"the context '{context.Name}' has been released; reload it before exporting")
+        End If
+
+        Return SMRUCC.genomics.Analysis.VirtualCellular.IO.CellMatrixExporter.WriteMatrix(
+            context.Counts, context.Genes, context.Cells, folder, format)
+    End Function
+
     ''' <summary>把 <see cref="InterventionResult"/> 或 <see cref="PerturbationBlock"/> 统一成前者。</summary>
     Private Function AsResult(value As Object) As InterventionResult
         If value Is Nothing Then
