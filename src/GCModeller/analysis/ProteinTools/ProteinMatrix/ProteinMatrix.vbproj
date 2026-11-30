@@ -179,6 +179,10 @@
     <!-- kcat fusion model: xgboost fusion backend -->
     <ProjectReference Include="..\..\..\..\runtime\sciBASIC#\Data_science\MachineLearning\xgboost\xgboost.vbproj" />
     <ProjectReference Include="..\..\..\..\runtime\sciBASIC#\Data_science\MachineLearning\XGBoostDataSet\XGBoostDataSet.vbproj" />
+    <!-- kcat training dataset: BRENDA measurement reader -->
+    <ProjectReference Include="..\..\..\data\Rhea\Rhea.vbproj" />
+    <!-- kcat training dataset: ChEBI obo reader for compound name -> SMILES -->
+    <ProjectReference Include="..\..\..\foundation\OBO_Foundry\obo_foundry-netcore5.vbproj" />
   </ItemGroup>
 
 </Project>
