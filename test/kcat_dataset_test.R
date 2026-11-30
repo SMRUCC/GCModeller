@@ -78,13 +78,13 @@ let dataset = enzyme::kcat_dataset_build(
     chebi = chebi_file,
     chebi_cache = chebi_cache,
     uniprot_cache = uniprot_dir,
-    sample_size = 240,
+    sample_size = 300,
     train_ratio = 0.75,
-    brenda_take = 900,
+    brenda_take = 0,
     concurrency = 8,
     timeout_ms = 20000,
     grid = 20,
-    epochs = 12,
+    epochs = 15,
     index = chebi_index
 );
 
@@ -112,12 +112,21 @@ print(dataset_path);
 
 DebugAudit::capture_as("dataset_rows", nrow(enzyme::kcat_dataset_frame(dataset)));
 
+let csv_table = read.csv(dataset_path);
+
+print(ncol(csv_table));
+
+let ok10 = DebugAudit::test(ncol(csv_table) == 10, "dataset csv has exactly the 10 KcatSample columns");
+if (ok10 != TRUE) {
+    stop("[FAIL] step 3: dataset csv column count mismatch");
+}
+
 # ------------------------------------------------------------
 # 4. 训练与验证
 # ------------------------------------------------------------
 print("[STEP] 4/5 train the kcat model");
 
-let result = enzyme::kcat_train(dataset, grid = 20, epochs = 12, min_class_samples = 1);
+let result = enzyme::kcat_train(dataset, grid = 20, epochs = 15, min_class_samples = 1);
 
 print(enzyme::kcat_metrics(result, part = "train"));
 print(enzyme::kcat_metrics(result, part = "test"));
@@ -125,7 +134,7 @@ print(enzyme::kcat_training_summary(result));
 
 let test_metrics = enzyme::kcat_metrics(result, part = "test");
 
-let ok6 = DebugAudit::test(nrow(test_metrics) >= 3, "test metrics contain at least the 3 continuous targets");
+let ok6 = DebugAudit::test(nrow(test_metrics) >= 5, "test metrics cover regression, direction and EC targets");
 if (ok6 != TRUE) {
     stop("[FAIL] step 4: test metrics table is incomplete");
 }

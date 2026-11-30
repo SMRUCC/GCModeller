@@ -28,6 +28,15 @@ Namespace Kcat.Dataset
         ''' <summary>产物名称无法映射到 SMILES 的行数。</summary>
         Public Property ProductMissing As Integer
 
+        ''' <summary>缺少 Vmax（比活或分子量缺失）而剔除的候选数量。</summary>
+        Public Property VmaxMissing As Integer
+
+        ''' <summary>Km 缺失并按同 EC 中位数插补的数量。</summary>
+        Public Property KmImputed As Integer
+
+        ''' <summary>Km 完全缺失且无法插补而剔除的候选数量。</summary>
+        Public Property KmMissing As Integer
+
         ''' <summary>只有辅因子产物、但仍被保留的行数。</summary>
         Public Property CofactorOnlyProduct As Integer
 
@@ -77,6 +86,9 @@ Namespace Kcat.Dataset
             Call sb.AppendLine($"substrate loose matched: {SubstrateLooseMatched}")
             Call sb.AppendLine($"product not mapped     : {ProductMissing}")
             Call sb.AppendLine($"cofactor-only product  : {CofactorOnlyProduct}")
+            Call sb.AppendLine($"vmax missing (dropped) : {VmaxMissing}")
+            Call sb.AppendLine($"km imputed             : {KmImputed}")
+            Call sb.AppendLine($"km missing (dropped)   : {KmMissing}")
             Call sb.AppendLine($"candidates             : {Candidates}")
             Call sb.AppendLine($"sampled                : {Sampled}")
             Call sb.AppendLine($"sequence downloaded    : {SequenceDownloaded}")
@@ -256,7 +268,8 @@ Namespace Kcat.Dataset
             ' 3) 候选样本
             Call log?.Invoke("step 3/6: assembling candidates")
 
-            Dim candidates As List(Of KcatCandidate) = collectCandidates(rows, options, chebi, statistics)
+            Dim ecKm As Dictionary(Of String, Double) = buildEcKmMedians(rows)
+            Dim candidates As List(Of KcatCandidate) = collectCandidates(rows, options, chebi, ecKm, statistics)
 
             statistics.Candidates = candidates.Count
 
@@ -370,9 +383,40 @@ Namespace Kcat.Dataset
             Return result
         End Function
 
+        ''' <summary>
+        ''' 统计每个 EC 下 Km 的中位数，用于在单条测量缺 Km 时插补。
+        ''' </summary>
+        Private Function buildEcKmMedians(rows As BrendaKcatMeasurementRow()) As Dictionary(Of String, Double)
+            Dim buckets As New Dictionary(Of String, List(Of Double))(StringComparer.Ordinal)
+
+            For Each row As BrendaKcatMeasurementRow In rows
+                If row Is Nothing OrElse Double.IsNaN(row.Km) OrElse row.Km <= 0 Then Continue For
+
+                Dim key As String = If(row.EcNumber, "")
+
+                If Not buckets.ContainsKey(key) Then
+                    buckets(key) = New List(Of Double)
+                End If
+
+                Call buckets(key).Add(row.Km)
+            Next
+
+            Dim result As New Dictionary(Of String, Double)(StringComparer.Ordinal)
+
+            For Each item As KeyValuePair(Of String, List(Of Double)) In buckets
+                Dim values As List(Of Double) = item.Value.OrderBy(Function(v) v).ToList()
+
+                result(item.Key) = If(values.Count Mod 2 = 1,
+                                      values(values.Count \ 2),
+                                      (values(values.Count \ 2 - 1) + values(values.Count \ 2)) / 2)
+            Next
+
+            Return result
+        End Function
+
         ''' <summary>把 BRENDA 测量行投影成候选样本。</summary>
         Private Function collectCandidates(rows As BrendaKcatMeasurementRow(), options As KcatDatasetOptions,
-                                           index As ChebiCompoundIndex,
+                                           index As ChebiCompoundIndex, ecKm As Dictionary(Of String, Double),
                                            statistics As KcatDatasetStatistics) As List(Of KcatCandidate)
             Dim list As New List(Of KcatCandidate)(rows.Length)
 
@@ -414,6 +458,32 @@ Namespace Kcat.Dataset
                     statistics.CofactorOnlyProduct += 1
                 End If
 
+                ' 连续标签必须齐备才能训练：Vmax 不用 kcat 冒充，缺失即剔除
+                Dim vmax As Double = row.Vmax
+
+                If Double.IsNaN(vmax) OrElse vmax <= 0 Then
+                    statistics.VmaxMissing += 1
+                    Continue For
+                End If
+
+                Dim km As Double = row.Km
+
+                If Double.IsNaN(km) OrElse km <= 0 Then
+                    Dim fallback As Double = Double.NaN
+
+                    If options.ImputeKm Then
+                        Call ecKm.TryGetValue(If(row.EcNumber, ""), fallback)
+                    End If
+
+                    If Double.IsNaN(fallback) OrElse fallback <= 0 Then
+                        statistics.KmMissing += 1
+                        Continue For
+                    End If
+
+                    km = fallback
+                    statistics.KmImputed += 1
+                End If
+
                 Call list.Add(New KcatCandidate With {
                     .ID = row.ID,
                     .EcNumber = row.EcNumber,
@@ -425,8 +495,8 @@ Namespace Kcat.Dataset
                     .ProductSmiles = productSmiles,
                     .Organism = row.Organism,
                     .Kcat = row.Kcat,
-                    .Km = row.Km,
-                    .Vmax = row.Vmax,
+                    .Km = km,
+                    .Vmax = vmax,
                     .Direction = row.Direction
                 })
             Next

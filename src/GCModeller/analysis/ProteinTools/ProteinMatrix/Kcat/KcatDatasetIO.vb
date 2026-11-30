@@ -243,8 +243,12 @@ Namespace Kcat
         ''' <param name="rows">表格行集合。</param>
         ''' <param name="path">输出文件路径。</param>
         ''' <param name="tsv">是否使用制表符作为分隔符。</param>
+        ''' <remarks>
+        ''' 固定使用 <c>strict:=True</c>：只写出带 <c>ColumnAttribute</c> 的属性，
+        ''' 这样 <c>KcatSample</c> 上派生的只读属性（例如 <c>EcLevel1</c>）不会混进训练表的表头。
+        ''' </remarks>
         Private Sub writeTable(Of T)(rows As IEnumerable(Of T), path As String, Optional tsv As Boolean = False)
-            Call Microsoft.VisualBasic.Data.Framework.Write_csv.SaveTo(rows, path, tsv:=tsv, silent:=True)
+            Call Microsoft.VisualBasic.Data.Framework.Write_csv.SaveTo(rows, path, strict:=True, tsv:=tsv, silent:=True)
         End Sub
 
     End Module

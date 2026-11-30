@@ -65,6 +65,22 @@ Namespace Kcat.Dataset
         Public Property RequireAccession As Boolean = True
 
         ''' <summary>
+        ''' 连续标签缺失时的处理策略。
+        ''' </summary>
+        ''' <remarks>
+        ''' <para>
+        ''' <c>KcatSample.Validate</c> 要求 kcat/Vmax/Km 三个连续标签都是有限数值，而 BRENDA 的
+        ''' Vmax 只能由比活与分子量折算（覆盖率约两成），Km 也可能缺失。
+        ''' </para>
+        ''' <para>
+        ''' 该开关为 <c>True</c> 时：Km 缺失先按同 EC 的中位数插补，仍缺失则剔除该样本；
+        ''' Vmax 缺失直接剔除（不使用 kcat 冒充，避免引入系统性偏差）。
+        ''' 为 <c>False</c> 时：任何连续标签缺失都直接剔除。
+        ''' </para>
+        ''' </remarks>
+        Public Property ImputeKm As Boolean = True
+
+        ''' <summary>
         ''' 辅因子名称黑名单：作为底物时丢弃该测量，作为产物时让位给真正的反应产物。
         ''' </summary>
         Public Property Cofactors As String() = DefaultCofactors()

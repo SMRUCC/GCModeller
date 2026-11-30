@@ -1,6 +1,7 @@
 Imports System.Collections.Concurrent
 Imports System.IO
 Imports System.Linq
+Imports System.Net.Http
 Imports System.Text
 Imports System.Threading
 Imports System.Threading.Tasks
@@ -45,9 +46,21 @@ Namespace Kcat.Dataset
         ''' <summary>每处理多少个 accession 输出一次进度。</summary>
         Public Property ProgressInterval As Integer = 200
 
+        ''' <summary>共享的 HTTP 客户端；UniProt REST 对并发请求友好，单例即可。</summary>
+        Private Shared ReadOnly httpClient As HttpClient = createHttpClient()
+
         Private ReadOnly m_failed As New List(Of String)
         Private m_downloaded As Integer
         Private m_cacheHits As Integer
+
+        Private Shared Function createHttpClient() As HttpClient
+            Dim client As New HttpClient()
+
+            client.Timeout = TimeSpan.FromSeconds(60)
+            Call client.DefaultRequestHeaders.UserAgent.ParseAdd("GCModeller-kcat/1.0")
+
+            Return client
+        End Function
 
         ''' <summary>最终下载失败的登录号。</summary>
         Public ReadOnly Property Failed As String()
@@ -163,7 +176,8 @@ Namespace Kcat.Dataset
             Dim attempts As Integer = Math.Max(1, Retry)
 
             For attempt As Integer = 1 To attempts
-                Dim task As Task(Of String) = Task.Run(Function() downloadFastaText(accession))
+                Dim permanent As Boolean = False
+                Dim task As Task(Of String) = Task.Run(Function() downloadFastaText(accession, permanent))
 
                 Try
                     If task.Wait(TimeoutMs) Then
@@ -172,6 +186,7 @@ Namespace Kcat.Dataset
                         If Not String.IsNullOrWhiteSpace(text) Then
                             Return extractSequence(text)
                         End If
+                        If permanent Then Return Nothing
                     End If
                 Catch ex As AggregateException
                     ' 下载失败继续重试
@@ -187,12 +202,54 @@ Namespace Kcat.Dataset
             Return Nothing
         End Function
 
-        Private Function downloadFastaText(accession As String) As String
-            Dim seq As FastaSeq = WebServices.DownloadProtein(accession)
+        ''' <summary>
+        ''' 下载单条 fasta 文本：优先走 REST 接口，失败时回退到 UniProt Web API 模块。
+        ''' </summary>
+        ''' <remarks>
+        ''' <c>WebServices.DownloadProtein</c> 使用的是 <c>http://www.uniprot.org/uniprot/{acc}.fasta</c>
+        ''' 这个 legacy 地址，实测返回的内容无法被 <c>FastaSeq.TryParse</c> 解析（返回 null），
+        ''' 因此默认走 <c>rest.uniprot.org</c>；模块调用作为兜底，保证在 REST 不可达时仍有退路。
+        ''' </remarks>
+        Private Function downloadFastaText(accession As String, ByRef permanent As Boolean) As String
+            Dim text As String = downloadRestFasta(accession, permanent)
 
-            If seq Is Nothing OrElse String.IsNullOrWhiteSpace(seq.SequenceData) Then Return Nothing
+            If Not String.IsNullOrWhiteSpace(text) Then Return text
 
-            Return seq.SequenceData
+            ' 404 表示该登录号已经在 UniProt 中退休/合并，重试与回退都没有意义
+            If permanent Then Return Nothing
+
+            Try
+                Dim seq As FastaSeq = WebServices.DownloadProtein(accession)
+
+                If seq IsNot Nothing AndAlso Not String.IsNullOrWhiteSpace(seq.SequenceData) Then
+                    Return seq.SequenceData
+                End If
+            Catch ex As Exception
+                Return Nothing
+            End Try
+
+            Return Nothing
+        End Function
+
+        ''' <summary>通过 UniProt REST 接口下载 fasta 文本。</summary>
+        ''' <param name="accession">UniProt 登录号。</param>
+        ''' <param name="permanent">是否为「永久缺失」（HTTP 404），调用方据此跳过重试。</param>
+        Private Function downloadRestFasta(accession As String, ByRef permanent As Boolean) As String
+            permanent = False
+
+            Try
+                Return httpClient.GetStringAsync($"https://rest.uniprot.org/uniprotkb/{accession}.fasta") _
+                    .GetAwaiter() _
+                    .GetResult()
+            Catch ex As HttpRequestException
+                If ex.StatusCode = Net.HttpStatusCode.NotFound Then
+                    permanent = True
+                End If
+
+                Return Nothing
+            Catch ex As Exception
+                Return Nothing
+            End Try
         End Function
 
         ''' <summary>从 fasta 文本中取出纯序列（去掉以 &gt; 开头的标题行）。</summary>
