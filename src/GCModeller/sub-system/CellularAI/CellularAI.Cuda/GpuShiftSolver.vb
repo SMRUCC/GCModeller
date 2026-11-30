@@ -35,6 +35,20 @@ Namespace Cuda
         ''' <summary>低于该元素数（基因数 × 细胞数）直接用 CPU，不值得付设备往返。</summary>
         Public Const MinGpuElements As Long = 262144
 
+        ''' <summary>
+        ''' 每个基因的合成细胞数低于该值时直接用 CPU。
+        ''' </summary>
+        ''' <remarks>
+        ''' 内层工作量正比于"细胞数"，而每次下发的设备往返（对照谱上传 + 计数回拷）
+        ''' 正比于"基因数 × 对照细胞数"。本机实测（4000 基因 / 300 对照细胞）：
+        ''' 200 个合成细胞时 GPU 约 1000 ms、24 线程 CPU 约 530 ms；细胞数越大 GPU 越占优。
+        ''' 因此默认 512 作为经验盈亏平衡点，可用 <c>gpu.enable(min_cells=...)</c> 覆盖。
+        ''' </remarks>
+        Public Const DefaultBreakEvenCells As Integer = 512
+
+        ''' <summary>本次运行的盈亏平衡细胞数（低于它整批交回 CPU）。</summary>
+        Public Property BreakEvenCells As Integer = DefaultBreakEvenCells
+
         ''' <summary>判断"平移已经贴到区间上界"的容差。</summary>
         Public Const UpperEpsilon As Double = 1.0E-9
 
@@ -106,6 +120,11 @@ Namespace Cuda
 
             ' 小批次不值得付内核启动与传输的开销（r 二分后期会分裂出只有几个基因的桶）
             If CLng(indices.Length) * n < MinGpuElements Then
+                Return m_cpu.Solve(request)
+            End If
+
+            ' 合成细胞数太少时，设备往返的开销盖过内层的计算收益（见 BreakEvenCells 的实测说明）
+            If n < BreakEvenCells Then
                 Return m_cpu.Solve(request)
             End If
 

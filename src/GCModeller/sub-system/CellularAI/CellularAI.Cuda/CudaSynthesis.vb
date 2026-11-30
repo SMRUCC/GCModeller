@@ -27,6 +27,36 @@ Namespace Cuda
         Private m_engine As CudaEngine
         Private m_error As String
         Private m_diagnostics As String() = {}
+        Private ReadOnly m_missing As New List(Of String)
+
+        ''' <summary>合成流程用到的 5 个内核（与 ILCudaTensor 的 KernelNames 保持一致）。</summary>
+        Private ReadOnly KernelNames As String() = {
+            "tcSynthCopulaQuantileF64Kernel",
+            "tcSynthQuantileMassF64Kernel",
+            "tcSynthWilcoxonZF64Kernel",
+            "tcSynthShiftBisectF64Kernel",
+            "tcSynthBurstF64Kernel"
+        }
+
+        ''' <summary>探测每个内核是否真的存在于已编译的模块里（缺失的会静默回落 CPU）。</summary>
+        Private Sub ProbeKernels(engine As CudaEngine, missing As List(Of String))
+            For Each name As String In KernelNames
+                Dim kernel As CudaKernel = Nothing
+
+                If Not engine.TryGetKernel(name, kernel) Then
+                    Call missing.Add(name)
+                End If
+            Next
+        End Sub
+
+        ''' <summary>本次编译单元里缺失的内核名（空数组表示五个都在）。</summary>
+        Public ReadOnly Property MissingKernels As String()
+            Get
+                SyncLock Gate
+                    Return m_missing.ToArray
+                End SyncLock
+            End Get
+        End Property
 
         ''' <summary>是否已经成功启用 GPU 后端。</summary>
         Public ReadOnly Property IsEnabled As Boolean
@@ -61,9 +91,15 @@ Namespace Cuda
         ''' <param name="deviceOrdinal">设备序号，默认 0</param>
         ''' <param name="nvrtcPath">可选的 NVRTC 目录；<c>Nothing</c> 表示自动探测</param>
         ''' <param name="imagePath">可选的预编译镜像（.cubin）路径</param>
+        ''' <param name="minCells">
+        ''' 盈亏平衡的"每基因合成细胞数"：小于它则整批交回 CPU。
+        ''' <c>0</c> 表示使用经验值 <see cref="GpuShiftSolver.DefaultBreakEvenCells"/>(512)；
+        ''' 传 <c>1</c> 可以强制走设备（用于对比测试）。
+        ''' </param>
         Public Function Enable(Optional deviceOrdinal As Integer = 0,
                                Optional nvrtcPath As String = Nothing,
-                               Optional imagePath As String = Nothing) As Boolean
+                               Optional imagePath As String = Nothing,
+                               Optional minCells As Integer = 0) As Boolean
             SyncLock Gate
                 If m_solver IsNot Nothing Then
                     Call SynthesisBackend.Register(m_solver)
@@ -94,11 +130,12 @@ Namespace Cuda
                         Return False
                     End If
 
-                    Dim probe As CudaKernel = Nothing
-
                     ' 名字与 ILCudaTensor\GPUTensor\TensorKernels.vb 中的
-                    ' TensorKernelNames.CellSynthShiftBisect 一致（该类型是 Friend，这里只能用字面量）
-                    If Not engine.TryGetKernel("tcSynthShiftBisectF64Kernel", probe) Then
+                    ' TensorKernelNames.CellSynth* 一致（该类型是 Friend，这里只能用字面量）
+                    Call m_missing.Clear()
+                    Call ProbeKernels(engine, m_missing)
+
+                    If m_missing.Contains("tcSynthShiftBisectF64Kernel") Then
                         m_error = "the cellular synthesis kernels (cellsynth.cu) are missing from the compiled module"
                         m_diagnostics = options.Diagnostics.ToArray
 
@@ -106,7 +143,9 @@ Namespace Cuda
                     End If
 
                     m_engine = engine
-                    m_solver = New GpuShiftSolver(engine)
+                    m_solver = New GpuShiftSolver(engine) With {
+                        .BreakEvenCells = If(minCells > 0, minCells, GpuShiftSolver.DefaultBreakEvenCells)
+                    }
                     m_diagnostics = options.Diagnostics.ToArray
 
                     Call SynthesisBackend.Register(m_solver)
@@ -139,7 +178,9 @@ Namespace Cuda
                     Return $"cuda backend: disabled{If(String.IsNullOrEmpty(m_error), "", $" ({m_error})")}"
                 End If
 
-                Return $"cuda backend: enabled, {m_solver.Describe()}"
+                Dim missing As String = If(m_missing.Count = 0, "", $"; missing kernel(s): {String.Join(", ", m_missing)}")
+
+                Return $"cuda backend: enabled (break-even {m_solver.BreakEvenCells} cell(s)), {m_solver.Describe()}{missing}"
             End SyncLock
         End Function
 

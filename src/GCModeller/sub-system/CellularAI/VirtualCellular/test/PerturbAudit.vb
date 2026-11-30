@@ -140,8 +140,9 @@ Public Module PerturbAudit
     Private Sub RunGpuChecks(model As VirtualCellModel)
         Call Console.WriteLine("   [audit] GPU: probing the cuda backend")
 
+        ' minCells:=1 强制走设备，否则 200 个合成细胞会落在盈亏平衡点以下而整批交回 CPU
         Dim clock As Diagnostics.Stopwatch = Diagnostics.Stopwatch.StartNew()
-        Dim enabled As Boolean = CudaSynthesis.Enable()
+        Dim enabled As Boolean = CudaSynthesis.Enable(minCells:=1)
 
         clock.Stop()
         Call DebugAudit.Mark("pert.gpu_enable_ms", clock.ElapsedMilliseconds)
@@ -169,7 +170,7 @@ Public Module PerturbAudit
         Dim reference As (Result As InterventionResult, Elapsed As Long) = Perturb(model, target)
 
         ' GPU 结果
-        Dim resumed As Boolean = CudaSynthesis.Enable()
+        Dim resumed As Boolean = CudaSynthesis.Enable(minCells:=1)
 
         DebugAudit.Test(resumed, "the cuda backend can be re-enabled after a disable")
 
@@ -208,6 +209,12 @@ Public Module PerturbAudit
         Dim result As InterventionResult = experiment.OverexpressGene(target)
 
         clock.Stop()
+
+        Dim synthesis As Double = 0.0
+
+        If experiment.Diagnostics.TryGetValue("synthesis_ms", synthesis) Then
+            Call DebugAudit.Mark($"pert.synthesis_ms[{experiment.LastBackend}]", CLng(synthesis))
+        End If
 
         Return (result, clock.ElapsedMilliseconds)
     End Function

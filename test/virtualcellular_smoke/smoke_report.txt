@@ -1,0 +1,6 @@
+[PASS] genes = 23450
+[PASS] perturbations = 31
+[PASS] reproducible = TRUE
+[PASS] significant = 10590
+[PASS] gpu_available = TRUE
+[PASS] output = G:/GCModeller/test/virtualcellular_smoke

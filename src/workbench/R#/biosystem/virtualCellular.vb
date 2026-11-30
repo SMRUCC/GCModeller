@@ -166,12 +166,17 @@ Public Module virtualCellularTools
     ''' <param name="device">设备序号，默认 0</param>
     ''' <param name="nvrtc">可选的 NVRTC 目录（默认自动探测）</param>
     ''' <param name="image">可选的预编译镜像（*.cubin）路径，跳过 NVRTC 编译</param>
+    ''' <param name="min_cells">
+    ''' 盈亏平衡的"每基因合成细胞数"（默认 512）：小于它时整批交回 CPU，
+    ''' 因为设备往返的开销会盖过内层计算收益。传 1 可强制走设备做对比。
+    ''' </param>
     <ExportAPI("gpu.enable")>
     <RApiReturn(GetType(Boolean))>
     Public Function EnableGpu(Optional device As Integer = 0,
                               Optional nvrtc As String = Nothing,
-                              Optional image As String = Nothing) As Boolean
-        Return CudaSynthesis.Enable(device, nvrtc, image)
+                              Optional image As String = Nothing,
+                              Optional min_cells As Integer = 0) As Boolean
+        Return CudaSynthesis.Enable(device, nvrtc, image, min_cells)
     End Function
 
     ''' <summary>关闭 CUDA 后端，回到 CPU 求解。</summary>
