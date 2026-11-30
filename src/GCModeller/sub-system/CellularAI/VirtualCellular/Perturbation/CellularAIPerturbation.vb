@@ -62,6 +62,15 @@ Namespace Perturbation
         ''' <summary>诊断信息的写入闸门（多个扰动可能并发执行）。</summary>
         Private ReadOnly m_diagnosticsGate As New Object
 
+        Private m_lastBackend As String = "cpu"
+
+        ''' <summary>最近一次扰动实际使用的求解后端名（<c>cpu</c> / <c>cuda</c>）。</summary>
+        Public ReadOnly Property LastBackend As String
+            Get
+                Return m_lastBackend
+            End Get
+        End Property
+
         Public Sub New(model As VirtualCellModel, Optional seed As Integer = 0)
             If model Is Nothing Then
                 Throw New ArgumentNullException(NameOf(model))
@@ -258,7 +267,8 @@ Namespace Perturbation
                 Me.Diagnostics("nnz") = block.NonZeros
                 Me.Diagnostics("depth") = librarySize
                 Me.Diagnostics("synthesis_ms") = clock.ElapsedMilliseconds
-                Me.Diagnostics("backend") = If(SynthesisBackend.Current?.Name, "cpu")
+
+                m_lastBackend = If(SynthesisBackend.Current Is Nothing, "cpu", SynthesisBackend.Current.Name)
             End SyncLock
 
             Return result

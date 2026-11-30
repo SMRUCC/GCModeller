@@ -1,6 +1,7 @@
 Imports System.IO
 Imports Microsoft.VisualBasic.CommandLine.Reflection
 Imports Microsoft.VisualBasic.Scripting.MetaData
+Imports SMRUCC.genomics.Analysis.Illumina.CellularAI.Cuda
 Imports SMRUCC.genomics.Analysis.Illumina.CellularAI.Model
 Imports SMRUCC.genomics.Analysis.VirtualCellular.Data
 Imports SMRUCC.genomics.Analysis.VirtualCellular.IO
@@ -147,6 +148,43 @@ Public Module virtualCellularTools
     Public Function OverexpressGenes(experiment As CellularAIPerturbation, genes As String(),
                                      Optional cells As Integer = 0) As InterventionResult
         Return experiment.OverexpressGenes(If(genes, New String() {}), cells)
+    End Function
+
+    ''' <summary>
+    ''' 启用 CUDA 后端（虚拟扰动合成的 GPU 加速）。
+    ''' </summary>
+    ''' <remarks>
+    ''' <para>
+    ''' 成功时会把 GPU 后端注册到 <c>SynthesisBackend</c>，之后的 <c>as_perturbation</c> /
+    ''' <c>overexpress</c> 自动走设备；失败（没有驱动、没有 NVRTC、内核编译失败、
+    ''' 显存不足……）时返回 <c>FALSE</c> 并<b>静默回退 CPU</b>，请用 <c>gpu.status()</c> 查原因。
+    ''' </para>
+    ''' <para>
+    ''' 默认<b>不启用</b>：CPU 路径已经用满多核，GPU 只在"合成规模很大且驱动/工具链齐全"时才有额外收益。
+    ''' </para>
+    ''' </remarks>
+    ''' <param name="device">设备序号，默认 0</param>
+    ''' <param name="nvrtc">可选的 NVRTC 目录（默认自动探测）</param>
+    ''' <param name="image">可选的预编译镜像（*.cubin）路径，跳过 NVRTC 编译</param>
+    <ExportAPI("gpu.enable")>
+    <RApiReturn(GetType(Boolean))>
+    Public Function EnableGpu(Optional device As Integer = 0,
+                              Optional nvrtc As String = Nothing,
+                              Optional image As String = Nothing) As Boolean
+        Return CudaSynthesis.Enable(device, nvrtc, image)
+    End Function
+
+    ''' <summary>关闭 CUDA 后端，回到 CPU 求解。</summary>
+    <ExportAPI("gpu.disable")>
+    Public Sub DisableGpu()
+        Call CudaSynthesis.Disable()
+    End Sub
+
+    ''' <summary>当前加速后端的状态摘要（诊断用）。</summary>
+    <ExportAPI("gpu.status")>
+    <RApiReturn(GetType(String))>
+    Public Function GpuStatus() As String
+        Return CudaSynthesis.Describe()
     End Function
 
     ''' <summary>显著变化的基因（纯查询，无 IO）。</summary>

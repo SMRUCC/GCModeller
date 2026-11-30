@@ -22,9 +22,10 @@ Public Module Program
                 Return ConverterAudit.Run()
             Case "meta"
                 Return MetaAudit.Run(If(args.Length > 1, args(1), Nothing))
-            Case "model", "pert"
-                Call Console.WriteLine($"   [audit] '{command}' is not implemented yet")
-                Return 1
+            Case "model"
+                Return ModelAudit.Run(If(args.Length > 1, args(1), Nothing))
+            Case "pert"
+                Return PerturbAudit.Run(If(args.Length > 1, args(1), Nothing))
             Case Else
                 Call Console.WriteLine("usage: VirtualCellular.test <conv|meta|model|pert> [path]")
                 Return 1

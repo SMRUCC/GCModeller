@@ -14,7 +14,12 @@
   </Folder>
   <Folder Name="/vcc/">
     <Project Path="CellularAI/CellularAI.vbproj" />
+    <Project Path="CellularAI.Cuda/CellularAI.Cuda.vbproj" />
     <Project Path="VirtualCellular/VirtualCellular.vbproj" Id="462702cc-3101-4d68-962d-a2bd65e8ef50" />
+  </Folder>
+  <Folder Name="/framework/cuda/">
+    <Project Path="../../../runtime/sciBASIC#/cuda/ILCuda/ILCuda.vbproj" />
+    <Project Path="../../../runtime/sciBASIC#/cuda/ILCudaTensor/ILCudaTensor.vbproj" />
   </Folder>
   <Project Path="CellularAI/test/test.vbproj" />
 </Solution>
