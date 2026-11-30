@@ -209,12 +209,12 @@ Module metaTraitsTool
     ''' <returns>一个以基因组名为键的 list，每一个元素是该基因组的蛋白质组 Pfam 注释</returns>
     <ExportAPI("read.pfam_proteomes")>
     <RApiReturn(GetType(PfamString))>
-    Public Function read_pfam_proteomes(dir As String, Optional env As Environment = Nothing) As Object
+    Public Function read_pfam_proteomes(dir As String, Optional filename As String = "Pfam.csv", Optional env As Environment = Nothing) As Object
         If Not Directory.Exists(dir) Then
             Return RInternal.debug.stop($"the pfam proteome directory '{dir}' is not exists!", env)
         End If
 
-        Dim pfams As Dictionary(Of String, PfamString()) = LoadPfamSets(dir)
+        Dim pfams As Dictionary(Of String, PfamString()) = LoadPfamSets(dir, filename)
         Dim out As New list With {.slots = New Dictionary(Of String, Object)}
 
         For Each genome As KeyValuePair(Of String, PfamString()) In pfams
@@ -560,12 +560,12 @@ Module metaTraitsTool
         End Select
     End Function
 
-    Private Function LoadPfamSets(dir As String) As Dictionary(Of String, PfamString())
+    Private Function LoadPfamSets(dir As String, Optional filename As String = "Pfam.csv") As Dictionary(Of String, PfamString())
         Return dir _
             .ListDirectory _
             .ToDictionary(Function(d) d.BaseName,
                           Function(d)
-                              Return $"{d}/Pfam.csv".LoadCsv(Of PfamString)(mute:=True).ToArray
+                              Return $"{d}/{filename}".LoadCsv(Of PfamString)(mute:=True).ToArray
                           End Function)
     End Function
 
