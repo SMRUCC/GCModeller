@@ -1,24 +1,56 @@
 <Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+  </Configurations>
   <Folder Name="/framework/">
-    <Project Path="../../../runtime/sciBASIC#/Data_science/Graph/graph-netcore5.vbproj" />
-    <Project Path="../../../runtime/sciBASIC#/Data_science/Mathematica/Math/DataFittings/linear-netcore5.vbproj" />
-    <Project Path="../../../runtime/sciBASIC#/Data_science/Mathematica/Math/Math.Statistics/stats-netcore5.vbproj" />
-    <Project Path="../../../runtime/sciBASIC#/Data_science/Mathematica/Math/Math/Math.NET5.vbproj" />
-    <Project Path="../../../runtime/sciBASIC#/Microsoft.VisualBasic.Core/src/Core.vbproj" />
+    <Project Path="../../../runtime/sciBASIC#/Data_science/Graph/graph-netcore5.vbproj">
+      <Platform Solution="*|x64" Project="x64" />
+    </Project>
+    <Project Path="../../../runtime/sciBASIC#/Data_science/Mathematica/Math/DataFittings/linear-netcore5.vbproj">
+      <Platform Solution="*|x64" Project="x64" />
+    </Project>
+    <Project Path="../../../runtime/sciBASIC#/Data_science/Mathematica/Math/Math.Statistics/stats-netcore5.vbproj">
+      <Platform Solution="*|x64" Project="x64" />
+    </Project>
+    <Project Path="../../../runtime/sciBASIC#/Data_science/Mathematica/Math/Math/Math.NET5.vbproj">
+      <Platform Solution="*|x64" Project="x64" />
+    </Project>
+    <Project Path="../../../runtime/sciBASIC#/Microsoft.VisualBasic.Core/src/Core.vbproj">
+      <Platform Solution="*|x64" Project="x64" />
+    </Project>
   </Folder>
   <Folder Name="/gcmodeller/">
-    <Project Path="../../../workbench/modules/ExperimentDesigner/designer-netcore5.vbproj" />
-    <Project Path="../../analysis/HTS_matrix/HTS_matrix-netcore5.vbproj" />
-    <Project Path="../../core/Bio.Assembly/biocore-netcore5.vbproj" />
-    <Project Path="../../core/Bio.InteractionModel/InteractionModel.vbproj" />
+    <Project Path="../../../workbench/modules/ExperimentDesigner/designer-netcore5.vbproj">
+      <Platform Solution="*|x64" Project="x64" />
+    </Project>
+    <Project Path="../../analysis/HTS_matrix/HTS_matrix-netcore5.vbproj">
+      <Platform Solution="*|x64" Project="x64" />
+    </Project>
+    <Project Path="../../core/Bio.Assembly/biocore-netcore5.vbproj">
+      <Platform Solution="*|x64" Project="x64" />
+    </Project>
+    <Project Path="../../core/Bio.InteractionModel/InteractionModel.vbproj">
+      <Platform Solution="*|x64" Project="x64" />
+    </Project>
   </Folder>
   <Folder Name="/vcc/">
-    <Project Path="CellularAI/CellularAI.vbproj" />
-    <Project Path="VirtualCellular/VirtualCellular.vbproj" Id="462702cc-3101-4d68-962d-a2bd65e8ef50" />
+    <Project Path="CellularAI/CellularAI.vbproj">
+      <Platform Solution="*|x64" Project="x64" />
+    </Project>
+    <Project Path="VirtualCellular/VirtualCellular.vbproj" Id="462702cc-3101-4d68-962d-a2bd65e8ef50">
+      <Platform Solution="*|x64" Project="x64" />
+    </Project>
   </Folder>
   <Folder Name="/framework/cuda/">
-    <Project Path="../../../runtime/sciBASIC#/cuda/ILCuda/ILCuda.vbproj" />
-    <Project Path="../../../runtime/sciBASIC#/cuda/ILCudaTensor/ILCudaTensor.vbproj" />
+    <Project Path="../../../runtime/sciBASIC#/cuda/ILCuda/ILCuda.vbproj">
+      <Platform Solution="*|x64" Project="x64" />
+    </Project>
+    <Project Path="../../../runtime/sciBASIC#/cuda/ILCudaTensor/ILCudaTensor.vbproj">
+      <Platform Solution="*|x64" Project="x64" />
+    </Project>
   </Folder>
-  <Project Path="CellularAI/test/test.vbproj" />
+  <Project Path="CellularAI/test/test.vbproj">
+    <Platform Solution="*|x64" Project="x64" />
+  </Project>
 </Solution>
