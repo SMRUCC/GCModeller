@@ -4,6 +4,7 @@ Imports System.Text
 Imports Microsoft.VisualBasic.ApplicationServices.Debugging
 Imports Microsoft.VisualBasic.Math.LinearAlgebra.Matrix.Compressed
 Imports SMRUCC.genomics.Analysis.Illumina.CellularAI.Model
+Imports SMRUCC.genomics.Analysis.Illumina.CellularAI.Placement
 Imports SMRUCC.genomics.Analysis.Illumina.CellularAI.Synthesis
 Imports std = System.Math
 
@@ -23,10 +24,13 @@ Imports std = System.Math
 ''' </remarks>
 Public Module P0GoldenSnapshot
 
-    ''' <summary>快照文件放置目录（相对测试程序集）。</summary>
+    ''' <summary>快照文件放置目录（仓库内的 <c>test\golden</c>，不随 <c>bin</c> 清理丢失）。</summary>
     Public ReadOnly Property GoldenFolder As String
         Get
-            Return Path.Combine(AppContext.BaseDirectory, "golden")
+            ' bin\Debug\net10.0 → test\
+            Dim src As String = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..\..\.."))
+
+            Return Path.Combine(src, "golden")
         End Get
     End Property
 

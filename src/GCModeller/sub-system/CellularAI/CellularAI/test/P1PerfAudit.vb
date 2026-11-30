@@ -1,8 +1,10 @@
 Imports System
 Imports System.IO
 Imports Microsoft.VisualBasic.ApplicationServices.Debugging
+Imports Microsoft.VisualBasic.ComponentModel.Collection
 Imports Microsoft.VisualBasic.Math.LinearAlgebra.Matrix.Compressed
 Imports SMRUCC.genomics.Analysis.Illumina.CellularAI.Model
+Imports SMRUCC.genomics.Analysis.Illumina.CellularAI.Placement
 Imports SMRUCC.genomics.Analysis.Illumina.CellularAI.Synthesis
 Imports std = System.Math
 
@@ -23,8 +25,8 @@ Imports std = System.Math
 ''' </remarks>
 Public Module P1PerfAudit
 
-    Private Const DefaultGenes As Integer = 4000
-    Private Const DefaultControlCells As Integer = 600
+    Private Const DefaultGenes As Integer = 8000
+    Private Const DefaultControlCells As Integer = 1200
     Private Const DefaultSynthesisCells As Integer = 400
 
     Public Function Run() As Integer
@@ -138,13 +140,14 @@ Public Module P1PerfAudit
         Dim dense As Double()() = RectangularArray.Matrix(Of Double)(mCells, nGenes)
 
         For c As Integer = 0 To mCells - 1
-            Dim depth As Double = 1800.0 + rnd.NextDouble() * 900.0
+            Dim depth As Double = 4200.0 + rnd.NextDouble() * 2600.0
 
             For g As Integer = 0 To nGenes - 1
-                ' 高表达基因（每 37 个里一个）+ 长尾
-                Dim rate As Double = If(g Mod 37 = 0, 6.0, If(g Mod 11 = 0, 0.6, 0.05))
+                ' 高表达基因（每 37 个里一个）+ 中表达 + 长尾；密度对齐真实 scRNA（约 1/3 非零）
+                Dim rate As Double = If(g Mod 37 = 0, 9.0, If(g Mod 11 = 0, 1.6, 0.35))
+                Dim hit As Double = If(g Mod 37 = 0, 0.96, If(g Mod 11 = 0, 0.55, 0.24))
 
-                If rnd.NextDouble() < std.Min(0.95, rate * 0.12) Then
+                If rnd.NextDouble() < hit Then
                     dense(c)(g) = std.Floor(rate * (0.3 + rnd.NextDouble()) * depth / 1000.0)
                 End If
             Next

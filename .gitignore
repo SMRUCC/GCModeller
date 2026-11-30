@@ -746,3 +746,5 @@ src/GCModeller/core/Bio.Assembly/Test/report/gbff-20261124-115647.json
 src/GCModeller/core/Bio.Assembly/Test/report/gbff-20261124-115709.json
 test/omics/community/community.zip
 test/virtualcellular-model.zip
+src/GCModeller/sub-system/CellularAI/CellularAI/test/golden/synthesis_snapshot_seed777.tsv
+src/GCModeller/sub-system/CellularAI/CellularAI/test/golden/synthesis_snapshot.tsv
