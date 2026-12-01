@@ -66,6 +66,15 @@ Module Program
             End Try
         End If
 
+        ' 各基学习器的并行扩展性探针（定位瓶颈，只记录不判定）
+        If runSuite(only, "scaling") Then
+            Try
+                Call ParallelScalingProbe.Run()
+            Catch ex As Exception
+                Call Assert.Test(False, $"parallel scaling probe threw: {ex.GetType.Name}: {ex.Message}")
+            End Try
+        End If
+
         Console.WriteLine()
         Console.WriteLine(DebugAudit.Dump(includeRecords:=False))
         Console.WriteLine()
