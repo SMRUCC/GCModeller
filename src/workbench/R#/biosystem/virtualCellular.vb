@@ -11,6 +11,7 @@ Imports SMRUCC.genomics.Analysis.VirtualCellular.Perturbation
 Imports SMRUCC.genomics.BioSystem
 Imports SMRUCC.genomics.BioSystem.Intervention
 Imports SMRUCC.genomics.GCModeller.Workbench.ExperimentDesigner
+Imports SMRUCC.genomics.GCModeller.Workbench.ExperimentDesigner.Contrast
 Imports SMRUCC.Rsharp.Runtime
 Imports SMRUCC.Rsharp.Runtime.Internal.[Object]
 Imports SMRUCC.Rsharp.Runtime.Interop

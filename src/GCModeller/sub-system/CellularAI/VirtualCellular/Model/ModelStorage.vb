@@ -430,8 +430,8 @@ Namespace Model
         End Function
 
         ''' <summary>从包内的 <c>cells.csv</c> 条目还原元数据（不落临时文件）。</summary>
-        Private Function ReadMetadata(zip As ZipArchive, name As String) As SampleMetadata
-            Return SampleMetadata.Parse(ReadText(zip, name))
+        Private Function ReadMetadata(zip As ZipArchive, name As String) As CellMetadata
+            Return CellMetadata.Parse(ReadText(zip, name))
         End Function
 
         Private Function ManifestText(manifest As ModelManifest) As String
