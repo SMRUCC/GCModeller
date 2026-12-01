@@ -5,17 +5,22 @@ Imports SMRUCC.genomics.GCModeller.Workbench.ExperimentDesigner
 Namespace Data
 
     ''' <summary>
-    ''' 细胞级元数据：barcode → 患者 / 期别 / 组织类型 / 分组。
+    ''' 细胞级元数据：barcode → 任意列。列名与取值<b>完全由数据集决定</b>。
     ''' </summary>
     ''' <remarks>
     ''' <para>
     ''' 元数据表用 <see cref="SampleInfo"/> 承载（与 ExperimentDesigner 的模板一致），
     ''' 通过 <c>LoadCsv(Of SampleInfo)</c> 反序列化：<c>ID</c>/<c>sample_name</c>/<c>sample_info</c>
-    ''' 落到强类型属性，其余列（<c>patient_id</c>、<c>stage</c>、<c>type</c>、<c>group</c> 等）
-    ''' 由读取器自动收进 <see cref="SampleInfo.metadata"/> 字典。
+    ''' 落到强类型属性，其余列（什么名字都可以）由读取器自动收进
+    ''' <see cref="SampleInfo.metadata"/> 字典。
     ''' </para>
     ''' <para>
-    ''' <b>为什么保留原始 <see cref="SampleInfo"/> 而不是先拍平成 POCO</b>：不同数据集的元数据列并不统一，
+    ''' <b>本类型不认识任何具体列名</b>：不假设"分期"、"组织类型"、"患者"、"批次"的存在，
+    ''' 也不做任何"哪一组算对照"的推断。要挑细胞，就由调用方给出
+    ''' <see cref="Selection"/>；要统计，就由调用方给出列名。
+    ''' </para>
+    ''' <para>
+    ''' <b>为什么保留原始 <see cref="SampleInfo"/> 而不是先拍平成 POCO</b>：不同数据集的列并不统一，
     ''' 拍平会丢掉未知列；保留下字典之后，<see cref="ValueOf"/> 可以按名字取任意列，
     ''' 而强类型字段（ID / sample_name）仍然可用。
     ''' </para>
@@ -27,6 +32,9 @@ Namespace Data
 
         ''' <summary>barcode → 记录下标。</summary>
         Dim m_index As Dictionary(Of String, Integer)
+
+        ''' <summary>列名（惰性构建并缓存）。</summary>
+        Dim m_columns As String()
 
         ''' <summary>记录数。</summary>
         Public ReadOnly Property Count As Integer
@@ -50,7 +58,17 @@ Namespace Data
                 Throw New ArgumentException("the metadata path is empty", NameOf(path))
             End If
 
-            Dim records As List(Of SampleInfo) = path.LoadCsv(Of SampleInfo)(mute:=True)
+            Return Parse(path.ReadAllText)
+        End Function
+
+        ''' <summary>从 CSV 文本解析（模型包内部条目复用它，避免写临时文件）。</summary>
+        ''' <param name="csv">带表头的 CSV 文本</param>
+        Public Shared Function Parse(csv As String) As CellMetadata
+            If csv Is Nothing Then
+                Throw New ArgumentNullException(NameOf(csv))
+            End If
+
+            Dim records As List(Of SampleInfo) = csv.LoadCsv(Of SampleInfo)(mute:=True)
             Dim metadata As New CellMetadata With {
                 .Samples = records.ToArray
             }
@@ -89,6 +107,46 @@ Namespace Data
             Return Samples(i)
         End Function
 
+        ''' <summary>
+        ''' 全部列名（<c>ID</c> / <c>sample_name</c> / <c>sample_info</c> + 元数据字典的键，
+        ''' 按首次出现顺序去重）。
+        ''' </summary>
+        ''' <remarks>
+        ''' 模型包按这份列集写 <c>cells.csv</c>，因此未知列不会在 save/load 往返中丢失。
+        ''' </remarks>
+        Public ReadOnly Property Columns As String()
+            Get
+                If m_columns Is Nothing Then
+                    Dim seen As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+                    Dim names As New List(Of String)
+
+                    For Each name As String In {"ID", "sample_name", "sample_info"}
+                        If seen.Add(name) Then
+                            Call names.Add(name)
+                        End If
+                    Next
+
+                    For i As Integer = 0 To Count - 1
+                        Dim info As SampleInfo = Samples(i)
+
+                        If info?.metadata Is Nothing Then
+                            Continue For
+                        End If
+
+                        For Each key As String In info.metadata.Keys
+                            If Not String.IsNullOrEmpty(key) AndAlso seen.Add(key) Then
+                                Call names.Add(key)
+                            End If
+                        Next
+                    Next
+
+                    m_columns = names.ToArray
+                End If
+
+                Return DirectCast(m_columns.Clone(), String())
+            End Get
+        End Property
+
         ''' <summary>取某条记录的某个字段（先查强类型，再查 <c>metadata</c>）。</summary>
         Public Shared Function ValueOf(info As SampleInfo, name As String) As String
             If info Is Nothing OrElse String.IsNullOrEmpty(name) Then
@@ -107,10 +165,19 @@ Namespace Data
             Dim value As String = Nothing
 
             If info.metadata IsNot Nothing Then
-                Call info.metadata.TryGetValue(name, value)
+                If info.metadata.TryGetValue(name, value) Then
+                    Return value
+                End If
+
+                ' CSV 读取器不一定保证列名大小写一致，这里做一次大小写不敏感的回退查找
+                For Each key As String In info.metadata.Keys
+                    If String.Equals(key, name, StringComparison.OrdinalIgnoreCase) Then
+                        Return info.metadata(key)
+                    End If
+                Next
             End If
 
-            Return value
+            Return Nothing
         End Function
 
         ''' <summary>某个 barcode 的字段值。</summary>
@@ -118,81 +185,17 @@ Namespace Data
             Return ValueOf(Find(barcode), name)
         End Function
 
-        ''' <summary>barcode 的期别标签（缺失返回空串）。</summary>
-        Public Function StageOf(barcode As String) As String
-            Return If(Field(barcode, "stage"), "")
-        End Function
-
-        ''' <summary>barcode 的组织类型（<c>tumor</c> / <c>normal</c>，缺失返回空串）。</summary>
-        Public Function TissueOf(barcode As String) As String
-            Return If(Field(barcode, "type"), "")
-        End Function
-
-        ''' <summary>某个期别下的全部 barcode（保持表内顺序）。</summary>
-        Public Function BarcodesOfStage(stage As String) As String()
-            Dim result As New List(Of String)
-
-            For i As Integer = 0 To Count - 1
-                Dim info As SampleInfo = Samples(i)
-
-                If String.Equals(ValueOf(info, "stage"), stage, StringComparison.OrdinalIgnoreCase) Then
-                    Call result.Add(info.ID)
-                End If
-            Next
-
-            Return result.ToArray
-        End Function
-
-        ''' <summary>
-        ''' "正常对照"的判定：优先用 <c>stage</c> 的空/NA 标签，其次退回 <c>type=normal</c>。
-        ''' </summary>
+        ''' <summary>某列的取值是否等价于"未标注"。</summary>
         ''' <remarks>
-        ''' <para>
-        ''' 观察性数据里"健康"通常没有期别标签（本数据集的 <c>stage=NA</c>），
-        ''' 但也存在"无分期肿瘤"的可能，因此不能只看标签。
-        ''' </para>
-        ''' <para>
-        ''' 判定顺序：若 <c>NA</c> 组的 <c>type</c> 全部是 <c>normal</c>，则把 <c>NA</c> 当作正常对照；
-        ''' 否则认为 <c>NA</c> 不可信，改用 <c>type=normal</c> 的子集。判定依据由
-        ''' <see cref="CrossTab"/> 输出，需随模型清单一起持久化。
-        ''' </para>
+        ''' 观察性数据里未标注的写法五花八门，这里统一成一个白名单；
+        ''' 它是<b>数据清洗约定</b>，与具体列的含义无关（任何列都可以用）。
         ''' </remarks>
-        Public ReadOnly Property NormalSelector As String
-            Get
-                Dim naTypes As New Dictionary(Of String, Integer)(StringComparer.OrdinalIgnoreCase)
-                Dim total As Integer = 0
-
-                For i As Integer = 0 To Count - 1
-                    Dim stage As String = If(ValueOf(Samples(i), "stage"), "")
-
-                    If Not IsMissingStage(stage) Then
-                        Continue For
-                    End If
-
-                    Dim category As String = If(ValueOf(Samples(i), "type"), "NA")
-
-                    naTypes(category) = 1 + CountOf(naTypes, category)
-                    total += 1
-                Next
-
-                If total = 0 Then
-                    Return "type=normal"
-                End If
-                If naTypes.Count = 1 AndAlso naTypes.ContainsKey("normal") Then
-                    Return "stage=NA"
-                End If
-
-                Return "type=normal"
-            End Get
-        End Property
-
-        ''' <summary>期别标签是否等价于"未标注"。</summary>
-        Public Shared Function IsMissingStage(stage As String) As Boolean
-            If String.IsNullOrWhiteSpace(stage) Then
+        Public Shared Function IsMissingValue(value As String) As Boolean
+            If String.IsNullOrWhiteSpace(value) Then
                 Return True
             End If
 
-            Select Case stage.Trim().ToUpperInvariant()
+            Select Case value.Trim().ToUpperInvariant()
                 Case "NA", "N/A", "NAN", "NULL", "UNKNOWN", "-"
                     Return True
                 Case Else
@@ -200,20 +203,143 @@ Namespace Data
             End Select
         End Function
 
-        ''' <summary>正常对照的 barcode 集合（按 <see cref="NormalSelector"/> 的定义）。</summary>
-        Public Function NormalBarcodes() As String()
-            Dim result As New List(Of String)
-            Dim selector As String = NormalSelector
+        ''' <summary>某列的取值去重（保持首次出现顺序，空值丢弃）。</summary>
+        ''' <param name="field">列名</param>
+        Public Function DistinctValues(field As String) As String()
+            Dim seen As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+            Dim values As New List(Of String)
 
             For i As Integer = 0 To Count - 1
-                Dim info As SampleInfo = Samples(i)
+                Dim value As String = If(ValueOf(Samples(i), field), "").Trim()
 
-                If selector = "stage=NA" Then
-                    If IsMissingStage(ValueOf(info, "stage")) Then
-                        Call result.Add(info.ID)
+                If value.Length > 0 AndAlso seen.Add(value) Then
+                    Call values.Add(value)
+                End If
+            Next
+
+            Return values.ToArray
+        End Function
+
+        ''' <summary>某列取值 → barcode 列表（缺失的取值归入空串键；保持表内顺序）。</summary>
+        Public Function GroupMembers(field As String) As Dictionary(Of String, String())
+            Dim groups As New Dictionary(Of String, List(Of String))(StringComparer.OrdinalIgnoreCase)
+
+            For i As Integer = 0 To Count - 1
+                Dim value As String = If(ValueOf(Samples(i), field), "").Trim()
+                Dim members As List(Of String) = Nothing
+
+                If Not groups.TryGetValue(value, members) Then
+                    members = New List(Of String)
+                    groups(value) = members
+                End If
+
+                Call members.Add(Samples(i).ID)
+            Next
+
+            Dim result As New Dictionary(Of String, String())(StringComparer.OrdinalIgnoreCase)
+
+            For Each pair As KeyValuePair(Of String, List(Of String)) In groups
+                result(pair.Key) = pair.Value.ToArray
+            Next
+
+            Return result
+        End Function
+
+        ''' <summary>命中选择器的全部 barcode（保持表内顺序）。</summary>
+        Public Function BarcodesWhere(selection As Selection) As String()
+            If selection Is Nothing Then
+                Throw New ArgumentNullException(NameOf(selection))
+            End If
+
+            Dim result As New List(Of String)
+
+            For i As Integer = 0 To Count - 1
+                Dim barcode As String = Samples(i).ID
+
+                If String.IsNullOrEmpty(barcode) Then
+                    Continue For
+                End If
+                If selection.Matches(ValueOf(Samples(i), selection.Field)) Then
+                    Call result.Add(barcode)
+                End If
+            Next
+
+            Return result.ToArray
+        End Function
+
+        ''' <summary>同时命中选择器集合的 barcode（逻辑与，保持表内顺序）。</summary>
+        Public Function BarcodesWhere(selections As Selection()) As String()
+            Dim filters As Selection() = If(selections, New Selection() {})
+
+            If filters.Length = 0 Then
+                Dim all As New List(Of String)
+
+                For i As Integer = 0 To Count - 1
+                    Call all.Add(Samples(i).ID)
+                Next
+
+                Return all.ToArray
+            End If
+            If filters.Length = 1 Then
+                Return BarcodesWhere(filters(0))
+            End If
+
+            Dim result As New List(Of String)
+
+            For i As Integer = 0 To Count - 1
+                Dim barcode As String = Samples(i).ID
+
+                If String.IsNullOrEmpty(barcode) Then
+                    Continue For
+                End If
+
+                Dim hit As Boolean = True
+
+                For Each filter As Selection In filters
+                    If Not filter.Matches(ValueOf(Samples(i), filter.Field)) Then
+                        hit = False
+                        Exit For
                     End If
-                ElseIf String.Equals(ValueOf(info, "type"), "normal", StringComparison.OrdinalIgnoreCase) Then
-                    Call result.Add(info.ID)
+                Next
+
+                If hit Then
+                    Call result.Add(barcode)
+                End If
+            Next
+
+            Return result.ToArray
+        End Function
+
+        ''' <summary>按选择器集合过滤给定的 barcode 列表（保持输入顺序）。</summary>
+        ''' <param name="cells">候选 barcode</param>
+        ''' <param name="selections">选择器集合；空表示不过滤</param>
+        Public Function Filter(cells As String(), selections As Selection()) As String()
+            Dim filters As Selection() = If(selections, New Selection() {})
+
+            If filters.Length = 0 Then
+                Return If(cells, New String() {})
+            End If
+
+            Dim result As New List(Of String)
+
+            For Each barcode As String In If(cells, New String() {})
+                Dim info As SampleInfo = Find(barcode)
+
+                If info Is Nothing Then
+                    Continue For
+                End If
+
+                Dim hit As Boolean = True
+
+                For Each filter As Selection In filters
+                    If Not filter.Matches(ValueOf(info, filter.Field)) Then
+                        hit = False
+                        Exit For
+                    End If
+                Next
+
+                If hit Then
+                    Call result.Add(barcode)
                 End If
             Next
 
@@ -221,20 +347,33 @@ Namespace Data
         End Function
 
         ''' <summary>
-        ''' 期别 × 组织类型 × 分组的交叉统计（用于审计"NA 是否等于正常"的判定）。
+        ''' 交叉统计：给定列的组合 → 细胞数（TSV，首行为表头）。
         ''' </summary>
-        Public Function CrossTab() As String
+        ''' <param name="fields">参与交叉的列名（调用方决定，几个都可以）</param>
+        ''' <exception cref="ArgumentException">没有给出列名</exception>
+        Public Function CrossTab(fields As String()) As String()
+            Dim names As String() = If(fields, New String() {})
+
+            If names.Length = 0 Then
+                Throw New ArgumentException("at least one metadata column is required", NameOf(fields))
+            End If
+
             Dim table As New SortedDictionary(Of String, Integer)(StringComparer.Ordinal)
 
             For i As Integer = 0 To Count - 1
                 Dim info As SampleInfo = Samples(i)
-                Dim stage As String = If(ValueOf(info, "stage"), "")
-                Dim key As String = $"{stage}\t{ValueOf(info, "type")}\t{ValueOf(info, "group")}"
+                Dim parts(names.Length - 1) As String
+
+                For k As Integer = 0 To names.Length - 1
+                    parts(k) = If(ValueOf(info, names(k)), "")
+                Next
+
+                Dim key As String = String.Join(vbTab, parts)
 
                 table(key) = 1 + CountOf(table, key)
             Next
 
-            Dim lines As New List(Of String) From {"stage" & vbTab & "type" & vbTab & "group" & vbTab & "cells"}
+            Dim lines As New List(Of String) From {String.Join(vbTab, names) & vbTab & "cells"}
 
             For Each pair As KeyValuePair(Of String, Integer) In table
                 Call lines.Add($"{pair.Key}{vbTab}{pair.Value}")
