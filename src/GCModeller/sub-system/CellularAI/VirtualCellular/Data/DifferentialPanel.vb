@@ -1,5 +1,5 @@
-Imports System
 Imports Microsoft.VisualBasic.Math
+Imports Microsoft.VisualBasic.Math.LinearAlgebra.Matrix.Compressed
 Imports Microsoft.VisualBasic.Math.Statistics
 Imports std = System.Math
 
@@ -31,8 +31,7 @@ Namespace Data
         Public Property CellCount As Integer
 
         ''' <summary>由"细胞 × 基因"的 CSR 构建（单遍，O(nnz)）。</summary>
-        Public Shared Function FromCsr(controls As Microsoft.VisualBasic.Math.LinearAlgebra.Matrix.Compressed.CsrMatrix,
-                                       genes As String()) As GeneMajor
+        Public Shared Function FromCsr(controls As CsrMatrix, genes As String()) As GeneMajor
             Dim nGenes As Integer = If(genes, New String() {}).Length
             Dim cells(nGenes - 1) As List(Of Integer)
             Dim values(nGenes - 1) As List(Of Double)

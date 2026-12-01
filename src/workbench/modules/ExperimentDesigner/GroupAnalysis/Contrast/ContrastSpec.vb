@@ -1,6 +1,4 @@
-Imports System
-
-Namespace Data
+Namespace Contrast
 
     ''' <summary>
     ''' 一次"处理组 vs 对照组"的声明：两侧都是<b>调用方给出的</b> <see cref="Selection"/>。

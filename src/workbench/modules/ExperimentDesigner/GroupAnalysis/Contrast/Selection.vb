@@ -1,7 +1,6 @@
-Imports System
 Imports System.Text
 
-Namespace Data
+Namespace Contrast
 
     ''' <summary>
     ''' 选择器的匹配算子。
