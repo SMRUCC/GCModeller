@@ -32,7 +32,13 @@
     <i>nrfold</i> = <span style='color: green;'>5</span>,
     <i>tune</i> = <span style='color: brown;'><strong>"regression"</strong></span>,
     <i>verbose</i> = <span style='color: blue !important;'>TRUE</span>,
-    <i>estimator</i> = <span style='color: brown;'><strong>"ensemble"</strong></span>);</code></pre>
+    <i>estimator</i> = <span style='color: brown;'><strong>"ensemble"</strong></span>,
+    <i>dir</i> = <span style='color: blue !important;'>NULL</span>,
+    <i>threads</i> = <span style='color: green;'>0</span>,
+    <i>filter</i> = <span style='color: blue !important;'>NULL</span>,
+    <i>topN</i> = <span style='color: green;'>0</span>,
+    <i>compact</i> = <span style='color: blue !important;'>FALSE</span>,
+    <i>inner.degree</i> = <span style='color: green;'>0</span>);</code></pre>
         </div>
 
         <h3>Arguments</h3>
@@ -40,7 +46,7 @@
         <table>
             
 <dt>dataset</dt>
-<dd><p>由 <a href="cref:M:annotationKit.metaTraitsTool.phenotype_problem(System.Object,System.Object,System.Object,SMRUCC.genomics.Analysis.metaTraits.Traitar.PfamEmbedding,SMRUCC.Rsharp.Runtime.Environment)">metaTraitsTool.phenotype_problem()</a> 装配出来的训练数据集. [as <a href="/vignettes/clr/SMRUCC/genomics/Analysis/metaTraits/Traitar/Modules/TraitTrainingSet.html">TraitTrainingSet</a>]</p></dd>
+<dd><p>由 <a href="cref:M:annotationKit.metaTraitsTool.phenotype_problem(System.Object,System.Object,System.Object,SMRUCC.genomics.Analysis.metaTraits.Traitar.PfamEmbedding,System.String,System.String,System.Int32,SMRUCC.Rsharp.Runtime.Environment)">metaTraitsTool.phenotype_problem()</a> 装配出来的训练数据集. [as <a href="/vignettes/clr/SMRUCC/genomics/Analysis/metaTraits/Traitar/Modules/TraitTrainingSet.html">TraitTrainingSet</a>]</p></dd>
 
 
 <dt>kernel</dt>
@@ -57,6 +63,22 @@
 
 <dt>verbose</dt>
 <dd><p>是否输出训练日志. [as boolean]</p></dd>
+
+
+<dt>dir</dt>
+<dd><p>输出目录；指定时走流式落盘（训练完一个表型立即释放）. [as string]</p></dd>
+
+
+<dt>threads</dt>
+<dd><p>训练线程数，<code>0</code>（默认）= 自动使用全部 CPU 逻辑核（再按内存预算收敛）. [as integer]</p></dd>
+
+
+<dt>compact</dt>
+<dd><p>精简模式：随机森林树数与 XGBoost 轮数减半以下，适合快速迭代； 实测 XGBoost 约占单表型训练时间的一半且无法并行，精简模式可以显著缩短等待. [as boolean]</p></dd>
+
+
+<dt>inner.degree</dt>
+<dd><p>表型内部的并行度（基学习器 × 交叉验证折）；<code>0</code>（默认）= 自动. [as integer]</p></dd>
 
         </table>
 

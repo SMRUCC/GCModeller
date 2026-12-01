@@ -28,6 +28,10 @@
 */
 declare namespace VirtualCellular {
    /**
+     * @param env default value Is ``null``.
+   */
+   function as_cellmeta(metadata: any, env?: object): object;
+   /**
     * 把模型包装成虚拟扰动实验对象（纯计算，不做任何 IO）。
     * 
     * 

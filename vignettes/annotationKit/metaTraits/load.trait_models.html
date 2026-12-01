@@ -27,7 +27,9 @@
         <h3>Usage</h3>
 
         <div style="width: 100%; padding-left: 3%; color: black;">
-            <pre><code class='language-R' style="color: black; font-weight:normal;"><strong>load.trait_models</strong>(<i>repo</i>);</code></pre>
+            <pre><code class='language-R' style="color: black; font-weight:normal;"><strong>load.trait_models</strong>(<i>repo</i>,
+    <i>lazy</i> = <span style='color: blue !important;'>FALSE</span>,
+    <i>verbose</i> = <span style='color: blue !important;'>TRUE</span>);</code></pre>
         </div>
 
         <h3>Arguments</h3>
@@ -36,6 +38,10 @@
             
 <dt>repo</dt>
 <dd><p>模型仓库目录. [as string]</p></dd>
+
+
+<dt>lazy</dt>
+<dd><p>为 <code>TRUE</code> 时只读取索引，模型在预测时按需从磁盘加载。 全量表型（2000+ 个）的仓库务必使用懒加载，否则仅模型本身就会占满内存。. [as boolean]</p></dd>
 
         </table>
 

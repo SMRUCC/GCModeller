@@ -53,10 +53,16 @@ declare namespace metaTraits {
        * 
        * 
         * @param repo 模型仓库目录
+        * @param lazy 为 ``TRUE`` 时只读取索引，模型在预测时按需从磁盘加载。
+        *  全量表型（2000+ 个）的仓库务必使用懒加载，否则仅模型本身就会占满内存。
+        * 
+        * + default value Is ``false``.
+        * @param verbose 
+        * + default value Is ``true``.
         * @param env 
         * + default value Is ``null``.
       */
-      function trait_models(repo: string, env?: object): object;
+      function trait_models(repo: string, lazy?: boolean, verbose?: boolean, env?: object): object;
    }
    /**
     * 使用表型模型仓库预测基因组的全部表型
@@ -85,10 +91,16 @@ declare namespace metaTraits {
         *  ``binary`` 表示退化为 0/1 的 one-hot 编码
         * 
         * + default value Is ``'normalized'``.
+        * @param dir 
+        * + default value Is ``null``.
+        * @param filename 
+        * + default value Is ``null``.
+        * @param threads 
+        * + default value Is ``0``.
         * @param env 
         * + default value Is ``null``.
       */
-      function embedding(pfams: any, minGenomes?: object, encoding?: string, env?: object): object;
+      function embedding(pfams: any, minGenomes?: object, encoding?: string, dir?: string, filename?: string, threads?: object, env?: object): object;
    }
    module phenotype {
       /**
@@ -99,11 +111,17 @@ declare namespace metaTraits {
         * @param annotations 表型标注数据
         * @param pfams 各微生物基因组的蛋白质组 Pfam 注释（list 或者目录路径）
         * @param embedding Pfam 嵌入配置
+        * @param dir 
+        * + default value Is ``null``.
+        * @param filename 
+        * + default value Is ``null``.
+        * @param threads 
+        * + default value Is ``0``.
         * @param env 
         * + default value Is ``null``.
         * @return 行 = 微生物基因组样本，topic = 表型名的训练数据集
       */
-      function problem(traits: any, annotations: any, pfams: any, embedding: object, env?: object): object;
+      function problem(traits: any, annotations: any, pfams: any, embedding: object, dir?: string, filename?: string, threads?: object, env?: object): object;
    }
    /**
     * 把预测结果合并上模型的元数据，生成最终的表型预测报告
@@ -122,6 +140,19 @@ declare namespace metaTraits {
    */
    function phenotype_result(predicts: any, models: object, dataset?: any, topN?: object, env?: object): object;
    module read {
+      /**
+       * 流式读取一个目录下各基因组的 Pfam 结构域命中计数（用于检查数据/调参）
+       * 
+       * 
+        * @param dir 每一个子目录是一个微生物基因组，目录名即基因组名
+        * @param filename Pfam 注释文件名，留空时自动探测
+        * 
+        * + default value Is ``null``.
+        * @param env 
+        * + default value Is ``null``.
+        * @return 基因组名 -> data.frame(pfam, count)
+      */
+      function pfam_counts(dir: string, filename?: string, env?: object): object;
       /**
        * 读取一个目录之下的全部微生物基因组的蛋白质组 Pfam 结构域注释
        * 
@@ -158,7 +189,7 @@ declare namespace metaTraits {
        * 训练全部表型所对应的 SVM 模型
        * 
        * 
-        * @param dataset 由 [metaTraitsTool.phenotype_problem()](cref:M:annotationKit.metaTraitsTool.phenotype_problem(System.Object,System.Object,System.Object,SMRUCC.genomics.Analysis.metaTraits.Traitar.PfamEmbedding,SMRUCC.Rsharp.Runtime.Environment)) 装配出来的训练数据集
+        * @param dataset 由 [metaTraitsTool.phenotype_problem()](cref:M:annotationKit.metaTraitsTool.phenotype_problem(System.Object,System.Object,System.Object,SMRUCC.genomics.Analysis.metaTraits.Traitar.PfamEmbedding,System.String,System.String,System.Int32,SMRUCC.Rsharp.Runtime.Environment)) 装配出来的训练数据集
         * @param kernel 核函数类型：rbf（默认）/ linear / poly / sigmoid
         * 
         * + default value Is ``'rbf'``.
@@ -175,10 +206,27 @@ declare namespace metaTraits {
         * + default value Is ``true``.
         * @param estimator 
         * + default value Is ``'ensemble'``.
+        * @param dir 输出目录；指定时走流式落盘（训练完一个表型立即释放）
+        * 
+        * + default value Is ``null``.
+        * @param threads 训练线程数，``0``（默认）= 自动使用全部 CPU 逻辑核（再按内存预算收敛）
+        * 
+        * + default value Is ``0``.
+        * @param filter 
+        * + default value Is ``null``.
+        * @param topN 
+        * + default value Is ``0``.
+        * @param compact 精简模式：随机森林树数与 XGBoost 轮数减半以下，适合快速迭代；
+        *  实测 XGBoost 约占单表型训练时间的一半且无法并行，精简模式可以显著缩短等待
+        * 
+        * + default value Is ``false``.
+        * @param inner_degree 表型内部的并行度（基学习器 × 交叉验证折）；``0``（默认）= 自动
+        * 
+        * + default value Is ``0``.
         * @param env 
         * + default value Is ``null``.
       */
-      function phenotype_models(dataset: object, kernel?: string, nrfold?: object, tune?: string, verbose?: boolean, estimator?: string, env?: object): object;
+      function phenotype_models(dataset: object, kernel?: string, nrfold?: object, tune?: string, verbose?: boolean, estimator?: string, dir?: string, threads?: object, filter?: string, topN?: object, compact?: boolean, inner_degree?: object, env?: object): object;
    }
    module tune {
       /**

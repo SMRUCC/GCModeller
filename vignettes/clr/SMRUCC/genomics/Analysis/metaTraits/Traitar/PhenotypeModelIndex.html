@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SMRUCC.genomics.Analysis.metaTraits.Traitar.PhenotypeModelIndex</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>PhenotypeModelIndex {SMRUCC.genomics.Analysis.metaTraits.Traitar}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>PhenotypeModelIndex</h2>
+
+        <h3>Description</h3>
+
+        <p>index.json 之中的单条表型记录</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace SMRUCC.genomics.Analysis.metaTraits.Traitar
+export class PhenotypeModelIndex {
+   # 基模型数量
+   baseModelCount: integer;
+   # 模型所使用的惩罚系数 C
+   c: double;
+   # 集成模型的类别标签值
+   classes: double;
+   # 集成模型的类别文本
+   classLabels: string;
+   # 交叉验证得分
+   cvScore: double;
+   data_type: string;
+   # 集成模型 DTO 文件名
+   ensembleFile: string;
+   # 集成模式（voting）
+   ensembleMode: string;
+   # 被跳过（或失败）的原因
+   errorMessage: string;
+   # 模型所使用的核参数 gamma
+   gamma: double;
+   group_1_category: string;
+   group_2_subcategory: string;
+   # 该表型的关键 Pfam 特征（加载时还原）
+   keyFeatures: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/metaTraits/Traitar/Modules/KeyFeature.html">KeyFeature[]</a>;
+   # 模型家族：svm / ensemble
+   model_family: string;
+   # 该表型模型所对应的 json 文件名，skipped 时为空
+   modelFile: string;
+   # 参与训练的样本数量
+   sampleCount: integer;
+   # 模型状态：trained / skipped
+   status: string;
+   trait_name: string;
+   unit: string;
+   # 归一化之后的集成权重
+   weights: double;
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        <ol>
+<li>use by <i>property</i> member <code>keyFeatures</code>: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/metaTraits/Traitar/Modules/KeyFeature.html">KeyFeature</a></li>
+</ol>
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>

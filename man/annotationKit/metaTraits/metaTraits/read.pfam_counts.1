@@ -1,0 +1,31 @@
+.\" man page create by R# package system.
+.TH METATRAITS 2 2000-1月 "read.pfam_counts" "read.pfam_counts"
+.SH NAME
+read.pfam_counts \- 流式读取一个目录下各基因组的 Pfam 结构域命中计数（用于检查数据/调参）
+.SH SYNOPSIS
+\fIread.pfam_counts(\fBdir\fR as string, 
+\fBfilename\fR as string = \fB<NULL>\fR, 
+[\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+流式读取一个目录下各基因组的 Pfam 结构域命中计数（用于检查数据/调参）
+.PP
+.SH OPTIONS
+.PP
+\fBdir\fB \fR\- 每一个子目录是一个微生物基因组，目录名即基因组名. 
+.PP
+.PP
+\fBfilename\fB \fR\- Pfam 注释文件名，留空时自动探测. 
+.PP
+.SH VALUE
+.PP
+基因组名 -> data.frame(pfam, count)
+.PP
+.SH SEE ALSO
+metaTraits
+.SH FILES
+.PP
+annotationKit.dll
+.PP
+.SH AUTHOR
+Written by \fBxie.guigang@gcmodeller.org\fR

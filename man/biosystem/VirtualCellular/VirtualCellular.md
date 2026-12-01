@@ -21,6 +21,7 @@ VirtualCellular: 基于 CellularAI 的虚拟细胞模型与虚拟扰动实验
 >  `knockdown` / `make_exports` 复用，不必在本模块里重复实现扰动与批量导出。
 
 + [load_expr](VirtualCellular/load_expr.1) 
++ [as_cellmeta](VirtualCellular/as_cellmeta.1) 
 + [load_contexts](VirtualCellular/load_contexts.1) 单趟扫描表达矩阵，抽出多个"细胞上下文"，可直接作为虚拟扰动的对照输入。
 + [context.info](VirtualCellular/context.info.1) 上下文摘要（名称 / 细胞数 / 基因数 / 非零数）。
 + [context.name](VirtualCellular/context.name.1) 上下文名（用作输出目录名，例如 `normal` / `stage_II`）。

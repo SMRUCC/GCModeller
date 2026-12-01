@@ -4,6 +4,8 @@
 load.trait_models \- 从 json 模型仓库目录之中加载全部表型的 SVM 模型
 .SH SYNOPSIS
 \fIload.trait_models(\fBrepo\fR as string, 
+\fBlazy\fR as boolean = FALSE, 
+\fBverbose\fR as boolean = TRUE, 
 [\fB<Environment>\fR]);\fR
 .SH DESCRIPTION
 .PP
@@ -12,6 +14,12 @@ load.trait_models \- 从 json 模型仓库目录之中加载全部表型的 SVM 
 .SH OPTIONS
 .PP
 \fBrepo\fB \fR\- 模型仓库目录. 
+.PP
+.PP
+\fBlazy\fB \fR\- 
+ 为 \fBTRUE\fR 时只读取索引，模型在预测时按需从磁盘加载。
+ 全量表型（2000+ 个）的仓库务必使用懒加载，否则仅模型本身就会占满内存。
+. 
 .PP
 .SH SEE ALSO
 metaTraits

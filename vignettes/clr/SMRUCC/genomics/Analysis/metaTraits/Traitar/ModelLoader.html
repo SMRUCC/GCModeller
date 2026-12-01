@@ -34,6 +34,10 @@ export class ModelLoader {
    Directory: string;
    # Pfam 词表与编码配置
    Embedding: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/metaTraits/Traitar/PfamEmbedding.html">PfamEmbedding</a>;
+   # 全部模型的轻量索引记录（懒加载模式下列出可用表型）。
+   Index: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/metaTraits/Traitar/PhenotypeModelIndex.html">PhenotypeModelIndex[]</a>;
+   # 是否为懒加载模式：数值状态不常驻内存， <a href="cref:M:SMRUCC.genomics.Analysis.metaTraits.Traitar.ModelLoader.GetModel(System.String)">ModelLoader.GetModel()</a> 每次从磁盘读取。
+   Lazy: boolean;
    # 表型名 -&gt; 该表型所对应的 SVM 模型实例
    Models: list;
    # 表型模型总数
@@ -48,6 +52,7 @@ export class ModelLoader {
 
         <ol>
 <li>use by <i>property</i> member <code>Embedding</code>: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/metaTraits/Traitar/PfamEmbedding.html">PfamEmbedding</a></li>
+<li>use by <i>property</i> member <code>Index</code>: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/metaTraits/Traitar/PhenotypeModelIndex.html">PhenotypeModelIndex</a></li>
 <li>use by <i>property</i> member <code>Models</code>: list</li>
 </ol>
 

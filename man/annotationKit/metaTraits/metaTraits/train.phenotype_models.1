@@ -9,6 +9,12 @@ train.phenotype_models \- 训练全部表型所对应的 SVM 模型
 \fBtune\fR as string = "regression", 
 \fBverbose\fR as boolean = TRUE, 
 \fBestimator\fR as string = "ensemble", 
+\fBdir\fR as string = \fB<NULL>\fR, 
+\fBthreads\fR as integer = 0, 
+\fBfilter\fR as string = \fB<NULL>\fR, 
+\fBtopN\fR as integer = 0, 
+\fBcompact\fR as boolean = FALSE, 
+\fBinner_degree\fR as integer = 0, 
 [\fB<Environment>\fR]);\fR
 .SH DESCRIPTION
 .PP
@@ -16,7 +22,7 @@ train.phenotype_models \- 训练全部表型所对应的 SVM 模型
 .PP
 .SH OPTIONS
 .PP
-\fBdataset\fB \fR\- 由 [metaTraitsTool.phenotype_problem()](cref:M:annotationKit.metaTraitsTool.phenotype_problem(System.Object,System.Object,System.Object,SMRUCC.genomics.Analysis.metaTraits.Traitar.PfamEmbedding,SMRUCC.Rsharp.Runtime.Environment)) 装配出来的训练数据集. 
+\fBdataset\fB \fR\- 由 [metaTraitsTool.phenotype_problem()](cref:M:annotationKit.metaTraitsTool.phenotype_problem(System.Object,System.Object,System.Object,SMRUCC.genomics.Analysis.metaTraits.Traitar.PfamEmbedding,System.String,System.String,System.Int32,SMRUCC.Rsharp.Runtime.Environment)) 装配出来的训练数据集. 
 .PP
 .PP
 \fBkernel\fB \fR\- 核函数类型：rbf（默认）/ linear / poly / sigmoid. 
@@ -33,6 +39,25 @@ train.phenotype_models \- 训练全部表型所对应的 SVM 模型
 .PP
 .PP
 \fBverbose\fB \fR\- 是否输出训练日志. 
+.PP
+.PP
+\fBdir\fB \fR\- 输出目录；指定时走流式落盘（训练完一个表型立即释放）. 
+.PP
+.PP
+\fBthreads\fB \fR\- 
+ 训练线程数，\fB0\fR（默认）= 自动使用全部 CPU 逻辑核（再按内存预算收敛）
+. 
+.PP
+.PP
+\fBcompact\fB \fR\- 
+ 精简模式：随机森林树数与 XGBoost 轮数减半以下，适合快速迭代；
+ 实测 XGBoost 约占单表型训练时间的一半且无法并行，精简模式可以显著缩短等待
+. 
+.PP
+.PP
+\fBinner_degree\fB \fR\- 
+ 表型内部的并行度（基学习器 × 交叉验证折）；\fB0\fR（默认）= 自动
+. 
 .PP
 .SH SEE ALSO
 metaTraits
