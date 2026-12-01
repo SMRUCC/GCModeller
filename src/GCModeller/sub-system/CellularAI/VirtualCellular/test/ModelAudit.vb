@@ -236,7 +236,7 @@ Public Module ModelAudit
                 .metadata = New Dictionary(Of String, String) From {
                     {"donor", If(i Mod 2 = 0, "D1", "D2")},
                     {"kind", If(i Mod 3 = 0, "normal", "treated")},
-                    {"batch", CStr(1 + i Mod 4)},
+                    {"run", CStr(1 + i Mod 4)},
                     {"note", If(i Mod 5 = 0, "kept, quoted", "")}
                 }
             })

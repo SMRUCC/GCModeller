@@ -3,6 +3,7 @@ Imports System.IO
 Imports System.Text
 Imports Microsoft.VisualBasic.ApplicationServices.Debugging
 Imports Microsoft.VisualBasic.Math.LinearAlgebra.Matrix.Compressed
+Imports SMRUCC.genomics.Analysis.Illumina.CellularAI.Summary
 Imports SMRUCC.genomics.Analysis.VirtualCellular.Data
 
 ''' <summary>
@@ -161,6 +162,9 @@ Public Module ContextAudit
             End Try
 
             DebugAudit.Test(ghost, "a selector on an unknown column fails fast")
+
+            ' ---- 摘要装配契约（分组列 + 参考组 + 对比 + 应答目标）----
+            Call CheckAssembly(expr, meta)
         Catch ex As Exception
             Call DebugAudit.Mark("context.crash", ex.ToString())
             DebugAudit.Test(False, $"the context audit should not throw: {ex.Message}")
@@ -180,6 +184,84 @@ Public Module ContextAudit
 
         Return DebugAudit.FailureCount
     End Function
+
+    ''' <summary>
+    ''' 摘要装配：由调用方声明的分组列 / 参考组 / 对比 / 应答目标生成三个视图。
+    ''' </summary>
+    ''' <param name="expr">fixture 表达矩阵</param>
+    ''' <param name="meta">fixture 元数据</param>
+    Private Sub CheckAssembly(expr As String, meta As String)
+        Dim stream As ExpressionStream = ExpressionStream.Load(expr, meta, verbose:=False)
+        Dim options As New AssemblyOptions With {
+            .GroupField = "phase",
+            .Reference = Selection.Parse("kind==normal"),
+            .Contrasts = ContrastSpec.ParseAll({"phase==IVB>phase==NA"}),
+            .ResponseTargets = {"g2"},
+            .MinCells = 1
+        }
+        Dim bundle = SummaryAssembly.Build(stream, options)
+        Dim rows As SummaryRow() = bundle.Catalog.Rows
+
+        Call DebugAudit.Mark("assembly.rows", rows.Length)
+        Call DebugAudit.AreEqual(15, rows.Length, "5 groups x (contrast + group + response) = 15 rows")
+        Call DebugAudit.AreEqual(SummaryAssembly.DefaultViewContrast, bundle.Catalog.PrimaryView,
+                                 "the contrast view becomes the primary view when contrasts exist")
+
+        Dim views As String() = SummaryAssembly.TrainingViews(bundle)
+
+        Call DebugAudit.AreEqual("contrast,group,response", String.Join(",", views),
+                                 "the training views follow the assembled views in order")
+        Call DebugAudit.AreEqual(5, bundle.Catalog.ByView(SummaryAssembly.DefaultViewGroup).Length,
+                                 "one group row per group")
+        Call DebugAudit.AreEqual(5, bundle.Catalog.ByView(SummaryAssembly.DefaultViewResponse).Length,
+                                 "one response row per group")
+
+        Dim contrastRow As SummaryRow = bundle.Catalog.ByView(SummaryAssembly.DefaultViewContrast)(0)
+
+        Call DebugAudit.AreEqual("phase_IVB_vs_phase_NA", String.Join(",", contrastRow.EffectPerts),
+                                 "the contrast panel is named after the declared contrast")
+        Call DebugAudit.AreEqual(genes.Length, contrastRow.Effect.Length, "the contrast panel covers every gene")
+
+        Dim responseRow As SummaryRow = bundle.Catalog.ByView(SummaryAssembly.DefaultViewResponse)(0)
+
+        Call DebugAudit.AreEqual(SummaryAssembly.ResponsePanelName("g2"), String.Join(",", responseRow.EffectPerts),
+                                 "the response panel is named {gene}_high")
+        Call DebugAudit.AreEqual("g2", SummaryAssembly.ResponseTargetOf(responseRow.EffectPerts(0)),
+                                 "the response panel name maps back to its gene")
+
+        ' 对比视图的每一行都必须带同一组伪扰动（全局计算、挂到每条记录下）
+        For Each row As SummaryRow In bundle.Catalog.ByView(SummaryAssembly.DefaultViewContrast)
+            Call DebugAudit.AreEqual(1, row.EffectPerts.Length, $"{row.CellLine}: one contrast column")
+            DebugAudit.Test(Not String.IsNullOrEmpty(row.CellLine), "every contrast row is bound to a group")
+        Next
+
+        ' 必填项缺失必须 fail-fast（算法不猜分组列，也不猜哪一组是对照）
+        Call ExpectAssemblyFails(stream, New AssemblyOptions With {.GroupField = "phase"},
+                                 "a missing reference selection is rejected")
+        Call ExpectAssemblyFails(stream, New AssemblyOptions With {.Reference = Selection.Parse("kind==normal")},
+                                 "a missing group field is rejected")
+
+        ' 参考组命中 0 个细胞时必须明确报错
+        Call ExpectAssemblyFails(stream, New AssemblyOptions With {
+                                     .GroupField = "phase",
+                                     .Reference = Selection.Parse("phase==nope"),
+                                     .MinCells = 1
+                                 },
+                                 "a reference that matches nothing is rejected")
+    End Sub
+
+    Private Sub ExpectAssemblyFails(stream As ExpressionStream, options As AssemblyOptions, message As String)
+        Dim failed As Boolean = False
+
+        Try
+            Dim ignored = SummaryAssembly.Build(stream, options)
+        Catch ex As Exception
+            failed = True
+            Call DebugAudit.Mark("assembly.reject", ex.Message)
+        End Try
+
+        DebugAudit.Test(failed, message)
+    End Sub
 
     ''' <summary>CSV 中第 <paramref name="cell"/> 列、第 <paramref name="gene"/> 行的值。</summary>
     Private Function ValueOf(cell As Integer, gene As Integer) As Double

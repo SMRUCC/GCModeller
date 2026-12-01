@@ -12,9 +12,10 @@ Namespace Data
     ''' </para>
     ''' <para>语法（两种写法等价）：</para>
     ''' <code>
-    ''' stage==II>type==normal            处理组 > 对照组
-    ''' II=stage==II;type==normal         显式命名 + 处理组;对照组
+    ''' treatment==drug>treatment==vehicle          处理组 > 对照组
+    ''' drug=treatment==drug;treatment==vehicle     显式命名 + 处理组;对照组
     ''' </code>
+    ''' <para>这里的列名只是示例：实际用哪一列、取什么值，完全由调用方的数据决定。</para>
     ''' <para>
     ''' <see cref="Control"/> 可以省略吗——不可以：对比必须两侧都明确，
     ''' 否则"这一列到底拿谁做基数"在模型里就不可追溯了。若确实想复用全局参考组，
@@ -130,14 +131,6 @@ Namespace Data
         End Function
 
         ''' <summary>
-        ''' 找出"显式命名"的分隔 <c>=</c>：它两侧都不是算子的一部分。
-        ''' </summary>
-        ''' <remarks>
-        ''' 判定规则：<c>=</c> 的前一个字符不是 <c>! = &lt; &gt;</c>，且后一个字符不是 <c>= &lt;</c>。
-        ''' 于是 <c>stage==II</c> / <c>stage!=II</c> 不会被误判成"名字=...",
-        ''' 而 <c>II=stage==II;...</c> 的第一个 <c>=</c> 会被识别为命名分隔符。
-        ''' </remarks>
-        ''' <summary>
         ''' 找出作分隔符的 <c>&gt;</c>：跳过 <c>&lt;missing&gt;</c> / <c>&lt;present&gt;</c> 里的那个尖括号。
         ''' </summary>
         Private Shared Function SeparatorGt(body As String) As Integer
@@ -158,6 +151,14 @@ Namespace Data
             Return -1
         End Function
 
+        ''' <summary>
+        ''' 找出"显式命名"的分隔 <c>=</c>：它两侧都不是算子的一部分。
+        ''' </summary>
+        ''' <remarks>
+        ''' 判定规则：<c>=</c> 的前一个字符不是 <c>! = &lt; &gt;</c>，且后一个字符不是 <c>= &lt;</c>。
+        ''' 于是 <c>field==value</c> / <c>field!=value</c> 不会被误判成"名字=...",
+        ''' 而 <c>name=field==value;...</c> 的第一个 <c>=</c> 会被识别为命名分隔符。
+        ''' </remarks>
         Private Shared Function NameSeparator(raw As String) As Integer
             Dim at As Integer = raw.IndexOf("="c)
 

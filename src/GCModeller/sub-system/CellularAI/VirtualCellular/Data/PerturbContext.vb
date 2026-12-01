@@ -9,10 +9,15 @@ Namespace Data
     ''' </summary>
     ''' <remarks>
     ''' <para>
-    ''' <b>语义</b>：CellularAI 的合成是一个"以对照分布为模板"的重采样过程——
+    ''' <b>语义</b>：合成是一个"以对照分布为模板"的重采样过程——
     ''' 逐基因的 CPM 谱、文库大小中位数、可调用基因判定全部来自对照矩阵。
-    ''' 把上下文换成"二期患者的细胞"，等于问"如果这些二期细胞被过表达 BATF，
-    ''' 会长成什么样"，而模型学到的扰动响应（签名面板）保持不变。
+    ''' 把上下文换成"另一组细胞的背景"，等于问"如果这批细胞被上调了某个基因，
+    ''' 会长成什么样"，而模型学到的扰动响应（应答面板）保持不变。
+    ''' </para>
+    ''' <para>
+    ''' <b>哪一组算上下文完全由调用方决定</b>：<see cref="ExpressionStream.LoadContexts"/>
+    ''' 接收 <see cref="Selection"/> 数组，因此分期、给药、时间点、批次这些含义
+    ''' 都留在脚本层，本类型只认"一批细胞"。
     ''' </para>
     ''' <para>
     ''' <b>基因轴对齐</b>：上下文来自原始表达矩阵时，基因轴与模型未必同序，
@@ -22,7 +27,7 @@ Namespace Data
     ''' </remarks>
     Public Class PerturbContext
 
-        ''' <summary>上下文名（例如 <c>normal</c> / <c>stage:II</c>）。</summary>
+        ''' <summary>上下文名（由选择器派生或显式指定，用作输出目录名与 barcode 前缀）。</summary>
         Public Property Name As String
 
         ''' <summary>基因轴（与 <see cref="Counts"/> 的列对应）。</summary>

@@ -116,11 +116,18 @@ Namespace Data
         End Function
 
         ''' <summary>
-        ''' 全部列名（<c>ID</c> / <c>sample_name</c> / <c>sample_info</c> + 元数据字典的键，
-        ''' 按首次出现顺序去重）。
+        ''' 全部列名（<c>ID</c> / <c>sample_name</c> / <c>sample_info</c> + 有值的强类型附加列 +
+        ''' 元数据字典的键，按首次出现顺序去重）。
         ''' </summary>
         ''' <remarks>
+        ''' <para>
         ''' 模型包按这份列集写 <c>cells.csv</c>，因此未知列不会在 save/load 往返中丢失。
+        ''' </para>
+        ''' <para>
+        ''' <c>SampleInfo</c> 自身的强类型列（<c>batch</c> / <c>injectionOrder</c> / <c>color</c> /
+        ''' <c>shape</c>）与元数据字典同名时，只会以强类型列的形式出现一次——
+        ''' 否则 CSV 读取器会把它们吸收进属性，往返之后列集就不对称了。
+        ''' </para>
         ''' </remarks>
         Public ReadOnly Property Columns As String()
             Get
@@ -129,6 +136,35 @@ Namespace Data
                     Dim names As New List(Of String)
 
                     For Each name As String In {"ID", "sample_name", "sample_info"}
+                        Call seen.Add(name)
+                        Call names.Add(name)
+                    Next
+
+                    ' 强类型附加列：只在真的有值的时候出现
+                    Dim extras As New List(Of String)
+
+                    For i As Integer = 0 To Count - 1
+                        Dim info As SampleInfo = Samples(i)
+
+                        If info Is Nothing Then
+                            Continue For
+                        End If
+
+                        If info.batch <> 0 AndAlso extras.IndexOf("batch") < 0 Then
+                            Call extras.Add("batch")
+                        End If
+                        If info.injectionOrder <> 0 AndAlso extras.IndexOf("injectionOrder") < 0 Then
+                            Call extras.Add("injectionOrder")
+                        End If
+                        If Not String.IsNullOrEmpty(info.color) AndAlso extras.IndexOf("color") < 0 Then
+                            Call extras.Add("color")
+                        End If
+                        If Not String.IsNullOrEmpty(info.shape) AndAlso extras.IndexOf("shape") < 0 Then
+                            Call extras.Add("shape")
+                        End If
+                    Next
+
+                    For Each name As String In extras
                         If seen.Add(name) Then
                             Call names.Add(name)
                         End If
@@ -142,7 +178,10 @@ Namespace Data
                         End If
 
                         For Each key As String In info.metadata.Keys
-                            If Not String.IsNullOrEmpty(key) AndAlso seen.Add(key) Then
+                            If String.IsNullOrEmpty(key) OrElse IsTypedColumn(key) Then
+                                Continue For
+                            End If
+                            If seen.Add(key) Then
                                 Call names.Add(key)
                             End If
                         Next
@@ -154,6 +193,16 @@ Namespace Data
                 Return DirectCast(m_columns.Clone(), String())
             End Get
         End Property
+
+        ''' <summary>该列名是否由 <see cref="SampleInfo"/> 的强类型属性承载。</summary>
+        Public Shared Function IsTypedColumn(name As String) As Boolean
+            Select Case If(name, "").ToLowerInvariant()
+                Case "id", "sample_name", "sample_info", "batch", "injectionorder", "color", "shape"
+                    Return True
+                Case Else
+                    Return False
+            End Select
+        End Function
 
         ''' <summary>取某条记录的某个字段（先查强类型，再查 <c>metadata</c>）。</summary>
         Public Shared Function ValueOf(info As SampleInfo, name As String) As String
@@ -168,6 +217,14 @@ Namespace Data
                     Return info.sample_name
                 Case "sample_info"
                     Return info.sample_info
+                Case "batch"
+                    Return CStr(info.batch)
+                Case "injectionorder"
+                    Return CStr(info.injectionOrder)
+                Case "color"
+                    Return info.color
+                Case "shape"
+                    Return info.shape
             End Select
 
             Dim value As String = Nothing

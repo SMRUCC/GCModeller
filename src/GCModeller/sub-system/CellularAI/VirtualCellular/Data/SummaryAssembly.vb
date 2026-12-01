@@ -24,7 +24,7 @@ Namespace Data
     ''' </remarks>
     Public Class AssemblyOptions
 
-        ''' <summary>把细胞归入训练记录的列名（必填，例如 <c>donor</c> / <c>sample</c> / <c>patient_id</c>）。</summary>
+        ''' <summary>把细胞归入训练记录的列名（必填，例如 <c>donor</c> / <c>sample</c> / <c>subject</c>）。</summary>
         Public Property GroupField As String
 
         ''' <summary>参考对照组的选择器（必填）。</summary>
