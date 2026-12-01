@@ -61,6 +61,13 @@ Imports BinaryMatrixCodec = Microsoft.VisualBasic.Serialization.BinaryDumping.Ne
 
 Public Module Document
 
+    ''' <summary>
+    ''' 将所有的样本列ID解析出来
+    ''' </summary>
+    ''' <param name="line"></param>
+    ''' <returns>
+    ''' 这个函数返回跳过了第一列特征id列的所有样本列ID
+    ''' </returns>
     <Extension>
     Public Function ParseHeaders(line As String) As String()
         Return line.Split(ASCII.TAB, ","c) _

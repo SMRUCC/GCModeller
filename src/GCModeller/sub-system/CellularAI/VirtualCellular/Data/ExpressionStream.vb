@@ -77,9 +77,7 @@ Namespace Data
                 Throw New FileNotFoundException($"expression matrix not found: {exprPath}", exprPath)
             End If
 
-            Dim header As String() = ReadHeader(exprPath)
-            Dim allCells As String() = header.Skip(1).ToArray
-
+            Dim allCells As String() = exprPath.ReadFirstLine.ParseHeaders
             Dim keptCells As String() = allCells
 
             If stageFilter IsNot Nothing AndAlso stageFilter.Length > 0 Then
@@ -161,8 +159,7 @@ Namespace Data
             End If
 
             Dim metadata As CellMetadata = CellMetadata.Load(metaPath)
-            Dim header As String() = ReadHeader(exprPath)
-            Dim allCells As String() = header.Skip(1).ToArray
+            Dim allCells As String() = exprPath.ReadFirstLine.ParseHeaders
             Dim selectors As (Field As String, Value As String, Name As String)() = groups.Select(AddressOf ParseSelector).ToArray
             Dim members As New List(Of List(Of String))
 
@@ -369,21 +366,6 @@ Namespace Data
 #End Region
 
 #Region "kernels"
-
-        ''' <summary>读取表头（首个非空行）并切分细胞轴。</summary>
-        Private Shared Function ReadHeader(path As String) As String()
-            Using reader As New StreamReader(path)
-                Dim line As String = reader.ReadLine()
-
-                If line Is Nothing Then
-                    Throw New InvalidDataException($"the expression matrix is empty: {path}")
-                End If
-
-                Return line.Split(","c).
-                    Select(Function(s) s.Trim().Trim(""""c)).
-                    ToArray
-            End Using
-        End Function
 
         ''' <summary>按期别过滤细胞（保持表内顺序）。</summary>
         Private Shared Function FilterCells(cells As String(), metadata As CellMetadata,
