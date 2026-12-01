@@ -246,6 +246,7 @@ Module metaTraitsTool
                                    Optional encoding As String = "normalized",
                                    Optional dir As String = Nothing,
                                    Optional filename As String = Nothing,
+                                   Optional threads As Integer = 0,
                                    Optional env As Environment = Nothing) As Object
 
         ' 直接传目录时走「流式计数」路径：不把上千份蛋白质组常驻内存
@@ -256,7 +257,7 @@ Module metaTraitsTool
                 Return RInternal.debug.stop($"the pfam proteome directory '{pfamDir}' is not exists!", env)
             End If
 
-            Dim counts As Dictionary(Of String, Dictionary(Of String, Integer)) = PfamEmbedding.LoadCounts(pfamDir, filename)
+            Dim counts As Dictionary(Of String, Dictionary(Of String, Integer)) = PfamEmbedding.LoadCounts(pfamDir, filename, threads)
 
             Return TraitProblemBuilder.CreateEmbedding(counts, minGenomes, getEncoding(encoding))
         End If
@@ -353,6 +354,7 @@ Module metaTraitsTool
                                       embedding As PfamEmbedding,
                                       Optional dir As String = Nothing,
                                       Optional filename As String = Nothing,
+                                      Optional threads As Integer = 0,
                                       Optional env As Environment = Nothing) As Object
 
         Dim traitList As PhenotypeTrait() = getTraits(traits, env)
@@ -373,7 +375,7 @@ Module metaTraitsTool
                 Return RInternal.debug.stop($"the pfam proteome directory '{pfamDir}' is not exists!", env)
             End If
 
-            Dim counts As Dictionary(Of String, Dictionary(Of String, Integer)) = PfamEmbedding.LoadCounts(pfamDir, filename)
+            Dim counts As Dictionary(Of String, Dictionary(Of String, Integer)) = PfamEmbedding.LoadCounts(pfamDir, filename, threads)
 
             Return TraitProblemBuilder.Build(annoList, counts, traitList, embedding)
         End If

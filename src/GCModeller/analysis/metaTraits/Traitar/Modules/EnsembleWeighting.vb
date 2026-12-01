@@ -41,7 +41,8 @@ Namespace Traitar.Modules
                                                   yIndex As Integer(),
                                                   classes As Double(),
                                                   folds As Integer,
-                                                  Optional seed As Integer = 42) As EnsembleWeightResult
+                                                  Optional seed As Integer = 42,
+                                                  Optional degree As Integer = 1) As EnsembleWeightResult
 
             Dim scores As Double() = New Double(learners.Length - 1) {}
 
@@ -53,37 +54,38 @@ Namespace Traitar.Modules
             Dim foldCount As Integer = Math.Max(2, Math.Min(Math.Max(folds, 2), Math.Max(2, n \ 2)))
             Dim testFolds As Integer()() = EnsembleCV.StratifiedKFold(yIndex, foldCount, seed)
 
-            For l As Integer = 0 To learners.Length - 1
-                Dim correct As Integer = 0
-                Dim total As Integer = 0
+            Call ForEachLearner(learners.Length, degree,
+                Sub(l)
+                    Dim correct As Integer = 0
+                    Dim total As Integer = 0
 
-                For Each testIndex As Integer() In testFolds
-                    Dim trainIndex As Integer() = EnsembleCV.Complement(n, testIndex)
-                    Dim model As IClassifier = Nothing
+                    For Each testIndex As Integer() In testFolds
+                        Dim trainIndex As Integer() = EnsembleCV.Complement(n, testIndex)
+                        Dim model As IClassifier = Nothing
 
-                    Try
-                        model = learners(l).Fit(
-                            BootstrapSampler.Resample(x, trainIndex),
-                            BootstrapSampler.Resample(yIndex, trainIndex),
-                            classes)
-                    Catch ex As Exception
-                        ' 单个折训练失败（例如类别缺失）不应中断整个加权过程
-                        Continue For
-                    End Try
+                        Try
+                            model = learners(l).Fit(
+                                BootstrapSampler.Resample(x, trainIndex),
+                                BootstrapSampler.Resample(yIndex, trainIndex),
+                                classes)
+                        Catch ex As Exception
+                            ' 单个折训练失败（例如类别缺失）不应中断整个加权过程
+                            Continue For
+                        End Try
 
-                    For Each i As Integer In testIndex
-                        Dim predicted As Double = ProbabilityMath.PredictClass(model, x(i))
+                        For Each i As Integer In testIndex
+                            Dim predicted As Double = ProbabilityMath.PredictClass(model, x(i))
 
-                        If predicted = classes(yIndex(i)) Then
-                            correct += 1
-                        End If
+                            If predicted = classes(yIndex(i)) Then
+                                correct += 1
+                            End If
 
-                        total += 1
+                            total += 1
+                        Next
                     Next
-                Next
 
-                scores(l) = If(total > 0, correct / total, 0.0R)
-            Next
+                    scores(l) = If(total > 0, correct / total, 0.0R)
+                End Sub)
 
             Return CreateResult(scores)
         End Function
@@ -100,7 +102,8 @@ Namespace Traitar.Modules
                                                  x As Double()(),
                                                  y As Double(),
                                                  folds As Integer,
-                                                 Optional seed As Integer = 42) As EnsembleWeightResult
+                                                 Optional seed As Integer = 42,
+                                                 Optional degree As Integer = 1) As EnsembleWeightResult
 
             Dim scores As Double() = New Double(learners.Length - 1) {}
 
@@ -114,43 +117,67 @@ Namespace Traitar.Modules
             Dim mean As Double = y.Average()
             Dim sst As Double = y.Sum(Function(v) (v - mean) ^ 2)
 
-            For l As Integer = 0 To learners.Length - 1
-                Dim sumSquared As Double = 0
-                Dim total As Integer = 0
+            Call ForEachLearner(learners.Length, degree,
+                Sub(l)
+                    Dim sumSquared As Double = 0
+                    Dim total As Integer = 0
 
-                For Each testIndex As Integer() In testFolds
-                    Dim trainIndex As Integer() = EnsembleCV.Complement(n, testIndex)
-                    Dim model As IRegressor = Nothing
+                    For Each testIndex As Integer() In testFolds
+                        Dim trainIndex As Integer() = EnsembleCV.Complement(n, testIndex)
+                        Dim model As IRegressor = Nothing
 
-                    Try
-                        model = learners(l).Fit(
-                            BootstrapSampler.Resample(x, trainIndex),
-                            BootstrapSampler.Resample(y, trainIndex))
-                    Catch ex As Exception
-                        Continue For
-                    End Try
-
-                    For Each i As Integer In testIndex
-                        Dim predicted As Double = model.Predict(x(i))
-
-                        If Double.IsNaN(predicted) OrElse Double.IsInfinity(predicted) Then
+                        Try
+                            model = learners(l).Fit(
+                                BootstrapSampler.Resample(x, trainIndex),
+                                BootstrapSampler.Resample(y, trainIndex))
+                        Catch ex As Exception
                             Continue For
-                        End If
+                        End Try
 
-                        sumSquared += (predicted - y(i)) ^ 2
-                        total += 1
+                        For Each i As Integer In testIndex
+                            Dim predicted As Double = model.Predict(x(i))
+
+                            If Double.IsNaN(predicted) OrElse Double.IsInfinity(predicted) Then
+                                Continue For
+                            End If
+
+                            sumSquared += (predicted - y(i)) ^ 2
+                            total += 1
+                        Next
                     Next
-                Next
 
-                If total > 0 AndAlso sst > 0 Then
-                    scores(l) = Math.Max(0.0R, 1.0R - sumSquared / sst)
-                Else
-                    scores(l) = 0.0R
-                End If
-            Next
+                    If total > 0 AndAlso sst > 0 Then
+                        scores(l) = Math.Max(0.0R, 1.0R - sumSquared / sst)
+                    Else
+                        scores(l) = 0.0R
+                    End If
+                End Sub)
 
             Return CreateResult(scores)
         End Function
+
+        ''' <summary>
+        ''' 遍历各个基学习器的评估任务：<paramref name="degree"/> 大于 1 时并行。
+        ''' </summary>
+        ''' <remarks>
+        ''' 每个学习器的权重评估是独立的（各自 5 折交叉验证），因此并行是安全的；
+        ''' 折与折之间共享同一个 <c>x</c> 只读矩阵，切片操作只复制行引用。
+        ''' </remarks>
+        Private Sub ForEachLearner(count As Integer, degree As Integer, body As Action(Of Integer))
+            If degree <= 1 OrElse count <= 1 Then
+                For i As Integer = 0 To count - 1
+                    Call body(i)
+                Next
+
+                Return
+            End If
+
+            Dim options As New System.Threading.Tasks.ParallelOptions With {
+                .MaxDegreeOfParallelism = Math.Min(degree, count)
+            }
+
+            Call System.Threading.Tasks.Parallel.For(0, count, options, Sub(i) Call body(i))
+        End Sub
 
         ''' <summary>把一组指标归一化为权重；全为 0 时等权</summary>
         Public Function CreateResult(scores As Double()) As EnsembleWeightResult

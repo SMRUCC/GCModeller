@@ -241,7 +241,8 @@ Namespace Traitar
         ''' （优先 ``pfam_annotation.csv``，其次 ``Pfam.csv``）
         ''' </param>
         Public Shared Function LoadCounts(dir As String,
-                                          Optional filename As String = Nothing) As Dictionary(Of String, Dictionary(Of String, Integer))
+                                          Optional filename As String = Nothing,
+                                          Optional threads As Integer = 0) As Dictionary(Of String, Dictionary(Of String, Integer))
 
             Dim result As New Dictionary(Of String, Dictionary(Of String, Integer))
 
@@ -249,18 +250,52 @@ Namespace Traitar
                 Return result
             End If
 
-            For Each genomeDir As String In System.IO.Directory.GetDirectories(dir)
-                Dim name As String = System.IO.Path.GetFileName(genomeDir)
-                Dim file As String = ResolvePfamFile(genomeDir, filename)
+            Dim genomes As String() = System.IO.Directory.GetDirectories(dir)
+            Dim degree As Integer = If(threads > 0,
+                                       Math.Min(threads, Environment.ProcessorCount),
+                                       Environment.ProcessorCount)
+            Dim parsed As New System.Collections.Concurrent.ConcurrentDictionary(Of String, Dictionary(Of String, Integer))
 
-                If file Is Nothing Then
-                    Continue For
-                End If
+            ' CSV 解析（反射 + 字符串拆分）是纯 CPU 操作，按基因组并行可以把
+            ' 1000+ 个文件的准备时间从分钟级压到十几秒；每个并发槽位只驻留
+            ' 一个基因组的蛋白质组（约 2~3MB）
+            If degree > 1 AndAlso genomes.Length > 1 Then
+                Dim options As New System.Threading.Tasks.ParallelOptions With {
+                    .MaxDegreeOfParallelism = degree
+                }
 
-                ' 单次物化一个基因组，随后立即释放
-                Dim proteins As List(Of PfamString) = file.LoadCsv(Of PfamString)(mute:=True)
+                Call System.Threading.Tasks.Parallel.ForEach(genomes, options,
+                    Sub(genomeDir)
+                        Dim name As String = System.IO.Path.GetFileName(genomeDir)
+                        Dim file As String = ResolvePfamFile(genomeDir, filename)
 
-                result(name) = CountDomains(proteins)
+                        If file Is Nothing Then
+                            Return
+                        End If
+
+                        Dim proteins As List(Of PfamString) = file.LoadCsv(Of PfamString)(mute:=True)
+
+                        parsed(name) = CountDomains(proteins)
+                    End Sub)
+            Else
+                For Each genomeDir As String In genomes
+                    Dim name As String = System.IO.Path.GetFileName(genomeDir)
+                    Dim file As String = ResolvePfamFile(genomeDir, filename)
+
+                    If file Is Nothing Then
+                        Continue For
+                    End If
+
+                    Dim proteins As List(Of PfamString) = file.LoadCsv(Of PfamString)(mute:=True)
+
+                    parsed(name) = CountDomains(proteins)
+                Next
+            End If
+
+            ' 并行读取之后按基因组名排序重建，保证下游的训练集行顺序（以及
+            ' 交叉验证的折划分）与串行读取完全一致，结果可复现
+            For Each name As String In parsed.Keys.OrderBy(Function(n) n, StringComparer.Ordinal)
+                result(name) = parsed(name)
             Next
 
             Return result

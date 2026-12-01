@@ -27,14 +27,28 @@ Namespace Traitar.Modules
         ''' <summary>是否并行训练不同表型（默认开启）</summary>
         Public Property Parallel As Boolean = True
         ''' <summary>
-        ''' 并行度上限。小于等于 0 时自动取 <c>min(4, CPU 核数)</c>。
+        ''' 并行度上限。小于等于 0 时自动取 CPU 逻辑核数，
+        ''' 再按内存预算（见 <see cref="MemoryBudgetMB"/>）夹一次上限。
         ''' </summary>
         ''' <remarks>
         ''' 每个表型的训练会产生若干 10~100MB 级的大数组（全部落在 LOH），
-        ''' 并发度直接乘以峰值内存。默认限制为 4 是为了在「多核加速」与
-        ''' 「128GB 机器可以安全训练 2652 个表型」之间取平衡。
+        ''' 并发度直接乘以峰值内存，因此自动值会同时受 <see cref="MemoryBudgetMB"/>
+        ''' 约束，避免在小内存机器上把内存打爆。
         ''' </remarks>
         Public Property MaxDegreeOfParallelism As Integer = 0
+        ''' <summary>
+        ''' 训练可用的内存预算（MB）。小于等于 0 时按物理内存的 60% 估算。
+        ''' </summary>
+        Public Property MemoryBudgetMB As Double = 0
+        ''' <summary>
+        ''' 是否在表型级并行时关闭底层库（XGBoost / Ridge / 逻辑回归）的内部并行。
+        ''' </summary>
+        ''' <remarks>
+        ''' 这些库内部使用 <see cref="Microsoft.VisualBasic.Math.SIMD.SimdParallel"/> 与
+        ''' <c>Parallel.For</c> 做分块并行；如果外层已经有几十个并发任务，
+        ''' 内层再并行只会造成线程超订与缓存抖动，反而变慢。
+        ''' </remarks>
+        Public Property DisableNestedParallelism As Boolean = True
         ''' <summary>
         ''' 每完成多少个表型触发一次 LOH 压缩；小于等于 0 表示不压缩。
         ''' </summary>
@@ -69,16 +83,32 @@ Namespace Traitar.Modules
         ''' <summary>精简模式：减少随机森林树数与 XGBoost 轮数，便于小样本快速评估</summary>
         Public Property Compact As Boolean = False
 
-        ''' <summary>实际生效的并行度</summary>
+        ''' <summary>实际生效的并行度（不含内存预算约束，用于日志）</summary>
         Public ReadOnly Property Parallelism As Integer
             Get
-                If MaxDegreeOfParallelism > 0 Then
-                    Return MaxDegreeOfParallelism
-                End If
-
-                Return Math.Max(1, Math.Min(4, Environment.ProcessorCount))
+                Return TrainingParallelism.Resolve(MaxDegreeOfParallelism)
             End Get
         End Property
+
+        ''' <summary>
+        ''' 按数据集规模解析本次训练真正使用的并行度：不超过 CPU 核数、
+        ''' 不超过待训练表型数量，并且受内存预算约束。
+        ''' </summary>
+        ''' <param name="dataset">训练数据集</param>
+        ''' <param name="traitCount">本次参与训练的表型数量</param>
+        Public Function ResolveParallelism(dataset As TraitTrainingSet, traitCount As Integer) As Integer
+            Dim dims As Integer = If(dataset Is Nothing OrElse dataset.embedding Is Nothing,
+                                     0, dataset.embedding.GetDimensionCount())
+            Dim samples As Integer = If(dataset Is Nothing, 0, dataset.SampleCount())
+            Dim perTraitMB As Double = TrainingParallelism.EstimatePerTraitMB(samples, dims)
+            Dim resolved As Integer = TrainingParallelism.Resolve(MaxDegreeOfParallelism, perTraitMB, MemoryBudgetMB)
+
+            If traitCount > 0 Then
+                resolved = Math.Min(resolved, traitCount)
+            End If
+
+            Return Math.Max(1, resolved)
+        End Function
 
         ''' <summary>
         ''' 训练全部表型，返回「表型名 -&gt; 模型」字典。
@@ -95,17 +125,21 @@ Namespace Traitar.Modules
             Dim traits As PhenotypeTrait() = FilterTraits(dataset)
             Dim results As New Dictionary(Of String, Models.PhenotypeModel)()
             Dim models As Models.PhenotypeModel() = New Models.PhenotypeModel(traits.Length - 1) {}
+            Dim effective As Integer = ResolveParallelism(dataset, traits.Length)
+            Dim innerDegree As Integer = TrainingParallelism.InnerDegree(effective, Math.Min(traits.Length, effective))
 
             If Parallel AndAlso traits.Length > 1 Then
-                Dim options As New System.Threading.Tasks.ParallelOptions With {.MaxDegreeOfParallelism = Parallelism}
+                Dim options As New System.Threading.Tasks.ParallelOptions With {.MaxDegreeOfParallelism = effective}
 
-                Call System.Threading.Tasks.Parallel.For(0, traits.Length, options,
-                    Sub(i)
-                        models(i) = TrainOne(dataset, traits(i))
-                    End Sub)
+                Using scope As IDisposable = NestedParallelScope(enter:=DisableNestedParallelism)
+                    Call System.Threading.Tasks.Parallel.For(0, traits.Length, options,
+                        Sub(i)
+                            models(i) = TrainOne(dataset, traits(i), innerDegree)
+                        End Sub)
+                End Using
             Else
                 For i As Integer = 0 To traits.Length - 1
-                    models(i) = TrainOne(dataset, traits(i))
+                    models(i) = TrainOne(dataset, traits(i), innerDegree)
                 Next
             End If
 
@@ -137,9 +171,12 @@ Namespace Traitar.Modules
             Dim watch As Stopwatch = Stopwatch.StartNew()
             Dim locker As New Object()
             Dim completed As Integer = 0
+            Dim effective As Integer = ResolveParallelism(dataset, traits.Length)
+            Dim innerDegree As Integer = TrainingParallelism.InnerDegree(effective, Math.Min(traits.Length, effective))
 
             If Verbose Then
-                Console.WriteLine($"[phenotype] training {traits.Length} traits, parallelism={Parallelism}, " &
+                Console.WriteLine($"[phenotype] training {traits.Length} traits, parallelism={effective} " &
+                                  $"(inner={innerDegree}, cpu={Environment.ProcessorCount}), " &
                                   $"{dataset.SampleCount()} samples, {dataset.embedding.GetDimensionCount()} dims")
             End If
 
@@ -150,7 +187,7 @@ Namespace Traitar.Modules
                     Dim model As Models.PhenotypeModel
 
                     Try
-                        model = TrainOne(dataset, trait)
+                        model = TrainOne(dataset, trait, innerDegree)
                     Catch ex As Exception
                         ' 单个表型失败不应该中断整个训练
                         model = New Models.PhenotypeModel With {
@@ -179,9 +216,11 @@ Namespace Traitar.Modules
                 End Sub
 
             If Parallel AndAlso traits.Length > 1 Then
-                Dim options As New System.Threading.Tasks.ParallelOptions With {.MaxDegreeOfParallelism = Parallelism}
+                Dim options As New System.Threading.Tasks.ParallelOptions With {.MaxDegreeOfParallelism = effective}
 
-                Call System.Threading.Tasks.Parallel.For(0, traits.Length, options, Sub(i) Call consume(i))
+                Using scope As IDisposable = NestedParallelScope(enter:=DisableNestedParallelism)
+                    Call System.Threading.Tasks.Parallel.For(0, traits.Length, options, Sub(i) Call consume(i))
+                End Using
             Else
                 For i As Integer = 0 To traits.Length - 1
                     Call consume(i)
@@ -194,6 +233,41 @@ Namespace Traitar.Modules
                 Console.WriteLine($"[phenotype] done: {completed}/{traits.Length} traits in {watch.ElapsedMilliseconds}ms")
             End If
         End Sub
+
+        ''' <summary>
+        ''' 训练期间临时关闭底层数值库的内部分块并行，避免与表型级并行叠加造成线程超订。
+        ''' </summary>
+        ''' <param name="enter">为 <c>True</c> 时进入作用域（关闭内层并行）</param>
+        Friend Shared Function NestedParallelScope(enter As Boolean) As IDisposable
+            If Not enter Then
+                Return New NoOpScope()
+            End If
+
+            Return New SimdParallelScope()
+        End Function
+
+        Private NotInheritable Class NoOpScope
+            Implements IDisposable
+
+            Public Sub Dispose() Implements IDisposable.Dispose
+            End Sub
+        End Class
+
+        ''' <summary>在作用域内关闭 <c>SimdParallel</c>，退出时恢复原值</summary>
+        Private NotInheritable Class SimdParallelScope
+            Implements IDisposable
+
+            Private ReadOnly previous As Boolean
+
+            Public Sub New()
+                Me.previous = Microsoft.VisualBasic.Math.SIMD.SimdParallel.Enable
+                Microsoft.VisualBasic.Math.SIMD.SimdParallel.Enable = False
+            End Sub
+
+            Public Sub Dispose() Implements IDisposable.Dispose
+                Microsoft.VisualBasic.Math.SIMD.SimdParallel.Enable = previous
+            End Sub
+        End Class
 
         ''' <summary>触发一次 LOH 压缩，抑制长时间训练带来的内存碎片</summary>
         Public Shared Sub CompactLargeObjectHeap()
@@ -209,7 +283,13 @@ Namespace Traitar.Modules
         ''' 训练单个表型。样本不足、类型未知或标签异常时返回 <c>skipped</c> 模型，
         ''' 不抛出异常。
         ''' </summary>
-        Public Function TrainOne(dataset As TraitTrainingSet, trait As PhenotypeTrait) As Models.PhenotypeModel
+        ''' <param name="innerDegree">
+        ''' 表型内部（基学习器 / 交叉验证折）的并行度。由
+        ''' <see cref="TrainingParallelism.InnerDegree"/> 依据「总并行度 ÷ 并发表型数」算出：
+        ''' 表型数量远大于核数时为 1（纯表型级并行），表型数量较少时才开启内层并行。
+        ''' </param>
+        Public Function TrainOne(dataset As TraitTrainingSet, trait As PhenotypeTrait,
+                                 Optional innerDegree As Integer = 1) As Models.PhenotypeModel
             Dim result As New Models.PhenotypeModel With {.Trait = trait}
 
             If trait Is Nothing OrElse String.IsNullOrWhiteSpace(trait.trait_name) Then
@@ -247,9 +327,9 @@ Namespace Traitar.Modules
             Dim model As Models.PhenotypeModel
 
             If trait.IsRegression() Then
-                model = TrainRegression(result, x, labels, dims)
+                model = TrainRegression(result, x, labels, dims, innerDegree)
             Else
-                model = TrainClassification(result, x, labels, dims)
+                model = TrainClassification(result, x, labels, dims, innerDegree)
             End If
 
             If Verbose Then
@@ -262,7 +342,8 @@ Namespace Traitar.Modules
         Private Function TrainClassification(result As Models.PhenotypeModel,
                                              x As Double()(),
                                              labels As String(),
-                                             dims As Integer) As Models.PhenotypeModel
+                                             dims As Integer,
+                                             Optional innerDegree As Integer = 1) As Models.PhenotypeModel
 
             Dim classLabels As String() = labels _
                 .Distinct(StringComparer.Ordinal) _
@@ -286,22 +367,23 @@ Namespace Traitar.Modules
             Dim learners As IClassifierLearner() = specs.Select(Function(s) s.Classifier).ToArray()
             Dim weight As EnsembleWeightResult = ResolveWeights(
                 learners.Length,
-                Function() EnsembleWeighting.EstimateClassifierWeights(learners, x, yIndex, classes, Folds, Seed))
+                Function() EnsembleWeighting.EstimateClassifierWeights(learners, x, yIndex, classes, Folds, Seed, innerDegree))
             Dim trained As New List(Of IClassifier)()
             Dim used As New List(Of EnsembleLearnerSpec)()
             Dim scores As New List(Of Double)()
 
-            ' 逐个训练并在成员维隔离失败（例如 MLR 在秩亏矩阵上会抛异常）
-            For i As Integer = 0 To learners.Length - 1
-                Try
-                    Dim model As IClassifier = learners(i).Fit(x, yIndex, classes)
+            ' 在成员维隔离失败（例如 MLR 在秩亏矩阵上会抛异常）；
+            ' 成员之间互相独立，innerDegree > 1 时并行训练
+            Dim fittedModels As IClassifier() = FitMembers(learners, x, yIndex, classes, innerDegree)
 
-                    trained.Add(model)
-                    used.Add(specs(i))
-                    scores.Add(If(i < weight.Scores.Length, weight.Scores(i), 0.0R))
-                Catch ex As Exception
-                    ' 单个基学习器失败只剔除该成员，不影响整个集成模型
-                End Try
+            For i As Integer = 0 To learners.Length - 1
+                If fittedModels(i) Is Nothing Then
+                    Continue For
+                End If
+
+                trained.Add(fittedModels(i))
+                used.Add(specs(i))
+                scores.Add(If(i < weight.Scores.Length, weight.Scores(i), 0.0R))
             Next
 
             If trained.Count = 0 Then
@@ -334,7 +416,8 @@ Namespace Traitar.Modules
         Private Function TrainRegression(result As Models.PhenotypeModel,
                                          x As Double()(),
                                          labels As String(),
-                                         dims As Integer) As Models.PhenotypeModel
+                                         dims As Integer,
+                                         Optional innerDegree As Integer = 1) As Models.PhenotypeModel
 
             Dim y As Double() = New Double(labels.Length - 1) {}
 
@@ -354,21 +437,21 @@ Namespace Traitar.Modules
             Dim learners As IRegressorLearner() = specs.Select(Function(s) s.Regressor).ToArray()
             Dim weight As EnsembleWeightResult = ResolveWeights(
                 learners.Length,
-                Function() EnsembleWeighting.EstimateRegressorWeights(learners, x, y, Folds, Seed))
+                Function() EnsembleWeighting.EstimateRegressorWeights(learners, x, y, Folds, Seed, innerDegree))
             Dim trained As New List(Of IRegressor)()
             Dim used As New List(Of EnsembleLearnerSpec)()
             Dim scores As New List(Of Double)()
+            Dim fittedModels As IRegressor() = FitMembers(learners, x, y, innerDegree)
 
             For i As Integer = 0 To learners.Length - 1
-                Try
-                    Dim model As IRegressor = learners(i).Fit(x, y)
-
-                    trained.Add(model)
-                    used.Add(specs(i))
-                    scores.Add(If(i < weight.Scores.Length, weight.Scores(i), 0.0R))
-                Catch ex As Exception
+                If fittedModels(i) Is Nothing Then
                     ' 单个基学习器失败（例如 MLR 秩亏）只剔除该成员
-                End Try
+                    Continue For
+                End If
+
+                trained.Add(fittedModels(i))
+                used.Add(specs(i))
+                scores.Add(If(i < weight.Scores.Length, weight.Scores(i), 0.0R))
             Next
 
             If trained.Count = 0 Then
@@ -395,6 +478,81 @@ Namespace Traitar.Modules
             result.CVScore = AverageScore(members)
 
             Return result
+        End Function
+
+        ''' <summary>
+        ''' 训练全部基分类器；单个成员失败返回 <c>Nothing</c>（由调用方剔除），
+        ''' 不中断整个集成模型。
+        ''' </summary>
+        ''' <param name="degree">
+        ''' 成员并行度，小于等于 1 时串行。成员之间完全独立，但每个成员都会
+        ''' 复制一份训练数据到自己的 problem 结构里，并行度直接乘以峰值内存。
+        ''' </param>
+        Private Function FitMembers(learners As IClassifierLearner(),
+                                    x As Double()(), yIndex As Integer(), classes As Double(),
+                                    degree As Integer) As IClassifier()
+            Dim fitted As IClassifier() = New IClassifier(learners.Length - 1) {}
+
+            If degree <= 1 OrElse learners.Length = 1 Then
+                For i As Integer = 0 To learners.Length - 1
+                    Try
+                        fitted(i) = learners(i).Fit(x, yIndex, classes)
+                    Catch ex As Exception
+                        ' 单个基学习器失败只剔除该成员
+                        fitted(i) = Nothing
+                    End Try
+                Next
+
+                Return fitted
+            End If
+
+            Dim options As New System.Threading.Tasks.ParallelOptions With {
+                .MaxDegreeOfParallelism = Math.Min(degree, learners.Length)
+            }
+
+            Call System.Threading.Tasks.Parallel.For(0, learners.Length, options,
+                Sub(i)
+                    Try
+                        fitted(i) = learners(i).Fit(x, yIndex, classes)
+                    Catch ex As Exception
+                        fitted(i) = Nothing
+                    End Try
+                End Sub)
+
+            Return fitted
+        End Function
+
+        Private Function FitMembers(learners As IRegressorLearner(),
+                                    x As Double()(), y As Double(),
+                                    degree As Integer) As IRegressor()
+            Dim fitted As IRegressor() = New IRegressor(learners.Length - 1) {}
+
+            If degree <= 1 OrElse learners.Length = 1 Then
+                For i As Integer = 0 To learners.Length - 1
+                    Try
+                        fitted(i) = learners(i).Fit(x, y)
+                    Catch ex As Exception
+                        fitted(i) = Nothing
+                    End Try
+                Next
+
+                Return fitted
+            End If
+
+            Dim options As New System.Threading.Tasks.ParallelOptions With {
+                .MaxDegreeOfParallelism = Math.Min(degree, learners.Length)
+            }
+
+            Call System.Threading.Tasks.Parallel.For(0, learners.Length, options,
+                Sub(i)
+                    Try
+                        fitted(i) = learners(i).Fit(x, y)
+                    Catch ex As Exception
+                        fitted(i) = Nothing
+                    End Try
+                End Sub)
+
+            Return fitted
         End Function
 
         ''' <summary>

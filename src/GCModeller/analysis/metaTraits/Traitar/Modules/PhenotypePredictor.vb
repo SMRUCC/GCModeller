@@ -138,9 +138,17 @@ Namespace Traitar.Modules
 
             Dim nodes As Microsoft.VisualBasic.MachineLearning.SVM.Node()() = New Microsoft.VisualBasic.MachineLearning.SVM.Node(names.Length - 1)() {}
 
-            For i As Integer = 0 To names.Length - 1
-                nodes(i) = Loader.Embedding.ToNodes(profiles(names(i)))
-            Next
+            ' 稀疏/稠密节点展开是纯 CPU 操作（每个基因组 × 词表维度），按基因组并行
+            If parallel AndAlso names.Length > 1 Then
+                Call System.Threading.Tasks.Parallel.For(0, names.Length,
+                    Sub(i)
+                        nodes(i) = Loader.Embedding.ToNodes(profiles(names(i)))
+                    End Sub)
+            Else
+                For i As Integer = 0 To names.Length - 1
+                    nodes(i) = Loader.Embedding.ToNodes(profiles(names(i)))
+                Next
+            End If
 
             Dim traits As String() = Loader.ModelNames()
             Dim slots As New Dictionary(Of String, Integer)(StringComparer.Ordinal)
