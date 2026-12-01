@@ -58,6 +58,10 @@ Namespace Traitar.Modules
         ''' </summary>
         ''' <param name="profile">Pfam 编号 -> 归一化丰度值</param>
         ''' <param name="parallel">是否并行预测；默认开启</param>
+        ''' <remarks>
+        ''' 懒加载（<see cref="ModelLoader.Lazy"/>）模式下逐个从磁盘读出模型、预测之后
+        ''' 立即丢弃，因此只适合单个基因组；批量基因组请使用 <see cref="PredictMany"/>。
+        ''' </remarks>
         Public Function PredictAll(profile As IDictionary(Of String, Double),
                                    Optional parallel As Boolean = True) As TraitPrediction()
 
@@ -65,9 +69,25 @@ Namespace Traitar.Modules
                 Return New TraitPrediction() {}
             End If
 
+            Dim nodes As Microsoft.VisualBasic.MachineLearning.SVM.Node() = Loader.Embedding.ToNodes(profile)
+
+            If Loader.Lazy Then
+                Dim names As String() = Loader.ModelNames()
+                Dim lazily As TraitPrediction() = New TraitPrediction(names.Length - 1) {}
+
+                For i As Integer = 0 To names.Length - 1
+                    Dim model As Models.PhenotypeModel = Loader.GetModel(names(i))
+
+                    If model IsNot Nothing Then
+                        lazily(i) = model.Predict(nodes)
+                    End If
+                Next
+
+                Return lazily
+            End If
+
             Dim models As Models.PhenotypeModel() = Loader.Models.Values.ToArray()
             Dim results As TraitPrediction() = New TraitPrediction(models.Length - 1) {}
-            Dim nodes As Microsoft.VisualBasic.MachineLearning.SVM.Node() = Loader.Embedding.ToNodes(profile)
 
             If parallel AndAlso models.Length > 1 Then
                 Call System.Threading.Tasks.Parallel.For(0, models.Length,
@@ -81,6 +101,89 @@ Namespace Traitar.Modules
             End If
 
             Return results
+        End Function
+
+        ''' <summary>
+        ''' 批量预测多个基因组：**外层循环走模型、内层循环走基因组**。
+        ''' </summary>
+        ''' <remarks>
+        ''' <para>
+        ''' 如果按「基因组外层」循环，每预测一个基因组都需要把全部表型模型载入内存
+        ''' （2652 个模型约 20GB）；翻转循环之后，同一时刻内存里只有一个模型，
+        ''' 峰值与表型总数无关。前提是 <see cref="ModelLoader.Lazy"/> 为 True，
+        ''' 或者调用方自行保证模型数量可控。
+        ''' </para>
+        ''' <para>
+        ''' 全部基因组的特征节点会常驻内存（每个基因组约 维度 × 16 字节），
+        ''' 1195 个基因组 × 8000 维约 150MB，属于可接受的开销。
+        ''' </para>
+        ''' </remarks>
+        ''' <param name="profiles">基因组名 -> Pfam 归一化丰度向量</param>
+        ''' <param name="parallel">是否按基因组并行预测</param>
+        ''' <returns>基因组名 -> 该基因组的全部表型预测结果（顺序与模型索引一致）</returns>
+        Public Function PredictMany(profiles As IDictionary(Of String, IDictionary(Of String, Double)),
+                                    Optional parallel As Boolean = True) As Dictionary(Of String, TraitPrediction())
+
+            Dim output As New Dictionary(Of String, TraitPrediction())(StringComparer.Ordinal)
+
+            If Loader Is Nothing OrElse Loader.Embedding Is Nothing OrElse profiles Is Nothing Then
+                Return output
+            End If
+
+            Dim names As String() = profiles.Keys.ToArray()
+
+            If names.Length = 0 Then
+                Return output
+            End If
+
+            Dim nodes As Microsoft.VisualBasic.MachineLearning.SVM.Node()() = New Microsoft.VisualBasic.MachineLearning.SVM.Node(names.Length - 1)() {}
+
+            For i As Integer = 0 To names.Length - 1
+                nodes(i) = Loader.Embedding.ToNodes(profiles(names(i)))
+            Next
+
+            Dim traits As String() = Loader.ModelNames()
+            Dim slots As New Dictionary(Of String, Integer)(StringComparer.Ordinal)
+            Dim results As TraitPrediction()() = New TraitPrediction(names.Length - 1)() {}
+
+            For i As Integer = 0 To names.Length - 1
+                results(i) = New TraitPrediction(traits.Length - 1) {}
+            Next
+
+            For i As Integer = 0 To traits.Length - 1
+                slots(traits(i)) = i
+            Next
+
+            ' 模型外层：迭代器每产出一个模型才读入内存，用完即弃
+            For Each model As Models.PhenotypeModel In Loader.IterateModels()
+                If model Is Nothing OrElse Not model.IsTrained() Then
+                    Continue For
+                End If
+
+                Dim trait_name As String = If(model.Trait Is Nothing, Nothing, model.Trait.trait_name)
+                Dim slot As Integer = -1
+
+                If trait_name Is Nothing OrElse Not slots.TryGetValue(trait_name, slot) Then
+                    Continue For
+                End If
+
+                If parallel AndAlso names.Length > 1 Then
+                    Call System.Threading.Tasks.Parallel.For(0, names.Length,
+                        Sub(i)
+                            results(i)(slot) = model.Predict(nodes(i))
+                        End Sub)
+                Else
+                    For i As Integer = 0 To names.Length - 1
+                        results(i)(slot) = model.Predict(nodes(i))
+                    Next
+                End If
+            Next
+
+            For i As Integer = 0 To names.Length - 1
+                output(names(i)) = results(i)
+            Next
+
+            Return output
         End Function
 
         ''' <summary>

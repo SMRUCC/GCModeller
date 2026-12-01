@@ -307,6 +307,8 @@ Module metaTraitsTool
                                            Optional tune As String = "regression",
                                            Optional verbose As Boolean = True,
                                            Optional estimator As String = "ensemble",
+                                           Optional dir As String = Nothing,
+                                           Optional threads As Integer = 0,
                                            Optional env As Environment = Nothing) As Object
 
         If dataset Is Nothing Then
@@ -333,8 +335,20 @@ Module metaTraitsTool
             .Verbose = verbose,
             .Folds = nrfold,
             .AutoWeight = True,
-            .Parallel = True
+            .Parallel = True,
+            .MaxDegreeOfParallelism = threads
         }
+
+        ' 指定输出目录时走流式落盘：每训练完一个表型立即写盘并释放运行时对象。
+        ' 全量训练 2652 个表型时，这是把峰值内存控制在常数级别的唯一方式
+        ' （每个模型约 8MB，全部驻留会吃掉 20GB 以上）。
+        If Not String.IsNullOrEmpty(dir) Then
+            Dim writer As New ModelStoreWriter(dir, dataset.embedding, dataset.SampleCount(), verbose)
+
+            Call trainer.TrainEach(dataset, Sub(traitName, model) writer.Write(traitName, model))
+
+            Return writer.Complete()
+        End If
 
         Dim models As Dictionary(Of String, PhenotypeModel) = trainer.TrainAll(dataset)
 
@@ -362,6 +376,18 @@ Module metaTraitsTool
             Return RInternal.debug.stop("the required model repository can not be nothing!", env)
         End If
 
+        ' 流式训练（train.phenotype_models(dir=...)）已经把模型全部落盘，
+        ' 内存中不再持有模型对象，这里直接返回即可（幂等）
+        If models.Models Is Nothing OrElse models.Models.Count = 0 Then
+            If models.Directory IsNot Nothing AndAlso Directory.Exists(models.Directory) Then
+                If verbose Then
+                    Call env.AddMessage($"the models are already persisted at '{models.Directory}', nothing to save.")
+                End If
+
+                Return models
+            End If
+        End If
+
         Return ModelLoader.SaveDirectory(models.Models, models.Embedding, dir, sampleCount, verbose)
     End Function
 
@@ -369,14 +395,21 @@ Module metaTraitsTool
     ''' 从 json 模型仓库目录之中加载全部表型的 SVM 模型
     ''' </summary>
     ''' <param name="repo">模型仓库目录</param>
+    ''' <param name="lazy">
+    ''' 为 ``TRUE`` 时只读取索引，模型在预测时按需从磁盘加载。
+    ''' 全量表型（2000+ 个）的仓库务必使用懒加载，否则仅模型本身就会占满内存。
+    ''' </param>
     <ExportAPI("load.trait_models")>
     <RApiReturn(GetType(ModelLoader))>
-    Public Function load_traitModels(repo As String, Optional env As Environment = Nothing) As Object
+    Public Function load_traitModels(repo As String,
+                                     Optional lazy As Boolean = False,
+                                     Optional verbose As Boolean = True,
+                                     Optional env As Environment = Nothing) As Object
         If Not Directory.Exists(repo) Then
             Return RInternal.debug.stop($"the trait model repository '{repo}' is not exists!", env)
         End If
 
-        Return ModelLoader.LoadDirectory(repo)
+        Return ModelLoader.LoadDirectory(repo, verbose, lazy)
     End Function
 
     ''' <summary>
@@ -438,11 +471,36 @@ Module metaTraitsTool
         End If
     End Function
 
+    ''' <summary>
+    ''' 批量预测：内层先把每个基因组嵌入为 Pfam 丰度向量（嵌入之后立即释放
+    ''' 蛋白质组对象），再由 <see cref="PhenotypePredictor.PredictMany"/> 以
+    ''' 「模型外层、基因组内层」的方式完成预测，任一时刻内存中只有一个模型。
+    ''' </summary>
     Private Function predictAll(predictor As PhenotypePredictor, sets As Dictionary(Of String, PfamString())) As Object
         Dim out As New list With {.slots = New Dictionary(Of String, Object)}
+        Dim embedding As PfamEmbedding = predictor.Loader.Embedding
+        Dim profiles As New Dictionary(Of String, IDictionary(Of String, Double))
+        Dim genomeNames As String() = sets.Keys.ToArray
 
-        For Each genome As KeyValuePair(Of String, PfamString()) In Tqdm.Wrap(sets)
-            Call out.add(genome.Key, CObj(predictor.PredictGenome(genome.Value).ToArray))
+        For Each name As String In Tqdm.Wrap(genomeNames)
+            Dim proteome As PfamString() = Nothing
+
+            If sets.TryGetValue(name, proteome) AndAlso proteome IsNot Nothing Then
+                profiles(name) = embedding.EmbedProteins(proteome)
+
+                ' 及时释放蛋白质组级别的对象（每个基因组可达数 MB）
+                Call sets.Remove(name)
+            End If
+        Next
+
+        Dim results As Dictionary(Of String, TraitPrediction()) = predictor.PredictMany(profiles)
+
+        For Each name As String In genomeNames
+            Dim predicts As TraitPrediction() = Nothing
+
+            If results.TryGetValue(name, predicts) AndAlso predicts IsNot Nothing Then
+                Call out.add(name, CObj(predicts))
+            End If
         Next
 
         Return out

@@ -57,11 +57,26 @@ Namespace Data
                                     Optional stageFilter As String() = Nothing,
                                     Optional verbose As Boolean = True,
                                     Optional limitPerStage As Integer = 0) As ExpressionStream
+
+            Return Load(exprPath, CellMetadata.Load(metaPath), stageFilter:=stageFilter, verbose:=verbose, limitPerStage:=limitPerStage)
+        End Function
+
+        ''' <summary>
+        ''' 流式加载表达矩阵并装配成"细胞 × 基因"。
+        ''' </summary>
+        ''' <param name="exprPath">表达矩阵 CSV（行=基因，列=细胞）</param>
+        ''' <param name="metadata">细胞元数据</param>
+        ''' <param name="stageFilter">只保留这些期别的细胞；<c>Nothing</c>/空表示全量</param>
+        ''' <param name="verbose">是否打印 nnz / 稀疏率 / 耗时</param>
+        Public Shared Function Load(exprPath As String, metadata As CellMetadata,
+                                    Optional stageFilter As String() = Nothing,
+                                    Optional verbose As Boolean = True,
+                                    Optional limitPerStage As Integer = 0) As ExpressionStream
+
             If Not File.Exists(exprPath) Then
                 Throw New FileNotFoundException($"expression matrix not found: {exprPath}", exprPath)
             End If
 
-            Dim metadata As CellMetadata = CellMetadata.Load(metaPath)
             Dim header As String() = ReadHeader(exprPath)
             Dim allCells As String() = header.Skip(1).ToArray
 

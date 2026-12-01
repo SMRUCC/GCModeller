@@ -11,6 +11,7 @@
 Imports System
 Imports System.Collections.Generic
 Imports System.Linq
+Imports System.Runtime
 Imports Microsoft.VisualBasic.MachineLearning.Bootstrapping.Ensemble
 Imports Microsoft.VisualBasic.MachineLearning.SVM.StorageProcedure
 Imports Microsoft.VisualBasic.Serialization.JSON
@@ -25,6 +26,24 @@ Namespace Traitar.Modules
 
         ''' <summary>是否并行训练不同表型（默认开启）</summary>
         Public Property Parallel As Boolean = True
+        ''' <summary>
+        ''' 并行度上限。小于等于 0 时自动取 <c>min(4, CPU 核数)</c>。
+        ''' </summary>
+        ''' <remarks>
+        ''' 每个表型的训练会产生若干 10~100MB 级的大数组（全部落在 LOH），
+        ''' 并发度直接乘以峰值内存。默认限制为 4 是为了在「多核加速」与
+        ''' 「128GB 机器可以安全训练 2652 个表型」之间取平衡。
+        ''' </remarks>
+        Public Property MaxDegreeOfParallelism As Integer = 0
+        ''' <summary>
+        ''' 每完成多少个表型触发一次 LOH 压缩；小于等于 0 表示不压缩。
+        ''' </summary>
+        ''' <remarks>
+        ''' 每个表型的稠密特征矩阵、problem 节点数组都大于 85KB，属于大对象堆。
+        ''' LOH 默认只在 Full GC 时才会压缩，长时间训练会产生严重碎片化，
+        ''' 表现为「可达内存不大但工作集持续上涨」。
+        ''' </remarks>
+        Public Property LargeObjectHeapCompactionInterval As Integer = 20
         ''' <summary>
         ''' 是否并行训练同一个表型内的基学习器。
         ''' 默认关闭：外层已经按表型并行，内层再并行会造成线程超订；
@@ -50,9 +69,24 @@ Namespace Traitar.Modules
         ''' <summary>精简模式：减少随机森林树数与 XGBoost 轮数，便于小样本快速评估</summary>
         Public Property Compact As Boolean = False
 
+        ''' <summary>实际生效的并行度</summary>
+        Public ReadOnly Property Parallelism As Integer
+            Get
+                If MaxDegreeOfParallelism > 0 Then
+                    Return MaxDegreeOfParallelism
+                End If
+
+                Return Math.Max(1, Math.Min(4, Environment.ProcessorCount))
+            End Get
+        End Property
+
         ''' <summary>
         ''' 训练全部表型，返回「表型名 -&gt; 模型」字典。
         ''' </summary>
+        ''' <remarks>
+        ''' 全部模型会同时留在内存里（每个约 8MB），只适合少量表型的场景；
+        ''' 全量训练请使用 <see cref="TrainEach"/> 做流式训练 + 落盘。
+        ''' </remarks>
         Public Function TrainAll(dataset As TraitTrainingSet) As Dictionary(Of String, Models.PhenotypeModel)
             If dataset Is Nothing Then
                 Throw New ArgumentNullException(NameOf(dataset))
@@ -63,7 +97,9 @@ Namespace Traitar.Modules
             Dim models As Models.PhenotypeModel() = New Models.PhenotypeModel(traits.Length - 1) {}
 
             If Parallel AndAlso traits.Length > 1 Then
-                Call System.Threading.Tasks.Parallel.For(0, traits.Length,
+                Dim options As New System.Threading.Tasks.ParallelOptions With {.MaxDegreeOfParallelism = Parallelism}
+
+                Call System.Threading.Tasks.Parallel.For(0, traits.Length, options,
                     Sub(i)
                         models(i) = TrainOne(dataset, traits(i))
                     End Sub)
@@ -79,6 +115,95 @@ Namespace Traitar.Modules
 
             Return results
         End Function
+
+        ''' <summary>
+        ''' 流式训练：每训练完一个表型就立即把模型交给 <paramref name="sink"/>，
+        ''' 随后不再持有该模型，因此峰值内存与表型总数无关。
+        ''' </summary>
+        ''' <param name="dataset">训练数据集</param>
+        ''' <param name="sink">
+        ''' 每训练完一个表型时被调用（表型名, 模型）。回调返回之后模型即被释放，
+        ''' 调用方必须在这之前完成落盘。
+        ''' </param>
+        Public Sub TrainEach(dataset As TraitTrainingSet, sink As Action(Of String, Models.PhenotypeModel))
+            If dataset Is Nothing Then
+                Throw New ArgumentNullException(NameOf(dataset))
+            End If
+            If sink Is Nothing Then
+                Throw New ArgumentNullException(NameOf(sink))
+            End If
+
+            Dim traits As PhenotypeTrait() = FilterTraits(dataset)
+            Dim watch As Stopwatch = Stopwatch.StartNew()
+            Dim locker As New Object()
+            Dim completed As Integer = 0
+
+            If Verbose Then
+                Console.WriteLine($"[phenotype] training {traits.Length} traits, parallelism={Parallelism}, " &
+                                  $"{dataset.SampleCount()} samples, {dataset.embedding.GetDimensionCount()} dims")
+            End If
+
+            ' 单个表型 = 训练 + 落盘 + 立即释放；模型对象不会跨迭代存活
+            Dim consume As Action(Of Integer) =
+                Sub(i)
+                    Dim trait As PhenotypeTrait = traits(i)
+                    Dim model As Models.PhenotypeModel
+
+                    Try
+                        model = TrainOne(dataset, trait)
+                    Catch ex As Exception
+                        ' 单个表型失败不应该中断整个训练
+                        model = New Models.PhenotypeModel With {
+                            .Trait = trait,
+                            .Status = "skipped",
+                            .ErrorMessage = $"{ex.GetType.Name}: {ex.Message}"
+                        }
+                    End Try
+
+                    SyncLock locker
+                        Call sink(trait.trait_name, model)
+
+                        completed += 1
+
+                        If LargeObjectHeapCompactionInterval > 0 AndAlso
+                           completed Mod LargeObjectHeapCompactionInterval = 0 Then
+
+                            Call CompactLargeObjectHeap()
+
+                            If Verbose Then
+                                Console.WriteLine($"[phenotype] LOH compacted at {completed}/{traits.Length} " &
+                                                  $"({watch.ElapsedMilliseconds}ms, heap={GC.GetTotalMemory(False) \ (1024 * 1024)}MB)")
+                            End If
+                        End If
+                    End SyncLock
+                End Sub
+
+            If Parallel AndAlso traits.Length > 1 Then
+                Dim options As New System.Threading.Tasks.ParallelOptions With {.MaxDegreeOfParallelism = Parallelism}
+
+                Call System.Threading.Tasks.Parallel.For(0, traits.Length, options, Sub(i) Call consume(i))
+            Else
+                For i As Integer = 0 To traits.Length - 1
+                    Call consume(i)
+                Next
+            End If
+
+            Call watch.Stop()
+
+            If Verbose Then
+                Console.WriteLine($"[phenotype] done: {completed}/{traits.Length} traits in {watch.ElapsedMilliseconds}ms")
+            End If
+        End Sub
+
+        ''' <summary>触发一次 LOH 压缩，抑制长时间训练带来的内存碎片</summary>
+        Public Shared Sub CompactLargeObjectHeap()
+            Try
+                GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce
+                Call GC.Collect(2, GCCollectionMode.Forced, blocking:=True, compacting:=True)
+            Catch ex As Exception
+                ' 某些宿主环境不允许修改 GC 设置，这里静默忽略
+            End Try
+        End Sub
 
         ''' <summary>
         ''' 训练单个表型。样本不足、类型未知或标签异常时返回 <c>skipped</c> 模型，

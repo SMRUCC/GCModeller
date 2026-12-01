@@ -26,7 +26,9 @@ Imports System.Diagnostics
 Imports System.Globalization
 Imports System.IO
 Imports System.Linq
+Imports System.Reflection
 Imports Microsoft.VisualBasic.ApplicationServices.Debugging
+Imports Microsoft.VisualBasic.MachineLearning.Bootstrapping.Ensemble
 Imports Microsoft.VisualBasic.MachineLearning.SVM.StorageProcedure
 Imports SMRUCC.genomics.Analysis.metaTraits.Traitar
 Imports SMRUCC.genomics.Analysis.metaTraits.Traitar.Models
@@ -72,6 +74,170 @@ Friend Module MemoryProfileTest
         End Try
     End Sub
 
+    ''' <summary>
+    ''' 压实型朴素贝叶斯与原始实现的等价性 + 训练矩阵引用确实被释放。
+    ''' </summary>
+    Private Sub VerifyNaiveBayesCompaction(report As List(Of String))
+        Dim random As New Random(20261201)
+        Dim n As Integer = 40
+        Dim d As Integer = 50
+        Dim x As Double()() = New Double(n - 1)() {}
+        Dim y As Integer() = New Integer(n - 1) {}
+
+        For i As Integer = 0 To n - 1
+            x(i) = New Double(d - 1) {}
+
+            For j As Integer = 0 To d - 1
+                x(i)(j) = Math.Round(random.NextDouble(), 3)
+            Next
+
+            y(i) = i Mod 2
+
+            If y(i) = 1 Then
+                For j As Integer = 0 To 5
+                    x(i)(j) = 1.0R
+                Next
+            End If
+        Next
+
+        Dim classes As Double() = {0.0R, 1.0R}
+        Dim plain As IClassifier = New NaiveBayesClassifierLearner().Fit(x, y, classes)
+        Dim compact As IClassifier = New CompactNaiveBayesLearner().Fit(x, y, classes)
+
+        Dim plainRows As Integer = RetainedFeatureRows(plain)
+        Dim compactRows As Integer = RetainedFeatureRows(compact)
+
+        Call Record(report, "nb-retained-rows",
+                    $"plain={plainRows}, compact={compactRows} (of {n} training rows)")
+
+        ' 反射失败（框架内部改名）时跳过该断言，避免用例脆化
+        If plainRows > 0 AndAlso compactRows >= 0 Then
+            Call Assert.AreEqual(0, compactRows, "压实之后的朴素贝叶斯不再持有训练矩阵")
+            Call Assert.Test(plainRows = n, $"原始朴素贝叶斯持有全部 {n} 行训练数据，实际 {plainRows}")
+        End If
+
+        Dim maxDelta As Double = 0.0R
+
+        For i As Integer = 0 To n - 1
+            Dim a As Double() = plain.PredictProbability(x(i))
+            Dim b As Double() = compact.PredictProbability(x(i))
+
+            Call Assert.AreEqual(a.Length, b.Length, "压实前后概率向量维度一致")
+
+            For k As Integer = 0 To Math.Min(a.Length, b.Length) - 1
+                maxDelta = Math.Max(maxDelta, Math.Abs(a(k) - b(k)))
+            Next
+        Next
+
+        Call Record(report, "nb-max-delta", maxDelta.ToString("G6", CultureInfo.InvariantCulture))
+        Call Assert.Test(maxDelta <= 0.000000001R, $"压实前后后验概率最大偏差 {maxDelta:G6} <= 1e-9")
+    End Sub
+
+    ''' <summary>
+    ''' 验证 SVM 基学习器：默认不再做 RangeTransform、支持向量被压实成稀疏节点，
+    ''' 并且稀疏训练 + 稠密预测的结果仍然可用。
+    ''' </summary>
+    Private Sub VerifySparseSvm(report As List(Of String))
+        Dim random As New Random(20261201)
+        Dim n As Integer = 60
+        Dim d As Integer = 200
+        Dim x As Double()() = New Double(n - 1)() {}
+        Dim y As Integer() = New Integer(n - 1) {}
+
+        For i As Integer = 0 To n - 1
+            x(i) = New Double(d - 1) {}
+            y(i) = i Mod 2
+
+            For j As Integer = 0 To d - 1
+                ' 约 30% 的维度非零，模拟真实的 Pfam 丰度稀疏度
+                If random.NextDouble() < 0.3 Then
+                    x(i)(j) = Math.Round(random.NextDouble(), 3)
+                End If
+            Next
+
+            If y(i) = 1 Then
+                For j As Integer = 0 To 5
+                    x(i)(j) = 1.0R
+                Next
+            End If
+        Next
+
+        Dim learner As New ScaledSvmClassifierLearner With {.C = 1.0R, .FeatureOffset = 1}
+        Dim classifier As ScaledSvmClassifier = DirectCast(learner.Fit(x, y, {0.0R, 1.0R}), ScaledSvmClassifier)
+
+        Call Assert.Test(classifier.Fitted.transform Is Nothing, "默认训练路径不再使用 RangeTransform")
+        Call Assert.AreEqual(d, classifier.FeatureWidth, "适配器携带训练期的特征维度")
+
+        Dim sv As Microsoft.VisualBasic.MachineLearning.SVM.Node()() = classifier.Fitted.model.supportVectors
+        Dim total As Long = 0
+
+        For i As Integer = 0 To sv.Length - 1
+            total += sv(i).Length
+        Next
+
+        Dim average As Double = If(sv.Length > 0, total / sv.Length, 0.0)
+
+        Call Record(report, "svm-support-vectors",
+                    $"{sv.Length} SVs, avg {average:F1}/{d} nodes per SV")
+
+        Call Assert.Test(sv.Length > 0, "训练产出了支持向量")
+        Call Assert.Test(average > 0 AndAlso average < d * 0.9,
+                         $"支持向量已稀疏化（{average:F1} < {d * 0.9:F1} 节点）")
+
+        ' 稀疏训练 + 稠密预测（EnsembleFeatureMatrix.ToNodes）必须仍然准确
+        Dim correct As Integer = 0
+
+        For i As Integer = 0 To n - 1
+            Dim probability As Double() = classifier.PredictProbability(x(i))
+
+            If probability(1) > probability(0) Then
+                If y(i) = 1 Then
+                    correct += 1
+                End If
+            ElseIf y(i) = 0 Then
+                correct += 1
+            End If
+        Next
+
+        Dim accuracy As Double = correct / n
+
+        Call Record(report, "svm-train-accuracy", accuracy.ToString("F4", CultureInfo.InvariantCulture))
+        Call Assert.Test(accuracy >= 0.9, $"稀疏 SVM 训练集准确率 {accuracy:F3} >= 0.9")
+    End Sub
+
+    ''' <summary>通过反射读取朴素贝叶斯模型仍然持有的训练矩阵行数（-1 表示无法读取）</summary>
+    Private Function RetainedFeatureRows(model As Object) As Integer
+        Dim fitted As Object = ReadField(model, "fitted")
+
+        If fitted Is Nothing Then
+            Return -1
+        End If
+
+        Dim rows As Double()() = TryCast(ReadField(fitted, "_features"), Double()())
+
+        Return If(rows Is Nothing, -1, rows.Length)
+    End Function
+
+    Private Function ReadField(source As Object, name As String) As Object
+        If source Is Nothing Then
+            Return Nothing
+        End If
+
+        Dim type As Type = source.GetType()
+
+        While type IsNot Nothing
+            Dim field As FieldInfo = type.GetField(name, BindingFlags.NonPublic Or BindingFlags.Instance)
+
+            If field IsNot Nothing Then
+                Return field.GetValue(source)
+            End If
+
+            type = type.BaseType
+        End While
+
+        Return Nothing
+    End Function
+
     Private Sub Profile(report As List(Of String))
         ' ---------------------------------------------------------------
         ' 1. 数据集本身的常驻内存（基线必须在构造数据集之前采样）
@@ -84,6 +250,10 @@ Friend Module MemoryProfileTest
 
         Call Record(report, "dataset",
                     $"{samples} samples, {dims} dims, {dataset.traits.Length} traits, folds={FOLDS}")
+
+        ' 单元级验证：压实型朴素贝叶斯 / 稀疏 SVM 的语义没有改变
+        Call VerifyNaiveBayesCompaction(report)
+        Call VerifySparseSvm(report)
 
         Call Record(report, "dataset-retained", FormatBytes(datasetBytes))
         Call DebugAudit.Mark("memory:dataset", FormatBytes(datasetBytes))
