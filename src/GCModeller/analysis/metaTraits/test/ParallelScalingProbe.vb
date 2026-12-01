@@ -106,6 +106,39 @@ Friend Module ParallelScalingProbe
                         $"speedup={speedup:F2}x over {TASKS} tasks")
         Next
 
+        ' ---- XGBoost：关闭其内部分块并行之后再看扩展性 ----
+        ' SplitFinderBase 会用 minLength:=1 对每一个分裂点发起全核并行，
+        ' 如果外层已经并行，内层就会造成线程超订
+        Dim xgbSpec As EnsembleLearnerSpec = specs.First(Function(s) s.Name = "xgboost")
+        Dim previousEnable As Boolean = Microsoft.VisualBasic.Math.SIMD.SimdParallel.Enable
+
+        Try
+            Microsoft.VisualBasic.Math.SIMD.SimdParallel.Enable = False
+
+            Dim serial2 As Stopwatch = Stopwatch.StartNew()
+
+            For i As Integer = 0 To TASKS - 1
+                Call xgbSpec.Classifier.Fit(x, y, classes)
+            Next
+
+            Call serial2.Stop()
+
+            Dim parallel2 As Stopwatch = Stopwatch.StartNew()
+
+            Call System.Threading.Tasks.Parallel.For(0, TASKS,
+                Sub(i)
+                    Call xgbSpec.Classifier.Fit(x, y, classes)
+                End Sub)
+
+            Call parallel2.Stop()
+
+            Call Record(report, "scale-xgboost(inner-off)",
+                        $"serial={serial2.ElapsedMilliseconds}ms, parallel={parallel2.ElapsedMilliseconds}ms, " &
+                        $"speedup={serial2.ElapsedMilliseconds / Math.Max(1.0R, parallel2.ElapsedMilliseconds):F2}x")
+        Finally
+            Microsoft.VisualBasic.Math.SIMD.SimdParallel.Enable = previousEnable
+        End Try
+
         ' ---- 交叉验证加权（表型内最重的一环）----
         Dim learners As IClassifierLearner() = specs.Select(Function(s) s.Classifier).ToArray()
         Dim serialCv As Stopwatch = Stopwatch.StartNew()

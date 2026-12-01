@@ -78,6 +78,10 @@ Friend Module ParallelBenchmarkTest
 
         Call prepare.Stop()
 
+        ' 预热：让 JIT、类型初始化、线程池等一次性开销落在计时之外，
+        ' 否则第一次（串行）测量总是偏慢，加速比会失真
+        Call Warmup(dataset)
+
         Call Record(report, $"{tag}-dataset",
                     $"{traitCount} traits x {genomes} genomes x {dims} dims, " &
                     $"feature-matrix {prepare.ElapsedMilliseconds}ms")
@@ -108,8 +112,10 @@ Friend Module ParallelBenchmarkTest
             .MaxDegreeOfParallelism = 0
         }
         Dim total As Integer = autoTrainer.TotalParallelism(dataset)
-        Dim effective As Integer = Math.Max(1, Math.Min(total, traitCount))
-        Dim innerDegree As Integer = TrainingParallelism.InnerDegree(total, effective)
+        Dim effective As Integer = Nothing
+        Dim innerDegree As Integer = Nothing
+
+        Call TrainingParallelism.Plan(total, traitCount, effective, innerDegree, autoTrainer.TargetInnerDegree)
         Dim gc0b As Integer = GC.CollectionCount(0)
         Dim gc2b As Integer = GC.CollectionCount(2)
         Dim parallelWatch As Stopwatch = Stopwatch.StartNew()
@@ -168,6 +174,38 @@ Friend Module ParallelBenchmarkTest
             Call Assert.Test(innerDegree > 1,
                              $"[{tag}] 表型数少于并行度时应当开启内层并行（inner={innerDegree}）")
         End If
+    End Sub
+
+    ''' <summary>
+    ''' 预热：用同一个数据集的前两个表型各训练一次（串行 + 并行各一遍），
+    ''' 把 JIT / 类型初始化 / 线程池扩容的一次性开销排除在计时之外。
+    ''' </summary>
+    Private Sub Warmup(dataset As TraitTrainingSet)
+        Dim subset As New TraitTrainingSet With {
+            .embedding = dataset.embedding,
+            .problems = dataset.problems,
+            .traits = dataset.traits.Take(2).ToArray()
+        }
+
+        If subset.traits.Length = 0 Then
+            Return
+        End If
+
+        Call New PhenotypeEnsembleTrainer With {
+            .Verbose = False,
+            .Folds = 2,
+            .Compact = True,
+            .Parallel = False,
+            .MaxDegreeOfParallelism = 1
+        }.TrainAll(subset)
+
+        Call New PhenotypeEnsembleTrainer With {
+            .Verbose = False,
+            .Folds = 2,
+            .Compact = True,
+            .Parallel = True,
+            .MaxDegreeOfParallelism = 0
+        }.TrainAll(subset)
     End Sub
 
     ''' <summary>比较两个模型的集成成员结构（算法名、顺序、成员数量）</summary>

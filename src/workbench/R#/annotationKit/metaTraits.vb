@@ -66,6 +66,7 @@ Imports SMRUCC.genomics.Analysis.metaTraits.Traitar
 Imports SMRUCC.genomics.Analysis.metaTraits.Traitar.Models
 Imports SMRUCC.genomics.Analysis.metaTraits.Traitar.Modules
 Imports SMRUCC.genomics.ProteinModel
+Imports SMRUCC.Rsharp
 Imports SMRUCC.Rsharp.Runtime
 Imports SMRUCC.Rsharp.Runtime.Components
 Imports SMRUCC.Rsharp.Runtime.Internal.[Object]
@@ -357,7 +358,7 @@ Module metaTraitsTool
                                       Optional threads As Integer = 0,
                                       Optional env As Environment = Nothing) As Object
 
-        Dim traitList As PhenotypeTrait() = getTraits(traits, env)
+        Dim traitList As PhenotypeTrait() = env.NullableVector(Of PhenotypeTrait)(traits)
         Dim annoList As TraitAnnotation() = getAnnotations(annotations, env)
 
         If traitList Is Nothing OrElse annoList Is Nothing Then
@@ -401,6 +402,17 @@ Module metaTraitsTool
     ''' 在部分网格点上收敛极慢，耗时可能达到分钟级）
     ''' </param>
     ''' <param name="verbose">是否输出训练日志</param>
+    ''' <param name="dir">输出目录；指定时走流式落盘（训练完一个表型立即释放）</param>
+    ''' <param name="threads">
+    ''' 训练线程数，``0``（默认）= 自动使用全部 CPU 逻辑核（再按内存预算收敛）
+    ''' </param>
+    ''' <param name="compact">
+    ''' 精简模式：随机森林树数与 XGBoost 轮数减半以下，适合快速迭代；
+    ''' 实测 XGBoost 约占单表型训练时间的一半且无法并行，精简模式可以显著缩短等待
+    ''' </param>
+    ''' <param name="inner_degree">
+    ''' 表型内部的并行度（基学习器 × 交叉验证折）；``0``（默认）= 自动
+    ''' </param>
     <ExportAPI("train.phenotype_models")>
     <RApiReturn(GetType(ModelLoader))>
     Public Function train_phenotype_models(dataset As TraitTrainingSet,
@@ -413,6 +425,8 @@ Module metaTraitsTool
                                            Optional threads As Integer = 0,
                                            Optional filter As String = Nothing,
                                            Optional topN As Integer = 0,
+                                           Optional compact As Boolean = False,
+                                           Optional inner_degree As Integer = 0,
                                            Optional env As Environment = Nothing) As Object
 
         If dataset Is Nothing Then
@@ -442,7 +456,9 @@ Module metaTraitsTool
             .Parallel = True,
             .MaxDegreeOfParallelism = threads,
             .TraitFilter = filter,
-            .TopN = topN
+            .TopN = topN,
+            .Compact = compact,
+            .TargetInnerDegree = inner_degree
         }
 
         ' 指定输出目录时走流式落盘：每训练完一个表型立即写盘并释放运行时对象。
@@ -795,20 +811,6 @@ Module metaTraitsTool
         End If
 
         Return stream.populates(Of PfamString)(env).ToArray
-    End Function
-
-    Private Function getTraits(data As Object, env As Environment) As PhenotypeTrait()
-        Dim stream As pipeline = pipeline.TryCreatePipeline(Of PhenotypeTrait)(data, env)
-
-        If stream.isError Then
-            If env IsNot Nothing Then
-                Call env.AddMessage(stream.getError.ToString)
-            End If
-
-            Return Nothing
-        End If
-
-        Return stream.populates(Of PhenotypeTrait)(env).ToArray
     End Function
 
     Private Function getAnnotations(data As Object, env As Environment) As TraitAnnotation()

@@ -50,6 +50,15 @@ Namespace Traitar.Modules
         ''' </remarks>
         Public Property DisableNestedParallelism As Boolean = True
         ''' <summary>
+        ''' 强制指定表型内部的并行度（基学习器 × 交叉验证折）。
+        ''' </summary>
+        ''' <remarks>
+        ''' 默认 0 = 自动：外层优先（同时训练 min(表型数, 核数) 个表型），
+        ''' 表型数少于核数时剩余槽位自动变成内层并行。
+        ''' 设为正数时外层让位，保证 外层 × 内层 ≈ 总并行度。
+        ''' </remarks>
+        Public Property TargetInnerDegree As Integer = 0
+        ''' <summary>
         ''' 每完成多少个表型触发一次 LOH 压缩；小于等于 0 表示不压缩。
         ''' </summary>
         ''' <remarks>
@@ -138,11 +147,16 @@ Namespace Traitar.Modules
             Dim results As New Dictionary(Of String, Models.PhenotypeModel)()
             Dim models As Models.PhenotypeModel() = New Models.PhenotypeModel(traits.Length - 1) {}
             Dim total As Integer = TotalParallelism(dataset)
-            Dim effective As Integer = Math.Max(1, Math.Min(total, traits.Length))
-            Dim innerDegree As Integer = TrainingParallelism.InnerDegree(total, effective)
+            Dim effective As Integer = Nothing
+            Dim innerDegree As Integer = Nothing
+
+            Call TrainingParallelism.Plan(total, traits.Length, effective, innerDegree, TargetInnerDegree)
 
             If Parallel AndAlso traits.Length > 1 Then
                 Dim options As New System.Threading.Tasks.ParallelOptions With {.MaxDegreeOfParallelism = effective}
+
+                ' 阻塞式限流会让线程池饿死，先抬高最小线程数
+                Call TrainingParallelism.EnsureThreadPool(total + LearnerLanes.NonScalingLanes + 4)
 
                 Using scope As IDisposable = NestedParallelScope(enter:=DisableNestedParallelism)
                     Call System.Threading.Tasks.Parallel.For(0, traits.Length, options,
@@ -185,8 +199,10 @@ Namespace Traitar.Modules
             Dim locker As New Object()
             Dim completed As Integer = 0
             Dim total As Integer = TotalParallelism(dataset)
-            Dim effective As Integer = Math.Max(1, Math.Min(total, traits.Length))
-            Dim innerDegree As Integer = TrainingParallelism.InnerDegree(total, effective)
+            Dim effective As Integer = Nothing
+            Dim innerDegree As Integer = Nothing
+
+            Call TrainingParallelism.Plan(total, traits.Length, effective, innerDegree, TargetInnerDegree)
 
             If Verbose Then
                 Console.WriteLine($"[phenotype] training {traits.Length} traits, threads={total} " &
@@ -231,6 +247,9 @@ Namespace Traitar.Modules
 
             If Parallel AndAlso traits.Length > 1 Then
                 Dim options As New System.Threading.Tasks.ParallelOptions With {.MaxDegreeOfParallelism = effective}
+
+                ' 阻塞式限流会让线程池饿死，先抬高最小线程数
+                Call TrainingParallelism.EnsureThreadPool(total + LearnerLanes.NonScalingLanes + 4)
 
                 Using scope As IDisposable = NestedParallelScope(enter:=DisableNestedParallelism)
                     Call System.Threading.Tasks.Parallel.For(0, traits.Length, options, Sub(i) Call consume(i))

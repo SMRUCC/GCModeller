@@ -53,39 +53,75 @@ Namespace Traitar.Modules
             Dim n As Integer = x.Length
             Dim foldCount As Integer = Math.Max(2, Math.Min(Math.Max(folds, 2), Math.Max(2, n \ 2)))
             Dim testFolds As Integer()() = EnsembleCV.StratifiedKFold(yIndex, foldCount, seed)
+            Dim jobCount As Integer = learners.Length * foldCount
+            Dim jobLearner As Integer() = New Integer(jobCount - 1) {}
+            Dim jobFold As Integer() = New Integer(jobCount - 1) {}
+            Dim corrects As Integer() = New Integer(jobCount - 1) {}
+            Dim totals As Integer() = New Integer(jobCount - 1) {}
+            Dim k As Integer = 0
 
-            Call ForEachLearner(learners.Length, degree,
-                Sub(l)
+            For l As Integer = 0 To learners.Length - 1
+                For f As Integer = 0 To foldCount - 1
+                    jobLearner(k) = l
+                    jobFold(k) = f
+                    k += 1
+                Next
+            Next
+
+            ' 以「学习器 × 折」为最小任务粒度：单个学习器的 5 折之间互不依赖，
+            ' 并行粒度足够细才能把 20 个任务铺满多核（按学习器并行只有 4 个任务）
+            Call ParallelJobs(jobCount, degree,
+                Sub(j)
+                    Dim l As Integer = jobLearner(j)
+                    Dim testIndex As Integer() = testFolds(jobFold(j))
+                    Dim trainIndex As Integer() = EnsembleCV.Complement(n, testIndex)
+                    Dim model As IClassifier = Nothing
+
+                    Try
+                        model = learners(l).Fit(
+                            BootstrapSampler.Resample(x, trainIndex),
+                            BootstrapSampler.Resample(yIndex, trainIndex),
+                            classes)
+                    Catch ex As Exception
+                        ' 单个折训练失败（例如类别缺失）不应中断整个加权过程
+                        Return
+                    End Try
+
                     Dim correct As Integer = 0
                     Dim total As Integer = 0
 
-                    For Each testIndex As Integer() In testFolds
-                        Dim trainIndex As Integer() = EnsembleCV.Complement(n, testIndex)
-                        Dim model As IClassifier = Nothing
+                    For Each i As Integer In testIndex
+                        Dim predicted As Double = ProbabilityMath.PredictClass(model, x(i))
 
-                        Try
-                            model = learners(l).Fit(
-                                BootstrapSampler.Resample(x, trainIndex),
-                                BootstrapSampler.Resample(yIndex, trainIndex),
-                                classes)
-                        Catch ex As Exception
-                            ' 单个折训练失败（例如类别缺失）不应中断整个加权过程
-                            Continue For
-                        End Try
+                        If predicted = classes(yIndex(i)) Then
+                            correct += 1
+                        End If
 
-                        For Each i As Integer In testIndex
-                            Dim predicted As Double = ProbabilityMath.PredictClass(model, x(i))
-
-                            If predicted = classes(yIndex(i)) Then
-                                correct += 1
-                            End If
-
-                            total += 1
-                        Next
+                        total += 1
                     Next
 
-                    scores(l) = If(total > 0, correct / total, 0.0R)
+                    corrects(j) = correct
+                    totals(j) = total
                 End Sub)
+
+            Dim sums As New Dictionary(Of Integer, Integer)()
+            Dim counts As New Dictionary(Of Integer, Integer)()
+
+            For j As Integer = 0 To jobCount - 1
+                Dim l As Integer = jobLearner(j)
+
+                If Not sums.ContainsKey(l) Then
+                    sums(l) = 0
+                    counts(l) = 0
+                End If
+
+                sums(l) += corrects(j)
+                counts(l) += totals(j)
+            Next
+
+            For l As Integer = 0 To learners.Length - 1
+                scores(l) = If(counts(l) > 0, sums(l) / counts(l), 0.0R)
+            Next
 
             Return CreateResult(scores)
         End Function
@@ -116,54 +152,88 @@ Namespace Traitar.Modules
             Dim testFolds As Integer()() = EnsembleCV.KFold(n, foldCount, seed)
             Dim mean As Double = y.Average()
             Dim sst As Double = y.Sum(Function(v) (v - mean) ^ 2)
+            Dim jobCount As Integer = learners.Length * foldCount
+            Dim jobLearner As Integer() = New Integer(jobCount - 1) {}
+            Dim jobFold As Integer() = New Integer(jobCount - 1) {}
+            Dim squareErrors As Double() = New Double(jobCount - 1) {}
+            Dim totals As Integer() = New Integer(jobCount - 1) {}
+            Dim k As Integer = 0
 
-            Call ForEachLearner(learners.Length, degree,
-                Sub(l)
+            For l As Integer = 0 To learners.Length - 1
+                For f As Integer = 0 To foldCount - 1
+                    jobLearner(k) = l
+                    jobFold(k) = f
+                    k += 1
+                Next
+            Next
+
+            Call ParallelJobs(jobCount, degree,
+                Sub(j)
+                    Dim l As Integer = jobLearner(j)
+                    Dim testIndex As Integer() = testFolds(jobFold(j))
+                    Dim trainIndex As Integer() = EnsembleCV.Complement(n, testIndex)
+                    Dim model As IRegressor = Nothing
+
+                    Try
+                        model = learners(l).Fit(
+                            BootstrapSampler.Resample(x, trainIndex),
+                            BootstrapSampler.Resample(y, trainIndex))
+                    Catch ex As Exception
+                        Return
+                    End Try
+
                     Dim sumSquared As Double = 0
                     Dim total As Integer = 0
 
-                    For Each testIndex As Integer() In testFolds
-                        Dim trainIndex As Integer() = EnsembleCV.Complement(n, testIndex)
-                        Dim model As IRegressor = Nothing
+                    For Each i As Integer In testIndex
+                        Dim predicted As Double = model.Predict(x(i))
 
-                        Try
-                            model = learners(l).Fit(
-                                BootstrapSampler.Resample(x, trainIndex),
-                                BootstrapSampler.Resample(y, trainIndex))
-                        Catch ex As Exception
+                        If Double.IsNaN(predicted) OrElse Double.IsInfinity(predicted) Then
                             Continue For
-                        End Try
+                        End If
 
-                        For Each i As Integer In testIndex
-                            Dim predicted As Double = model.Predict(x(i))
-
-                            If Double.IsNaN(predicted) OrElse Double.IsInfinity(predicted) Then
-                                Continue For
-                            End If
-
-                            sumSquared += (predicted - y(i)) ^ 2
-                            total += 1
-                        Next
+                        sumSquared += (predicted - y(i)) ^ 2
+                        total += 1
                     Next
 
-                    If total > 0 AndAlso sst > 0 Then
-                        scores(l) = Math.Max(0.0R, 1.0R - sumSquared / sst)
-                    Else
-                        scores(l) = 0.0R
-                    End If
+                    squareErrors(j) = sumSquared
+                    totals(j) = total
                 End Sub)
+
+            Dim sums As New Dictionary(Of Integer, Double)()
+            Dim counts As New Dictionary(Of Integer, Integer)()
+
+            For j As Integer = 0 To jobCount - 1
+                Dim l As Integer = jobLearner(j)
+
+                If Not sums.ContainsKey(l) Then
+                    sums(l) = 0
+                    counts(l) = 0
+                End If
+
+                sums(l) += squareErrors(j)
+                counts(l) += totals(j)
+            Next
+
+            For l As Integer = 0 To learners.Length - 1
+                If counts(l) > 0 AndAlso sst > 0 Then
+                    scores(l) = Math.Max(0.0R, 1.0R - sums(l) / sst)
+                Else
+                    scores(l) = 0.0R
+                End If
+            Next
 
             Return CreateResult(scores)
         End Function
 
         ''' <summary>
-        ''' 遍历各个基学习器的评估任务：<paramref name="degree"/> 大于 1 时并行。
+        ''' 执行独立的评估任务：<paramref name="degree"/> 大于 1 时并行。
         ''' </summary>
         ''' <remarks>
-        ''' 每个学习器的权重评估是独立的（各自 5 折交叉验证），因此并行是安全的；
-        ''' 折与折之间共享同一个 <c>x</c> 只读矩阵，切片操作只复制行引用。
+        ''' 每个「学习器 × 折」任务是独立的（各自在自己的切片上训练与预测），
+        ''' 任务之间共享同一个只读的 <c>x</c> 矩阵，切片只复制行引用，因此并行安全。
         ''' </remarks>
-        Private Sub ForEachLearner(count As Integer, degree As Integer, body As Action(Of Integer))
+        Private Sub ParallelJobs(count As Integer, degree As Integer, body As Action(Of Integer))
             If degree <= 1 OrElse count <= 1 Then
                 For i As Integer = 0 To count - 1
                     Call body(i)

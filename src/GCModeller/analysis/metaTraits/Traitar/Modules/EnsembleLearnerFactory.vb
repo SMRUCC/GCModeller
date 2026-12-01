@@ -45,6 +45,12 @@ Namespace Traitar.Modules
         Public Property Regressor As IRegressorLearner
         ''' <summary>本次训练使用的超参数快照</summary>
         Public Property Parameters As Dictionary(Of String, Double)
+        ''' <summary>
+        ''' 该学习器是否「不擅长并行」（内部会铺满全部线程，或者并发下明显变慢）。
+        ''' 这类学习器会被 <see cref="ThrottledClassifierLearner"/> /
+        ''' <see cref="ThrottledRegressorLearner"/> 限流到少量车道。
+        ''' </summary>
+        Public Property SequentialFit As Boolean
 
         Public ReadOnly Property IsClassifier As Boolean
             Get
@@ -119,11 +125,13 @@ Namespace Traitar.Modules
                 Call list.Add(New EnsembleLearnerSpec With {
                     .Algorithm = EnsembleAlgorithm.XGBoost,
                     .Name = "xgboost",
-                    .Classifier = New XGBoostClassifierLearner With {
-                        .Rounds = rounds,
-                        .MaxDepth = 6,
-                        .Seed = 42
-                    },
+                    .SequentialFit = True,
+                    .Classifier = New ThrottledClassifierLearner(
+                        New XGBoostClassifierLearner With {
+                            .Rounds = rounds,
+                            .MaxDepth = 6,
+                            .Seed = 42
+                        }),
                     .Parameters = New Dictionary(Of String, Double) From {
                         {"rounds", rounds},
                         {"maxDepth", 6.0R},
@@ -157,12 +165,14 @@ Namespace Traitar.Modules
             Call list.Add(New EnsembleLearnerSpec With {
                 .Algorithm = EnsembleAlgorithm.RandomForest,
                 .Name = "random-forest",
-                .Regressor = New RandomForestRegressorLearner With {
-                    .TreeCount = trees,
-                    .MaxBranch = 2000,
-                    .Mtry = 0,
-                    .UseGini = False
-                },
+                .SequentialFit = True,
+                .Regressor = New ThrottledRegressorLearner(
+                    New RandomForestRegressorLearner With {
+                        .TreeCount = trees,
+                        .MaxBranch = 2000,
+                        .Mtry = 0,
+                        .UseGini = False
+                    }),
                 .Parameters = New Dictionary(Of String, Double) From {
                     {"treeCount", trees},
                     {"maxBranch", 2000.0R}
@@ -221,11 +231,13 @@ Namespace Traitar.Modules
             Call list.Add(New EnsembleLearnerSpec With {
                 .Algorithm = EnsembleAlgorithm.XGBoost,
                 .Name = "xgboost",
-                .Regressor = New XGBoostRegressorLearner With {
-                    .Rounds = rounds,
-                    .MaxDepth = 6,
-                    .Seed = 42
-                },
+                .SequentialFit = True,
+                .Regressor = New ThrottledRegressorLearner(
+                    New XGBoostRegressorLearner With {
+                        .Rounds = rounds,
+                        .MaxDepth = 6,
+                        .Seed = 42
+                    }),
                 .Parameters = New Dictionary(Of String, Double) From {
                     {"rounds", rounds},
                     {"maxDepth", 6.0R},

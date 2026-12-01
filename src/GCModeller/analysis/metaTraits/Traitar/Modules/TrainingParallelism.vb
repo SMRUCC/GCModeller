@@ -99,5 +99,81 @@ Namespace Traitar.Modules
             Return Math.Max(1, parallelism \ Math.Max(1, activeTraits))
         End Function
 
+        ''' <summary>
+        ''' 规划两级并行：<paramref name="outer"/> = 同时训练的表型数，
+        ''' <paramref name="inner"/> = 表型内部（基学习器 × 交叉验证折）的并行度。
+        ''' </summary>
+        ''' <remarks>
+        ''' <para>
+        ''' 默认策略是「外层优先」：同时训练 min(表型数, 核数) 个表型，表型内部串行。
+        ''' 表型数量远大于核数（全量 2600+ 个）时这种调度最均衡，实测也最快。
+        ''' </para>
+        ''' <para>
+        ''' 当表型数量少于核数（例如按 filter/topN 只训练 4 个表型）时，剩余槽位
+        ''' 会自动变成内层并行度，让「学习器 × 折」这些独立任务把核吃满。
+        ''' 也可以通过 <paramref name="desiredInner"/> 强制要求较大的内层并行度，
+        ''' 此时外层让位，总并发仍然等于 <paramref name="total"/>。
+        ''' </para>
+        ''' </remarks>
+        ''' <param name="total">总并行度（CPU / 内存预算约束之后）</param>
+        ''' <param name="traitCount">待训练的表型数量</param>
+        ''' <param name="desiredInner">期望的内层并行度；小于等于 0 时取 <c>min(8, total)</c></param>
+        Public Sub Plan(total As Integer, traitCount As Integer, ByRef outer As Integer, ByRef inner As Integer,
+                        Optional desiredInner As Integer = 0)
+
+            total = Math.Max(1, total)
+            traitCount = Math.Max(1, traitCount)
+
+            If desiredInner > 0 Then
+                ' 显式要求内层并行：外层让位，保证 外层 × 内层 ≈ 总并行度
+                Dim target As Integer = Math.Min(desiredInner, total)
+
+                outer = Math.Max(1, Math.Min(traitCount, total \ target))
+                inner = Math.Max(1, total \ outer)
+
+                Return
+            End If
+
+            ' 默认：表型级并行铺满（表型数量远大于核数时最省事、负载也最均衡），
+            ' 表型数量少于核数时才把剩余槽位交给内层
+            outer = Math.Max(1, Math.Min(traitCount, total))
+            inner = Math.Max(1, total \ outer)
+        End Sub
+
+        ''' <summary>
+        ''' 提前抬高线程池的最小工作线程数。
+        ''' </summary>
+        ''' <remarks>
+        ''' <para>
+        ''' 训练用的是 <c>Parallel.For</c> + 阻塞式信号量限流（见
+        ''' <see cref="LearnerLanes"/>）。线程池默认按「每秒注入 1 个线程」的速度
+        ''' 扩容，一旦有若干线程被信号量阻塞，后续任务就只能排队等待新线程，
+        ''' 表现为「CPU 明明有空闲核，训练却几乎串行」。
+        ''' </para>
+        ''' <para>
+        ''' 这里一次性把最小线程数抬到「并行度 + 限流车道 + 余量」，让线程池立即
+        ''' 拥有足够的线程，避免扩容延迟。
+        ''' </para>
+        ''' </remarks>
+        ''' <param name="desired">期望的最小工作线程数</param>
+        Public Sub EnsureThreadPool(desired As Integer)
+            If desired <= 0 Then
+                Return
+            End If
+
+            Try
+                Dim worker As Integer = 0
+                Dim completion As Integer = 0
+
+                Call System.Threading.ThreadPool.GetMinThreads(worker, completion)
+
+                If desired > worker Then
+                    Call System.Threading.ThreadPool.SetMinThreads(desired, Math.Max(completion, desired))
+                End If
+            Catch ex As Exception
+                ' 宿主不允许修改线程池配置时忽略
+            End Try
+        End Sub
+
     End Module
 End Namespace
