@@ -216,7 +216,7 @@ Module metaTraitsTool
         End If
 
         Dim pfams As Dictionary(Of String, PfamString()) = LoadPfamSets(dir, filename)
-        Dim out As New list With {.slots = New Dictionary(Of String, Object)}
+        Dim out As list = list.empty
 
         For Each genome As KeyValuePair(Of String, PfamString()) In pfams
             Call out.add(genome.Key, CObj(genome.Value))
@@ -377,6 +377,8 @@ Module metaTraitsTool
                                            Optional estimator As String = "ensemble",
                                            Optional dir As String = Nothing,
                                            Optional threads As Integer = 0,
+                                           Optional filter As String = Nothing,
+                                           Optional topN As Integer = 0,
                                            Optional env As Environment = Nothing) As Object
 
         If dataset Is Nothing Then
@@ -404,7 +406,9 @@ Module metaTraitsTool
             .Folds = nrfold,
             .AutoWeight = True,
             .Parallel = True,
-            .MaxDegreeOfParallelism = threads
+            .MaxDegreeOfParallelism = threads,
+            .TraitFilter = filter,
+            .TopN = topN
         }
 
         ' 指定输出目录时走流式落盘：每训练完一个表型立即写盘并释放运行时对象。
