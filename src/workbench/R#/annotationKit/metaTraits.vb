@@ -244,7 +244,21 @@ Module metaTraitsTool
     Public Function pfam_embedding(<RRawVectorArgument> pfams As Object,
                                    Optional minGenomes As Integer = 1,
                                    Optional encoding As String = "normalized",
+                                   Optional filename As String = Nothing,
                                    Optional env As Environment = Nothing) As Object
+
+        ' 直接传目录时走「流式计数」路径：不把上千份蛋白质组常驻内存
+        If TypeOf pfams Is String Then
+            Dim dir As String = DirectCast(pfams, String)
+
+            If Not Directory.Exists(dir) Then
+                Return RInternal.debug.stop($"the pfam proteome directory '{dir}' is not exists!", env)
+            End If
+
+            Dim counts As Dictionary(Of String, Dictionary(Of String, Integer)) = PfamEmbedding.LoadCounts(dir, filename)
+
+            Return TraitProblemBuilder.CreateEmbedding(counts, minGenomes, getEncoding(encoding))
+        End If
 
         Dim sets As Dictionary(Of String, PfamString()) = tryGetPfamSets(pfams, env)
 
@@ -253,6 +267,41 @@ Module metaTraitsTool
         End If
 
         Return TraitProblemBuilder.CreateEmbedding(sets, minGenomes, getEncoding(encoding))
+    End Function
+
+    ''' <summary>
+    ''' 流式读取一个目录下各基因组的 Pfam 结构域命中计数（用于检查数据/调参）
+    ''' </summary>
+    ''' <param name="dir">每一个子目录是一个微生物基因组，目录名即基因组名</param>
+    ''' <param name="filename">Pfam 注释文件名，留空时自动探测</param>
+    ''' <returns>基因组名 -&gt; data.frame(pfam, count)</returns>
+    <ExportAPI("read.pfam_counts")>
+    <RApiReturn(GetType(rdataframe))>
+    Public Function read_pfam_counts(dir As String,
+                                     Optional filename As String = Nothing,
+                                     Optional env As Environment = Nothing) As Object
+        If Not Directory.Exists(dir) Then
+            Return RInternal.debug.stop($"the pfam proteome directory '{dir}' is not exists!", env)
+        End If
+
+        Dim counts As Dictionary(Of String, Dictionary(Of String, Integer)) = PfamEmbedding.LoadCounts(dir, filename)
+        Dim out As New list With {.slots = New Dictionary(Of String, Object)}
+
+        For Each genome As KeyValuePair(Of String, Dictionary(Of String, Integer)) In counts
+            Dim atoms As String() = genome.Value.Keys.ToArray
+            Dim values As Integer() = atoms.Select(Function(id) genome.Value(id)).ToArray
+            Dim df As New rdataframe With {
+                .columns = New Dictionary(Of String, Array) From {
+                    {"pfam", atoms},
+                    {"count", values}
+                },
+                .rownames = atoms
+            }
+
+            Call out.add(genome.Key, CObj(df))
+        Next
+
+        Return out
     End Function
 
     ''' <summary>
@@ -271,17 +320,36 @@ Module metaTraitsTool
                                       <RRawVectorArgument> annotations As Object,
                                       <RRawVectorArgument> pfams As Object,
                                       embedding As PfamEmbedding,
+                                      Optional filename As String = Nothing,
                                       Optional env As Environment = Nothing) As Object
 
         Dim traitList As PhenotypeTrait() = getTraits(traits, env)
         Dim annoList As TraitAnnotation() = getAnnotations(annotations, env)
-        Dim sets As Dictionary(Of String, PfamString()) = tryGetPfamSets(pfams, env)
 
-        If traitList Is Nothing OrElse annoList Is Nothing OrElse sets Is Nothing Then
+        If traitList Is Nothing OrElse annoList Is Nothing Then
             Return Nothing
         End If
         If embedding Is Nothing Then
             Return RInternal.debug.stop("the required pfam embedding can not be nothing!", env)
+        End If
+
+        ' 直接传目录时走「流式计数」路径，避免把全部蛋白质组常驻内存
+        If TypeOf pfams Is String Then
+            Dim dir As String = DirectCast(pfams, String)
+
+            If Not Directory.Exists(dir) Then
+                Return RInternal.debug.stop($"the pfam proteome directory '{dir}' is not exists!", env)
+            End If
+
+            Dim counts As Dictionary(Of String, Dictionary(Of String, Integer)) = PfamEmbedding.LoadCounts(dir, filename)
+
+            Return TraitProblemBuilder.Build(annoList, counts, traitList, embedding)
+        End If
+
+        Dim sets As Dictionary(Of String, PfamString()) = tryGetPfamSets(pfams, env)
+
+        If sets Is Nothing Then
+            Return Nothing
         End If
 
         Return TraitProblemBuilder.Build(annoList, sets, traitList, embedding)

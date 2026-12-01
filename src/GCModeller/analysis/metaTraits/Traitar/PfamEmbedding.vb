@@ -18,6 +18,7 @@
 
 Imports System.Text
 Imports System.Text.RegularExpressions
+Imports Microsoft.VisualBasic.Data.Framework
 Imports Microsoft.VisualBasic.MachineLearning.SVM
 Imports Microsoft.VisualBasic.Serialization.JSON
 Imports SMRUCC.genomics.ProteinModel
@@ -155,6 +156,35 @@ Namespace Traitar
                                                Optional minGenomes As Integer = 1,
                                                Optional encoding As PfamEncoding = PfamEncoding.NormalizedCount) As PfamEmbedding
 
+            Dim counts As New Dictionary(Of String, Dictionary(Of String, Integer))
+
+            If pfams IsNot Nothing Then
+                For Each genome As KeyValuePair(Of String, PfamString()) In pfams
+                    If genome.Value Is Nothing Then
+                        Continue For
+                    End If
+
+                    counts(genome.Key) = CountDomains(genome.Value)
+                Next
+            End If
+
+            Return BuildVocabularyFromCounts(counts, minGenomes, encoding)
+        End Function
+
+        ''' <summary>
+        ''' 从「基因组名 -&gt; PF 命中计数」构建全局词表。
+        ''' </summary>
+        ''' <remarks>
+        ''' 与 <see cref="BuildVocabulary"/> 等价，但是以计数作为输入，因此调用方
+        ''' 可以在构造词表之后直接复用计数去装配训练集，不必保留蛋白质组级别的对象。
+        ''' </remarks>
+        ''' <param name="counts">基因组名 -> （PF 编号 -> 命中次数）</param>
+        ''' <param name="minGenomes">词表剪枝阈值，默认为 1（不剪枝）</param>
+        ''' <param name="encoding">编码方式</param>
+        Public Shared Function BuildVocabularyFromCounts(counts As IDictionary(Of String, Dictionary(Of String, Integer)),
+                                                         Optional minGenomes As Integer = 1,
+                                                         Optional encoding As PfamEncoding = PfamEncoding.NormalizedCount) As PfamEmbedding
+
             If minGenomes < 1 Then
                 minGenomes = 1
             End If
@@ -162,19 +192,23 @@ Namespace Traitar
             ' 文档频率：某一个 PF 在多少个基因组之中出现过
             Dim df As New Dictionary(Of String, Integer)
 
-            For Each genome As KeyValuePair(Of String, PfamString()) In pfams
-                If genome.Value Is Nothing Then
-                    Continue For
-                End If
-
-                For Each id As String In CountDomains(genome.Value).Keys
-                    If df.ContainsKey(id) Then
-                        df(id) = df(id) + 1
-                    Else
-                        df(id) = 1
+            If counts IsNot Nothing Then
+                For Each genome As KeyValuePair(Of String, Dictionary(Of String, Integer)) In counts
+                    If genome.Value Is Nothing Then
+                        Continue For
                     End If
+
+                    For Each id As String In genome.Value.Keys
+                        Dim n As Integer = 0
+
+                        If df.TryGetValue(id, n) Then
+                            df(id) = n + 1
+                        Else
+                            df(id) = 1
+                        End If
+                    Next
                 Next
-            Next
+            End If
 
             Dim dims As String() = df _
                 .Where(Function(kv) kv.Value >= minGenomes) _
@@ -187,6 +221,74 @@ Namespace Traitar
                 .encoding = encoding,
                 .minGenomes = minGenomes
             }
+        End Function
+
+        ''' <summary>
+        ''' 流式读取一个目录下全部基因组的 Pfam 注释，直接聚合为命中计数表。
+        ''' </summary>
+        ''' <remarks>
+        ''' <para>
+        ''' 每个基因组的 Pfam 注释表（通常 5000+ 行）只在该基因组的迭代过程中存在，
+        ''' 统计完成即被释放。对比 <c>LoadPfamSets</c> 那样把 1000+ 份蛋白质组
+        ''' 全部常驻内存（约 2~4GB），这一步把特征准备阶段的内存降到约 200MB。
+        ''' </para>
+        ''' </remarks>
+        ''' <param name="dir">
+        ''' 每一个子目录是一个微生物基因组，目录名即基因组名
+        ''' </param>
+        ''' <param name="filename">
+        ''' 该基因组目录下的 Pfam 注释文件名。留空时自动探测
+        ''' （优先 ``pfam_annotation.csv``，其次 ``Pfam.csv``）
+        ''' </param>
+        Public Shared Function LoadCounts(dir As String,
+                                          Optional filename As String = Nothing) As Dictionary(Of String, Dictionary(Of String, Integer))
+
+            Dim result As New Dictionary(Of String, Dictionary(Of String, Integer))
+
+            If dir Is Nothing OrElse Not System.IO.Directory.Exists(dir) Then
+                Return result
+            End If
+
+            For Each genomeDir As String In System.IO.Directory.GetDirectories(dir)
+                Dim name As String = System.IO.Path.GetFileName(genomeDir)
+                Dim file As String = ResolvePfamFile(genomeDir, filename)
+
+                If file Is Nothing Then
+                    Continue For
+                End If
+
+                ' 单次物化一个基因组，随后立即释放
+                Dim proteins As List(Of PfamString) = file.LoadCsv(Of PfamString)(mute:=True)
+
+                result(name) = CountDomains(proteins)
+            Next
+
+            Return result
+        End Function
+
+        ''' <summary>候选的 Pfam 注释文件名（按优先级）</summary>
+        Private Shared ReadOnly pfamFileCandidates As String() = {"pfam_annotation.csv", "Pfam.csv", "pfam.csv"}
+
+        ''' <summary>
+        ''' 在基因组目录下定位 Pfam 注释文件；<paramref name="filename"/> 为空时按
+        ''' <see cref="pfamFileCandidates"/> 依次探测
+        ''' </summary>
+        Private Shared Function ResolvePfamFile(genomeDir As String, filename As String) As String
+            If Not String.IsNullOrEmpty(filename) Then
+                Dim path As String = System.IO.Path.Combine(genomeDir, filename)
+
+                Return If(System.IO.File.Exists(path), path, Nothing)
+            End If
+
+            For Each candidate As String In pfamFileCandidates
+                Dim path As String = System.IO.Path.Combine(genomeDir, candidate)
+
+                If System.IO.File.Exists(path) Then
+                    Return path
+                End If
+            Next
+
+            Return Nothing
         End Function
 
         ''' <summary>

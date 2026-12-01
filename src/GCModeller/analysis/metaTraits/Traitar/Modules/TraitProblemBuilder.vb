@@ -73,6 +73,19 @@ Namespace Traitar.Modules
         End Function
 
         ''' <summary>
+        ''' 从「基因组名 -&gt; PF 命中计数」构建嵌入配置
+        ''' </summary>
+        ''' <param name="counts">基因组名 -> （PF 编号 -> 命中次数）</param>
+        ''' <param name="minGenomes">词表剪枝阈值，默认为 1（不剪枝）</param>
+        ''' <param name="encoding">编码方式，默认为 per-genome 归一化计数</param>
+        Public Function CreateEmbedding(counts As IDictionary(Of String, Dictionary(Of String, Integer)),
+                                        Optional minGenomes As Integer = 1,
+                                        Optional encoding As PfamEncoding = PfamEncoding.NormalizedCount) As PfamEmbedding
+
+            Return PfamEmbedding.BuildVocabularyFromCounts(counts, minGenomes, encoding)
+        End Function
+
+        ''' <summary>
         ''' 装配训练数据集
         ''' </summary>
         ''' <param name="annotations">
@@ -89,22 +102,55 @@ Namespace Traitar.Modules
                               traits As IEnumerable(Of PhenotypeTrait),
                               embedding As PfamEmbedding) As TraitTrainingSet
 
+            ' 先一次性把蛋白质组折算成计数，后面装配训练集时就不再需要蛋白质组对象
+            Dim counts As New Dictionary(Of String, Dictionary(Of String, Integer))
+
+            If pfams IsNot Nothing Then
+                For Each genome As KeyValuePair(Of String, PfamString()) In pfams
+                    If genome.Value Is Nothing Then
+                        Continue For
+                    End If
+
+                    counts(genome.Key) = PfamEmbedding.CountDomains(genome.Value)
+                Next
+            End If
+
+            Return Build(annotations, counts, traits, embedding)
+        End Function
+
+        ''' <summary>
+        ''' 装配训练数据集（以 PF 命中计数作为特征来源）
+        ''' </summary>
+        ''' <remarks>
+        ''' 相比 <see cref="Build(IEnumerable(Of TraitAnnotation), IDictionary(Of String, PfamString()), IEnumerable(Of PhenotypeTrait), PfamEmbedding)"/>，
+        ''' 本重载不需要保留任意一份蛋白质组注释，因此可以配合
+        ''' <see cref="PfamEmbedding.LoadCounts"/> 做流式特征准备。
+        ''' </remarks>
+        ''' <param name="annotations">TraitAnnotation 训练数据集</param>
+        ''' <param name="counts">基因组名 -> （PF 编号 -> 命中次数）</param>
+        ''' <param name="traits">表型元数据</param>
+        ''' <param name="embedding">Pfam 嵌入配置</param>
+        Public Function Build(annotations As IEnumerable(Of TraitAnnotation),
+                              counts As IDictionary(Of String, Dictionary(Of String, Integer)),
+                              traits As IEnumerable(Of PhenotypeTrait),
+                              embedding As PfamEmbedding) As TraitTrainingSet
+
             Dim traitList As PhenotypeTrait() = traits.ToArray
             ' 基因组目录名规范化之后作为索引：
             ' "Carnobacterium_divergens" <-> "Carnobacterium divergens"
-            Dim genomes As New Dictionary(Of String, PfamString())
-            Dim genomeIds As New Dictionary(Of String, String)
+            Dim genomes As New Dictionary(Of String, String)
 
-            For Each genome As KeyValuePair(Of String, PfamString()) In pfams
-                Dim key As String = PfamEmbedding.NormalizeSpeciesName(genome.Key)
+            If counts IsNot Nothing Then
+                For Each genome As KeyValuePair(Of String, Dictionary(Of String, Integer)) In counts
+                    Dim key As String = PfamEmbedding.NormalizeSpeciesName(genome.Key)
 
-                If key.Length = 0 OrElse genomes.ContainsKey(key) Then
-                    Continue For
-                End If
+                    If key.Length = 0 OrElse genomes.ContainsKey(key) Then
+                        Continue For
+                    End If
 
-                genomes(key) = genome.Value
-                genomeIds(key) = genome.Key
-            Next
+                    genomes(key) = genome.Key
+                Next
+            End If
 
             ' 物种名 -> (表型名 -> 标签值)
             Dim labels As New Dictionary(Of String, Dictionary(Of String, String))
@@ -151,23 +197,26 @@ Namespace Traitar.Modules
             ' 只保留同时具备 Pfam 特征与至少一个表型标签的基因组
             Dim vectors As New List(Of SupportVector)
 
-            For Each genome As KeyValuePair(Of String, PfamString()) In genomes
+            For Each genome As KeyValuePair(Of String, String) In genomes
                 Dim profile As Dictionary(Of String, String) = Nothing
 
                 If Not labels.TryGetValue(genome.Key, profile) Then
                     Continue For
                 End If
 
-                Dim counts As Dictionary(Of String, Integer) = PfamEmbedding.CountDomains(genome.Value)
+                Dim hits As Dictionary(Of String, Integer) = Nothing
 
-                If counts.Count = 0 Then
+                If counts Is Nothing OrElse Not counts.TryGetValue(genome.Value, hits) Then
+                    Continue For
+                End If
+                If hits.Count = 0 Then
                     ' 没有任何 Pfam 结构域注释的基因组不参与训练
                     Continue For
                 End If
 
                 vectors.Add(New SupportVector With {
-                    .id = genomeIds(genome.Key),
-                    .Properties = embedding.Embed(counts),
+                    .id = genome.Value,
+                    .Properties = embedding.Embed(hits),
                     .labels = profile
                 })
             Next
