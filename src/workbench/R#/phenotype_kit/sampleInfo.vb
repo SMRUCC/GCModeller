@@ -619,7 +619,10 @@ Module DEGSample
     ''' </returns>
     ''' <example>
     ''' let group_vec = c("control","control","treat","control","treat","treat");
-    ''' let samples = sampleInfo(group_vec, group_vec);
+    ''' let samples = sampleInfo(c('A1','A2','A3','B1','B2','B3'), group_vec, metadata = data.frame(
+    '''     row.names = c('A1','A2','A3','B1','B2','B3'),
+    '''     source = c("a","b","c","d","e","f")
+    ''' ));
     ''' let analysis = make.analysis(samples, "control","treat");
     ''' let deg = limma(x, analysis);
     ''' 
