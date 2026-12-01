@@ -133,14 +133,14 @@ Public Module virtualCellularTools
     End Function
 
     <ExportAPI("as_cellmeta")>
-    <RApiReturn(GetType(CellMetadata))>
+    <RApiReturn(GetType(SampleMetadata))>
     Public Function as_cellmeta(<RRawVectorArgument(GetType(SampleInfo))> metadata As Object, Optional env As Environment = Nothing) As Object
         Dim pull As PipeIterator(Of SampleInfo) = pipeline.Stream(Of SampleInfo)(metadata, env)
 
         If pull.isError Then
             Return pull.getError
         Else
-            Return New CellMetadata(pull)
+            Return New SampleMetadata(pull)
         End If
     End Function
 

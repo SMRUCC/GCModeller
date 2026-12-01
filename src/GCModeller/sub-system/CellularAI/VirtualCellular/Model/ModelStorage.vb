@@ -19,7 +19,7 @@ Namespace Model
     ''' <item><description><c>manifest.tsv</c>：键值文本（版本、轴长、nnz、指纹、分组列、参考选择器、
     ''' 视图、扰动名、种子）；</description></item>
     ''' <item><description><c>genes.txt</c>：基因轴（一行一个）；</description></item>
-    ''' <item><description><c>cells.csv</c>：细胞元数据，<b>列集动态</b>（取自 <see cref="CellMetadata.Columns"/>），
+    ''' <item><description><c>cells.csv</c>：细胞元数据，<b>列集动态</b>（取自 <see cref="SampleMetadata.Columns"/>），
     ''' 因此未知列不会在往返中丢失；</description></item>
     ''' <item><description><c>controls.bin</c>：<c>rows, cols, nnz</c> + <c>indptr/indices/values</c>；</description></item>
     ''' <item><description><c>panel.&lt;view&gt;.bin</c>：该 view 下每条记录的 <c>effect/probability/offset</c>。</description></item>
@@ -110,7 +110,7 @@ Namespace Model
                     Call ReadPanel(zip, $"panel.{view}.bin", genes, rows)
                 Next
 
-                Dim metadata As CellMetadata = ReadMetadata(zip, EntryCells)
+                Dim metadata As SampleMetadata = ReadMetadata(zip, EntryCells)
 
                 If Not String.IsNullOrEmpty(manifest.GeneAxisHash) Then
                     Dim actual As String = ModelManifest.HashOf(genes)
@@ -338,7 +338,7 @@ Namespace Model
 #Region "cells & manifest"
 
         ''' <summary>
-        ''' 写出细胞元数据：表头取自 <see cref="CellMetadata.Columns"/>（动态全列），
+        ''' 写出细胞元数据：表头取自 <see cref="SampleMetadata.Columns"/>（动态全列），
         ''' 单遍流式写出，逐行顺序与细胞轴一致。
         ''' </summary>
         Private Sub WriteCells(zip As ZipArchive, name As String, model As VirtualCellModel)
@@ -361,7 +361,7 @@ Namespace Model
 
                     For k As Integer = 0 To columns.Length - 1
                         parts(k) = If(info Is Nothing, If(k = 0 OrElse k = 1, barcode, ""),
-                                            CellMetadata.ValueOf(info, columns(k)))
+                                            SampleMetadata.ValueOf(info, columns(k)))
                     Next
 
                     Call writer.WriteLine(String.Join(",", parts.Select(AddressOf Quote)))
@@ -430,8 +430,8 @@ Namespace Model
         End Function
 
         ''' <summary>从包内的 <c>cells.csv</c> 条目还原元数据（不落临时文件）。</summary>
-        Private Function ReadMetadata(zip As ZipArchive, name As String) As CellMetadata
-            Return CellMetadata.Parse(ReadText(zip, name))
+        Private Function ReadMetadata(zip As ZipArchive, name As String) As SampleMetadata
+            Return SampleMetadata.Parse(ReadText(zip, name))
         End Function
 
         Private Function ManifestText(manifest As ModelManifest) As String

@@ -1,4 +1,5 @@
 Imports Microsoft.VisualBasic.Math.LinearAlgebra.Matrix.Compressed
+Imports SMRUCC.genomics.GCModeller.Workbench.ExperimentDesigner.Contrast
 
 Namespace Data
 

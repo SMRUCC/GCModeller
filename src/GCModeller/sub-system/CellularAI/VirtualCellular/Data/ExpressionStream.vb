@@ -3,6 +3,7 @@ Imports Microsoft.VisualBasic.ComponentModel.Collection
 Imports Microsoft.VisualBasic.Math.LinearAlgebra.Matrix.Compressed
 Imports SMRUCC.genomics.Analysis.HTS.DataFrame
 Imports SMRUCC.genomics.GCModeller.Workbench.ExperimentDesigner
+Imports SMRUCC.genomics.GCModeller.Workbench.ExperimentDesigner.Contrast
 Imports std = System.Math
 
 Namespace Data
@@ -42,7 +43,7 @@ Namespace Data
         Public Property Controls As CsrMatrix
 
         ''' <summary>细胞元数据。</summary>
-        Public Property Metadata As CellMetadata
+        Public Property Metadata As SampleMetadata
 
         ''' <summary>实际生效的细胞筛选（未筛选时为空数组）。</summary>
         Public Property Filter As Selection()
@@ -81,7 +82,7 @@ Namespace Data
         ''' <param name="verbose">是否打印 nnz / 稀疏率 / 耗时</param>
         ''' <param name="groupBy">限流抽样的维度列（<c>Nothing</c> 表示不分组，全局抽样）</param>
         ''' <param name="limitPerGroup">每组的细胞上限；<c>0</c> 表示不限制</param>
-        Public Shared Function Load(exprPath As String, metadata As CellMetadata,
+        Public Shared Function Load(exprPath As String, metadata As SampleMetadata,
                                     Optional filter As Selection() = Nothing,
                                     Optional verbose As Boolean = True,
                                     Optional groupBy As String = Nothing,
@@ -199,7 +200,7 @@ Namespace Data
                 End If
 
                 For i As Integer = 0 To selectors.Length - 1
-                    If selectors(i).Matches(CellMetadata.ValueOf(info, selectors(i).Field)) Then
+                    If selectors(i).Matches(SampleMetadata.ValueOf(info, selectors(i).Field)) Then
                         Call members(i).Add(barcode)
                     End If
                 Next
@@ -346,7 +347,7 @@ Namespace Data
         ''' <param name="metadata">元数据</param>
         ''' <param name="groupBy">抽样维度列；空串表示不分组（整体抽样）</param>
         ''' <param name="limit">每组上限</param>
-        Private Shared Function SamplePerGroup(cells As String(), metadata As CellMetadata,
+        Private Shared Function SamplePerGroup(cells As String(), metadata As SampleMetadata,
                                                groupBy As String, limit As Integer) As String()
             If limit <= 0 Then
                 Return cells

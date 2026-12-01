@@ -398,34 +398,34 @@ Namespace Contrast
                 Case SelectionOperator.NotEquals
                     Return Not String.Equals(actual, m_value, StringComparison.OrdinalIgnoreCase)
                 Case SelectionOperator.Glob
-                    If CellMetadata.IsMissingValue(actual) Then
+                    If SampleMetadata.IsMissingValue(actual) Then
                         Return False
                     End If
 
                     Return Wildcard(actual, m_value)
                 Case SelectionOperator.In
-                    If CellMetadata.IsMissingValue(actual) Then
+                    If SampleMetadata.IsMissingValue(actual) Then
                         Return m_hasMissing
                     End If
 
                     Return m_set.Contains(actual)
                 Case SelectionOperator.NotIn
-                    If CellMetadata.IsMissingValue(actual) Then
+                    If SampleMetadata.IsMissingValue(actual) Then
                         Return Not m_hasMissing
                     End If
 
                     Return Not m_set.Contains(actual)
                 Case SelectionOperator.Missing
-                    Return CellMetadata.IsMissingValue(actual)
+                    Return SampleMetadata.IsMissingValue(actual)
                 Case SelectionOperator.Present
-                    Return Not CellMetadata.IsMissingValue(actual)
+                    Return Not SampleMetadata.IsMissingValue(actual)
                 Case Else
                     Throw New ArgumentException($"unknown selection operator '{[Operator]}'")
             End Select
         End Function
 
         ''' <summary>按 barcode 列表过滤（保持原有顺序）。</summary>
-        Public Function Apply(metadata As CellMetadata, cells As String()) As String()
+        Public Function Apply(metadata As SampleMetadata, cells As String()) As String()
             If metadata Is Nothing Then
                 Throw New ArgumentNullException(NameOf(metadata))
             End If

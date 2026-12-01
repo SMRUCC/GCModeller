@@ -158,7 +158,8 @@ Namespace Planning
                     Call ranking.Add(g)
                 Next
 
-                Dim ordered As Integer() = ranking.OrderByDescending(Function(g) score(g)(p)).ThenBy(Function(g) g).ToArray
+                Dim offset As Integer = p
+                Dim ordered As Integer() = ranking.OrderByDescending(Function(g) score(g)(offset)).ThenBy(Function(g) g).ToArray
                 Dim count As Integer = std.Min(std.Max(K(p), 0), ordered.Length)
                 Dim picked(count - 1) As Integer
                 Dim sign(count - 1) As Double
