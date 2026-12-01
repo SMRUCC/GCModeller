@@ -567,7 +567,7 @@ Module metaTraitsTool
             Dim sets As New Dictionary(Of String, PfamString())
 
             For Each name As String In slots.getNames
-                Dim proteome As PfamString() = tryGetProteome(slots.getByName(name), env)
+                Dim proteome As PfamString() = env.NullableVector(Of PfamString)(slots.getByName(name))
 
                 If proteome Is Nothing Then
                     Return Nothing
@@ -578,7 +578,7 @@ Module metaTraitsTool
 
             Return predictAll(predictor, sets)
         Else
-            Dim proteome As PfamString() = tryGetProteome(pfams, env)
+            Dim proteome As PfamString() = env.NullableVector(Of PfamString)(pfams)
 
             If proteome Is Nothing Then
                 Return Nothing
@@ -780,7 +780,7 @@ Module metaTraitsTool
             Dim sets As New Dictionary(Of String, PfamString())
 
             For Each name As String In slots.getNames
-                Dim proteome As PfamString() = tryGetProteome(slots.getByName(name), env)
+                Dim proteome As PfamString() = env.NullableVector(Of PfamString)(slots.getByName(name))
 
                 If proteome Is Nothing Then
                     Return Nothing
@@ -798,19 +798,4 @@ Module metaTraitsTool
             Return Nothing
         End If
     End Function
-
-    Private Function tryGetProteome(data As Object, env As Environment) As PfamString()
-        Dim stream As pipeline = pipeline.TryCreatePipeline(Of PfamString)(data, env)
-
-        If stream.isError Then
-            If env IsNot Nothing Then
-                Call env.AddMessage(stream.getError.ToString)
-            End If
-
-            Return Nothing
-        End If
-
-        Return stream.populates(Of PfamString)(env).ToArray
-    End Function
-
 End Module
