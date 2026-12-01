@@ -328,7 +328,7 @@ Namespace Traitar
             Dim n As Integer = 0
 
             loader.Index = store.models
-            Call loader.BuildIndexLookup(store.models)
+            loader.BuildIndexLookup(store.models)
 
             For Each item As PhenotypeModelIndex In store.models
                 If lazy Then

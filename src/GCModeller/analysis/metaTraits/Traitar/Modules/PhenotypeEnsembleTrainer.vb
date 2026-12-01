@@ -228,7 +228,13 @@ Namespace Traitar.Modules
                     End Try
 
                     SyncLock locker
-                        Call sink(trait.trait_name, model)
+                        Try
+                            Call sink(trait.trait_name, model)
+                        Catch ex As Exception
+                            ' 落盘失败不应该让整轮训练崩掉（并行主体一旦抛出，
+                            ' 异常会被包成 AggregateException 直接终止进程）
+                            Call Console.WriteLine($"[phenotype] persist '{trait.trait_name}' failed: {ex.GetType.Name}: {ex.Message}")
+                        End Try
 
                         completed += 1
 
