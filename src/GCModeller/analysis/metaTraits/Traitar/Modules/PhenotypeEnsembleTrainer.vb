@@ -225,7 +225,7 @@ Namespace Traitar.Modules
                 y(i) = value
             Next
 
-            Dim specs As EnsembleLearnerSpec() = EnsembleLearnerFactory.CreateRegressors(dims, Compact)
+            Dim specs As EnsembleLearnerSpec() = EnsembleLearnerFactory.CreateRegressors(dims, Compact, labels.Length)
             Dim learners As IRegressorLearner() = specs.Select(Function(s) s.Regressor).ToArray()
             Dim weight As EnsembleWeightResult = ResolveWeights(
                 learners.Length,

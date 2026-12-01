@@ -100,9 +100,15 @@ Namespace Traitar.Models
                 Return PredictEnsemble(result, vector)
             End If
 
-            ' 预测之前必须应用与训练时完全相同的 range transform
-            Dim scaled As Node() = Model.transform.Transform(features)
-            Dim pred As SVMPrediction = Microsoft.VisualBasic.MachineLearning.SVM.Prediction.Predict(Model.model, scaled)
+            ' 预测之前必须应用与训练时完全相同的变换；新训练的模型不做缩放
+            ' （transform 为 Nothing），此时直接使用原始节点即可
+            Dim input As Node() = features
+
+            If Model.transform IsNot Nothing Then
+                input = Model.transform.Transform(features)
+            End If
+
+            Dim pred As SVMPrediction = Microsoft.VisualBasic.MachineLearning.SVM.Prediction.Predict(Model.model, input)
 
             If Model.SVR Then
                 ' 回归模型：unifyValue 即为回归预测值

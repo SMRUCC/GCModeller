@@ -9,6 +9,9 @@ Imports SMRUCC.genomics.Analysis.VirtualCellular.Model
 Imports SMRUCC.genomics.Analysis.VirtualCellular.Perturbation
 Imports SMRUCC.genomics.BioSystem
 Imports SMRUCC.genomics.BioSystem.Intervention
+Imports SMRUCC.genomics.GCModeller.Workbench.ExperimentDesigner
+Imports SMRUCC.Rsharp.Runtime
+Imports SMRUCC.Rsharp.Runtime.Internal.[Object]
 Imports SMRUCC.Rsharp.Runtime.Interop
 
 ''' <summary>
@@ -42,6 +45,18 @@ Public Module virtualCellularTools
     <ExportAPI("load_expr")>
     Public Function LoadExpression(expr As String, meta As String, Optional stages As String() = Nothing, Optional limit As Integer = 0) As ExpressionStream
         Return ExpressionStream.Load(expr, meta, stages, verbose:=True, limitPerStage:=limit)
+    End Function
+
+    <ExportAPI("as_cellmeta")>
+    <RApiReturn(GetType(CellMetadata))>
+    Public Function as_cellmeta(<RRawVectorArgument(GetType(SampleInfo))> metadata As Object, Optional env As Environment = Nothing) As Object
+        Dim pull As PipeIterator(Of SampleInfo) = pipeline.Stream(Of SampleInfo)(metadata, env)
+
+        If pull.isError Then
+            Return pull.getError
+        Else
+            Return New CellMetadata(pull)
+        End If
     End Function
 
     ''' <summary>

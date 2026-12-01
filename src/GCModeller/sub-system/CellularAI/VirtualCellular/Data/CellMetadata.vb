@@ -1,6 +1,5 @@
-Imports System
-Imports Microsoft.VisualBasic.ComponentModel.Collection.Generic
 Imports Microsoft.VisualBasic.Data.Framework
+Imports Microsoft.VisualBasic.Linq
 Imports SMRUCC.genomics.GCModeller.Workbench.ExperimentDesigner
 
 Namespace Data
@@ -27,7 +26,7 @@ Namespace Data
         Public Property Samples As SampleInfo()
 
         ''' <summary>barcode → 记录下标。</summary>
-        Private m_index As Dictionary(Of String, Integer)
+        Dim m_index As Dictionary(Of String, Integer)
 
         ''' <summary>记录数。</summary>
         Public ReadOnly Property Count As Integer
@@ -36,6 +35,14 @@ Namespace Data
             End Get
         End Property
 
+        Sub New()
+        End Sub
+
+        Sub New(metadata As IEnumerable(Of SampleInfo))
+            Samples = metadata.SafeQuery.ToArray
+            Call BuildIndex()
+        End Sub
+
         ''' <summary>从 CSV 反序列化元数据表。</summary>
         ''' <param name="path">元数据 CSV 路径（首行为表头）</param>
         Public Shared Function Load(path As String) As CellMetadata
@@ -43,7 +50,7 @@ Namespace Data
                 Throw New ArgumentException("the metadata path is empty", NameOf(path))
             End If
 
-            Dim records As List(Of SampleInfo) = path.LoadCsv(Of SampleInfo)()
+            Dim records As List(Of SampleInfo) = path.LoadCsv(Of SampleInfo)(mute:=True)
             Dim metadata As New CellMetadata With {
                 .Samples = records.ToArray
             }

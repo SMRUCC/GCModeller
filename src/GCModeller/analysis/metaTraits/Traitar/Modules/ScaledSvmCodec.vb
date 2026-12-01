@@ -65,7 +65,7 @@ Namespace Traitar.Modules
 
             Dim manifest As ModelManifest = ModelManifest.Create(kind, "base", AlgorithmName)
 
-            manifest.featureWidth = GetFeatureWidth(svm)
+            manifest.featureWidth = GetFeatureWidth(model, svm)
             manifest.SetInteger("inputOffset", inputOffset)
             manifest.SetInteger("indexOffset", indexOffset)
 
@@ -103,15 +103,26 @@ Namespace Traitar.Modules
             If String.Equals(manifest.kind, "classifier", StringComparison.OrdinalIgnoreCase) Then
                 Return New ScaledSvmClassifier(svm, manifest.classes,
                                                GetInteger(manifest, "indexOffset", 1),
-                                               GetInteger(manifest, "inputOffset", 1))
+                                               GetInteger(manifest, "inputOffset", 1),
+                                               manifest.featureWidth)
             Else
-                Return New ScaledSvmRegressor(svm, GetInteger(manifest, "inputOffset", 1))
+                Return New ScaledSvmRegressor(svm, GetInteger(manifest, "inputOffset", 1),
+                                              manifest.featureWidth)
             End If
         End Function
 
-        Private Shared Function GetFeatureWidth(svm As SVMModel) As Integer
+        ''' <summary>
+        ''' 取基模型的特征维度：优先使用适配器自身携带的宽度（新模型不做缩放，
+        ''' 没有 <see cref="RangeTransform"/> 可读），回退到 transform 的维度。
+        ''' </summary>
+        Private Shared Function GetFeatureWidth(model As Object, svm As SVMModel) As Integer
+            Dim schema As IFeatureSchema = TryCast(model, IFeatureSchema)
+
+            If schema IsNot Nothing AndAlso schema.FeatureWidth > 0 Then
+                Return schema.FeatureWidth
+            End If
             ' RangeTransform 的字段是 Friend，借其 JSON 数据模型读取维度
-            If TypeOf svm.transform Is RangeTransform Then
+            If svm IsNot Nothing AndAlso TypeOf svm.transform Is RangeTransform Then
                 Return New RangeTransformModel(svm.transform).length
             End If
 

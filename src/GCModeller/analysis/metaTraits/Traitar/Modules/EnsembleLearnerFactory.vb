@@ -72,12 +72,16 @@ Namespace Traitar.Modules
                                           Optional compact As Boolean = False) As EnsembleLearnerSpec()
 
             Dim list As New List(Of EnsembleLearnerSpec)()
-            Dim gamma As Double = If(dims > 0, 1.0R / dims, 0.5R)
+            ' SVM 已改为「不做 RangeTransform 缩放」（详见 ScaledSvmLearners.vb 文件头），
+            ' 因此默认 gamma 需要放大 4 倍才能与旧模型的核宽度等价
+            Dim gamma As Double = If(dims > 0, ScaledSvmHelper.UnscaledGammaFactor / dims, 0.5R)
 
+            ' 使用压实版本：训练后立即丢弃对训练矩阵的引用，避免每个表型的稠密
+            ' 特征矩阵被模型对象长期钉在内存里
             Call list.Add(New EnsembleLearnerSpec With {
                 .Algorithm = EnsembleAlgorithm.NaiveBayes,
                 .Name = "naive-bayes",
-                .Classifier = New NaiveBayesClassifierLearner With {.Smoothing = 1.0R},
+                .Classifier = New CompactNaiveBayesLearner With {.Smoothing = 1.0R},
                 .Parameters = New Dictionary(Of String, Double) From {{"smoothing", 1.0R}}
             })
             Call list.Add(New EnsembleLearnerSpec With {
@@ -136,11 +140,17 @@ Namespace Traitar.Modules
         ''' </summary>
         ''' <param name="dims">特征维度，用于推导 SVM 的默认 gamma</param>
         ''' <param name="compact">精简模式：减少随机森林树数与 XGBoost 轮数</param>
+        ''' <param name="samples">
+        ''' 参与训练的样本数量。MLR 会在 dims × dims 的矩阵上求解正规方程，
+        ''' 当特征维度大于样本数时必然秩亏、解不稳定，而且单次分配约 dims²×8 字节
+        ''' （8000 维即 512MB），因此这种情况下直接跳过 MLR。
+        ''' </param>
         Public Function CreateRegressors(Optional dims As Integer = 0,
-                                         Optional compact As Boolean = False) As EnsembleLearnerSpec()
+                                         Optional compact As Boolean = False,
+                                         Optional samples As Integer = 0) As EnsembleLearnerSpec()
 
             Dim list As New List(Of EnsembleLearnerSpec)()
-            Dim gamma As Double = If(dims > 0, 1.0R / dims, 0.5R)
+            Dim gamma As Double = If(dims > 0, ScaledSvmHelper.UnscaledGammaFactor / dims, 0.5R)
             Dim trees As Integer = If(compact, 30, 100)
             Dim rounds As Integer = If(compact, 10, 30)
 
@@ -170,12 +180,16 @@ Namespace Traitar.Modules
                     {"standardize", 1.0R}
                 }
             })
-            Call list.Add(New EnsembleLearnerSpec With {
-                .Algorithm = EnsembleAlgorithm.Mlr,
-                .Name = "mlr",
-                .Regressor = New MlrRegressorLearner(),
-                .Parameters = New Dictionary(Of String, Double)()
-            })
+            ' 宽特征（dims >= 样本数）时 MLR 必然秩亏，且会在 d×d 矩阵上分配约
+            ' 512MB（8000 维）之后才失败，所以按样本数量直接跳过
+            If Not (samples > 0 AndAlso dims >= samples) Then
+                Call list.Add(New EnsembleLearnerSpec With {
+                    .Algorithm = EnsembleAlgorithm.Mlr,
+                    .Name = "mlr",
+                    .Regressor = New MlrRegressorLearner(),
+                    .Parameters = New Dictionary(Of String, Double)()
+                })
+            End If
             Call list.Add(New EnsembleLearnerSpec With {
                 .Algorithm = EnsembleAlgorithm.BayesianRegression,
                 .Name = "bayesian-regression",

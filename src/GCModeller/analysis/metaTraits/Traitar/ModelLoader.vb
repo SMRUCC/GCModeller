@@ -190,11 +190,13 @@ Namespace Traitar
                 End If
 
                 If model.Model IsNot Nothing Then
-                    If Not TypeOf model.Model.transform Is RangeTransform Then
-                        ' SvmModelJSON 在还原时要求 rangeTransform 不为空
+                    ' transform 为 Nothing 表示「训练时未做特征缩放」（新格式，支持稀疏
+                    ' 支持向量）；RangeTransform 表示旧的缩放模型。两者都可以落盘，
+                    ' 只有其它未知的变换类型才视为不可序列化
+                    If model.Model.transform IsNot Nothing AndAlso Not TypeOf model.Model.transform Is RangeTransform Then
                         If model.Ensemble Is Nothing Then
                             model.Status = "skipped"
-                            model.ErrorMessage = "the range transform of this model is not a RangeTransform"
+                            model.ErrorMessage = "the range transform of this model is not supported for serialization"
                         End If
                         model.Model = Nothing
                     Else

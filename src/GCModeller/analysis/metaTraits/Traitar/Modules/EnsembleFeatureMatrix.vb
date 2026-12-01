@@ -99,5 +99,70 @@ Namespace Traitar.Modules
             Return nodes
         End Function
 
+        ''' <summary>
+        ''' 把 0-based 稠密向量转换为**稀疏** <see cref="Node"/>()：只保留非零维度。
+        ''' </summary>
+        ''' <remarks>
+        ''' <para>
+        ''' libsvm 的 <c>Problem</c> 与核函数本身按稀疏节点实现（缺失维度视为 0），
+        ''' 因此对于「未做 RangeTransform 缩放」的数据，剔除 0 值维度是精确等价的。
+        ''' Pfam 丰度向量通常只有 20%~40% 的维度非零，稀疏化可以把训练期与模型
+        ''' 常驻的节点数量减少 3~5 倍。
+        ''' </para>
+        ''' <para>
+        ''' 注意：<see cref="Microsoft.VisualBasic.MachineLearning.SVM.Kernel"/> 的
+        ''' <c>dot</c> 函数会直接读取 <c>nodes(0)</c>，所以全零向量必须保留一个
+        ''' 占位节点，不能返回空数组。
+        ''' </para>
+        ''' </remarks>
+        ''' <param name="vector">0-based 稠密特征向量</param>
+        ''' <param name="offset">特征索引基，训练与预测必须一致</param>
+        Public Function ToSparseNodes(vector As Double(), Optional offset As Integer = 1) As Node()
+            If vector Is Nothing OrElse vector.Length = 0 Then
+                Return New Node() {New Node(offset, 0.0R)}
+            End If
+
+            Dim list As New List(Of Node)()
+
+            For i As Integer = 0 To vector.Length - 1
+                If vector(i) <> 0.0R Then
+                    Call list.Add(New Node(i + offset, vector(i)))
+                End If
+            Next
+
+            If list.Count = 0 Then
+                ' 全零向量：保留一个 0 值节点，避免下游读取 nodes(0) 时越界
+                Return New Node() {New Node(offset, 0.0R)}
+            End If
+
+            Return list.ToArray
+        End Function
+
+        ''' <summary>
+        ''' 从节点数组之中剔除值为 0 的维度（保持下标升序）。
+        ''' </summary>
+        ''' <param name="nodes">稠密或者已经稀疏的节点数组</param>
+        Public Function Sparse(nodes As Node()) As Node()
+            If nodes Is Nothing Then
+                Return Nothing
+            End If
+
+            Dim list As New List(Of Node)(nodes.Length)
+
+            For i As Integer = 0 To nodes.Length - 1
+                If nodes(i).index > 0 AndAlso nodes(i).value <> 0.0R Then
+                    Call list.Add(nodes(i))
+                End If
+            Next
+
+            If list.Count = 0 Then
+                Dim index As Integer = If(nodes.Length > 0 AndAlso nodes(0).index > 0, nodes(0).index, 1)
+
+                Return New Node() {New Node(index, 0.0R)}
+            End If
+
+            Return list.ToArray
+        End Function
+
     End Module
 End Namespace
