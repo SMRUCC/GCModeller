@@ -78,6 +78,7 @@ Imports SMRUCC.genomics.GCModeller.Workbench.ExperimentDesigner
 Imports SMRUCC.Rsharp.Interpreter.ExecuteEngine
 Imports SMRUCC.Rsharp.Interpreter.ExecuteEngine.ExpressionSymbols.DataSets
 Imports SMRUCC.Rsharp.Runtime
+Imports SMRUCC.Rsharp.Runtime.Components
 Imports SMRUCC.Rsharp.Runtime.Internal.ConsolePrinter
 Imports SMRUCC.Rsharp.Runtime.Internal.Object
 Imports SMRUCC.Rsharp.Runtime.Interop
@@ -297,10 +298,10 @@ Module DEGSample
                 .Select(Function(c) c.ToHtmlColor) _
                 .ToArray
 
-            For Each grp In groups
+            For Each grp As IGrouping(Of String, SampleInfo) In groups
                 Dim htmlCode As String = ++colors
 
-                For Each sample In grp
+                For Each sample As SampleInfo In grp
                     sample.color = htmlCode
                 Next
             Next
@@ -578,7 +579,7 @@ Module DEGSample
     <ExportAPI("write.sampleinfo")>
     <MethodImpl(MethodImplOptions.AggressiveInlining)>
     Public Function WriteSampleInfo(sampleinfo As SampleInfo(), file$) As Boolean
-        Return sampleinfo.SaveTo(file)
+        Return sampleinfo.SaveTo(file, silent:=True)
     End Function
 
     ''' <summary>
@@ -599,6 +600,10 @@ Module DEGSample
     ''' <param name="inject_order">
     ''' the sample injection order of each sample, the default injection order of 
     ''' each sample is its index order in the input sample id vector.
+    ''' </param>
+    ''' <param name="metadata">
+    ''' the additional metadata of each sample, which can be a data frame object that contains the additional metadata of each sample.
+    ''' this dataframe object must have the row names as the sample id, and the column names as the metadata name, and the cell value as the metadata value of each sample.
     ''' </param>
     ''' <param name="env">the R# runtime environment object.</param>
     ''' <returns>
@@ -628,6 +633,7 @@ Module DEGSample
                                     Optional color As String() = Nothing,
                                     Optional batch As Integer() = Nothing,
                                     Optional inject_order As Integer() = Nothing,
+                                    Optional metadata As Rdataframe = Nothing,
                                     Optional env As Environment = Nothing) As Object
 
         If ID.IsNullOrEmpty OrElse sample_info.IsNullOrEmpty Then
@@ -661,6 +667,31 @@ Module DEGSample
                 .shape = "circle"
             }
         Next
+
+        If Not metadata Is Nothing Then
+            Dim slice = metadata.sliceByRow(list.Keys.ToArray, env, strict:=True)
+
+            If slice Like GetType(Message) Then
+                Return slice.TryCast(Of Message)
+            Else
+                metadata = slice.TryCast(Of Rdataframe)
+            End If
+
+            Dim metaRows As Dictionary(Of String, NamedCollection(Of Object)) = metadata _
+                .forEachRow _
+                .ToDictionary(Function(a)
+                                  Return a.name
+                              End Function)
+            Dim colnames As String() = metadata.colnames
+
+            For Each sample As SampleInfo In list
+                Dim data As String() = CLRVector.asCharacter(metaRows(sample.ID).value)
+
+                For i As Integer = 0 To colnames.Length - 1
+                    Call sample.setMetadata(colnames(i), data(i))
+                Next
+            Next
+        End If
 
         Return list.ToArray
     End Function

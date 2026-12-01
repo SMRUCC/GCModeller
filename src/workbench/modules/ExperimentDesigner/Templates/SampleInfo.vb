@@ -122,6 +122,16 @@ Public Class SampleInfo : Inherits SampleGroup
         Return $"[{ID} - {sample_info}({color})] {sample_name}"
     End Function
 
+    Public Function setMetadata(key As String, value As String) As SampleInfo
+        If metadata.IsNullOrEmpty Then
+            metadata = New Dictionary(Of String, String)
+        End If
+
+        metadata(key) = value
+
+        Return Me
+    End Function
+
     Public Shared Iterator Function FromTagGroup(tags As NamedCollection(Of String),
                                                  Optional color As String = "#FF0000",
                                                  Optional shape As String = "21") As IEnumerable(Of SampleInfo)

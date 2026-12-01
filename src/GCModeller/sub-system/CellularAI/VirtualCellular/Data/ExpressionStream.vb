@@ -171,6 +171,44 @@ Namespace Data
         Public Shared Function LoadContexts(exprPath As String, metaPath As String, selectors As Selection(),
                                             Optional limitPerGroup As Integer = 0,
                                             Optional verbose As Boolean = True) As PerturbContext()
+
+            Return LoadContexts(exprPath, CellMetadata.Load(metaPath), selectors, limitPerGroup:=limitPerGroup, verbose:=verbose)
+        End Function
+
+        ''' <summary>
+        ''' <b>单趟扫描</b>同时抽出多个上下文的细胞子集，每个子集是一个独立可用的
+        ''' <see cref="PerturbContext"/>。
+        ''' </summary>
+        ''' <param name="exprPath">表达矩阵 CSV（行=基因，列=细胞）</param>
+        ''' <param name="metadata">细胞元数据</param>
+        ''' <param name="selectors">
+        ''' 上下文选择器（每个选择器对应一个上下文，名称取 <see cref="Selection.Name"/>）。
+        ''' 语法见 <see cref="Selection"/>：<c>type==normal</c> / <c>stage~IV*</c> /
+        ''' <c>stage in (II,III)</c> / <c>batch!=&lt;missing&gt;</c>。
+        ''' </param>
+        ''' <param name="limitPerGroup">
+        ''' 每个上下文最多保留的细胞数；<c>0</c> 表示不限制（默认，用该组全部细胞）。
+        ''' 限制时按表内顺序等距抽样，避免随机抽样引入的块效应。
+        ''' </param>
+        ''' <param name="verbose">是否打印 nnz / 耗时诊断</param>
+        ''' <remarks>
+        ''' <para>
+        ''' <b>为什么必须单趟</b>：大矩阵（数 GB）解析一遍是分钟级到十几分钟，
+        ''' "每个上下文各扫一遍"会线性放大成小时级。这里把各组的细胞取并集，
+        ''' 一次 <see cref="Document.StreamRows"/> 建成并集矩阵，再按行切分（<c>O(nnz)</c>）。
+        ''' </para>
+        ''' <para>
+        ''' <b>行序语义</b>：<c>AsCsrMatrix(rows, sample_ids)</c> 的行序 = "keptCells"
+        ''' 顺序（即表头顺序），因此切分时只需"细胞 barcode → 并集行号"的映射。
+        ''' </para>
+        ''' <para>
+        ''' 返回的上下文按 <paramref name="selectors"/> 的顺序排列；某个选择器命中 0 个细胞时直接抛错，
+        ''' 避免"少跑了一个上下文却以为成功"。
+        ''' </para>
+        ''' </remarks>
+        Public Shared Function LoadContexts(exprPath As String, metadata As CellMetadata, selectors As Selection(),
+                                            Optional limitPerGroup As Integer = 0,
+                                            Optional verbose As Boolean = True) As PerturbContext()
             If Not File.Exists(exprPath) Then
                 Throw New FileNotFoundException($"expression matrix not found: {exprPath}", exprPath)
             End If
@@ -178,7 +216,6 @@ Namespace Data
                 Throw New ArgumentException("at least one context selector is required", NameOf(selectors))
             End If
 
-            Dim metadata As CellMetadata = CellMetadata.Load(metaPath)
             Dim allCells As String() = exprPath.ReadFirstLine.ParseHeaders
             Dim members As New List(Of List(Of String))
 

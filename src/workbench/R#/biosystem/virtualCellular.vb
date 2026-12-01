@@ -51,7 +51,7 @@ Public Module virtualCellularTools
     ''' </param>
     ''' <param name="limit">每组最多保留的细胞数；0 表示不限制</param>
     <ExportAPI("load_expr")>
-    Public Function LoadExpression(expr As String, meta As String,
+    Public Function LoadExpression(expr As String, meta As CellMetadata,
                                    Optional filter As String() = Nothing,
                                    Optional group_by As String = Nothing,
                                    Optional limit As Integer = 0) As ExpressionStream
@@ -134,14 +134,14 @@ Public Module virtualCellularTools
     End Function
 
     <ExportAPI("as_cellmeta")>
-    <RApiReturn(GetType(SampleMetadata))>
+    <RApiReturn(GetType(CellMetadata))>
     Public Function as_cellmeta(<RRawVectorArgument(GetType(SampleInfo))> metadata As Object, Optional env As Environment = Nothing) As Object
         Dim pull As PipeIterator(Of SampleInfo) = pipeline.Stream(Of SampleInfo)(metadata, env)
 
         If pull.isError Then
             Return pull.getError
         Else
-            Return New SampleMetadata(pull)
+            Return New CellMetadata(pull)
         End If
     End Function
 
@@ -170,7 +170,7 @@ Public Module virtualCellularTools
     ''' </remarks>
     <ExportAPI("load_contexts")>
     <RApiReturn(GetType(PerturbContext))>
-    Public Function LoadContexts(expr As String, meta As String, selectors As String(),
+    Public Function LoadContexts(expr As String, meta As CellMetadata, selectors As String(),
                                  Optional names As String() = Nothing,
                                  Optional limit As Integer = 0) As PerturbContext()
         Dim groups As Selection() = Selection.ParseAll(selectors)
