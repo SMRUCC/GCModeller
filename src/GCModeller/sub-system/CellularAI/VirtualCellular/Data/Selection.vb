@@ -117,6 +117,9 @@ Namespace Data
 
             selection.Raw = raw
 
+            ' 立即编译：名称、取值规范化都在这里定下来，语法错误也在入口处暴露
+            Call selection.EnsurePrepared()
+
             Return selection
         End Function
 
@@ -220,10 +223,13 @@ Namespace Data
                 Case SelectionOperator.Equals, SelectionOperator.NotEquals
                     selection.Values = {value}
 
+                    ' ==<missing> / !=<missing> 是互为反面的两种写法
+                    Dim negative As Boolean = op = SelectionOperator.NotEquals
+
                     If IsToken(value, MissingToken) Then
-                        selection.[Operator] = SelectionOperator.Missing
+                        selection.[Operator] = If(negative, SelectionOperator.Present, SelectionOperator.Missing)
                     ElseIf IsToken(value, PresentToken) Then
-                        selection.[Operator] = SelectionOperator.Present
+                        selection.[Operator] = If(negative, SelectionOperator.Missing, SelectionOperator.Present)
                     Else
                         selection.[Operator] = op
                     End If

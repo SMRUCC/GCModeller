@@ -60,22 +60,23 @@ Namespace Data
             End If
 
             Dim spec As New ContrastSpec With {.Raw = raw}
-            Dim atGt As Integer = body.IndexOf(">"c)
+            Dim atSemi As Integer = body.IndexOf(";"c)
+            Dim atGt As Integer = -1
 
-            If atGt > 0 Then
+            If atSemi < 0 Then
+                atGt = SeparatorGt(body)
+            End If
+
+            If atSemi > 0 AndAlso atSemi < body.Length - 1 Then
+                spec.[Case] = Selection.Parse(body.Substring(0, atSemi))
+                spec.Control = Selection.Parse(body.Substring(atSemi + 1))
+            ElseIf atGt > 0 AndAlso atGt < body.Length - 1 Then
                 spec.[Case] = Selection.Parse(body.Substring(0, atGt))
                 spec.Control = Selection.Parse(body.Substring(atGt + 1))
             Else
-                Dim atSemi As Integer = body.IndexOf(";"c)
-
-                If atSemi <= 0 OrElse atSemi >= body.Length - 1 Then
-                    Throw New ArgumentException(
-                        $"the contrast '{raw}' must be written as 'case>control' or 'name=case;control'",
-                        NameOf(text))
-                End If
-
-                spec.[Case] = Selection.Parse(body.Substring(0, atSemi))
-                spec.Control = Selection.Parse(body.Substring(atSemi + 1))
+                Throw New ArgumentException(
+                    $"the contrast '{raw}' must be written as 'case>control' or 'name=case;control'",
+                    NameOf(text))
             End If
 
             spec.Name = If(String.IsNullOrWhiteSpace(title), spec.DefaultName(), Selection.Sanitize(title))
@@ -98,12 +99,12 @@ Namespace Data
             Return result
         End Function
 
-        ''' <summary>缺省名称：<c>{case}&gt;{control}</c>（文件名安全化）。</summary>
+        ''' <summary>缺省名称：<c>{case}_vs_{control}</c>（可直接用作文件名 / 目录名）。</summary>
         Public Function DefaultName() As String
             Dim left As String = If([Case] Is Nothing, "", [Case].DefaultName())
             Dim right As String = If(Control Is Nothing, "", Control.DefaultName())
 
-            Return Selection.Sanitize($"{left}>{right}")
+            Return Selection.Sanitize($"{left}_vs_{right}")
         End Function
 
         ''' <summary>
@@ -136,6 +137,27 @@ Namespace Data
         ''' 于是 <c>stage==II</c> / <c>stage!=II</c> 不会被误判成"名字=...",
         ''' 而 <c>II=stage==II;...</c> 的第一个 <c>=</c> 会被识别为命名分隔符。
         ''' </remarks>
+        ''' <summary>
+        ''' 找出作分隔符的 <c>&gt;</c>：跳过 <c>&lt;missing&gt;</c> / <c>&lt;present&gt;</c> 里的那个尖括号。
+        ''' </summary>
+        Private Shared Function SeparatorGt(body As String) As Integer
+            Dim at As Integer = body.IndexOf(">"c)
+
+            While at >= 0
+                Dim head As String = body.Substring(0, at).TrimEnd()
+
+                If Not (head.EndsWith("<missing", StringComparison.OrdinalIgnoreCase) OrElse
+                        head.EndsWith("<present", StringComparison.OrdinalIgnoreCase)) Then
+
+                    Return at
+                End If
+
+                at = body.IndexOf(">"c, at + 1)
+            End While
+
+            Return -1
+        End Function
+
         Private Shared Function NameSeparator(raw As String) As Integer
             Dim at As Integer = raw.IndexOf("="c)
 

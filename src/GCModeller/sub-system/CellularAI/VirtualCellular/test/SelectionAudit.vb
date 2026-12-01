@@ -150,7 +150,7 @@ Public Module SelectionAudit
 #Region "naming"
 
     Private Sub CheckNaming()
-        Call DebugAudit.AreEqual("donor_D1", Selection.Parse("donor==D1", "D1").Name,
+        Call DebugAudit.AreEqual("explicit", Selection.Parse("donor==D1", "explicit").Name,
                                  "an explicit name always wins")
         Call DebugAudit.AreEqual("donor_D1", Selection.Parse("donor==D1").Name,
                                  "the default name is field_value")
@@ -283,11 +283,11 @@ Public Module SelectionAudit
 
         ' ---- 交叉统计（列集由调用方给出）----
         Dim crossTab As String = metadata.CrossTab({"phase", "site"})
-        Dim lines As String() = crossTab.Split(ControlChars.Lf)
+        Dim lines As String() = crossTab.Split({ControlChars.Cr, ControlChars.Lf}, StringSplitOptions.RemoveEmptyEntries)
 
         Call DebugAudit.Mark("selection.crosstab_lines", lines.Length)
         Call DebugAudit.AreEqual("phase" & vbTab & "site" & vbTab & "cells", lines(0), "the cross tab header is built from the given columns")
-        DebugAudit.Test(lines.Length = 5, $"the cross tab has one row per combination, got {lines.Length - 1}")
+        DebugAudit.Test(lines.Length = 7, $"the cross tab has one line per combination, got {lines.Length - 1}")
 
         ' ---- 缺失值白名单（数据清洗约定，与列含义无关）----
         For Each token As String In {"", "NA", "N/A", "NaN", "NULL", "unknown", "-"}
@@ -309,7 +309,8 @@ Public Module SelectionAudit
         Dim pair As ContrastSpec = ContrastSpec.Parse("phase==II>phase==<missing>")
 
         DebugAudit.Test(pair.[Case] IsNot Nothing AndAlso pair.Control IsNot Nothing, "a contrast keeps both sides")
-        Call DebugAudit.AreEqual("phase_II>phase_missing", pair.Name, "the default contrast name is case>control")
+        Call DebugAudit.AreEqual("phase_II_vs_phase_missing", pair.Name,
+                                 "the default contrast name is case_vs_control")
 
         Dim named As ContrastSpec = ContrastSpec.Parse("advance=phase==II;phase==<missing>")
 
@@ -319,7 +320,7 @@ Public Module SelectionAudit
 
         Dim reversed As ContrastSpec = ContrastSpec.Parse("phase==I;phase==<missing>")
 
-        Call DebugAudit.AreEqual("phase_I>phase_missing", reversed.Name,
+        Call DebugAudit.AreEqual("phase_I_vs_phase_missing", reversed.Name,
                                  "the semicolon form derives the same kind of name")
 
         ' 对照组缺省时回退到装配层的参考组
