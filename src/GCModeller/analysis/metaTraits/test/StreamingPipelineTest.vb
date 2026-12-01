@@ -19,10 +19,13 @@ Imports System.Globalization
 Imports System.IO
 Imports System.Linq
 Imports Microsoft.VisualBasic.ApplicationServices.Debugging
+Imports Microsoft.VisualBasic.Data.Framework
 Imports Microsoft.VisualBasic.MachineLearning.SVM.StorageProcedure
+Imports SMRUCC.genomics.Analysis.metaTraits
 Imports SMRUCC.genomics.Analysis.metaTraits.Traitar
 Imports SMRUCC.genomics.Analysis.metaTraits.Traitar.Models
 Imports SMRUCC.genomics.Analysis.metaTraits.Traitar.Modules
+Imports SMRUCC.genomics.ProteinModel
 
 Friend Module StreamingPipelineTest
 
@@ -39,12 +42,168 @@ Friend Module StreamingPipelineTest
 
         Call RunSafe("streaming-train", Sub() TestStreamingTraining(report))
         Call RunSafe("streaming-predict", Sub() TestStreamingPrediction(report))
+        Call RunSafe("counts-ingest", Sub() TestCountsIngest(report))
 
         Call WriteReport(report)
 
         Dim delta As Integer = Assert.Failures - before
 
         Call DebugAudit.Mark("case:streaming-pipeline", If(delta = 0, "PASS", $"FAIL ({delta} assertion(s))"))
+    End Sub
+
+    ''' <summary>
+    ''' Pfam 计数流式读取（<see cref="PfamEmbedding.LoadCounts"/>）与旧的
+    ''' 「蛋白质组 -&gt; CountDomains」路径必须完全等价，且基于计数的
+    ''' <see cref="TraitProblemBuilder.Build"/> 重载产出的特征向量必须逐位一致。
+    ''' </summary>
+    Private Sub TestCountsIngest(report As List(Of String))
+        Dim source As String = "K:\cultral_medium\bacterials"
+
+        If Not Directory.Exists(source) Then
+            Call Record(report, "counts-ingest", $"SKIPPED (missing '{source}')")
+            Return
+        End If
+
+        ' 只挑 3 个基因组做等价性校验（真实目录有 1000+ 个，不适合放进单元测试）
+        Dim sample As String() = Directory.GetDirectories(source).OrderBy(Function(d) d).Take(3).ToArray()
+
+        If sample.Length = 0 Then
+            Call Record(report, "counts-ingest", "SKIPPED (no genome directory)")
+            Return
+        End If
+
+        Dim workdir As String = Path.Combine(AppContext.BaseDirectory, "counts_ingest")
+
+        If Directory.Exists(workdir) Then
+            Call Directory.Delete(workdir, True)
+        End If
+
+        Dim legacy As New Dictionary(Of String, Dictionary(Of String, Integer))()
+        Dim proteomes As New Dictionary(Of String, PfamString())()
+
+        For Each genomeDir As String In sample
+            Dim name As String = System.IO.Path.GetFileName(genomeDir)
+            Dim sourceFile As String = Nothing
+
+            For Each candidate As String In {"pfam_annotation.csv", "Pfam.csv"}
+                Dim candidatePath As String = System.IO.Path.Combine(genomeDir, candidate)
+
+                If System.IO.File.Exists(candidatePath) Then
+                    sourceFile = candidatePath
+
+                    Exit For
+                End If
+            Next
+
+            If sourceFile Is Nothing Then
+                Continue For
+            End If
+
+            Dim target As String = System.IO.Path.Combine(workdir, name)
+
+            Call System.IO.Directory.CreateDirectory(target)
+            Call System.IO.File.Copy(sourceFile, System.IO.Path.Combine(target, "pfam_annotation.csv"))
+
+            ' 旧路径：整份蛋白质组载入内存之后统一计数
+            Dim loaded As PfamString() = System.IO.Path _
+                .Combine(target, "pfam_annotation.csv") _
+                .LoadCsv(Of PfamString)(mute:=True) _
+                .ToArray
+
+            proteomes(name) = loaded
+            legacy(name) = PfamEmbedding.CountDomains(loaded)
+        Next
+
+        Dim streamed As Dictionary(Of String, Dictionary(Of String, Integer)) = PfamEmbedding.LoadCounts(workdir)
+
+        Call Assert.AreEqual(legacy.Count, streamed.Count, "流式读取覆盖全部基因组")
+
+        Dim dims As Integer = 0
+
+        For Each name As String In legacy.Keys
+            Dim expected As Dictionary(Of String, Integer) = legacy(name)
+            Dim actual As Dictionary(Of String, Integer) = Nothing
+
+            Call Assert.Test(streamed.TryGetValue(name, actual), $"流式读取产出了基因组 {name} 的计数")
+
+            If actual Is Nothing Then
+                Continue For
+            End If
+
+            Call Assert.AreEqual(expected.Count, actual.Count, $"基因组 {name} 的 PF 种类数量一致")
+
+            Dim mismatch As Integer = 0
+
+            For Each item As KeyValuePair(Of String, Integer) In expected
+                Dim value As Integer = 0
+
+                If Not actual.TryGetValue(item.Key, value) OrElse value <> item.Value Then
+                    mismatch += 1
+                End If
+            Next
+
+            Call Assert.AreEqual(0, mismatch, $"基因组 {name} 的 PF 计数逐项一致")
+
+            dims = Math.Max(dims, expected.Count)
+        Next
+
+        ' 词表：从计数构建与从蛋白质组构建必须一致
+        Dim names As String() = legacy.Keys.ToArray
+        Dim countsOnly As New Dictionary(Of String, Dictionary(Of String, Integer))
+
+        For Each name As String In names
+            countsOnly(name) = legacy(name)
+        Next
+
+        Dim fromCounts As PfamEmbedding = PfamEmbedding.BuildVocabularyFromCounts(countsOnly, 1, PfamEncoding.NormalizedCount)
+        Dim fromProteins As PfamEmbedding = PfamEmbedding.BuildVocabulary(proteomes, 1, PfamEncoding.NormalizedCount)
+
+        Call Assert.Test(fromCounts.GetDimensionCount() > 0, "从计数构建的词表非空")
+        Call Assert.AreEqual(fromProteins.GetDimensionCount(), fromCounts.GetDimensionCount(), "计数词表与蛋白质组词表维度一致")
+        Call Assert.Test(fromCounts.dimensionNames.SequenceEqual(fromProteins.dimensionNames), "计数词表与蛋白质组词表内容一致")
+        Call Record(report, "counts-ingest", $"{streamed.Count} genomes, {fromCounts.GetDimensionCount()} pfam dims (max {dims}/genome)")
+
+        ' 训练集装配：两个重载在同样的输入下必须产出完全相同的特征
+        Dim traits As PhenotypeTrait() = {
+            New PhenotypeTrait With {
+                .trait_name = "counts_demo", .data_type = "boolean", .unit = "boolean",
+                .group_1_category = "Counts", .group_2_subcategory = "Ingest"
+            }
+        }
+        Dim annotations As New List(Of TraitAnnotation)()
+
+        For i As Integer = 0 To names.Length - 1
+            Call annotations.Add(New TraitAnnotation With {
+                .taxon_name = names(i),
+                .trait_name = "counts_demo",
+                .consensus_value = If(i Mod 2 = 0, "true", "false"),
+                .total_observations = 1
+            })
+        Next
+
+        Dim byCounts As TraitTrainingSet = TraitProblemBuilder.Build(annotations, countsOnly, traits, fromCounts)
+        Dim byProteins As TraitTrainingSet = TraitProblemBuilder.Build(annotations, proteomes, traits, fromCounts)
+
+        Call Record(report, "counts-vectors",
+                    $"counts-path={byCounts.SampleCount()} samples, proteins-path={byProteins.SampleCount()} samples")
+        Call Assert.AreEqual(byProteins.SampleCount(), byCounts.SampleCount(), "两条装配路径的样本数量一致")
+
+        ' 蛋白质组为空时旧路径会丢弃该基因组，这里只比较共同存在的样本
+        For Each vector As SupportVector In byCounts.problems.vectors
+            Dim other As SupportVector = byProteins.problems.vectors.FirstOrDefault(Function(v) v.id = vector.id)
+
+            If other Is Nothing Then
+                Continue For
+            End If
+
+            Dim delta As Double = fromCounts.dimensionNames _
+                .Sum(Function(id) Math.Abs(If(vector.Properties.ContainsKey(id), vector.Properties(id), 0.0R) -
+                                           If(other.Properties.ContainsKey(id), other.Properties(id), 0.0R)))
+
+            Call Assert.Test(delta <= 0.000000001R, $"样本 {vector.id} 的特征向量一致（delta={delta:G6}）")
+        Next
+
+        Call Directory.Delete(workdir, True)
     End Sub
 
     Private Sub RunSafe(name As String, test As System.Action)
