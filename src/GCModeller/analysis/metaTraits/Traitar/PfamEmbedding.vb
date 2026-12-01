@@ -16,6 +16,7 @@
 '       的嵌入配置，否则预测结果无意义。
 ' ============================================================================
 
+Imports System.Collections.Concurrent
 Imports System.Text
 Imports System.Text.RegularExpressions
 Imports Microsoft.VisualBasic.Data.Framework
@@ -254,13 +255,13 @@ Namespace Traitar
             Dim degree As Integer = If(threads > 0,
                                        Math.Min(threads, Environment.ProcessorCount),
                                        Environment.ProcessorCount)
-            Dim parsed As New System.Collections.Concurrent.ConcurrentDictionary(Of String, Dictionary(Of String, Integer))
+            Dim parsed As New ConcurrentDictionary(Of String, Dictionary(Of String, Integer))
 
             ' CSV 解析（反射 + 字符串拆分）是纯 CPU 操作，按基因组并行可以把
             ' 1000+ 个文件的准备时间从分钟级压到十几秒；每个并发槽位只驻留
             ' 一个基因组的蛋白质组（约 2~3MB）
             If degree > 1 AndAlso genomes.Length > 1 Then
-                Dim options As New System.Threading.Tasks.ParallelOptions With {
+                Dim options As New ParallelOptions With {
                     .MaxDegreeOfParallelism = degree
                 }
 

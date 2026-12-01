@@ -29,9 +29,13 @@ let trait_info = metaTraits::load.phenotype_traits("G:\GCModeller\data\phenotype
 # 目录输入 = 流式计数；minGenomes 提高可以显著缩小词表（省内存也更快）
 let embedding = metaTraits::pfam.embedding(pfam_dir, minGenomes = 1);
 
+# threads 不写 = 自动使用全部 CPU 逻辑核（再按内存预算收敛）。
+# 单表型内部（基学习器 × 交叉验证折）也会自动分配剩余槽位。
+# 如果想更快拿到第一版模型，可以加 compact = TRUE：XGBoost 轮数 30 -> 10、
+# 随机森林树数 100 -> 30（XGBoost 是单表型里最慢且无法并行的成员）。
 let svm = trait_info
     |> phenotype.problem(traits, pfam_dir, embedding)
-    |> train.phenotype_models(dir = repo, threads = 4, verbose = TRUE)
+    |> train.phenotype_models(dir = repo, verbose = TRUE)
 ;
 
 print(svm);

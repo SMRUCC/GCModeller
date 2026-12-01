@@ -56,12 +56,13 @@ print(problem);
 
 print("[STEP] 4/5 streaming training (write each model then release it)");
 
+# threads 省略 = 自动（全部逻辑核）；表型只有 6 个，剩余槽位会自动变成
+# 表型内部的并行度（基学习器 × 交叉验证折）
 let models = metaTraits::train.phenotype_models(problem,
     dir = repo,
     nrfold = 2,
     filter = "aerobic",
     topN = 6,
-    threads = 2,
     verbose = TRUE);
 
 print(models);
