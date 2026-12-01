@@ -37,14 +37,98 @@ Imports SMRUCC.Rsharp.Runtime.Interop
 <Package("VirtualCellular")>
 Public Module virtualCellularTools
 
-    ''' <param name="stages">只保留这些期别的细胞；<c>NULL</c> 表示全量</param>
-    ''' <param name="limit">每个期别最多保留的细胞数；0 表示不限制</param>
-    ''' 
     ''' <param name="expr">表达矩阵 CSV（行=基因，列=细胞）</param>
-    ''' <param name="meta">细胞元数据 CSV（需含 ID / patient_id / stage / type 列）</param>
+    ''' <param name="meta">细胞元数据 CSV（首列须为 barcode，例如 <c>ID</c>；其余列随意）</param>
+    ''' <param name="filter">
+    ''' 细胞筛选选择器（字符串向量，全部命中的细胞才保留）；<c>NULL</c> 表示全量。
+    ''' 语法见 <c>as_selection</c>：<c>"batch==b1"</c> / <c>"donor!=&lt;missing&gt;"</c> /
+    ''' <c>"timepoint in (0h,6h)"</c> / <c>"line~A*"</c>
+    ''' </param>
+    ''' <param name="group_by">
+    ''' 限流抽样的维度列名（任意列）；<c>NULL</c> 表示不分组
+    ''' </param>
+    ''' <param name="limit">每组最多保留的细胞数；0 表示不限制</param>
     <ExportAPI("load_expr")>
-    Public Function LoadExpression(expr As String, meta As String, Optional stages As String() = Nothing, Optional limit As Integer = 0) As ExpressionStream
-        Return ExpressionStream.Load(expr, meta, stages, verbose:=True, limitPerStage:=limit)
+    Public Function LoadExpression(expr As String, meta As String,
+                                   Optional filter As String() = Nothing,
+                                   Optional group_by As String = Nothing,
+                                   Optional limit As Integer = 0) As ExpressionStream
+        Return ExpressionStream.Load(expr, meta, Selection.ParseAll(filter),
+                                     verbose:=True, groupBy:=group_by, limitPerGroup:=limit)
+    End Function
+
+    ''' <summary>
+    ''' 构造一条通用选择器（<c>字段 + 算子 + 取值</c>）。
+    ''' </summary>
+    ''' <param name="text">
+    ''' 选择器文本：<c>field==value</c>（等值，<c>field:value</c> 等价）、
+    ''' <c>field!=value</c>（不等，缺失值视为不等成立）、<c>field in (a,b,c)</c>（集合）、
+    ''' <c>field==&lt;missing&gt;</c> / <c>field!=&lt;missing&gt;</c>（该列为空 / 有值）、
+    ''' <c>field~IV*</c>（通配，<c>*</c> 任意长度、<c>?</c> 单个字符）
+    ''' </param>
+    ''' <param name="name">上下文名（用作输出目录名）；缺省派生 <c>{field}_{value}</c></param>
+    ''' <remarks>
+    ''' 模块<b>不认识任何具体列名</b>：<c>stage</c> / <c>type</c> / <c>donor</c> 只是数据里
+    ''' 的普通列，含义完全由脚本决定。选择器文本会原样写进模型清单（<c>reference=</c> /
+    ''' <c>filter=</c>），因此训练契约永远可追溯。
+    ''' </remarks>
+    <ExportAPI("as_selection")>
+    <RApiReturn(GetType(Selection))>
+    Public Function AsSelection(text As String, Optional name As String = Nothing) As Selection
+        Return Selection.Parse(text, name)
+    End Function
+
+    ''' <summary>构造一组通用选择器（<c>NULL</c> / 空向量返回空数组）。</summary>
+    <ExportAPI("as_selections")>
+    <RApiReturn(GetType(Selection))>
+    Public Function AsSelections(texts As String()) As Selection()
+        Return Selection.ParseAll(texts)
+    End Function
+
+    ''' <summary>构造一对"处理组 vs 对照组"声明。</summary>
+    ''' <param name="text">
+    ''' <c>"case&gt;control"</c>（两侧都是选择器文本），或
+    ''' <c>"name=case;control"</c> 显式命名
+    ''' </param>
+    <ExportAPI("as_contrast")>
+    <RApiReturn(GetType(ContrastSpec))>
+    Public Function AsContrast(text As String) As ContrastSpec
+        Return ContrastSpec.Parse(text)
+    End Function
+
+    ''' <summary>构造装配参数（<c>model.build</c> 的 <c>assembly</c> 实参）。</summary>
+    ''' <param name="group_field">把细胞归入一条训练记录的列名（必填）</param>
+    ''' <param name="reference">参考对照组的选择器文本（必填，算法不会自己猜哪一组是对照）</param>
+    ''' <param name="contrasts">要计算的对比（<c>"case&gt;control"</c> 或 <c>"name=case;control"</c>）</param>
+    ''' <param name="response_targets">做表达分层签名的目标基因（为空则不产出 response 视图）</param>
+    ''' <param name="min_cells">每组最少细胞数，默认 10</param>
+    ''' <param name="quantile">分层比例，默认 0.25（取上/下各 25%）</param>
+    ''' <param name="views">视图名三元组 <c>contrast / group / response</c>（默认即这三个名字）</param>
+    <ExportAPI("assembly_options")>
+    <RApiReturn(GetType(AssemblyOptions))>
+    Public Function AssemblyOptionsOf(group_field As String,
+                                     reference As String,
+                                     Optional contrasts As String() = Nothing,
+                                     Optional response_targets As String() = Nothing,
+                                     Optional min_cells As Integer = 10,
+                                     Optional quantile As Double = 0.25,
+                                     Optional views As String() = Nothing) As AssemblyOptions
+        Dim options As New AssemblyOptions With {
+            .GroupField = group_field,
+            .Reference = Selection.Parse(reference),
+            .Contrasts = ContrastSpec.ParseAll(contrasts),
+            .ResponseTargets = If(response_targets, New String() {}),
+            .MinCells = If(min_cells > 0, min_cells, 10),
+            .StratifyQuantile = If(quantile > 0 AndAlso quantile < 0.5, quantile, 0.25)
+        }
+
+        If views IsNot Nothing AndAlso views.Length >= 3 Then
+            options.ViewContrast = views(0)
+            options.ViewGroup = views(1)
+            options.ViewResponse = views(2)
+        End If
+
+        Return options
     End Function
 
     <ExportAPI("as_cellmeta")>
@@ -63,21 +147,40 @@ Public Module virtualCellularTools
     ''' <b>单趟扫描</b>表达矩阵，抽出多个"细胞上下文"，可直接作为虚拟扰动的对照输入。
     ''' </summary>
     ''' <param name="expr">表达矩阵 CSV（行=基因，列=细胞）</param>
-    ''' <param name="meta">细胞元数据 CSV（含 ID / type / stage 等列）</param>
-    ''' <param name="groups">
-    ''' 选择器，语法 <c>字段:值</c>：<c>type:normal</c>（全等）、
-    ''' <c>stage:II</c> / <c>stage:IV</c>（<b>前缀匹配</b>，<c>IV</c> 同时命中 <c>IVB</c>/<c>IVC</c>）
+    ''' <param name="meta">细胞元数据 CSV（任意列，选择器自己指名列名）</param>
+    ''' <param name="selectors">
+    ''' 上下文选择器（字符串向量，每个元素一个上下文），语法见 <c>as_selection</c>：
+    ''' <c>"type==normal"</c>（全等）、<c>"timepoint in (0h,6h)"</c>（集合）、
+    ''' <c>"stage~IV*"</c>（通配前缀，等价于"期别 IV 及其亚期"这类由脚本定义的语义）
     ''' </param>
+    ''' <param name="names">上下文名（与 <paramref name="selectors"/> 等长）；<c>NULL</c> 时自动派生</param>
     ''' <param name="limit">每组最多保留的细胞数；<c>0</c> 表示用该组全部细胞</param>
-    ''' <returns><see cref="PerturbContext"/> 数组，顺序与 <paramref name="groups"/> 一致</returns>
+    ''' <returns><see cref="PerturbContext"/> 数组，顺序与 <paramref name="selectors"/> 一致</returns>
     ''' <remarks>
-    ''' 4.6 GB 的矩阵解析一遍约十几分钟，因此这里只扫一次：先把所有分组的细胞取并集建成矩阵，
+    ''' <para>
+    ''' 数 GB 的矩阵解析一遍是十几分钟，因此这里只扫一次：先把所有分组的细胞取并集建成矩阵，
     ''' 再按行切分（<c>O(nnz)</c>）。返回的上下文各自持有"细胞 × 基因"的 CSR。
+    ''' </para>
+    ''' <para>
+    ''' 上下文名会用于输出目录与合成细胞的 barcode 前缀，缺省按 <c>{field}_{value}</c> 派生
+    ''' 并做文件名安全化。
+    ''' </para>
     ''' </remarks>
     <ExportAPI("load_contexts")>
     <RApiReturn(GetType(PerturbContext))>
-    Public Function LoadContexts(expr As String, meta As String, groups As String(),
+    Public Function LoadContexts(expr As String, meta As String, selectors As String(),
+                                 Optional names As String() = Nothing,
                                  Optional limit As Integer = 0) As PerturbContext()
+        Dim groups As Selection() = Selection.ParseAll(selectors)
+
+        If names IsNot Nothing AndAlso names.Length = groups.Length Then
+            For i As Integer = 0 To groups.Length - 1
+                If Not String.IsNullOrWhiteSpace(names(i)) Then
+                    groups(i).Name = Selection.Sanitize(names(i))
+                End If
+            Next
+        End If
+
         Return ExpressionStream.LoadContexts(expr, meta, groups, limit, verbose:=True)
     End Function
 
@@ -92,7 +195,7 @@ Public Module virtualCellularTools
         Return context.Info()
     End Function
 
-    ''' <summary>上下文名（用作输出目录名，例如 <c>normal</c> / <c>stage_II</c>）。</summary>
+    ''' <summary>上下文名（用作输出目录名，缺省为 <c>{field}_{value}</c>，可由 <c>load_contexts(names=)</c> 覆盖）。</summary>
     <ExportAPI("context.name")>
     <RApiReturn(GetType(String))>
     Public Function ContextName(context As PerturbContext) As String
@@ -127,16 +230,50 @@ Public Module virtualCellularTools
     ''' 由加载好的表达数据装配虚拟细胞模型（纯计算，不写任何文件）。
     ''' </summary>
     ''' <param name="exp">由 <c>load_expr</c> 得到的表达数据（含对照矩阵与细胞元数据）</param>
+    ''' <param name="assembly">
+    ''' 装配契约（由 <c>assembly_options</c> 构造）；<b>必填</b>——
+    ''' 分组列与参考组必须由调用方声明，算法不做任何推断
+    ''' </param>
     ''' <param name="opt">CellularAI 参数；<c>NULL</c> 使用默认值</param>
     ''' <param name="seed">随机种子（写入模型清单，供后续扰动复现）</param>
     ''' <returns>装配好的 <see cref="VirtualCellModel"/>；需要保存时另行调用 <c>model.save</c></returns>
+    ''' <remarks>
+    ''' <para>
+    ''' 装配出来的视图名（<c>contrast</c> / <c>group</c> / <c>response</c>）会同步写进
+    ''' <c>opt.Pooling.Views</c>，否则池化阶段按默认的 <c>view_0/view_1</c> 取训练行会一行都取不到。
+    ''' </para>
+    ''' <para>
+    ''' 传入的 <paramref name="opt"/> 会被克隆后修改，调用方对象保持原样。
+    ''' </para>
+    ''' </remarks>
     <ExportAPI("model.build")>
     <RApiReturn(GetType(VirtualCellModel))>
-    Public Function BuildModel(exp As ExpressionStream, Optional opt As CellularAiModel = Nothing, Optional seed As Integer = 0) As VirtualCellModel
-        Dim bundle = SummaryAssembly.Build(exp)
+    Public Function BuildModel(exp As ExpressionStream,
+                               Optional assembly As AssemblyOptions = Nothing,
+                               Optional opt As CellularAiModel = Nothing,
+                               Optional seed As Integer = 0) As VirtualCellModel
+        If assembly Is Nothing Then
+            Throw New ArgumentException(
+                "the assembly options are required: use assembly_options(group_field=..., reference=...) " &
+                "to declare how training records are built",
+                NameOf(assembly))
+        End If
+
+        Dim bundle As SummaryBundle = SummaryAssembly.Build(exp, assembly)
+        Dim settings As CellularAiModel = If(opt, CellularAiModel.Default()).Clone()
+        Dim views As String() = SummaryAssembly.TrainingViews(bundle)
+
+        If views.Length > 0 Then
+            settings.Pooling.Views = views
+        End If
+
+        Dim applied As Selection() = If(exp.Filter, New Selection() {})
+        Dim filter As String() = applied.Select(Function(s) s.Text).ToArray
+        Dim targets As String() = If(assembly.ResponseTargets, New String() {})
+        Dim responseView As String = If(targets.Length > 0, assembly.ViewResponse, "")
 
         Return New VirtualCellModel With {
-            .Options = If(opt, CellularAiModel.Default),
+            .Options = settings,
             .Bundle = bundle,
             .Controls = exp.Controls,
             .Genes = exp.Genes,
@@ -144,10 +281,25 @@ Public Module virtualCellularTools
             .Metadata = exp.Metadata,
             .Manifest = New ModelManifest With {
                 .Seed = seed,
-                .NormalSelector = exp.Metadata.NormalSelector,
-                .StageFilter = exp.StageFilter
+                .GroupField = assembly.GroupField,
+                .Reference = assembly.Reference.Text,
+                .Filter = filter,
+                .Groups = bundle.Catalog.CellLines(),
+                .PrimaryView = bundle.Catalog.PrimaryView,
+                .ResponseView = responseView
             }
         }
+    End Function
+
+    ''' <summary>模型的分组（训练记录名，来自装配时声明的分组列）。</summary>
+    <ExportAPI("model.groups")>
+    <RApiReturn(GetType(String))>
+    Public Function ModelGroups(model As VirtualCellModel) As String()
+        If model?.Bundle?.Catalog Is Nothing Then
+            Return New String() {}
+        End If
+
+        Return model.Bundle.Catalog.CellLines()
     End Function
 
     ''' <summary>把模型保存为模型包（纯 IO）。</summary>
@@ -186,7 +338,7 @@ Public Module virtualCellularTools
         Return model.Genes
     End Function
 
-    ''' <summary>模型的伪扰动轴（期别对比 / 患者对比 / 高表达签名）。</summary>
+    ''' <summary>模型的伪扰动轴（对比视图 / 分组视图 / 应答分层视图的并集）。</summary>
     <ExportAPI("model.perturbations")>
     <RApiReturn(GetType(String))>
     Public Function ModelPerturbations(model As VirtualCellModel) As String()

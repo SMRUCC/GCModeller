@@ -339,8 +339,8 @@ Namespace Data
 
                 Dim hit As Boolean = True
 
-                For Each filter As Selection In filters
-                    If Not filter.Matches(ValueOf(info, filter.Field)) Then
+                For Each selection As Selection In filters
+                    If Not selection.Matches(ValueOf(info, selection.Field)) Then
                         hit = False
                         Exit For
                     End If
@@ -359,7 +359,7 @@ Namespace Data
         ''' </summary>
         ''' <param name="fields">参与交叉的列名（调用方决定，几个都可以）</param>
         ''' <exception cref="ArgumentException">没有给出列名</exception>
-        Public Function CrossTab(fields As String()) As String()
+        Public Function CrossTab(fields As String()) As String
             Dim names As String() = If(fields, New String() {})
 
             If names.Length = 0 Then

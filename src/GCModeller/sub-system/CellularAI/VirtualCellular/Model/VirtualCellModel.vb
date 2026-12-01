@@ -11,10 +11,20 @@ Imports SMRUCC.genomics.Analysis.VirtualCellular.Data
 Namespace Model
 
     ''' <summary>模型包的构建清单。</summary>
+    ''' <remarks>
+    ''' <para>
+    ''' 清单记录的是<b>装配契约</b>：按哪一列分组、参考组是谁、细胞经过哪些筛选、
+    ''' 有哪些视图、主视图与应答视图是哪个。这些字段全部是"调用方声明"的原文，
+    ''' 因此任何时候都能回答"这个模型是按什么规则训练出来的"。
+    ''' </para>
+    ''' <para>
+    ''' 清单里没有任何"分期"、"患者"、"组织类型"之类的<b>语义</b>字段——只有列名与选择器文本。
+    ''' </para>
+    ''' </remarks>
     Public Class ModelManifest
 
-        ''' <summary>包格式版本；加载时严格比对。</summary>
-        Public Property FormatVersion As Integer = 1
+        ''' <summary>包格式版本；加载时严格比对（v1 包不再支持，需重建模型）。</summary>
+        Public Property FormatVersion As Integer = 2
 
         Public Property CreatedAt As String
         Public Property GeneCount As Integer
@@ -22,20 +32,32 @@ Namespace Model
         Public Property NonZeros As Long
         Public Property Seed As Integer
 
+        ''' <summary>把细胞归入训练记录的列名。</summary>
+        Public Property GroupField As String
+
+        ''' <summary>参考对照组的选择器原文。</summary>
+        Public Property Reference As String
+
+        ''' <summary>训练记录名的集合（去重、有序）。</summary>
+        Public Property Groups As String() = {}
+
+        ''' <summary>细胞筛选的选择器原文（未筛选时为空数组）。</summary>
+        Public Property Filter As String() = {}
+
         ''' <summary>参与装配的 view 名。</summary>
         Public Property Views As String() = {}
+
+        ''' <summary>主视图名（基因并集 / 相似度 / 对照剖面都取自它）。</summary>
+        Public Property PrimaryView As String
+
+        ''' <summary>应答分层视图名（承载"高表达签名"面板）。</summary>
+        Public Property ResponseView As String
 
         ''' <summary>全部伪扰动名（并集）。</summary>
         Public Property Perturbations As String() = {}
 
         ''' <summary>基因轴指纹（SHA256 前 16 字节的十六进制）。</summary>
         Public Property GeneAxisHash As String
-
-        ''' <summary>正常对照的判定方式（<c>stage=NA</c> 或 <c>type=normal</c>）。</summary>
-        Public Property NormalSelector As String
-
-        ''' <summary>实际使用的期别过滤。</summary>
-        Public Property StageFilter As String() = {}
 
         ''' <summary>按基因轴算指纹。</summary>
         Public Shared Function HashOf(genes As String()) As String
@@ -60,7 +82,7 @@ Namespace Model
     ''' <remarks>
     ''' <para>
     ''' 保存的是"装配结果"，不是原始 CSV：加载之后可以直接跑
-    ''' <c>ContextPipeline.Predict</c>，无需再解析 4.6 GB 表达矩阵。
+    ''' <c>ContextPipeline.Predict</c>，无需再解析数 GB 表达矩阵。
     ''' </para>
     ''' <para>
     ''' 版本与基因轴指纹在加载时严格校验：换了一套基因轴却复用旧模型，会让面板与矩阵错位，
@@ -134,7 +156,7 @@ Namespace Model
         Private m_engineGate As New Object
         Private m_index As Dictionary(Of String, Integer)
         Private m_indexGate As New Object
-        Private m_signature As SummaryRow()
+        Private m_response As SummaryRow()
 
         ''' <summary>
         ''' 与扰动无关的合成引擎（惰性构建并缓存）。
@@ -179,23 +201,40 @@ Namespace Model
             End Get
         End Property
 
-        ''' <summary>高表达签名面板的摘要行（<c>view = signature</c>，惰性筛选并缓存）。</summary>
-        Public ReadOnly Property SignatureRows As SummaryRow()
+        ''' <summary>
+        ''' 应答分层视图名：取清单里记录的 <see cref="ModelManifest.ResponseView"/>，
+        ''' 缺失时退回 <see cref="SummaryAssembly.DefaultViewResponse"/>。
+        ''' </summary>
+        Public ReadOnly Property ResponseView As String
             Get
-                If m_signature Is Nothing Then
+                Dim view As String = If(Manifest?.ResponseView, "")
+
+                If String.IsNullOrWhiteSpace(view) Then
+                    Return SummaryAssembly.DefaultViewResponse
+                End If
+
+                Return view
+            End Get
+        End Property
+
+        ''' <summary>应答分层面板的摘要行（<c>view = ResponseView</c>，惰性筛选并缓存）。</summary>
+        Public ReadOnly Property ResponseRows As SummaryRow()
+            Get
+                If m_response Is Nothing Then
                     Dim rows As SummaryRow() = If(Bundle?.Catalog?.Rows, New SummaryRow() {})
                     Dim selected As New List(Of SummaryRow)
+                    Dim view As String = ResponseView
 
                     For Each row As SummaryRow In rows
-                        If String.Equals(row.View, SummaryAssembly.ViewSignature, StringComparison.Ordinal) Then
+                        If String.Equals(row.View, view, StringComparison.Ordinal) Then
                             Call selected.Add(row)
                         End If
                     Next
 
-                    m_signature = selected.ToArray
+                    m_response = selected.ToArray
                 End If
 
-                Return m_signature
+                Return m_response
             End Get
         End Property
 

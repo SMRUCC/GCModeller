@@ -16,14 +16,22 @@ Namespace Model
     ''' <remarks>
     ''' <para>条目：</para>
     ''' <list type="bullet">
-    ''' <item><description><c>manifest.tsv</c>：键值文本（版本、轴长、nnz、指纹、view、扰动名、种子）；</description></item>
-    ''' <item><description><c>genes.txt</c> / <c>cells.csv</c>：基因轴与细胞元数据（后者复用 <see cref="CellMetadata.Load"/> 的解析器）；</description></item>
+    ''' <item><description><c>manifest.tsv</c>：键值文本（版本、轴长、nnz、指纹、分组列、参考选择器、
+    ''' 视图、扰动名、种子）；</description></item>
+    ''' <item><description><c>genes.txt</c>：基因轴（一行一个）；</description></item>
+    ''' <item><description><c>cells.csv</c>：细胞元数据，<b>列集动态</b>（取自 <see cref="CellMetadata.Columns"/>），
+    ''' 因此未知列不会在往返中丢失；</description></item>
     ''' <item><description><c>controls.bin</c>：<c>rows, cols, nnz</c> + <c>indptr/indices/values</c>；</description></item>
     ''' <item><description><c>panel.&lt;view&gt;.bin</c>：该 view 下每条记录的 <c>effect/probability/offset</c>。</description></item>
     ''' </list>
     ''' <para>
     ''' 全部小端、定长、行主序：<c>BinaryWriter</c> 在 .NET 上就是小端，
     ''' 不引入任何第三方序列化，跨平台可读。
+    ''' </para>
+    ''' <para>
+    ''' <b>格式版本 v2</b>：清单改用通用字段（分组列 / 参考选择器 / 主视图 / 应答视图），
+    ''' <c>cells.csv</c> 全列回写。v1 包不再兼容——旧包里的"正常对照判定"是按某个数据集
+    ''' 的语境推断出来的，无法无损映射到通用契约，因此明确报错要求重建。
     ''' </para>
     ''' </remarks>
     Public Module ModelStorage
@@ -32,7 +40,12 @@ Namespace Model
         Private Const EntryGenes As String = "genes.txt"
         Private Const EntryCells As String = "cells.csv"
         Private Const EntryControls As String = "controls.bin"
-        Private Const FormatVersion As Integer = 1
+
+        ''' <summary>当前包格式版本。</summary>
+        Public Const FormatVersion As Integer = 2
+
+        ''' <summary>清单里多值字段的分隔符（选择器与分组名里不会出现）。</summary>
+        Private Const ListSeparator As String = " || "
 
         ''' <summary>写入模型包。</summary>
         Public Sub Write(stream As Stream, model As VirtualCellModel)
@@ -52,14 +65,15 @@ Namespace Model
             manifest.NonZeros = If(model.Controls, Nothing)?.NonZeros
             manifest.GeneAxisHash = ModelManifest.HashOf(model.Genes)
             manifest.Perturbations = model.Perturbations
-            manifest.Views = model.Bundle.Catalog.Rows.
-                Select(Function(r) r.View).Distinct().ToArray()
-            manifest.NormalSelector = If(model.Metadata?.NormalSelector, "")
+            manifest.Views = SummaryAssembly.TrainingViews(model.Bundle)
+            manifest.PrimaryView = If(model.Bundle.Catalog.PrimaryView, "")
+            manifest.Groups = If(manifest.Groups, model.Bundle.Catalog.CellLines())
+            manifest.Filter = If(manifest.Filter, New String() {})
 
             Using zip As New ZipArchive(stream, ZipArchiveMode.Create, leaveOpen:=True)
                 Call WriteText(zip, EntryManifest, ManifestText(manifest))
                 Call WriteText(zip, EntryGenes, String.Join(vbLf, If(model.Genes, New String() {})))
-                Call WriteText(zip, EntryCells, CellsCsv(model))
+                Call WriteCells(zip, EntryCells, model)
 
                 If model.Controls IsNot Nothing Then
                     Call WriteControls(zip, EntryControls, model.Controls)
@@ -72,6 +86,7 @@ Namespace Model
         End Sub
 
         ''' <summary>读取模型包。</summary>
+        ''' <exception cref="InvalidDataException">包格式版本不是 v2</exception>
         Public Function Read(stream As Stream) As VirtualCellModel
             If stream Is Nothing Then
                 Throw New ArgumentNullException(NameOf(stream))
@@ -82,11 +97,12 @@ Namespace Model
 
                 If manifest.FormatVersion <> FormatVersion Then
                     Throw New InvalidDataException(
-                        $"model format v{manifest.FormatVersion} is not supported (expected v{FormatVersion})")
+                        $"model format v{manifest.FormatVersion} is not supported (expected v{FormatVersion}); " &
+                        "rebuild the model with the current assembly contract")
                 End If
 
                 Dim genes As String() = ReadText(zip, EntryGenes).Split(ControlChars.Lf)
-                Dim cells As String() = ReadCellsCsv(zip, manifest, genes)
+                Dim cellsCsv As String() = ReadCells(zip, EntryCells)
                 Dim controls As CsrMatrix = ReadControls(zip, EntryControls)
                 Dim rows As New List(Of SummaryRow)
 
@@ -96,7 +112,7 @@ Namespace Model
 
                 Dim metadata As CellMetadata = ReadMetadata(zip, EntryCells)
 
-                If String.IsNullOrEmpty(manifest.GeneAxisHash) = False Then
+                If Not String.IsNullOrEmpty(manifest.GeneAxisHash) Then
                     Dim actual As String = ModelManifest.HashOf(genes)
 
                     If Not String.Equals(actual, manifest.GeneAxisHash, StringComparison.Ordinal) Then
@@ -106,21 +122,44 @@ Namespace Model
                 End If
 
                 Return New VirtualCellModel With {
-                    .Options = CellularAiModel.Default(),
+                    .Options = CellularAIViewOptions(manifest),
                     .Bundle = New SummaryBundle With {
                         .Catalog = New SummaryCatalog With {
-                            .PrimaryView = If(manifest.Views.Length > 0, manifest.Views(0), "stage"),
+                            .PrimaryView = If(Not String.IsNullOrEmpty(manifest.PrimaryView),
+                                              manifest.PrimaryView,
+                                              SummaryAssembly.DefaultViewContrast),
                             .Rows = rows.ToArray
                         }
                     },
                     .Controls = controls,
                     .Genes = genes,
-                    .Cells = cells,
+                    .Cells = cellsCsv,
                     .Metadata = metadata,
                     .Manifest = manifest
                 }
             End Using
         End Function
+
+#Region "options"
+
+        ''' <summary>
+        ''' 读回模型时把 <c>Pooling.Views</c> 对齐到清单里实际存在的视图。
+        ''' </summary>
+        ''' <remarks>
+        ''' 否则 <c>Pooling.Views</c> 停留在默认的 <c>view_0/view_1</c>，
+        ''' <c>SummaryBundle.TrainingRows</c> 会一行都取不到，池化静默为空。
+        ''' </remarks>
+        Private Function CellularAIViewOptions(manifest As ModelManifest) As CellularAiModel
+            Dim model As CellularAiModel = CellularAiModel.Default()
+
+            If manifest.Views IsNot Nothing AndAlso manifest.Views.Length > 0 Then
+                model.Pooling.Views = DirectCast(manifest.Views.Clone(), String())
+            End If
+
+            Return model
+        End Function
+
+#End Region
 
 #Region "entries"
 
@@ -195,7 +234,7 @@ Namespace Model
 
         Private Sub WritePanel(zip As ZipArchive, name As String, model As VirtualCellModel, view As String)
             Dim rows As SummaryRow() = model.Bundle.Catalog.Rows.
-                Where(Function(r) String.Equals(r.View, view, StringComparison.Ordinal)).ToArray()
+                Where(Function(r) String.Equals(r.View, view, StringComparison.Ordinal)).ToArray
             Dim entry As ZipArchiveEntry = zip.CreateEntry(name, CompressionLevel.Optimal)
 
             Using writer As New BinaryWriter(entry.Open(), Encoding.UTF8)
@@ -298,25 +337,53 @@ Namespace Model
 
 #Region "cells & manifest"
 
-        Private Function CellsCsv(model As VirtualCellModel) As String
-            Dim builder As New StringBuilder()
+        ''' <summary>
+        ''' 写出细胞元数据：表头取自 <see cref="CellMetadata.Columns"/>（动态全列），
+        ''' 单遍流式写出，逐行顺序与细胞轴一致。
+        ''' </summary>
+        Private Sub WriteCells(zip As ZipArchive, name As String, model As VirtualCellModel)
+            Dim columns As String()
 
-            Call builder.AppendLine("ID,sample_name,patient_id,stage,type")
+            If model.Metadata Is Nothing Then
+                columns = {"ID", "sample_name"}
+            Else
+                columns = model.Metadata.Columns
+            End If
 
-            For Each barcode As String In If(model.Cells, New String() {})
-                Dim info As SampleInfo = model.Metadata?.Find(barcode)
-                Dim patient As String = CellMetadata.ValueOf(info, "patient_id")
-                Dim stage As String = CellMetadata.ValueOf(info, "stage")
-                Dim tissue As String = CellMetadata.ValueOf(info, "type")
+            Dim entry As ZipArchiveEntry = zip.CreateEntry(name, CompressionLevel.Optimal)
 
-                Call builder.AppendLine($"{barcode},{barcode},{If(patient, "")},{If(stage, "")},{If(tissue, "")}")
-            Next
+            Using writer As New StreamWriter(entry.Open(), Encoding.UTF8)
+                Call writer.WriteLine(String.Join(",", columns.Select(AddressOf Quote)))
 
-            Return builder.ToString()
+                For Each barcode As String In If(model.Cells, New String() {})
+                    Dim parts(columns.Length - 1) As String
+                    Dim info As SampleInfo = model.Metadata?.Find(barcode)
+
+                    For k As Integer = 0 To columns.Length - 1
+                        parts(k) = If(info Is Nothing, If(k = 0 OrElse k = 1, barcode, ""),
+                                            CellMetadata.ValueOf(info, columns(k)))
+                    Next
+
+                    Call writer.WriteLine(String.Join(",", parts.Select(AddressOf Quote)))
+                Next
+            End Using
+        End Sub
+
+        ''' <summary>CSV 字段转义（只在必要时加引号）。</summary>
+        Private Function Quote(value As String) As String
+            Dim text As String = If(value, "")
+
+            If text.IndexOf(","c) >= 0 OrElse text.IndexOf(""""c) >= 0 OrElse
+                text.IndexOf(ControlChars.Lf) >= 0 OrElse text.IndexOf(ControlChars.Cr) >= 0 Then
+
+                Return """" & text.Replace("""", """""") & """"
+            End If
+
+            Return text
         End Function
 
-        Private Function ReadCellsCsv(zip As ZipArchive, manifest As ModelManifest, genes As String()) As String()
-            Dim text As String = ReadText(zip, EntryCells)
+        Private Function ReadCells(zip As ZipArchive, name As String) As String()
+            Dim text As String = ReadText(zip, name)
             Dim lines As String() = text.Split(ControlChars.Lf)
             Dim cells As New List(Of String)
 
@@ -327,27 +394,44 @@ Namespace Model
                     Continue For
                 End If
 
-                Call cells.Add(line.Split(","c)(0))
+                Call cells.Add(FirstField(line))
             Next
 
             Return cells.ToArray
         End Function
 
+        ''' <summary>取一行 CSV 的第一个字段（barcode），尊重引号包裹。</summary>
+        Private Function FirstField(line As String) As String
+            If line.StartsWith("""") Then
+                Dim builder As New StringBuilder()
+                Dim i As Integer = 1
+
+                While i < line.Length
+                    If line(i) = """"c Then
+                        If i + 1 < line.Length AndAlso line(i + 1) = """"c Then
+                            Call builder.Append(""""c)
+                            i += 2
+                            Continue While
+                        End If
+
+                        Exit While
+                    End If
+
+                    Call builder.Append(line(i))
+                    i += 1
+                End While
+
+                Return builder.ToString()
+            End If
+
+            Dim at As Integer = line.IndexOf(","c)
+
+            Return If(at < 0, line, line.Substring(0, at)).Trim()
+        End Function
+
+        ''' <summary>从包内的 <c>cells.csv</c> 条目还原元数据（不落临时文件）。</summary>
         Private Function ReadMetadata(zip As ZipArchive, name As String) As CellMetadata
-            Dim text As String = ReadText(zip, name)
-            Dim temp As String = Path.Combine(Path.GetTempPath(), $"vcm-{Guid.NewGuid():N}.csv")
-
-            Try
-                Call File.WriteAllText(temp, text, Encoding.UTF8)
-
-                Return CellMetadata.Load(temp)
-            Finally
-                Try
-                    Call File.Delete(temp)
-                Catch ex As Exception
-                    ' 临时文件清理失败不影响模型加载
-                End Try
-            End Try
+            Return CellMetadata.Parse(ReadText(zip, name))
         End Function
 
         Private Function ManifestText(manifest As ModelManifest) As String
@@ -360,7 +444,12 @@ Namespace Model
             Call builder.AppendLine($"nnz={manifest.NonZeros}")
             Call builder.AppendLine($"seed={manifest.Seed}")
             Call builder.AppendLine($"hash={manifest.GeneAxisHash}")
-            Call builder.AppendLine($"normal={manifest.NormalSelector}")
+            Call builder.AppendLine($"group_field={manifest.GroupField}")
+            Call builder.AppendLine($"reference={manifest.Reference}")
+            Call builder.AppendLine($"filter={Join(manifest.Filter)}")
+            Call builder.AppendLine($"groups={Join(manifest.Groups)}")
+            Call builder.AppendLine($"primary_view={manifest.PrimaryView}")
+            Call builder.AppendLine($"response_view={manifest.ResponseView}")
             Call builder.AppendLine($"views={String.Join(",", If(manifest.Views, New String() {}))}")
             Call builder.AppendLine($"perts={String.Join(",", If(manifest.Perturbations, New String() {}))}")
 
@@ -388,7 +477,12 @@ Namespace Model
             manifest.NonZeros = CLng(ValueOf(table, "nnz", "0"))
             manifest.Seed = CInt(ValueOf(table, "seed", "0"))
             manifest.GeneAxisHash = ValueOf(table, "hash", "")
-            manifest.NormalSelector = ValueOf(table, "normal", "")
+            manifest.GroupField = ValueOf(table, "group_field", "")
+            manifest.Reference = ValueOf(table, "reference", "")
+            manifest.Filter = SplitList(ValueOf(table, "filter", ""))
+            manifest.Groups = SplitList(ValueOf(table, "groups", ""))
+            manifest.PrimaryView = ValueOf(table, "primary_view", "")
+            manifest.ResponseView = ValueOf(table, "response_view", "")
             manifest.Views = Split(ValueOf(table, "views", ""))
             manifest.Perturbations = Split(ValueOf(table, "perts", ""))
 
@@ -402,7 +496,7 @@ Namespace Model
                 Return value
             End If
 
-            Return fallback
+            Return If(String.IsNullOrEmpty(fallback), "", fallback)
         End Function
 
         Private Function Split(text As String) As String()
@@ -411,6 +505,23 @@ Namespace Model
             End If
 
             Return text.Split(","c).Select(Function(s) s.Trim()).Where(Function(s) s.Length > 0).ToArray
+        End Function
+
+        ''' <summary>多值字段（选择器 / 分组名）序列化。</summary>
+        Private Function Join(values As String()) As String
+            Return String.Join(ListSeparator, If(values, New String() {}))
+        End Function
+
+        ''' <summary>多值字段反序列化（保持顺序，丢弃空项）。</summary>
+        Private Function SplitList(text As String) As String()
+            If String.IsNullOrWhiteSpace(text) Then
+                Return New String() {}
+            End If
+
+            Return text.Split(New String() {ListSeparator}, StringSplitOptions.None).
+                Select(Function(s) s.Trim()).
+                Where(Function(s) s.Length > 0).
+                ToArray
         End Function
 
 #End Region

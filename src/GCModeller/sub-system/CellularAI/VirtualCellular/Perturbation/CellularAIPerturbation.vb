@@ -22,8 +22,8 @@ Namespace Perturbation
     ''' </para>
     ''' <list type="number">
     ''' <item><description><b>自身靶</b>：直接给定目标基因的 log2 变化方向与强度（OE 取正、KO 取强负、KD 取弱负）；</description></item>
-    ''' <item><description><b>下游响应</b>：从模型的 <c>signature</c> view 取该基因的"高表达签名"面板，
-    ''' 作为其他基因的效应方向（联合过表达时把多个签名叠加）。</description></item>
+    ''' <item><description><b>下游响应</b>：从模型的应答分层视图（<see cref="VirtualCellModel.ResponseView"/>）
+    ''' 取该基因的"高表达签名"面板，作为其他基因的效应方向（联合过表达时把多个签名叠加）。</description></item>
     ''' </list>
     ''' <para>
     ''' 合成完全走 CellularAI 的 <see cref="SynthesisEngine"/> + <see cref="CellSynthesizer"/>，
@@ -270,7 +270,7 @@ Namespace Perturbation
             Dim wildtypeSd As Double() = ControlSd(engine)
 
             ' ---- 1) 下游响应：叠加签名面板 ----
-            Dim response As Double() = SignaturePanel(names.ToArray, wildtype)
+            Dim response As Double() = ResponsePanel(names.ToArray, wildtype)
 
             ' ---- 2) 逐基因的目标 z ----
             Dim z(nModels - 1) As Double
@@ -400,21 +400,26 @@ Namespace Perturbation
             Return $"{String.Join("+", names)}_{mode}"
         End Function
 
-        ''' <summary>签名面板：把目标基因的 <c>&lt;gene&gt;_high</c> 面板叠加成下游响应。</summary>
+        ''' <summary>应答面板：把目标基因的 <c>&lt;gene&gt;_high</c> 面板叠加成下游响应。</summary>
         ''' <remarks>
         ''' <para>
+        ''' 面板名由 <see cref="SummaryAssembly.ResponsePanelName"/> 统一拼装，
+        ''' 视图名取自模型清单（<see cref="VirtualCellModel.ResponseView"/>），
+        ''' 因此模型用的是哪个视图完全由装配契约决定，不依赖任何硬编码视图名。
+        ''' </para>
+        ''' <para>
         ''' 旧实现是"基因 → 行 → 扰动 → 目标"的四重循环，最内层每次都要做
-        ''' <c>$"{target}_high"</c> 的字符串插值 + <c>OrdinalIgnoreCase</c> 比较，
-        ''' 在 23450 基因 × 数十行上是千万级的字符串操作。
+        ''' 字符串插值 + <c>OrdinalIgnoreCase</c> 比较，
+        ''' 在数万基因 × 数十行上是千万级的字符串操作。
         ''' </para>
         ''' <para>
         ''' 这里先把"命中哪一行的哪一列"解析成 <c>(行, 列下标)</c> 列表（每行每列最多解析一次），
         ''' 之后只剩纯数值累加；分母仍然是"命中的 <c>(行, 列)</c> 个数"，与旧实现一致。
         ''' </para>
         ''' </remarks>
-        Private Function SignaturePanel(names As String(), wildtype As Double()) As Double()
+        Private Function ResponsePanel(names As String(), wildtype As Double()) As Double()
             Dim response(nModels - 1) As Double
-            Dim rows As SummaryRow() = m_model.SignatureRows
+            Dim rows As SummaryRow() = m_model.ResponseRows
 
             If rows.Length = 0 OrElse names.Length = 0 Then
                 Return response
@@ -424,7 +429,7 @@ Namespace Perturbation
             Dim hits As New List(Of (Row As SummaryRow, Slot As Integer))
 
             For Each target As String In names
-                Call keys.Add($"{target}_high")
+                Call keys.Add(SummaryAssembly.ResponsePanelName(target))
             Next
 
             For Each row As SummaryRow In rows

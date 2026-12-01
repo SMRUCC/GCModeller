@@ -173,7 +173,8 @@ Namespace Data
 
             Dim reference As Integer() = Resolve(metadata.BarcodesWhere(settings.Reference), index)
             Dim groups As String() = GroupNames(metadata, cells, settings.GroupField)
-            Dim groupCells As Dictionary(Of String, Integer()) = GroupCells(metadata, cells, index, settings.GroupField)
+            Dim membersOfGroup As Dictionary(Of String, Integer()) =
+                GroupCells(metadata, cells, index, settings.GroupField)
 
             Dim rows As New List(Of SummaryRow)
 
@@ -194,7 +195,7 @@ Namespace Data
 
             If contrasts.Count > 0 Then
                 For Each group As String In groups
-                    Call rows.Add(MakeRow(group, settings.ViewContrast, contrasts, columnSums, groupCells(group), genes))
+                    Call rows.Add(MakeRow(group, settings.ViewContrast, contrasts, columnSums, membersOfGroup(group), genes))
                 Next
             End If
 
@@ -202,7 +203,7 @@ Namespace Data
             Dim groupRows As Integer = 0
 
             For Each group As String In groups
-                Dim members As Integer() = groupCells(group)
+                Dim members As Integer() = membersOfGroup(group)
 
                 If members.Length < settings.MinCells OrElse reference.Length < settings.MinCells Then
                     Continue For
@@ -225,7 +226,7 @@ Namespace Data
             Next
 
             For Each group As String In groups
-                Dim members As Integer() = groupCells(group)
+                Dim members As Integer() = membersOfGroup(group)
 
                 If members.Length < settings.MinCells Then
                     Continue For
