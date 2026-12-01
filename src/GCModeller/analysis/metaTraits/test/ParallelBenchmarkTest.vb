@@ -90,10 +90,14 @@ Friend Module ParallelBenchmarkTest
             .Parallel = False,
             .MaxDegreeOfParallelism = 1
         }
+        Dim gc0 As Integer = GC.CollectionCount(0)
+        Dim gc2 As Integer = GC.CollectionCount(2)
         Dim serialWatch As Stopwatch = Stopwatch.StartNew()
         Dim serialModels As Dictionary(Of String, PhenotypeModel) = serialTrainer.TrainAll(dataset)
 
         Call serialWatch.Stop()
+
+        Dim serialGc As String = $"gc0={GC.CollectionCount(0) - gc0}, gc2={GC.CollectionCount(2) - gc2}"
 
         ' ---- auto（CPU 核数）----
         Dim autoTrainer As New PhenotypeEnsembleTrainer With {
@@ -103,18 +107,23 @@ Friend Module ParallelBenchmarkTest
             .Parallel = True,
             .MaxDegreeOfParallelism = 0
         }
-        Dim effective As Integer = autoTrainer.ResolveParallelism(dataset, traitCount)
-        Dim innerDegree As Integer = TrainingParallelism.InnerDegree(effective, Math.Min(traitCount, effective))
+        Dim total As Integer = autoTrainer.TotalParallelism(dataset)
+        Dim effective As Integer = Math.Max(1, Math.Min(total, traitCount))
+        Dim innerDegree As Integer = TrainingParallelism.InnerDegree(total, effective)
+        Dim gc0b As Integer = GC.CollectionCount(0)
+        Dim gc2b As Integer = GC.CollectionCount(2)
         Dim parallelWatch As Stopwatch = Stopwatch.StartNew()
         Dim parallelModels As Dictionary(Of String, PhenotypeModel) = autoTrainer.TrainAll(dataset)
 
         Call parallelWatch.Stop()
 
+        Dim parallelGc As String = $"gc0={GC.CollectionCount(0) - gc0b}, gc2={GC.CollectionCount(2) - gc2b}"
         Dim speedup As Double = serialWatch.ElapsedMilliseconds / Math.Max(1.0R, parallelWatch.ElapsedMilliseconds)
 
         Call Record(report, $"{tag}-timing",
-                    $"serial={serialWatch.ElapsedMilliseconds}ms, parallel={parallelWatch.ElapsedMilliseconds}ms, " &
-                    $"speedup={speedup:F2}x (threads={effective}, inner={innerDegree})")
+                    $"serial={serialWatch.ElapsedMilliseconds}ms ({serialGc}), " &
+                    $"parallel={parallelWatch.ElapsedMilliseconds}ms ({parallelGc}), " &
+                    $"speedup={speedup:F2}x (threads={total}, outer={effective}, inner={innerDegree})")
 
         ' ---- 语义一致性 ----
         Call Assert.AreEqual(serialModels.Count, parallelModels.Count, $"[{tag}] 表型数量一致")

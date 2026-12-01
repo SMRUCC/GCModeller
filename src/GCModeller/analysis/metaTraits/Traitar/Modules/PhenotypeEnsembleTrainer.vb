@@ -91,23 +91,35 @@ Namespace Traitar.Modules
         End Property
 
         ''' <summary>
-        ''' 按数据集规模解析本次训练真正使用的并行度：不超过 CPU 核数、
-        ''' 不超过待训练表型数量，并且受内存预算约束。
+        ''' 本次训练可用的**总**并行度：不超过 CPU 核数，并且受内存预算约束。
         ''' </summary>
+        ''' <remarks>
+        ''' 注意这里**不**按表型数量截断：表型只有 4 个时，剩余的槽位要留给
+        ''' 表型内部的基学习器 / 交叉验证折，否则 20 多个核会全部闲置。
+        ''' </remarks>
         ''' <param name="dataset">训练数据集</param>
-        ''' <param name="traitCount">本次参与训练的表型数量</param>
-        Public Function ResolveParallelism(dataset As TraitTrainingSet, traitCount As Integer) As Integer
+        Public Function TotalParallelism(dataset As TraitTrainingSet) As Integer
             Dim dims As Integer = If(dataset Is Nothing OrElse dataset.embedding Is Nothing,
                                      0, dataset.embedding.GetDimensionCount())
             Dim samples As Integer = If(dataset Is Nothing, 0, dataset.SampleCount())
             Dim perTraitMB As Double = TrainingParallelism.EstimatePerTraitMB(samples, dims)
-            Dim resolved As Integer = TrainingParallelism.Resolve(MaxDegreeOfParallelism, perTraitMB, MemoryBudgetMB)
+
+            Return Math.Max(1, TrainingParallelism.Resolve(MaxDegreeOfParallelism, perTraitMB, MemoryBudgetMB))
+        End Function
+
+        ''' <summary>
+        ''' 表型级（外层）并行度 = min(总并行度, 待训练表型数量)。
+        ''' </summary>
+        ''' <param name="dataset">训练数据集</param>
+        ''' <param name="traitCount">本次参与训练的表型数量</param>
+        Public Function ResolveParallelism(dataset As TraitTrainingSet, traitCount As Integer) As Integer
+            Dim total As Integer = TotalParallelism(dataset)
 
             If traitCount > 0 Then
-                resolved = Math.Min(resolved, traitCount)
+                total = Math.Min(total, traitCount)
             End If
 
-            Return Math.Max(1, resolved)
+            Return Math.Max(1, total)
         End Function
 
         ''' <summary>
@@ -125,8 +137,9 @@ Namespace Traitar.Modules
             Dim traits As PhenotypeTrait() = FilterTraits(dataset)
             Dim results As New Dictionary(Of String, Models.PhenotypeModel)()
             Dim models As Models.PhenotypeModel() = New Models.PhenotypeModel(traits.Length - 1) {}
-            Dim effective As Integer = ResolveParallelism(dataset, traits.Length)
-            Dim innerDegree As Integer = TrainingParallelism.InnerDegree(effective, Math.Min(traits.Length, effective))
+            Dim total As Integer = TotalParallelism(dataset)
+            Dim effective As Integer = Math.Max(1, Math.Min(total, traits.Length))
+            Dim innerDegree As Integer = TrainingParallelism.InnerDegree(total, effective)
 
             If Parallel AndAlso traits.Length > 1 Then
                 Dim options As New System.Threading.Tasks.ParallelOptions With {.MaxDegreeOfParallelism = effective}
@@ -171,12 +184,13 @@ Namespace Traitar.Modules
             Dim watch As Stopwatch = Stopwatch.StartNew()
             Dim locker As New Object()
             Dim completed As Integer = 0
-            Dim effective As Integer = ResolveParallelism(dataset, traits.Length)
-            Dim innerDegree As Integer = TrainingParallelism.InnerDegree(effective, Math.Min(traits.Length, effective))
+            Dim total As Integer = TotalParallelism(dataset)
+            Dim effective As Integer = Math.Max(1, Math.Min(total, traits.Length))
+            Dim innerDegree As Integer = TrainingParallelism.InnerDegree(total, effective)
 
             If Verbose Then
-                Console.WriteLine($"[phenotype] training {traits.Length} traits, parallelism={effective} " &
-                                  $"(inner={innerDegree}, cpu={Environment.ProcessorCount}), " &
+                Console.WriteLine($"[phenotype] training {traits.Length} traits, threads={total} " &
+                                  $"(outer={effective}, inner={innerDegree}, cpu={Environment.ProcessorCount}), " &
                                   $"{dataset.SampleCount()} samples, {dataset.embedding.GetDimensionCount()} dims")
             End If
 
