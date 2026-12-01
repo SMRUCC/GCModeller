@@ -1,0 +1,375 @@
+' ============================================================================
+' MemoryProfileTest.vb
+'
+' 内存审计用例：用接近真实规模的合成数据（宽特征 / 多表型）跑一遍完整的
+' 表型集成训练流程，测量并记录内存指标：
+'
+'   1. 数据集本身的常驻字节数（Pfam 稀疏字典 + 词表）
+'   2. 训练结束之后「模型集合」的常驻字节数，以及平均每个模型的常驻字节数
+'   3. 进程峰值工作集
+'   4. 训练集拟合精度（确认内存优化没有破坏模型语义）
+'
+' 之所以需要这套用例：G:\GCModeller\test\demo\annotations\trait_svm.R 的全量
+' 训练（1195 个基因组 × 2652 个表型 × ~8000 维）会直接耗尽 128GB 物理内存，
+' 不允许在开发机上直接运行，因此只能用小规模但结构同构的数据做回归测量。
+'
+' 预算断言默认关闭（只记录数值），设置环境变量 METATRAITS_MEM_BUDGET_MB
+' 之后才会按预算断言，便于先取基线、修复后再验证：
+'
+'   $env:METATRAITS_MEM_BUDGET_MB = "400"
+'
+' ============================================================================
+
+Imports System
+Imports System.Collections.Generic
+Imports System.Diagnostics
+Imports System.Globalization
+Imports System.IO
+Imports System.Linq
+Imports Microsoft.VisualBasic.ApplicationServices.Debugging
+Imports Microsoft.VisualBasic.MachineLearning.SVM.StorageProcedure
+Imports SMRUCC.genomics.Analysis.metaTraits.Traitar
+Imports SMRUCC.genomics.Analysis.metaTraits.Traitar.Models
+Imports SMRUCC.genomics.Analysis.metaTraits.Traitar.Modules
+
+Friend Module MemoryProfileTest
+
+    ''' <summary>合成数据集的基因组（样本）数量</summary>
+    Private Const N_GENOMES As Integer = 100
+    ''' <summary>Pfam 词表维度（真实数据集约 6000~8000）</summary>
+    Private Const DIMS As Integer = 6000
+    ''' <summary>参与训练的表型数量（真实数据集为 2652）</summary>
+    Private Const N_TRAITS As Integer = 12
+    ''' <summary>交叉验证折数（与默认的 5 相比只是缩小耗时，不影响内存结构）</summary>
+    Private Const FOLDS As Integer = 2
+    ''' <summary>预算环境变量名</summary>
+    Private Const BUDGET_ENV As String = "METATRAITS_MEM_BUDGET_MB"
+
+    ''' <summary>单个模型常驻内存的目标上限（字节），真实模型平均约 20MB</summary>
+    Private Const PER_MODEL_BUDGET As Long = 8L * 1024 * 1024
+
+    Public Sub Run()
+        Dim before As Integer = Assert.Failures
+        Dim report As New List(Of String)()
+
+        Call RunSafe("memory-profile", Sub() Profile(report))
+
+        Call WriteReport(report)
+
+        Dim delta As Integer = Assert.Failures - before
+
+        Call DebugAudit.Mark("case:memory-profile", If(delta = 0, "PASS", $"FAIL ({delta} assertion(s))"))
+    End Sub
+
+    Private Sub RunSafe(name As String, test As System.Action)
+        Try
+            Call test()
+        Catch ex As Exception
+            Dim trace As String = If(ex.StackTrace, "")
+            Dim brief As String = trace.Substring(0, Math.Min(600, trace.Length))
+
+            Call Assert.Test(False, $"{name}: {ex.GetType.Name}: {ex.Message} @ {brief}")
+        End Try
+    End Sub
+
+    Private Sub Profile(report As List(Of String))
+        Dim dataset As TraitTrainingSet = BuildSyntheticDataset()
+        Dim dims As Integer = dataset.embedding.GetDimensionCount()
+        Dim samples As Integer = dataset.SampleCount()
+
+        Call Record(report, "dataset",
+                    $"{samples} samples, {dims} dims, {dataset.traits.Length} traits, folds={FOLDS}")
+
+        ' ---------------------------------------------------------------
+        ' 1. 数据集本身的常驻内存
+        ' ---------------------------------------------------------------
+        Dim baseline As Long = GcBytes()
+        Dim datasetBytes As Long = Math.Max(0, GcBytes() - baseline)
+
+        Call Record(report, "dataset-retained", FormatBytes(datasetBytes))
+        Call DebugAudit.Mark("memory:dataset", FormatBytes(datasetBytes))
+
+        ' ---------------------------------------------------------------
+        ' 2. 训练：串行训练以保证测量可复现
+        ' ---------------------------------------------------------------
+        Dim trainer As New PhenotypeEnsembleTrainer With {
+            .Parallel = False,
+            .ParallelLearners = False,
+            .Folds = FOLDS,
+            .MinSamples = 8,
+            .AutoWeight = True,
+            .Verbose = False,
+            .Compact = True
+        }
+        Dim watch As Stopwatch = Stopwatch.StartNew()
+        Dim models As Dictionary(Of String, PhenotypeModel) = trainer.TrainAll(dataset)
+
+        Call watch.Stop()
+
+        Dim trained As Integer = models.Values.Where(Function(m) m.IsTrained()).Count()
+        Dim retained As Long = Math.Max(0, GcBytes() - baseline)
+        Dim modelBytes As Long = Math.Max(0, retained - datasetBytes)
+        Dim perModel As Long = If(trained > 0, modelBytes \ trained, 0L)
+        Dim peak As Long = Process.GetCurrentProcess().PeakWorkingSet64
+
+        Call Record(report, "training",
+                    $"{trained}/{models.Count} trained in {watch.ElapsedMilliseconds}ms")
+        Call Record(report, "models-retained", FormatBytes(modelBytes))
+        Call Record(report, "per-model-retained", FormatBytes(perModel))
+        Call Record(report, "peak-workingset", FormatBytes(peak))
+
+        Call DebugAudit.Mark("memory:models", FormatBytes(modelBytes))
+        Call DebugAudit.Mark("memory:per-model", FormatBytes(perModel))
+        Call DebugAudit.Mark("memory:peak-workingset", FormatBytes(peak))
+
+        ' ---------------------------------------------------------------
+        ' 3. 语义回归：内存结构优化不能改变预测结果
+        ' ---------------------------------------------------------------
+        Call Assert.Test(trained = N_TRAITS, $"全部 {N_TRAITS} 个表型训练成功，实际 {trained}")
+
+        Dim accuracy As Double = MeasureAccuracy(models)
+        Call Record(report, "train-accuracy", accuracy.ToString("F4", CultureInfo.InvariantCulture))
+        Call Assert.Test(accuracy >= 0.8, $"训练集平均准确率 {accuracy:F3} >= 0.8")
+
+        ' ---------------------------------------------------------------
+        ' 4. 持久化往返（流式落盘之后仍然必须可恢复）
+        ' ---------------------------------------------------------------
+        Dim dir As String = Path.Combine(AppContext.BaseDirectory, "memory_profile_models")
+
+        If Directory.Exists(dir) Then
+            Call Directory.Delete(dir, True)
+        End If
+
+        Call ModelLoader.SaveDirectory(models, dataset.embedding, dir, samples, verbose:=False)
+
+        Call Record(report, "model-store", FormatBytes(DirectoryBytes(dir)))
+
+        Dim loader As ModelLoader = ModelLoader.LoadDirectory(dir, verbose:=False)
+
+        Call Assert.AreEqual(models.Count, loader.Models.Count, "模型仓库往返数量一致")
+
+        Dim probe As SupportVector = dataset.problems.vectors(0)
+        Dim expected As TraitPrediction = models("mem_trait_0").Predict(probe.Properties, dataset.embedding)
+        Dim actual As TraitPrediction = loader.GetModel("mem_trait_0").Predict(probe.Properties, dataset.embedding)
+
+        Call Assert.AreEqual(expected.predict, actual.predict, "内存模型与磁盘模型的预测一致")
+
+        ' ---------------------------------------------------------------
+        ' 5. 预算断言（仅在显式配置预算时启用）
+        ' ---------------------------------------------------------------
+        Dim budget As Long = ReadBudget()
+
+        If budget > 0 Then
+            Call Assert.Test(perModel <= PER_MODEL_BUDGET,
+                             $"单模型常驻 {FormatBytes(perModel)} <= {FormatBytes(PER_MODEL_BUDGET)}")
+            Call Assert.Test(retained <= budget,
+                             $"训练后常驻 {FormatBytes(retained)} <= 预算 {FormatBytes(budget)}")
+        Else
+            Call Record(report, "budget", $"(disabled, set {BUDGET_ENV} to enforce)")
+        End If
+
+        ' 释放模型，让随后的用例不受影响
+        Call models.Clear()
+        Call loader.Models.Clear()
+    End Sub
+
+    ''' <summary>训练集上的平均准确率（所有分类表型）</summary>
+    Private Function MeasureAccuracy(models As Dictionary(Of String, PhenotypeModel)) As Double
+        Dim sum As Double = 0
+        Dim count As Integer = 0
+
+        For Each entry As KeyValuePair(Of String, PhenotypeModel) In models
+            If entry.Value Is Nothing OrElse Not entry.Value.IsTrained() Then
+                Continue For
+            End If
+
+            Dim correct As Integer = 0
+            Dim total As Integer = 0
+
+            For Each row As SupportVector In s_dataset.problems.vectors
+                Dim label As String = Nothing
+
+                If Not row.labels.TryGetValue(entry.Key, label) Then
+                    Continue For
+                End If
+
+                Dim pred As TraitPrediction = entry.Value.Predict(row.Properties, s_dataset.embedding)
+
+                If String.Equals(pred.predict, label, StringComparison.OrdinalIgnoreCase) Then
+                    correct += 1
+                End If
+
+                total += 1
+            Next
+
+            If total > 0 Then
+                sum += correct / total
+                count += 1
+            End If
+        Next
+
+        Return If(count > 0, sum / count, 0.0)
+    End Function
+
+    Private s_dataset As TraitTrainingSet
+
+    ''' <summary>
+    ''' 构造与真实数据同构的合成训练集：宽特征（DIMS 维稀疏化的 Pfam 丰度）
+    ''' + 多表型（可线性分离的二分类标签）。
+    ''' </summary>
+    Private Function BuildSyntheticDataset() As TraitTrainingSet
+        Dim random As New Random(20261201)
+        Dim names As String() = Enumerable.Range(1, DIMS).Select(Function(i) $"PF{i:00000}").ToArray()
+        Dim traits As New List(Of PhenotypeTrait)()
+        Dim signatures As New List(Of Integer())()
+
+        For t As Integer = 0 To N_TRAITS - 1
+            Dim offset As Integer = (t * 37) Mod (DIMS - 16)
+            Dim sig As Integer() = Enumerable.Range(offset, 12).ToArray()
+
+            signatures.Add(sig)
+            traits.Add(New PhenotypeTrait With {
+                .trait_name = $"mem_trait_{t}",
+                .data_type = "boolean",
+                .unit = "boolean",
+                .group_1_category = "Memory",
+                .group_2_subcategory = "Profile"
+            })
+        Next
+
+        Dim vectors As New List(Of SupportVector)()
+        Dim positives As New Dictionary(Of String, Integer)()
+        Dim negatives As New Dictionary(Of String, Integer)()
+
+        For i As Integer = 0 To N_GENOMES - 1
+            Dim profile As New Dictionary(Of String, Double)()
+
+            ' 真实 Pfam 嵌入会对全部维度写入 0，这里保持同样的稠密键集合
+            For j As Integer = 0 To DIMS - 1
+                profile(names(j)) = 0.0R
+            Next
+
+            For j As Integer = 0 To DIMS - 1
+                If random.NextDouble() < 0.25 Then
+                    profile(names(j)) = Math.Round(random.NextDouble(), 3)
+                End If
+            Next
+
+            Dim labels As New Dictionary(Of String, String)()
+
+            For t As Integer = 0 To N_TRAITS - 1
+                ' 用签名维度上的能量决定标签，保证两类之间存在可学习差异
+                Dim energy As Double = signatures(t).Sum(Function(j) profile(names(j)))
+                Dim label As String = If(energy > 2.6R, "true", "false")
+
+                labels($"mem_trait_{t}") = label
+
+                If label = "true" Then
+                    positives($"mem_trait_{t}") = GetCount(positives, $"mem_trait_{t}") + 1
+                Else
+                    negatives($"mem_trait_{t}") = GetCount(negatives, $"mem_trait_{t}") + 1
+                End If
+            Next
+
+            vectors.Add(New SupportVector With {
+                .id = $"genome_{i}",
+                .Properties = profile,
+                .labels = labels
+            })
+        Next
+
+        Dim embedding As New PfamEmbedding With {
+            .dimensionNames = names,
+            .encoding = PfamEncoding.NormalizedCount,
+            .minGenomes = 1
+        }
+        Dim table As New ProblemTable With {
+            .dimensionNames = names,
+            .vectors = vectors.ToArray()
+        }
+
+        s_dataset = New TraitTrainingSet With {
+            .embedding = embedding,
+            .problems = table,
+            .traits = traits.ToArray()
+        }
+
+        ' 两类标签都必须出现，否则该表型会被跳过
+        For t As Integer = 0 To N_TRAITS - 1
+            Dim name As String = $"mem_trait_{t}"
+
+            Call Assert.Test(GetCount(positives, name) >= 8 AndAlso GetCount(negatives, name) >= 8,
+                             $"合成表型 {name} 的两类样本数量充足 ({GetCount(positives, name)}/{GetCount(negatives, name)})")
+        Next
+
+        Return s_dataset
+    End Function
+
+    Private Function GetCount(source As Dictionary(Of String, Integer), key As String) As Integer
+        Dim n As Integer = 0
+
+        Call source.TryGetValue(key, n)
+
+        Return n
+    End Function
+
+    ''' <summary>强制一次完整 GC 之后的可达字节数</summary>
+    Private Function GcBytes() As Long
+        Call GC.Collect()
+        Call GC.WaitForPendingFinalizers()
+        Call GC.Collect()
+
+        Return GC.GetTotalMemory(forceFullCollection:=False)
+    End Function
+
+    Private Function DirectoryBytes(dir As String) As Long
+        If Not Directory.Exists(dir) Then
+            Return 0
+        End If
+
+        Return Directory _
+            .EnumerateFiles(dir, "*", SearchOption.AllDirectories) _
+            .Sum(Function(f) New FileInfo(f).Length)
+    End Function
+
+    Private Function ReadBudget() As Long
+        Dim text As String = Environment.GetEnvironmentVariable(BUDGET_ENV)
+        Dim mb As Long = 0
+
+        If Long.TryParse(text, mb) AndAlso mb > 0 Then
+            Return mb * 1024L * 1024L
+        End If
+
+        Return 0
+    End Function
+
+    Private Function FormatBytes(bytes As Long) As String
+        If bytes >= 1024L * 1024 * 1024 Then
+            Return $"{bytes / 1024.0R / 1024.0R / 1024.0R:F2}GB"
+        ElseIf bytes >= 1024L * 1024 Then
+            Return $"{bytes / 1024.0R / 1024.0R:F2}MB"
+        ElseIf bytes >= 1024 Then
+            Return $"{bytes / 1024.0R:F2}KB"
+        Else
+            Return $"{bytes}B"
+        End If
+    End Function
+
+    Private Sub Record(report As List(Of String), name As String, value As String)
+        Call report.Add($"{name}: {value}")
+        Call Console.WriteLine($"[memory] {name}: {value}")
+        Call DebugAudit.Mark($"profile:{name}", value)
+    End Sub
+
+    Private Sub WriteReport(report As List(Of String))
+        Try
+            Dim target As String = Path.Combine(AppContext.BaseDirectory, "metaTraits_memory_profile.txt")
+
+            Call System.IO.File.WriteAllLines(target, report)
+            Call Console.WriteLine($"[memory] report: {target}")
+        Catch ex As Exception
+            Call Console.WriteLine($"[memory] can not write report: {ex.Message}")
+        End Try
+    End Sub
+
+End Module

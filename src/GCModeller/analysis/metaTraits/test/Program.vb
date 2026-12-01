@@ -34,6 +34,13 @@ Module Program
             Call Console.SetError(stderr)
         End Try
 
+        ' 内存审计需要往控制台输出测量结果，因此放在恢复输出之后再跑
+        Try
+            Call MemoryProfileTest.Run()
+        Catch ex As Exception
+            Call Assert.Test(False, $"memory profile suite threw: {ex.GetType.Name}: {ex.Message}")
+        End Try
+
         Console.WriteLine()
         Console.WriteLine(DebugAudit.Dump(includeRecords:=False))
         Console.WriteLine()

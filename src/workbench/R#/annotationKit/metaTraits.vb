@@ -318,7 +318,7 @@ Module metaTraitsTool
             Dim svmTrainer As New PhenotypeSVMTrainer With {
                 .verbose = verbose,
                 .nrfold = nrfold,
-                .kernel = getKernel(kernel, env),
+                .kernel = Script.getKernel(kernel),
                 .autoTune = getTuneMode(tune)
             }
 
@@ -510,7 +510,7 @@ Module metaTraitsTool
             Return RInternal.debug.stop("the required training dataset and trait can not be nothing!", env)
         End If
 
-        Return ParameterSearch.SearchTrait(dataset, trait, getKernel(kernel, env), nrfold)
+        Return ParameterSearch.SearchTrait(dataset, trait, Script.getKernel(kernel), nrfold)
     End Function
 
     ' ------------------------------------------------------------
@@ -527,25 +527,6 @@ Module metaTraitsTool
                 Return PfamEncoding.Binary
             Case Else
                 Return PfamEncoding.NormalizedCount
-        End Select
-    End Function
-
-    Private Function getKernel(name As String, env As Environment) As KernelType
-        If name Is Nothing Then
-            Return KernelType.RBF
-        End If
-
-        Select Case name.ToLower
-            Case "linear" : Return KernelType.LINEAR
-            Case "poly", "polynomial" : Return KernelType.POLY
-            Case "sigmoid" : Return KernelType.SIGMOID
-            Case "rbf", "radial" : Return KernelType.RBF
-            Case Else
-                If env IsNot Nothing Then
-                    Call env.AddMessage($"unknown kernel type '{name}', use the RBF kernel as default.")
-                End If
-
-                Return KernelType.RBF
         End Select
     End Function
 
