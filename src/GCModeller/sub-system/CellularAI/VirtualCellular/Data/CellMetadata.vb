@@ -58,7 +58,14 @@ Namespace Data
                 Throw New ArgumentException("the metadata path is empty", NameOf(path))
             End If
 
-            Return Parse(path.ReadAllText)
+            Dim records As List(Of SampleInfo) = path.LoadCsv(Of SampleInfo)(mute:=True)
+            Dim metadata As New CellMetadata With {
+                .Samples = records.ToArray
+            }
+
+            metadata.BuildIndex()
+
+            Return metadata
         End Function
 
         ''' <summary>从 CSV 文本解析（模型包内部条目复用它，避免写临时文件）。</summary>
@@ -68,9 +75,10 @@ Namespace Data
                 Throw New ArgumentNullException(NameOf(csv))
             End If
 
-            Dim records As List(Of SampleInfo) = csv.LoadCsv(Of SampleInfo)(mute:=True)
+            Dim lines As String() = csv.Split({ControlChars.Cr, ControlChars.Lf}, StringSplitOptions.RemoveEmptyEntries)
+            Dim records As SampleInfo() = lines.LoadStream(Of SampleInfo)().ToArray
             Dim metadata As New CellMetadata With {
-                .Samples = records.ToArray
+                .Samples = records
             }
 
             metadata.BuildIndex()

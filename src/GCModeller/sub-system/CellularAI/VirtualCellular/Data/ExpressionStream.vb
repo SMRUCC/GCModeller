@@ -22,8 +22,12 @@ Namespace Data
     ''' </para>
     ''' <para>
     ''' <b>列过滤</b>：<see cref="Document.StreamRows"/> 只支持"排除列"，
-    ''' 因此按期别过滤时把"不保留的 barcode"整体作为 <c>excludes</c> 传进去，
+    ''' 因此过滤细胞时把"不保留的 barcode"整体作为 <c>excludes</c> 传进去，
     ''' 行内的 <c>experiments</c> 会自动只包含保留列。
+    ''' </para>
+    ''' <para>
+    ''' <b>筛选由调用方声明</b>：本类型不认识任何元数据列名，
+    ''' 只接收 <see cref="Selection"/>；按哪一列限流抽样也由 <c>groupBy</c> 给出。
     ''' </para>
     ''' </remarks>
     Public Class ExpressionStream
@@ -40,8 +44,11 @@ Namespace Data
         ''' <summary>细胞元数据。</summary>
         Public Property Metadata As CellMetadata
 
-        ''' <summary>实际使用的期别过滤（未过滤时为空数组）。</summary>
-        Public Property StageFilter As String()
+        ''' <summary>实际生效的细胞筛选（未筛选时为空数组）。</summary>
+        Public Property Filter As Selection()
+
+        ''' <summary>实际生效的抽样维度列（未抽样时为空串）。</summary>
+        Public Property GroupBy As String
 
         ''' <summary>没有元数据记录的细胞。</summary>
         Public Property MissingMetadata As String()
@@ -51,14 +58,18 @@ Namespace Data
         ''' </summary>
         ''' <param name="exprPath">表达矩阵 CSV（行=基因，列=细胞）</param>
         ''' <param name="metaPath">细胞元数据 CSV</param>
-        ''' <param name="stageFilter">只保留这些期别的细胞；<c>Nothing</c>/空表示全量</param>
+        ''' <param name="filter">只保留同时命中的细胞；<c>Nothing</c>/空表示全量</param>
         ''' <param name="verbose">是否打印 nnz / 稀疏率 / 耗时</param>
+        ''' <param name="groupBy">限流抽样的维度列（<c>Nothing</c> 表示不分组，全局抽样）</param>
+        ''' <param name="limitPerGroup">每组的细胞上限；<c>0</c> 表示不限制</param>
         Public Shared Function Load(exprPath As String, metaPath As String,
-                                    Optional stageFilter As String() = Nothing,
+                                    Optional filter As Selection() = Nothing,
                                     Optional verbose As Boolean = True,
-                                    Optional limitPerStage As Integer = 0) As ExpressionStream
+                                    Optional groupBy As String = Nothing,
+                                    Optional limitPerGroup As Integer = 0) As ExpressionStream
 
-            Return Load(exprPath, CellMetadata.Load(metaPath), stageFilter:=stageFilter, verbose:=verbose, limitPerStage:=limitPerStage)
+            Return Load(exprPath, CellMetadata.Load(metaPath),
+                        filter:=filter, verbose:=verbose, groupBy:=groupBy, limitPerGroup:=limitPerGroup)
         End Function
 
         ''' <summary>
@@ -66,25 +77,32 @@ Namespace Data
         ''' </summary>
         ''' <param name="exprPath">表达矩阵 CSV（行=基因，列=细胞）</param>
         ''' <param name="metadata">细胞元数据</param>
-        ''' <param name="stageFilter">只保留这些期别的细胞；<c>Nothing</c>/空表示全量</param>
+        ''' <param name="filter">只保留同时命中的细胞；<c>Nothing</c>/空表示全量</param>
         ''' <param name="verbose">是否打印 nnz / 稀疏率 / 耗时</param>
+        ''' <param name="groupBy">限流抽样的维度列（<c>Nothing</c> 表示不分组，全局抽样）</param>
+        ''' <param name="limitPerGroup">每组的细胞上限；<c>0</c> 表示不限制</param>
         Public Shared Function Load(exprPath As String, metadata As CellMetadata,
-                                    Optional stageFilter As String() = Nothing,
+                                    Optional filter As Selection() = Nothing,
                                     Optional verbose As Boolean = True,
-                                    Optional limitPerStage As Integer = 0) As ExpressionStream
+                                    Optional groupBy As String = Nothing,
+                                    Optional limitPerGroup As Integer = 0) As ExpressionStream
 
             If Not File.Exists(exprPath) Then
                 Throw New FileNotFoundException($"expression matrix not found: {exprPath}", exprPath)
             End If
+            If metadata Is Nothing Then
+                Throw New ArgumentNullException(NameOf(metadata))
+            End If
 
             Dim allCells As String() = exprPath.ReadFirstLine.ParseHeaders
             Dim keptCells As String() = allCells
+            Dim filters As Selection() = If(filter, New Selection() {})
 
-            If stageFilter IsNot Nothing AndAlso stageFilter.Length > 0 Then
-                keptCells = FilterCells(allCells, metadata, stageFilter)
+            If filters.Length > 0 Then
+                keptCells = metadata.Filter(keptCells, filters)
             End If
-            If limitPerStage > 0 Then
-                keptCells = SamplePerStage(keptCells, metadata, limitPerStage)
+            If limitPerGroup > 0 Then
+                keptCells = SamplePerGroup(keptCells, metadata, groupBy, limitPerGroup)
             End If
 
             Dim excludes As Index(Of String) = Nothing
@@ -98,7 +116,7 @@ Namespace Data
 
             If keptCells.Length = 0 Then
                 Throw New InvalidOperationException(
-                    $"no cell survives the stage filter ({String.Join(", ", If(stageFilter, New String() {}))})")
+                    $"no cell survives the filter ({Describe(filters)}); metadata columns: {String.Join(", ", metadata.Columns)}")
             End If
 
             Dim genes As New List(Of String)
@@ -112,58 +130,63 @@ Namespace Data
                 .Cells = keptCells,
                 .Controls = controls,
                 .Metadata = metadata,
-                .StageFilter = If(stageFilter, New String() {}),
+                .Filter = filters,
+                .GroupBy = If(groupBy, ""),
                 .MissingMetadata = metadata.MissingBarcodes(keptCells)
             }
         End Function
 
         ''' <summary>
-        ''' <b>单趟扫描</b>同时抽出多个上下文的细胞子集（健康 / 二期 / 三期 / 四期……），
-        ''' 每个子集是一个独立可用的 <see cref="PerturbContext"/>。
+        ''' <b>单趟扫描</b>同时抽出多个上下文的细胞子集，每个子集是一个独立可用的
+        ''' <see cref="PerturbContext"/>。
         ''' </summary>
         ''' <param name="exprPath">表达矩阵 CSV（行=基因，列=细胞）</param>
         ''' <param name="metaPath">细胞元数据 CSV</param>
-        ''' <param name="groups">
-        ''' 选择器数组，语法 <c>字段:值</c>：
-        ''' <c>type:normal</c>（忽略大小写全等）、<c>stage:II</c> /
-        ''' <c>stage:IV</c>（<b>前缀匹配</b>，因此 <c>IV</c> 会同时命中 <c>IVB</c> 与 <c>IVC</c>）。
+        ''' <param name="selectors">
+        ''' 上下文选择器（每个选择器对应一个上下文，名称取 <see cref="Selection.Name"/>）。
+        ''' 语法见 <see cref="Selection"/>：<c>type==normal</c> / <c>stage~IV*</c> /
+        ''' <c>stage in (II,III)</c> / <c>batch!=&lt;missing&gt;</c>。
         ''' </param>
         ''' <param name="limitPerGroup">
-        ''' 每组最多保留的细胞数；<c>0</c> 表示不限制（默认，用该组全部细胞）。
-        ''' 限制时按表内顺序等距抽样，避免随机抽样引入块效应。
+        ''' 每个上下文最多保留的细胞数；<c>0</c> 表示不限制（默认，用该组全部细胞）。
+        ''' 限制时按表内顺序等距抽样，避免随机抽样引入的块效应。
         ''' </param>
         ''' <param name="verbose">是否打印 nnz / 耗时诊断</param>
         ''' <remarks>
         ''' <para>
-        ''' <b>为什么必须单趟</b>：4.6 GB 的表达矩阵解析一遍约 14 分钟，
-        ''' "每个上下文各扫一遍"会线性放大成小时级。这里把 4 组的细胞取并集，
-        ''' 一次 <see cref="Document.StreamRows"/> 建成并集矩阵，再按行切分成 4 份（<c>O(nnz)</c>）。
+        ''' <b>为什么必须单趟</b>：大矩阵（数 GB）解析一遍是分钟级到十几分钟，
+        ''' "每个上下文各扫一遍"会线性放大成小时级。这里把各组的细胞取并集，
+        ''' 一次 <see cref="Document.StreamRows"/> 建成并集矩阵，再按行切分（<c>O(nnz)</c>）。
         ''' </para>
         ''' <para>
         ''' <b>行序语义</b>：<c>AsCsrMatrix(rows, sample_ids)</c> 的行序 = "keptCells"
         ''' 顺序（即表头顺序），因此切分时只需"细胞 barcode → 并集行号"的映射。
         ''' </para>
         ''' <para>
-        ''' 返回的上下文按 <paramref name="groups"/> 的顺序排列；某个选择器命中 0 个细胞时直接抛错，
+        ''' 返回的上下文按 <paramref name="selectors"/> 的顺序排列；某个选择器命中 0 个细胞时直接抛错，
         ''' 避免"少跑了一个上下文却以为成功"。
         ''' </para>
         ''' </remarks>
-        Public Shared Function LoadContexts(exprPath As String, metaPath As String, groups As String(),
+        Public Shared Function LoadContexts(exprPath As String, metaPath As String, selectors As Selection(),
                                             Optional limitPerGroup As Integer = 0,
                                             Optional verbose As Boolean = True) As PerturbContext()
             If Not File.Exists(exprPath) Then
                 Throw New FileNotFoundException($"expression matrix not found: {exprPath}", exprPath)
             End If
-            If groups Is Nothing OrElse groups.Length = 0 Then
-                Throw New ArgumentException("at least one context group is required", NameOf(groups))
+            If selectors Is Nothing OrElse selectors.Length = 0 Then
+                Throw New ArgumentException("at least one context selector is required", NameOf(selectors))
             End If
 
             Dim metadata As CellMetadata = CellMetadata.Load(metaPath)
             Dim allCells As String() = exprPath.ReadFirstLine.ParseHeaders
-            Dim selectors As (Field As String, Value As String, Name As String)() = groups.Select(AddressOf ParseSelector).ToArray
             Dim members As New List(Of List(Of String))
 
             For i As Integer = 0 To selectors.Length - 1
+                If selectors(i) Is Nothing Then
+                    Throw New ArgumentException($"the context selector #{i} is empty", NameOf(selectors))
+                End If
+
+                Call selectors(i).EnsurePrepared()
                 Call members.Add(New List(Of String))
             Next
 
@@ -176,7 +199,7 @@ Namespace Data
                 End If
 
                 For i As Integer = 0 To selectors.Length - 1
-                    If Matches(info, selectors(i).Field, selectors(i).Value) Then
+                    If selectors(i).Matches(CellMetadata.ValueOf(info, selectors(i).Field)) Then
                         Call members(i).Add(barcode)
                     End If
                 Next
@@ -185,7 +208,7 @@ Namespace Data
             For i As Integer = 0 To selectors.Length - 1
                 If members(i).Count = 0 Then
                     Throw New InvalidOperationException(
-                        $"the context selector '{groups(i)}' matches no cell; check the metadata columns")
+                        $"the context selector '{selectors(i).Text}' matches no cell; metadata columns: {String.Join(", ", metadata.Columns)}")
                 End If
                 If limitPerGroup > 0 AndAlso members(i).Count > limitPerGroup Then
                     members(i) = Stride(members(i), limitPerGroup)
@@ -224,7 +247,7 @@ Namespace Data
 
         ''' <summary>把并集矩阵按组成员切成若干上下文。</summary>
         Private Shared Function Split(union As CsrMatrix, genes As String(), keptCells As String(),
-                                      selectors As (Field As String, Value As String, Name As String)(),
+                                      selectors As Selection(),
                                       members As List(Of List(Of String))) As PerturbContext()
             Dim rowOf As New Dictionary(Of String, Integer)(StringComparer.Ordinal)
 
@@ -283,74 +306,6 @@ Namespace Data
             Return New CsrMatrix(rows.Length, source.ColumnDimension, newPtr, newIndices, newValues)
         End Function
 
-        ''' <summary>解析 <c>字段:值</c> 选择器。</summary>
-        Private Shared Function ParseSelector(text As String) As (Field As String, Value As String, Name As String)
-            If String.IsNullOrWhiteSpace(text) Then
-                Throw New ArgumentException("the context selector is empty", NameOf(text))
-            End If
-
-            Dim at As Integer = text.IndexOf(":"c)
-
-            If at <= 0 OrElse at >= text.Length - 1 Then
-                Throw New ArgumentException($"the context selector '{text}' must be in the form 'field:value'", NameOf(text))
-            End If
-
-            Dim field As String = text.Substring(0, at).Trim()
-            Dim value As String = text.Substring(at + 1).Trim()
-            Dim name As String = If(String.Equals(field, "type", StringComparison.OrdinalIgnoreCase),
-                                    value,
-                                    $"{field}_{value}")
-
-            Return (field, value, name)
-        End Function
-
-        ''' <summary>判断一条元数据记录是否命中选择器。</summary>
-        Private Shared Function Matches(info As SampleInfo, field As String, value As String) As Boolean
-            Dim actual As String = CellMetadata.ValueOf(info, field)
-
-            If String.Equals(field, "stage", StringComparison.OrdinalIgnoreCase) Then
-                Return MatchStage(actual, value)
-            End If
-
-            Return String.Equals(If(actual, "").Trim(), value.Trim(), StringComparison.OrdinalIgnoreCase)
-        End Function
-
-        ''' <summary>
-        ''' 期别匹配：全等，或"期别 + 单个亚期字母"（如 <c>IV</c> → <c>IVB</c>/<c>IVC</c>）。
-        ''' </summary>
-        ''' <remarks>
-        ''' 不能简单用 <c>StartsWith</c>：那样 <c>II</c> 会把 <c>III</c> 一起命中
-        ''' （III 以 II 开头），把"二期"错算成"二期 + 三期"。
-        ''' 这里要求余下部分恰好是<b>一个非罗马数字字母</b>（A/B/C…），
-        ''' 于是 <c>II→III</c> 不命中，而 <c>IV→IVB</c> 命中。
-        ''' </remarks>
-        Private Shared Function MatchStage(actual As String, value As String) As Boolean
-            If CellMetadata.IsMissingStage(value) Then
-                Return CellMetadata.IsMissingStage(actual)
-            End If
-            If actual Is Nothing Then
-                Return False
-            End If
-
-            Dim label As String = actual.Trim()
-            Dim want As String = value.Trim()
-
-            If String.Equals(label, want, StringComparison.OrdinalIgnoreCase) Then
-                Return True
-            End If
-            If Not label.StartsWith(want, StringComparison.OrdinalIgnoreCase) Then
-                Return False
-            End If
-            If label.Length <> want.Length + 1 Then
-                Return False
-            End If
-
-            Dim suffix As Char = Char.ToUpperInvariant(label(label.Length - 1))
-
-            ' 罗马数字（I/V/X）说明这是另一个期别，不是亚期
-            Return Char.IsLetter(suffix) AndAlso suffix <> "I"c AndAlso suffix <> "V"c AndAlso suffix <> "X"c
-        End Function
-
         ''' <summary>等距抽样（保持顺序）。</summary>
         Private Shared Function Stride(members As List(Of String), limit As Integer) As List(Of String)
             Dim result As New List(Of String)(limit)
@@ -363,66 +318,73 @@ Namespace Data
             Return result
         End Function
 
+        ''' <summary>把选择器列表拼成可读文本（错误信息与诊断用）。</summary>
+        Public Shared Function Describe(selectors As Selection()) As String
+            Dim texts As New List(Of String)
+
+            For Each item As Selection In If(selectors, New Selection() {})
+                If item IsNot Nothing Then
+                    Call texts.Add(item.Text)
+                End If
+            Next
+
+            If texts.Count = 0 Then
+                Return "<all>"
+            End If
+
+            Return String.Join(" && ", texts)
+        End Function
+
 #End Region
 
 #Region "kernels"
 
-        ''' <summary>按期别过滤细胞（保持表内顺序）。</summary>
-        Private Shared Function FilterCells(cells As String(), metadata As CellMetadata,
-                                            stages As String()) As String()
-            Dim wanted As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
-            Dim result As New List(Of String)
-
-            For Each stage As String In stages
-                Call wanted.Add(If(stage, "").Trim())
-            Next
-
-            For Each barcode As String In cells
-                Dim stage As String = If(metadata.StageOf(barcode), "").Trim()
-
-                If wanted.Contains(stage) Then
-                    Call result.Add(barcode)
-                End If
-            Next
-
-            Return result.ToArray
-        End Function
-
         ''' <summary>
-        ''' 按期别等距抽样（保留表内顺序与时间序，避免随机抽样引入的块效应）。
+        ''' 按维度列限流抽样（保留表内顺序与时间序，避免随机抽样引入的块效应）。
         ''' </summary>
-        Private Shared Function SamplePerStage(cells As String(), metadata As CellMetadata,
-                                                limit As Integer) As String()
-            Dim groups As New Dictionary(Of String, List(Of String))(StringComparer.OrdinalIgnoreCase)
-
-            For Each barcode As String In cells
-                Dim stage As String = If(metadata.StageOf(barcode), "").Trim()
-
-                If Not groups.ContainsKey(stage) Then
-                    groups(stage) = New List(Of String)
+        ''' <param name="cells">候选细胞</param>
+        ''' <param name="metadata">元数据</param>
+        ''' <param name="groupBy">抽样维度列；空串表示不分组（整体抽样）</param>
+        ''' <param name="limit">每组上限</param>
+        Private Shared Function SamplePerGroup(cells As String(), metadata As CellMetadata,
+                                               groupBy As String, limit As Integer) As String()
+            If limit <= 0 Then
+                Return cells
+            End If
+            If String.IsNullOrWhiteSpace(groupBy) Then
+                If cells.Length <= limit Then
+                    Return cells
                 End If
 
-                Call groups(stage).Add(barcode)
+                Return Stride(New List(Of String)(cells), limit).ToArray
+            End If
+
+            Dim groups As New Dictionary(Of String, List(Of String))(StringComparer.OrdinalIgnoreCase)
+            Dim sequence As New List(Of String)
+
+            For Each barcode As String In cells
+                Dim key As String = If(metadata.Field(barcode, groupBy), "").Trim()
+                Dim members As List(Of String) = Nothing
+
+                If Not groups.TryGetValue(key, members) Then
+                    members = New List(Of String)
+                    groups(key) = members
+                    Call sequence.Add(key)
+                End If
+
+                Call members.Add(barcode)
             Next
 
             Dim result As New List(Of String)
 
-            For Each stage As String In cells.
-                Select(Function(id) If(metadata.StageOf(id), "").Trim()).
-                Distinct()
-
-                Dim members As List(Of String) = groups(stage)
+            For Each key As String In sequence
+                Dim members As List(Of String) = groups(key)
 
                 If members.Count <= limit Then
                     Call result.AddRange(members)
-                    Continue For
+                Else
+                    Call result.AddRange(Stride(members, limit))
                 End If
-
-                Dim stride As Double = members.Count / CDbl(limit)
-
-                For i As Integer = 0 To limit - 1
-                    Call result.Add(members(CInt(std.Floor(i * stride))))
-                Next
             Next
 
             ' 恢复全局顺序
