@@ -1,0 +1,12 @@
+[CASE] metaTraits streaming pipeline (subset)
+trait annotations : 299165
+phenotype defs    : 2652
+predicted genomes : 24
+traits per genome : 6
+report records    : 6
+annotations ok    : TRUE
+definitions ok    : TRUE
+models ok         : TRUE
+genomes ok        : TRUE
+traits ok         : TRUE
+report ok         : TRUE

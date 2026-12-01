@@ -20,6 +20,11 @@ Namespace Traitar
                                              models As ModelLoader) As IEnumerable(Of ReportJSON)
 
             For Each pred As TraitPrediction In predictions
+                ' 懒加载/流式预测时可能残留空槽位，直接跳过而不是抛出空引用
+                If pred Is Nothing Then
+                    Continue For
+                End If
+
                 Yield ToReport(pred, models)
             Next
         End Function
@@ -28,6 +33,10 @@ Namespace Traitar
         ''' 把单条表型预测结果转换为报告记录
         ''' </summary>
         Public Function ToReport(prediction As TraitPrediction, models As ModelLoader) As ReportJSON
+            If prediction Is Nothing Then
+                Return Nothing
+            End If
+
             Dim report As New ReportJSON With {
                 .phenotypeId = prediction.trait_name,
                 .accession = prediction.trait_name,

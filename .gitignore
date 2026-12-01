@@ -16,6 +16,9 @@ assembly/net10.0/
 test/kcat_report/
 test/kcat_full_report/
 
+test/demo/annotations/pfam_subset
+test/demo/annotations/pfam_subset_models
+
 obj
 bin
 App

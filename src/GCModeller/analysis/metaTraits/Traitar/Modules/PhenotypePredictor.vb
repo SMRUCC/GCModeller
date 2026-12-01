@@ -156,17 +156,19 @@ Namespace Traitar.Modules
 
             ' 模型外层：迭代器每产出一个模型才读入内存，用完即弃
             For Each model As Models.PhenotypeModel In Loader.IterateModels()
-                If model Is Nothing OrElse Not model.IsTrained() Then
+                If model Is Nothing OrElse model.Trait Is Nothing Then
                     Continue For
                 End If
 
-                Dim trait_name As String = If(model.Trait Is Nothing, Nothing, model.Trait.trait_name)
+                Dim trait_name As String = model.Trait.trait_name
                 Dim slot As Integer = -1
 
                 If trait_name Is Nothing OrElse Not slots.TryGetValue(trait_name, slot) Then
                     Continue For
                 End If
 
+                ' 未训练成功的表型同样产出结果（status = skipped），
+                ' 否则下游按「模型数量」对齐时会读到空槽位
                 If parallel AndAlso names.Length > 1 Then
                     Call System.Threading.Tasks.Parallel.For(0, names.Length,
                         Sub(i)

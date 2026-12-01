@@ -244,18 +244,19 @@ Module metaTraitsTool
     Public Function pfam_embedding(<RRawVectorArgument> pfams As Object,
                                    Optional minGenomes As Integer = 1,
                                    Optional encoding As String = "normalized",
+                                   Optional dir As String = Nothing,
                                    Optional filename As String = Nothing,
                                    Optional env As Environment = Nothing) As Object
 
         ' 直接传目录时走「流式计数」路径：不把上千份蛋白质组常驻内存
-        If TypeOf pfams Is String Then
-            Dim dir As String = DirectCast(pfams, String)
+        Dim pfamDir As String = If(String.IsNullOrEmpty(dir), tryGetPfamDirectory(pfams), dir)
 
-            If Not Directory.Exists(dir) Then
-                Return RInternal.debug.stop($"the pfam proteome directory '{dir}' is not exists!", env)
+        If Not String.IsNullOrEmpty(pfamDir) Then
+            If Not Directory.Exists(pfamDir) Then
+                Return RInternal.debug.stop($"the pfam proteome directory '{pfamDir}' is not exists!", env)
             End If
 
-            Dim counts As Dictionary(Of String, Dictionary(Of String, Integer)) = PfamEmbedding.LoadCounts(dir, filename)
+            Dim counts As Dictionary(Of String, Dictionary(Of String, Integer)) = PfamEmbedding.LoadCounts(pfamDir, filename)
 
             Return TraitProblemBuilder.CreateEmbedding(counts, minGenomes, getEncoding(encoding))
         End If
@@ -267,6 +268,36 @@ Module metaTraitsTool
         End If
 
         Return TraitProblemBuilder.CreateEmbedding(sets, minGenomes, getEncoding(encoding))
+    End Function
+
+    ''' <summary>
+    ''' 判断 R# 端传入的 pfam 参数是不是一个目录路径。
+    ''' </summary>
+    ''' <remarks>
+    ''' R# 会把字符串字面量包装成 character 向量（而不是 CLR String），
+    ''' 因此不能只判断 <c>TypeOf ... Is String</c>。
+    ''' </remarks>
+    Private Function tryGetPfamDirectory(data As Object) As String
+        If data Is Nothing Then
+            Return Nothing
+        End If
+        If TypeOf data Is String Then
+            Dim value As String = DirectCast(data, String)
+
+            Return If(Directory.Exists(value), value, Nothing)
+        End If
+
+        Try
+            Dim chars As String() = CLRVector.asCharacter(data)
+
+            If chars IsNot Nothing AndAlso chars.Length = 1 AndAlso Directory.Exists(chars(0)) Then
+                Return chars(0)
+            End If
+        Catch ex As Exception
+            ' 不是字符向量，忽略
+        End Try
+
+        Return Nothing
     End Function
 
     ''' <summary>
@@ -320,6 +351,7 @@ Module metaTraitsTool
                                       <RRawVectorArgument> annotations As Object,
                                       <RRawVectorArgument> pfams As Object,
                                       embedding As PfamEmbedding,
+                                      Optional dir As String = Nothing,
                                       Optional filename As String = Nothing,
                                       Optional env As Environment = Nothing) As Object
 
@@ -334,14 +366,14 @@ Module metaTraitsTool
         End If
 
         ' 直接传目录时走「流式计数」路径，避免把全部蛋白质组常驻内存
-        If TypeOf pfams Is String Then
-            Dim dir As String = DirectCast(pfams, String)
+        Dim pfamDir As String = If(String.IsNullOrEmpty(dir), tryGetPfamDirectory(pfams), dir)
 
-            If Not Directory.Exists(dir) Then
-                Return RInternal.debug.stop($"the pfam proteome directory '{dir}' is not exists!", env)
+        If Not String.IsNullOrEmpty(pfamDir) Then
+            If Not Directory.Exists(pfamDir) Then
+                Return RInternal.debug.stop($"the pfam proteome directory '{pfamDir}' is not exists!", env)
             End If
 
-            Dim counts As Dictionary(Of String, Dictionary(Of String, Integer)) = PfamEmbedding.LoadCounts(dir, filename)
+            Dim counts As Dictionary(Of String, Dictionary(Of String, Integer)) = PfamEmbedding.LoadCounts(pfamDir, filename)
 
             Return TraitProblemBuilder.Build(annoList, counts, traitList, embedding)
         End If
@@ -508,15 +540,10 @@ Module metaTraitsTool
         End If
 
         Dim predictor As New PhenotypePredictor(models)
+        Dim pfamDir As String = tryGetPfamDirectory(pfams)
 
-        If TypeOf pfams Is String Then
-            Dim dir As String = DirectCast(pfams, String)
-
-            If Not Directory.Exists(dir) Then
-                Return RInternal.debug.stop($"the pfam proteome directory '{dir}' is not exists!", env)
-            End If
-
-            Return predictAll(predictor, LoadPfamSets(dir))
+        If Not String.IsNullOrEmpty(pfamDir) Then
+            Return predictAllFromCounts(predictor, pfamDir)
         ElseIf TypeOf pfams Is list Then
             Dim slots As list = DirectCast(pfams, list)
             Dim sets As New Dictionary(Of String, PfamString())
@@ -544,12 +571,44 @@ Module metaTraitsTool
     End Function
 
     ''' <summary>
+    ''' 目录输入路径：Pfam 注释按「计数」流式读取，再逐基因组嵌入为丰度向量，
+    ''' 全程不需要保留任何蛋白质组对象。
+    ''' </summary>
+    Private Function predictAllFromCounts(predictor As PhenotypePredictor, dir As String) As Object
+        Dim counts As Dictionary(Of String, Dictionary(Of String, Integer)) = PfamEmbedding.LoadCounts(dir)
+        Dim embedding As PfamEmbedding = predictor.Loader.Embedding
+        Dim profiles As New Dictionary(Of String, IDictionary(Of String, Double))
+
+        For Each genome As KeyValuePair(Of String, Dictionary(Of String, Integer)) In counts
+            profiles(genome.Key) = embedding.Embed(genome.Value)
+        Next
+
+        counts = Nothing
+
+        Return ToPredictionList(predictor.PredictMany(profiles))
+    End Function
+
+    ''' <summary>把批量预测结果转换为 R# 的 list</summary>
+    Private Function ToPredictionList(results As Dictionary(Of String, TraitPrediction())) As Object
+        Dim out As New list With {.slots = New Dictionary(Of String, Object)}
+
+        If results Is Nothing Then
+            Return out
+        End If
+
+        For Each genome As KeyValuePair(Of String, TraitPrediction()) In results
+            Call out.add(genome.Key, CObj(genome.Value))
+        Next
+
+        Return out
+    End Function
+
+    ''' <summary>
     ''' 批量预测：内层先把每个基因组嵌入为 Pfam 丰度向量（嵌入之后立即释放
     ''' 蛋白质组对象），再由 <see cref="PhenotypePredictor.PredictMany"/> 以
     ''' 「模型外层、基因组内层」的方式完成预测，任一时刻内存中只有一个模型。
     ''' </summary>
     Private Function predictAll(predictor As PhenotypePredictor, sets As Dictionary(Of String, PfamString())) As Object
-        Dim out As New list With {.slots = New Dictionary(Of String, Object)}
         Dim embedding As PfamEmbedding = predictor.Loader.Embedding
         Dim profiles As New Dictionary(Of String, IDictionary(Of String, Double))
         Dim genomeNames As String() = sets.Keys.ToArray
@@ -565,17 +624,7 @@ Module metaTraitsTool
             End If
         Next
 
-        Dim results As Dictionary(Of String, TraitPrediction()) = predictor.PredictMany(profiles)
-
-        For Each name As String In genomeNames
-            Dim predicts As TraitPrediction() = Nothing
-
-            If results.TryGetValue(name, predicts) AndAlso predicts IsNot Nothing Then
-                Call out.add(name, CObj(predicts))
-            End If
-        Next
-
-        Return out
+        Return ToPredictionList(predictor.PredictMany(profiles))
     End Function
 
     ''' <summary>
