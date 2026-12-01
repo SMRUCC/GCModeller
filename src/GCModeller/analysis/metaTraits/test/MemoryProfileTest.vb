@@ -73,18 +73,17 @@ Friend Module MemoryProfileTest
     End Sub
 
     Private Sub Profile(report As List(Of String))
+        ' ---------------------------------------------------------------
+        ' 1. 数据集本身的常驻内存（基线必须在构造数据集之前采样）
+        ' ---------------------------------------------------------------
+        Dim baseline As Long = GcBytes()
         Dim dataset As TraitTrainingSet = BuildSyntheticDataset()
         Dim dims As Integer = dataset.embedding.GetDimensionCount()
         Dim samples As Integer = dataset.SampleCount()
+        Dim datasetBytes As Long = Math.Max(0, GcBytes() - baseline)
 
         Call Record(report, "dataset",
                     $"{samples} samples, {dims} dims, {dataset.traits.Length} traits, folds={FOLDS}")
-
-        ' ---------------------------------------------------------------
-        ' 1. 数据集本身的常驻内存
-        ' ---------------------------------------------------------------
-        Dim baseline As Long = GcBytes()
-        Dim datasetBytes As Long = Math.Max(0, GcBytes() - baseline)
 
         Call Record(report, "dataset-retained", FormatBytes(datasetBytes))
         Call DebugAudit.Mark("memory:dataset", FormatBytes(datasetBytes))
@@ -237,37 +236,58 @@ Friend Module MemoryProfileTest
             })
         Next
 
-        Dim vectors As New List(Of SupportVector)()
-        Dim positives As New Dictionary(Of String, Integer)()
-        Dim negatives As New Dictionary(Of String, Integer)()
+        ' 第一遍：构造各基因组的 Pfam 丰度谱（与真实嵌入一致：全维度都有键，
+        ' 只有约 25% 的维度是非零值，即真实数据中的稀疏结构）
+        Dim profiles As New List(Of Dictionary(Of String, Double))()
 
         For i As Integer = 0 To N_GENOMES - 1
             Dim profile As New Dictionary(Of String, Double)()
 
-            ' 真实 Pfam 嵌入会对全部维度写入 0，这里保持同样的稠密键集合
             For j As Integer = 0 To DIMS - 1
                 profile(names(j)) = 0.0R
             Next
-
             For j As Integer = 0 To DIMS - 1
                 If random.NextDouble() < 0.25 Then
                     profile(names(j)) = Math.Round(random.NextDouble(), 3)
                 End If
             Next
 
+            profiles.Add(profile)
+        Next
+
+        ' 第二遍：用「签名维度上的能量」的中位数作为阈值切分两类，
+        ' 保证每个表型的两类样本数量都接近 50/50
+        Dim thresholds As New Double(N_TRAITS - 1) {}
+
+        For t As Integer = 0 To N_TRAITS - 1
+            Dim sig As Integer() = signatures(t)
+            Dim energy As Double() = profiles _
+                .Select(Function(p) sig.Sum(Function(j) p(names(j)))) _
+                .OrderBy(Function(x) x) _
+                .ToArray()
+
+            thresholds(t) = energy(energy.Length \ 2)
+        Next
+
+        Dim vectors As New List(Of SupportVector)()
+        Dim positives As New Dictionary(Of String, Integer)()
+        Dim negatives As New Dictionary(Of String, Integer)()
+
+        For i As Integer = 0 To N_GENOMES - 1
+            Dim profile As Dictionary(Of String, Double) = profiles(i)
             Dim labels As New Dictionary(Of String, String)()
 
             For t As Integer = 0 To N_TRAITS - 1
-                ' 用签名维度上的能量决定标签，保证两类之间存在可学习差异
+                Dim name As String = $"mem_trait_{t}"
                 Dim energy As Double = signatures(t).Sum(Function(j) profile(names(j)))
-                Dim label As String = If(energy > 2.6R, "true", "false")
+                Dim label As String = If(energy > thresholds(t), "true", "false")
 
-                labels($"mem_trait_{t}") = label
+                labels(name) = label
 
                 If label = "true" Then
-                    positives($"mem_trait_{t}") = GetCount(positives, $"mem_trait_{t}") + 1
+                    positives(name) = GetCount(positives, name) + 1
                 Else
-                    negatives($"mem_trait_{t}") = GetCount(negatives, $"mem_trait_{t}") + 1
+                    negatives(name) = GetCount(negatives, name) + 1
                 End If
             Next
 
