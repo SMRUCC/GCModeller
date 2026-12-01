@@ -3,10 +3,10 @@ Imports System.IO
 Imports Microsoft.VisualBasic.ApplicationServices.Debugging
 Imports Microsoft.VisualBasic.ComponentModel.Collection
 Imports Microsoft.VisualBasic.Math.LinearAlgebra.Matrix.Compressed
-Imports SMRUCC.genomics.Analysis.Illumina.CellularAI.Cuda
 Imports SMRUCC.genomics.Analysis.Illumina.CellularAI.Model
 Imports SMRUCC.genomics.Analysis.Illumina.CellularAI.Summary
 Imports SMRUCC.genomics.Analysis.Illumina.CellularAI.Synthesis
+Imports SMRUCC.genomics.Analysis.VirtualCellular.Cuda
 Imports SMRUCC.genomics.Analysis.VirtualCellular.Data
 Imports SMRUCC.genomics.Analysis.VirtualCellular.Model
 Imports SMRUCC.genomics.Analysis.VirtualCellular.Perturbation
@@ -220,15 +220,13 @@ Public Module PerturbAudit
     End Function
 
     Private Function FirstTarget(model As VirtualCellModel) As String
-        Dim signature As String() = model.PerturbationsOf(SummaryAssembly.ViewSignature)
+        Dim panels As String() = model.PerturbationsOf(model.ResponseView)
 
-        For Each name As String In signature
-            If name.EndsWith("_high", StringComparison.OrdinalIgnoreCase) Then
-                Dim gene As String = name.Substring(0, name.Length - 5)
+        For Each name As String In panels
+            Dim gene As String = SummaryAssembly.ResponseTargetOf(name)
 
-                If model.Index.ContainsKey(gene) Then
-                    Return gene
-                End If
+            If Not String.IsNullOrEmpty(gene) AndAlso model.Index.ContainsKey(gene) Then
+                Return gene
             End If
         Next
 
@@ -379,7 +377,7 @@ Public Module PerturbAudit
 
         Dim row As New SummaryRow With {
             .CellLine = "synthetic",
-            .View = SummaryAssembly.ViewSignature,
+            .View = SummaryAssembly.DefaultViewResponse,
             .Role = "primary",
             .EffectGenes = DirectCast(genes.Clone(), String()),
             .EffectPerts = perturbs,
@@ -387,7 +385,7 @@ Public Module PerturbAudit
             .Probability = RectangularArray.Matrix(Of Double)(nGenes, perturbs.Length),
             .Offset = New OffsetTable With {
                 .CellLine = "synthetic",
-                .View = SummaryAssembly.ViewSignature,
+                .View = SummaryAssembly.DefaultViewResponse,
                 .Genes = DirectCast(genes.Clone(), String()),
                 .EffectCenter = New Double(nGenes - 1) {},
                 .EffectCount = New Double(nGenes - 1) {},
@@ -400,18 +398,31 @@ Public Module PerturbAudit
             }
         }
 
+        Dim options As CellularAiModel = CellularAiModel.Default()
+
+        options.Pooling.Views = {SummaryAssembly.DefaultViewResponse}
+
         Return New VirtualCellModel With {
-            .Options = CellularAiModel.Default(),
+            .Options = options,
             .Bundle = New SummaryBundle With {
                 .Catalog = New SummaryCatalog With {
-                    .PrimaryView = SummaryAssembly.ViewSignature,
+                    .PrimaryView = SummaryAssembly.DefaultViewResponse,
                     .Rows = {row}
                 }
             },
             .Controls = CompressedBuilder.FromDense(dense),
             .Genes = genes,
             .Cells = cells,
-            .Manifest = New ModelManifest With {.GeneCount = nGenes, .CellCount = mCells}
+            .Manifest = New ModelManifest With {
+                .GeneCount = nGenes,
+                .CellCount = mCells,
+                .GroupField = "cluster",
+                .Reference = "cluster==c1",
+                .Views = {SummaryAssembly.DefaultViewResponse},
+                .PrimaryView = SummaryAssembly.DefaultViewResponse,
+                .ResponseView = SummaryAssembly.DefaultViewResponse,
+                .Groups = {"synthetic"}
+            }
         }
     End Function
 

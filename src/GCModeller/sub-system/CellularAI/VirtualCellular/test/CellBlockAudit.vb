@@ -186,7 +186,7 @@ Public Module CellBlockAudit
         Dim rows As Integer() = Enumerable.Range(0, std.Min(size, source.RowDimension)).ToArray
 
         Return New PerturbContext With {
-            .Name = "stage_demo",
+            .Name = "group_demo",
             .Genes = DirectCast(model.Genes.Clone(), String()),
             .Cells = Enumerable.Range(1, rows.Length).Select(Function(i) $"ctx_c{i:D4}").ToArray,
             .Counts = Slice(source, rows)

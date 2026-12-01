@@ -6,8 +6,12 @@ Imports System
 ''' <remarks>
 ''' <code>
 ''' VirtualCellular.test conv     # 流式稀疏矩阵转换
-''' VirtualCellular.test model    # 模型 Save/Load
+''' VirtualCellular.test sel      # 通用选择器 / 元数据访问（纯内存）
+''' VirtualCellular.test meta     # 细胞元数据（缺省用中性列名的 fixture）
+''' VirtualCellular.test ctx      # 上下文抽取（选择器 / 分组切片）
+''' VirtualCellular.test model    # 模型 Save/Load（v2 全列往返）
 ''' VirtualCellular.test pert     # 虚拟扰动
+''' VirtualCellular.test cells    # 单细胞结果矩阵导出
 ''' </code>
 ''' 退出码为失败断言数，0 表示全部通过。
 ''' </remarks>
@@ -20,6 +24,8 @@ Public Module Program
         Select Case command
             Case "conv"
                 Return ConverterAudit.Run()
+            Case "sel"
+                Return SelectionAudit.Run()
             Case "meta"
                 Return MetaAudit.Run(If(args.Length > 1, args(1), Nothing))
             Case "model"
@@ -31,7 +37,7 @@ Public Module Program
             Case "cells"
                 Return CellBlockAudit.Run()
             Case Else
-                Call Console.WriteLine("usage: VirtualCellular.test <conv|meta|model|pert|ctx|cells> [path]")
+                Call Console.WriteLine("usage: VirtualCellular.test <conv|sel|meta|ctx|model|pert|cells> [path]")
                 Return 1
         End Select
     End Function

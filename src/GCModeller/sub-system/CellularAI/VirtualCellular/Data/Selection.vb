@@ -327,6 +327,8 @@ Namespace Data
 
             If String.IsNullOrEmpty(Name) Then
                 Name = DefaultName()
+            Else
+                Name = Sanitize(Name)
             End If
 
             m_prepared = True
