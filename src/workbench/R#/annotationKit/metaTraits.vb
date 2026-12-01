@@ -359,7 +359,7 @@ Module metaTraitsTool
                                       Optional env As Environment = Nothing) As Object
 
         Dim traitList As PhenotypeTrait() = env.NullableVector(Of PhenotypeTrait)(traits)
-        Dim annoList As TraitAnnotation() = getAnnotations(annotations, env)
+        Dim annoList As TraitAnnotation() = env.NullableVector(Of TraitAnnotation)(annotations)
 
         If traitList Is Nothing OrElse annoList Is Nothing Then
             Return Nothing
@@ -662,7 +662,7 @@ Module metaTraitsTool
                                      Optional topN As Integer = 20,
                                      Optional env As Environment = Nothing) As Object
 
-        Dim predictions As TraitPrediction() = getPredictions(predicts, env)
+        Dim predictions As TraitPrediction() = env.NullableVector(Of TraitPrediction)(predicts)
 
         If predictions Is Nothing Then
             Return Nothing
@@ -811,34 +811,6 @@ Module metaTraitsTool
         End If
 
         Return stream.populates(Of PfamString)(env).ToArray
-    End Function
-
-    Private Function getAnnotations(data As Object, env As Environment) As TraitAnnotation()
-        Dim stream As pipeline = pipeline.TryCreatePipeline(Of TraitAnnotation)(data, env)
-
-        If stream.isError Then
-            If env IsNot Nothing Then
-                Call env.AddMessage(stream.getError.ToString)
-            End If
-
-            Return Nothing
-        End If
-
-        Return stream.populates(Of TraitAnnotation)(env).ToArray
-    End Function
-
-    Private Function getPredictions(data As Object, env As Environment) As TraitPrediction()
-        Dim stream As pipeline = pipeline.TryCreatePipeline(Of TraitPrediction)(data, env)
-
-        If stream.isError Then
-            If env IsNot Nothing Then
-                Call env.AddMessage(stream.getError.ToString)
-            End If
-
-            Return Nothing
-        End If
-
-        Return stream.populates(Of TraitPrediction)(env).ToArray
     End Function
 
 End Module
