@@ -325,10 +325,6 @@ Friend Module ParallelBenchmarkTest
         }
     End Function
 
-    Private Function tag_of(traitCount As Integer) As String
-        Return If(traitCount >= A_TRAITS, "outer", "inner")
-    End Function
-
     Private Sub Record(report As List(Of String), name As String, value As String)
         Call report.Add($"{name}: {value}")
         Call Console.WriteLine($"[parallel] {name}: {value}")
