@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>构造装配参数（`model.build` 的 `assembly` 实参）。</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>assembly_options {VirtualCellular}</td>
+                <td style="text-align: right;">R Documentation</td>
+            </tr>
+        </table>
+
+        <h2>构造装配参数（`model.build` 的 `assembly` 实参）。</h2>
+
+        <h3>Description</h3>
+
+        
+
+        <h3>Usage</h3>
+
+        <div style="width: 100%; padding-left: 3%; color: black;">
+            <pre><code class='language-R' style="color: black; font-weight:normal;"><strong>assembly_options</strong>(<i>group.field</i>, <i>reference</i>,
+    <i>contrasts</i> = <span style='color: blue !important;'>NULL</span>,
+    <i>response.targets</i> = <span style='color: blue !important;'>NULL</span>,
+    <i>min.cells</i> = <span style='color: green;'>10</span>,
+    <i>quantile</i> = <span style='color: green;'>0.25</span>,
+    <i>views</i> = <span style='color: blue !important;'>NULL</span>);</code></pre>
+        </div>
+
+        <h3>Arguments</h3>
+
+        <table>
+            
+<dt>group.field</dt>
+<dd><p>把细胞归入一条训练记录的列名（必填）. [as string]</p></dd>
+
+
+<dt>reference</dt>
+<dd><p>参考对照组的选择器文本（必填，算法不会自己猜哪一组是对照）. [as string]</p></dd>
+
+
+<dt>contrasts</dt>
+<dd><p>要计算的对比（<code>"case&gt;control"</code> 或 <code>"name=case;control"</code>）. [as string]</p></dd>
+
+
+<dt>response.targets</dt>
+<dd><p>做表达分层签名的目标基因（为空则不产出 response 视图）. [as string]</p></dd>
+
+
+<dt>min.cells</dt>
+<dd><p>每组最少细胞数，默认 10. [as integer]</p></dd>
+
+
+<dt>quantile</dt>
+<dd><p>分层比例，默认 0.25（取上/下各 25%）. [as double]</p></dd>
+
+
+<dt>views</dt>
+<dd><p>视图名三元组 <code>contrast / group / response</code>（默认即这三个名字）. [as string]</p></dd>
+
+        </table>
+
+
+        <h3 style="display: none;">Details</h3>
+
+        
+
+        <h3 style="display: block">Authors</h3>
+
+        biosystem
+
+        <h3>Value</h3>
+
+        this function returns data object of type <a href="/vignettes/clr/SMRUCC/genomics/Analysis/VirtualCellular/Data/AssemblyOptions.html">AssemblyOptions</a>.<h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/genomics/Analysis/VirtualCellular/Data/AssemblyOptions.html">AssemblyOptions</a></li></ul>
+
+        <h3 style="display: none;">Examples</h3>
+
+        
+
+        <hr />
+        <div style="text-align: center;">[Package <em>VirtualCellular</em> version 1.0.0.0 <a
+                href="../VirtualCellular.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("example_r");</script>
+
+</html>

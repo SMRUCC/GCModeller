@@ -28,7 +28,9 @@
 
 <p>基因轴怎么来：转换函数只返回矩阵、不返回行名，因此在枚举外层套一个 "记录 + 透传"的迭代器（<a href="cref:M:SMRUCC.genomics.Analysis.VirtualCellular.Data.ExpressionStream.Trace(System.Collections.Generic.IEnumerable{SMRUCC.genomics.Analysis.HTS.DataFrame.DataFrameRow},System.Collections.Generic.List{System.String})">ExpressionStream.Trace()</a>）在同一个枚举过程中收集 <code>geneID</code>， 既不二次遍历，也不把行缓存下来。</p>
 
-<p>列过滤：<a href="cref:M:SMRUCC.genomics.Analysis.HTS.DataFrame.Document.StreamRows(System.String,Microsoft.VisualBasic.ComponentModel.Collection.Index{System.String},System.Boolean,System.Int32)">Document.StreamRows()</a> 只支持"排除列"， 因此按期别过滤时把"不保留的 barcode"整体作为 <code>excludes</code> 传进去， 行内的 <code>experiments</code> 会自动只包含保留列。</p>
+<p>列过滤：<a href="cref:M:SMRUCC.genomics.Analysis.HTS.DataFrame.Document.StreamRows(System.String,Microsoft.VisualBasic.ComponentModel.Collection.Index{System.String},System.Boolean,System.Int32)">Document.StreamRows()</a> 只支持"排除列"， 因此过滤细胞时把"不保留的 barcode"整体作为 <code>excludes</code> 传进去， 行内的 <code>experiments</code> 会自动只包含保留列。</p>
+
+<p>筛选由调用方声明：本类型不认识任何元数据列名， 只接收 <a href="cref:T:SMRUCC.genomics.GCModeller.Workbench.ExperimentDesigner.Contrast.Selection">Selection</a>；按哪一列限流抽样也由 <code>groupBy</code> 给出。</p>
 
         <h3>Declare</h3>        
 
@@ -40,14 +42,16 @@ export class ExpressionStream {
    Cells: string;
    # 对照矩阵：细胞 × 基因。
    Controls: <a href="/vignettes/clr/Microsoft/VisualBasic/Math/LinearAlgebra/Matrix/Compressed/CsrMatrix.html">CsrMatrix</a>;
+   # 实际生效的细胞筛选（未筛选时为空数组）。
+   Filter: <a href="/vignettes/clr/SMRUCC/genomics/GCModeller/Workbench/ExperimentDesigner/Contrast/Selection.html">Selection[]</a>;
    # 基因轴（顺序 = CSV 行序）。
    Genes: string;
+   # 实际生效的抽样维度列（未抽样时为空串）。
+   GroupBy: string;
    # 细胞元数据。
-   Metadata: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/VirtualCellular/Data/CellMetadata.html">CellMetadata</a>;
+   Metadata: <a href="/vignettes/clr/SMRUCC/genomics/GCModeller/Workbench/ExperimentDesigner/SampleMetadata.html">SampleMetadata</a>;
    # 没有元数据记录的细胞。
    MissingMetadata: string;
-   # 实际使用的期别过滤（未过滤时为空数组）。
-   StageFilter: string;
 }
 </code>
         </pre>
@@ -56,7 +60,8 @@ export class ExpressionStream {
 
         <ol>
 <li>use by <i>property</i> member <code>Controls</code>: <a href="/vignettes/clr/Microsoft/VisualBasic/Math/LinearAlgebra/Matrix/Compressed/CsrMatrix.html">CsrMatrix</a></li>
-<li>use by <i>property</i> member <code>Metadata</code>: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/VirtualCellular/Data/CellMetadata.html">CellMetadata</a></li>
+<li>use by <i>property</i> member <code>Filter</code>: <a href="/vignettes/clr/SMRUCC/genomics/GCModeller/Workbench/ExperimentDesigner/Contrast/Selection.html">Selection</a></li>
+<li>use by <i>property</i> member <code>Metadata</code>: <a href="/vignettes/clr/SMRUCC/genomics/GCModeller/Workbench/ExperimentDesigner/SampleMetadata.html">SampleMetadata</a></li>
 </ol>
 
 

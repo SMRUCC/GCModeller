@@ -28,6 +28,7 @@
 
         <div style="width: 100%; padding-left: 3%; color: black;">
             <pre><code class='language-R' style="color: black; font-weight:normal;"><strong>model.build</strong>(<i>exp</i>,
+    <i>assembly</i> = <span style='color: blue !important;'>NULL</span>,
     <i>opt</i> = <span style='color: blue !important;'>NULL</span>,
     <i>seed</i> = <span style='color: green;'>0</span>);</code></pre>
         </div>
@@ -40,6 +41,10 @@
 <dd><p>由 <code>load_expr</code> 得到的表达数据（含对照矩阵与细胞元数据）. [as <a href="/vignettes/clr/SMRUCC/genomics/Analysis/VirtualCellular/Data/ExpressionStream.html">ExpressionStream</a>]</p></dd>
 
 
+<dt>assembly</dt>
+<dd><p>装配契约（由 <code>assembly_options</code> 构造）；必填—— 分组列与参考组必须由调用方声明，算法不做任何推断. [as <a href="/vignettes/clr/SMRUCC/genomics/Analysis/VirtualCellular/Data/AssemblyOptions.html">AssemblyOptions</a>]</p></dd>
+
+
 <dt>opt</dt>
 <dd><p>CellularAI 参数；<code>NULL</code> 使用默认值. [as <a href="/vignettes/clr/SMRUCC/genomics/Analysis/Illumina/CellularAI/Model/CellularAiModel.html">CellularAiModel</a>]</p></dd>
 
@@ -50,9 +55,11 @@
         </table>
 
 
-        <h3 style="display: none;">Details</h3>
+        <h3 style="display: block;">Details</h3>
 
-        
+        <p>装配出来的视图名（<code>contrast</code> / <code>group</code> / <code>response</code>）会同步写进 <code>opt.Pooling.Views</code>，否则池化阶段按默认的 <code>view_0/view_1</code> 取训练行会一行都取不到。</p>
+
+<p>传入的 <strong>opt</strong> 会被克隆后修改，调用方对象保持原样。</p>
 
         <h3 style="display: block">Authors</h3>
 

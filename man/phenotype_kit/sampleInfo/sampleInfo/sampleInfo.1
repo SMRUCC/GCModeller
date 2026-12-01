@@ -9,6 +9,7 @@ sampleInfo \- create \fBsample_info\fR data table
 \fBcolor\fR as string = \fB<NULL>\fR, 
 \fBbatch\fR as integer = \fB<NULL>\fR, 
 \fBinject_order\fR as integer = \fB<NULL>\fR, 
+\fBmetadata\fR as <generic> dataframe = \fB<NULL>\fR, 
 [\fB<Environment>\fR]);\fR
 .SH DESCRIPTION
 .PP
@@ -44,6 +45,12 @@ create \fBsample_info\fR data table
 . 
 .PP
 .PP
+\fBmetadata\fB \fR\- 
+ the additional metadata of each sample, which can be a data frame object that contains the additional metadata of each sample.
+ this dataframe object must have the row names as the sample id, and the column names as the metadata name, and the cell value as the metadata value of each sample.
+. 
+.PP
+.PP
 \fBenv\fB \fR\- the R# runtime environment object.. 
 .PP
 .SH VALUE
@@ -61,7 +68,10 @@ a vector of the [SampleInfo](cref:T:SMRUCC.genomics.GCModeller.Workbench.Experim
 .SH EXAMPLES
 .PP
 let group_vec = c("control","control","treat","control","treat","treat");
- let samples = sampleInfo(group_vec, group_vec);
+ let samples = sampleInfo(c('A1','A2','A3','B1','B2','B3'), group_vec, metadata = data.frame(
+     row.names = c('A1','A2','A3','B1','B2','B3'),
+     source = c("a","b","c","d","e","f")
+ ));
  let analysis = make.analysis(samples, "control","treat");
  let deg = limma(x, analysis);
  

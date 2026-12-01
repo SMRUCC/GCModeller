@@ -21,18 +21,23 @@ VirtualCellular: 基于 CellularAI 的虚拟细胞模型与虚拟扰动实验
 >  `knockdown` / `make_exports` 复用，不必在本模块里重复实现扰动与批量导出。
 
 + [load_expr](VirtualCellular/load_expr.1) 
++ [as_selection](VirtualCellular/as_selection.1) 构造一条通用选择器（`字段 + 算子 + 取值`）。
++ [as_selections](VirtualCellular/as_selections.1) 构造一组通用选择器（`NULL` / 空向量返回空数组）。
++ [as_contrast](VirtualCellular/as_contrast.1) 构造一对"处理组 vs 对照组"声明。
++ [assembly_options](VirtualCellular/assembly_options.1) 构造装配参数（`model.build` 的 `assembly` 实参）。
 + [as_cellmeta](VirtualCellular/as_cellmeta.1) 
 + [load_contexts](VirtualCellular/load_contexts.1) 单趟扫描表达矩阵，抽出多个"细胞上下文"，可直接作为虚拟扰动的对照输入。
 + [context.info](VirtualCellular/context.info.1) 上下文摘要（名称 / 细胞数 / 基因数 / 非零数）。
-+ [context.name](VirtualCellular/context.name.1) 上下文名（用作输出目录名，例如 `normal` / `stage_II`）。
++ [context.name](VirtualCellular/context.name.1) 上下文名（用作输出目录名，缺省为 `{field}_{value}`，可由 `load_contexts(names=)` 覆盖）。
 + [context.cells](VirtualCellular/context.cells.1) 上下文的细胞数。
 + [context.release](VirtualCellular/context.release.1) 释放上下文占用的矩阵内存（处理完一个上下文后调用）。
 + [perturbation.info](VirtualCellular/perturbation.info.1) 一次扰动的摘要（上下文 / 扰动 / 细胞数 / 非零数 / 耗时）。
 + [model.build](VirtualCellular/model.build.1) 由加载好的表达数据装配虚拟细胞模型（纯计算，不写任何文件）。
++ [model.groups](VirtualCellular/model.groups.1) 模型的分组（训练记录名，来自装配时声明的分组列）。
 + [model.save](VirtualCellular/model.save.1) 把模型保存为模型包（纯 IO）。
 + [model.open](VirtualCellular/model.open.1) 打开一个已保存的模型包（纯 IO）。
 + [model.genes](VirtualCellular/model.genes.1) 模型的基因轴。
-+ [model.perturbations](VirtualCellular/model.perturbations.1) 模型的伪扰动轴（期别对比 / 患者对比 / 高表达签名）。
++ [model.perturbations](VirtualCellular/model.perturbations.1) 模型的伪扰动轴（对比视图 / 分组视图 / 应答分层视图的并集）。
 + [as_perturbation](VirtualCellular/as_perturbation.1) 把模型包装成虚拟扰动实验对象（纯计算，不做任何 IO）。
 + [perturbation.cells](VirtualCellular/perturbation.cells.1) 一次带单细胞矩阵输出的虚拟扰动（过表达，可多基因联合）。
 + [overexpress_genes](VirtualCellular/overexpress_genes.1) 联合过表达（接口只定义了单基因，多基因场景走这个入口）。

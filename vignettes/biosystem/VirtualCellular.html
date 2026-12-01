@@ -106,6 +106,30 @@ table caption {font-size:14px;font-weight:bolder;}
   <td></td>
 </tr>
 <tr>
+  <td id="as_selection">
+    <a href="./VirtualCellular/as_selection.html">as_selection</a>
+  </td>
+  <td><p>构造一条通用选择器（<code>字段 + 算子 + 取值</code>）。</p></td>
+</tr>
+<tr>
+  <td id="as_selections">
+    <a href="./VirtualCellular/as_selections.html">as_selections</a>
+  </td>
+  <td><p>构造一组通用选择器（<code>NULL</code> / 空向量返回空数组）。</p></td>
+</tr>
+<tr>
+  <td id="as_contrast">
+    <a href="./VirtualCellular/as_contrast.html">as_contrast</a>
+  </td>
+  <td><p>构造一对"处理组 vs 对照组"声明。</p></td>
+</tr>
+<tr>
+  <td id="assembly_options">
+    <a href="./VirtualCellular/assembly_options.html">assembly_options</a>
+  </td>
+  <td><p>构造装配参数（<code>model.build</code> 的 <code>assembly</code> 实参）。</p></td>
+</tr>
+<tr>
   <td id="as_cellmeta">
     <a href="./VirtualCellular/as_cellmeta.html">as_cellmeta</a>
   </td>
@@ -127,7 +151,7 @@ table caption {font-size:14px;font-weight:bolder;}
   <td id="context.name">
     <a href="./VirtualCellular/context.name.html">context.name</a>
   </td>
-  <td><p>上下文名（用作输出目录名，例如 <code>normal</code> / <code>stage_II</code>）。</p></td>
+  <td><p>上下文名（用作输出目录名，缺省为 <code>{field}_{value}</code>，可由 <code>load_contexts(names=)</code> 覆盖）。</p></td>
 </tr>
 <tr>
   <td id="context.cells">
@@ -154,6 +178,12 @@ table caption {font-size:14px;font-weight:bolder;}
   <td><p>由加载好的表达数据装配虚拟细胞模型（纯计算，不写任何文件）。</p></td>
 </tr>
 <tr>
+  <td id="model.groups">
+    <a href="./VirtualCellular/model.groups.html">model.groups</a>
+  </td>
+  <td><p>模型的分组（训练记录名，来自装配时声明的分组列）。</p></td>
+</tr>
+<tr>
   <td id="model.save">
     <a href="./VirtualCellular/model.save.html">model.save</a>
   </td>
@@ -175,7 +205,7 @@ table caption {font-size:14px;font-weight:bolder;}
   <td id="model.perturbations">
     <a href="./VirtualCellular/model.perturbations.html">model.perturbations</a>
   </td>
-  <td><p>模型的伪扰动轴（期别对比 / 患者对比 / 高表达签名）。</p></td>
+  <td><p>模型的伪扰动轴（对比视图 / 分组视图 / 应答分层视图的并集）。</p></td>
 </tr>
 <tr>
   <td id="as_perturbation">

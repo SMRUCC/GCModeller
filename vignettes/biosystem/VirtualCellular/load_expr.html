@@ -28,7 +28,8 @@
 
         <div style="width: 100%; padding-left: 3%; color: black;">
             <pre><code class='language-R' style="color: black; font-weight:normal;"><strong>load_expr</strong>(<i>expr</i>, <i>meta</i>,
-    <i>stages</i> = <span style='color: blue !important;'>NULL</span>,
+    <i>filter</i> = <span style='color: blue !important;'>NULL</span>,
+    <i>group.by</i> = <span style='color: blue !important;'>NULL</span>,
     <i>limit</i> = <span style='color: green;'>0</span>);</code></pre>
         </div>
 
@@ -36,20 +37,24 @@
 
         <table>
             
-<dt>stages</dt>
-<dd><p>只保留这些期别的细胞；<code>NULL</code> 表示全量. [as string]</p></dd>
-
-
-<dt>limit</dt>
-<dd><p>每个期别最多保留的细胞数；0 表示不限制. [as integer]</p></dd>
-
-
 <dt>expr</dt>
 <dd><p>表达矩阵 CSV（行=基因，列=细胞）. [as string]</p></dd>
 
 
 <dt>meta</dt>
-<dd><p>细胞元数据 CSV（需含 ID / patient_id / stage / type 列）. [as string]</p></dd>
+<dd><p>细胞元数据 CSV（首列须为 barcode，例如 <code>ID</code>；其余列随意）. [as <a href="/vignettes/clr/SMRUCC/genomics/Analysis/VirtualCellular/Data/CellMetadata.html">CellMetadata</a>]</p></dd>
+
+
+<dt>filter</dt>
+<dd><p>细胞筛选选择器（字符串向量，全部命中的细胞才保留）；<code>NULL</code> 表示全量。 语法见 <code>as_selection</code>：<code>"batch==b1"</code> / <code>"donor!=&lt;missing&gt;"</code> / <code>"timepoint in (0h,6h)"</code> / <code>"line~A*"</code>. [as string]</p></dd>
+
+
+<dt>group.by</dt>
+<dd><p>限流抽样的维度列名（任意列）；<code>NULL</code> 表示不分组. [as string]</p></dd>
+
+
+<dt>limit</dt>
+<dd><p>每组最多保留的细胞数；0 表示不限制. [as integer]</p></dd>
 
         </table>
 

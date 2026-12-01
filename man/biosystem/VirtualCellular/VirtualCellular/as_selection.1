@@ -1,0 +1,35 @@
+.\" man page create by R# package system.
+.TH VIRTUALCELLULAR 1 2000-1月 "as_selection" "as_selection"
+.SH NAME
+as_selection \- 构造一条通用选择器（`字段 + 算子 + 取值`）。
+.SH SYNOPSIS
+\fIas_selection(\fBtext\fR as string, 
+\fBname\fR as string = \fB<NULL>\fR);\fR
+.SH DESCRIPTION
+.PP
+构造一条通用选择器（`字段 + 算子 + 取值`）。
+.PP
+.SH OPTIONS
+.PP
+\fBtext\fB \fR\- 
+ 选择器文本：`field==value`（等值，`field:value` 等价）、
+ `field!=value`（不等，缺失值视为不等成立）、`field in (a,b,c)`（集合）、
+ `field==<missing>` / `field!=<missing>`（该列为空 / 有值）、
+ `field~IV*`（通配，`*` 任意长度、`?` 单个字符）
+. 
+.PP
+.PP
+\fBname\fB \fR\- 上下文名（用作输出目录名）；缺省派生 `{field}_{value}`. 
+.PP
+.SH DETAILS
+.PP
+模块不认识任何具体列名：`stage` / `type` / `donor` 只是数据里
+ 的普通列，含义完全由脚本决定。选择器文本会原样写进模型清单（`reference=` /
+ `filter=`），因此训练契约永远可追溯。
+.PP
+.SH SEE ALSO
+VirtualCellular
+.SH FILES
+.PP
+biosystem.dll
+.PP

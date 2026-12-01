@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SMRUCC.genomics.GCModeller.Workbench.ExperimentDesigner.Contrast.ContrastSpec</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>ContrastSpec {SMRUCC.genomics.GCModeller.Workbench.ExperimentDesigner.Contrast}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>ContrastSpec</h2>
+
+        <h3>Description</h3>
+
+        <p>一次"处理组 vs 对照组"的声明：两侧都是调用方给出的 <a href="cref:T:SMRUCC.genomics.GCModeller.Workbench.ExperimentDesigner.Contrast.Selection">Selection</a>。</p>
+
+<p>本类型只描述"拿哪两组细胞做差"，不关心这两组的生物学含义： 分期递进、给药 vs 未给药、时间点对比、批次对比都是同一种结构。</p>
+
+<p>语法（两种写法等价）：</p>
+
+
+<pre><code> treatment==drug&gt;treatment==vehicle          处理组 &gt; 对照组
+ drug=treatment==drug;treatment==vehicle     显式命名 + 处理组;对照组
+ </code></pre>
+
+
+<p>这里的列名只是示例：实际用哪一列、取什么值，完全由调用方的数据决定。</p>
+
+<p><a href="cref:P:SMRUCC.genomics.GCModeller.Workbench.ExperimentDesigner.Contrast.ContrastSpec.Control">ContrastSpec.Control</a> 可以省略吗——不可以：对比必须两侧都明确， 否则"这一列到底拿谁做基数"在模型里就不可追溯了。若确实想复用全局参考组， 请显式写出同样的选择器，或使用 <a href="cref:M:SMRUCC.genomics.GCModeller.Workbench.ExperimentDesigner.Contrast.ContrastSpec.Resolve(SMRUCC.genomics.GCModeller.Workbench.ExperimentDesigner.Contrast.Selection)">ContrastSpec.Resolve()</a> 的语义（<code>Nothing</code> 时才回退）。</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace SMRUCC.genomics.GCModeller.Workbench.ExperimentDesigner.Contrast
+export class ContrastSpec {
+   # 处理组（case）。
+   Case: <a href="/vignettes/clr/SMRUCC/genomics/GCModeller/Workbench/ExperimentDesigner/Contrast/Selection.html">Selection</a>;
+   # 对照组（control）。
+   Control: <a href="/vignettes/clr/SMRUCC/genomics/GCModeller/Workbench/ExperimentDesigner/Contrast/Selection.html">Selection</a>;
+   # 对比名（写入 <code>SummaryRow.EffectPerts</code>）。
+   Name: string;
+   # 原始文本（写入模型清单，便于追溯）。
+   Raw: string;
+   # 可持久化的文本形式（优先返回原始文本）。
+   Text: string;
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        <ol>
+<li>use by <i>property</i> member <code>Case</code>: <a href="/vignettes/clr/SMRUCC/genomics/GCModeller/Workbench/ExperimentDesigner/Contrast/Selection.html">Selection</a></li>
+<li>use by <i>property</i> member <code>Control</code>: <a href="/vignettes/clr/SMRUCC/genomics/GCModeller/Workbench/ExperimentDesigner/Contrast/Selection.html">Selection</a></li>
+</ol>
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>

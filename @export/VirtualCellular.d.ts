@@ -32,6 +32,14 @@ declare namespace VirtualCellular {
    */
    function as_cellmeta(metadata: any, env?: object): object;
    /**
+    * 构造一对"处理组 vs 对照组"声明。
+    * 
+    * 
+     * @param text `"case>control"`（两侧都是选择器文本），或
+     *  `"name=case;control"` 显式命名
+   */
+   function as_contrast(text: string): object;
+   /**
     * 把模型包装成虚拟扰动实验对象（纯计算，不做任何 IO）。
     * 
     * 
@@ -53,6 +61,51 @@ declare namespace VirtualCellular {
      *  可直接传给 `intervention::overexpress` / `knockouts` / `knockdown`。
    */
    function as_perturbation(model: object, cells?: object, seed?: object, threads?: object, context?: object): object;
+   /**
+    * 构造一条通用选择器（`字段 + 算子 + 取值`）。
+    * 
+    * > 模块不认识任何具体列名：`stage` / `type` / `donor` 只是数据里
+    * >  的普通列，含义完全由脚本决定。选择器文本会原样写进模型清单（`reference=` /
+    * >  `filter=`），因此训练契约永远可追溯。
+    * 
+     * @param text 选择器文本：`field==value`（等值，`field:value` 等价）、
+     *  `field!=value`（不等，缺失值视为不等成立）、`field in (a,b,c)`（集合）、
+     *  `field==<missing>` / `field!=<missing>`（该列为空 / 有值）、
+     *  `field~IV*`（通配，`*` 任意长度、`?` 单个字符）
+     * @param name 上下文名（用作输出目录名）；缺省派生 `{field}_{value}`
+     * 
+     * + default value Is ``null``.
+   */
+   function as_selection(text: string, name?: string): object;
+   /**
+    * 构造一组通用选择器（`NULL` / 空向量返回空数组）。
+    * 
+    * 
+   */
+   function as_selections(texts: string): object;
+   /**
+    * 构造装配参数（`model.build` 的 `assembly` 实参）。
+    * 
+    * 
+     * @param group_field 把细胞归入一条训练记录的列名（必填）
+     * @param reference 参考对照组的选择器文本（必填，算法不会自己猜哪一组是对照）
+     * @param contrasts 要计算的对比（`"case>control"` 或 `"name=case;control"`）
+     * 
+     * + default value Is ``null``.
+     * @param response_targets 做表达分层签名的目标基因（为空则不产出 response 视图）
+     * 
+     * + default value Is ``null``.
+     * @param min_cells 每组最少细胞数，默认 10
+     * 
+     * + default value Is ``10``.
+     * @param quantile 分层比例，默认 0.25（取上/下各 25%）
+     * 
+     * + default value Is ``0.25``.
+     * @param views 视图名三元组 `contrast / group / response`（默认即这三个名字）
+     * 
+     * + default value Is ``null``.
+   */
+   function assembly_options(group_field: string, reference: string, contrasts?: string, response_targets?: string, min_cells?: object, quantile?: number, views?: string): object;
    module context {
       /**
        * 上下文的细胞数。
@@ -67,7 +120,7 @@ declare namespace VirtualCellular {
       */
       function info(context: object): string;
       /**
-       * 上下文名（用作输出目录名，例如 `normal` / `stage_II`）。
+       * 上下文名（用作输出目录名，缺省为 `{field}_{value}`，可由 `load_contexts(names=)` 覆盖）。
        * 
        * 
       */
@@ -173,38 +226,68 @@ declare namespace VirtualCellular {
    /**
     * 单趟扫描表达矩阵，抽出多个"细胞上下文"，可直接作为虚拟扰动的对照输入。
     * 
-    * > 4.6 GB 的矩阵解析一遍约十几分钟，因此这里只扫一次：先把所有分组的细胞取并集建成矩阵，
+    * > 数 GB 的矩阵解析一遍是十几分钟，因此这里只扫一次：先把所有分组的细胞取并集建成矩阵，
     * >  再按行切分（`O(nnz)`）。返回的上下文各自持有"细胞 × 基因"的 CSR。
+    * >  
+    * > 
+    * > 
+    * >  
+    * > 
+    * > 
+    * >  上下文名会用于输出目录与合成细胞的 barcode 前缀，缺省按 `{field}_{value}` 派生
+    * >  并做文件名安全化。
     * 
      * @param expr 表达矩阵 CSV（行=基因，列=细胞）
-     * @param meta 细胞元数据 CSV（含 ID / type / stage 等列）
-     * @param groups 选择器，语法 `字段:值`：`type:normal`（全等）、
-     *  `stage:II` / `stage:IV`（前缀匹配，`IV` 同时命中 `IVB`/`IVC`）
+     * @param meta 细胞元数据 CSV（任意列，选择器自己指名列名）
+     * @param selectors 上下文选择器（字符串向量，每个元素一个上下文），语法见 `as_selection`：
+     *  `"type==normal"`（全等）、`"timepoint in (0h,6h)"`（集合）、
+     *  `"stage~IV*"`（通配前缀，等价于"期别 IV 及其亚期"这类由脚本定义的语义）
+     * @param names 上下文名（与 **selectors** 等长）；`NULL` 时自动派生
+     * 
+     * + default value Is ``null``.
      * @param limit 每组最多保留的细胞数；`0` 表示用该组全部细胞
      * 
      * + default value Is ``0``.
-     * @return [PerturbContext](cref:T:SMRUCC.genomics.Analysis.VirtualCellular.Data.PerturbContext) 数组，顺序与 **groups** 一致
+     * @return [PerturbContext](cref:T:SMRUCC.genomics.Analysis.VirtualCellular.Data.PerturbContext) 数组，顺序与 **selectors** 一致
    */
-   function load_contexts(expr: string, meta: string, groups: string, limit?: object): object;
+   function load_contexts(expr: string, meta: object, selectors: string, names?: string, limit?: object): object;
    /**
     * 
     * 
      * @param expr 表达矩阵 CSV（行=基因，列=细胞）
-     * @param meta 细胞元数据 CSV（需含 ID / patient_id / stage / type 列）
-     * @param stages 只保留这些期别的细胞；`NULL` 表示全量
+     * @param meta 细胞元数据 CSV（首列须为 barcode，例如 `ID`；其余列随意）
+     * @param filter 细胞筛选选择器（字符串向量，全部命中的细胞才保留）；`NULL` 表示全量。
+     *  语法见 `as_selection`：`"batch==b1"` / `"donor!=<missing>"` /
+     *  `"timepoint in (0h,6h)"` / `"line~A*"`
      * 
      * + default value Is ``null``.
-     * @param limit 每个期别最多保留的细胞数；0 表示不限制
+     * @param group_by 限流抽样的维度列名（任意列）；`NULL` 表示不分组
+     * 
+     * + default value Is ``null``.
+     * @param limit 每组最多保留的细胞数；0 表示不限制
      * 
      * + default value Is ``0``.
    */
-   function load_expr(expr: string, meta: string, stages?: string, limit?: object): object;
+   function load_expr(expr: string, meta: object, filter?: string, group_by?: string, limit?: object): object;
    module model {
       /**
        * 由加载好的表达数据装配虚拟细胞模型（纯计算，不写任何文件）。
        * 
+       * > 装配出来的视图名（`contrast` / `group` / `response`）会同步写进
+       * >  `opt.Pooling.Views`，否则池化阶段按默认的 `view_0/view_1` 取训练行会一行都取不到。
+       * >  
+       * > 
+       * > 
+       * >  
+       * > 
+       * > 
+       * >  传入的 **opt** 会被克隆后修改，调用方对象保持原样。
        * 
         * @param exp 由 `load_expr` 得到的表达数据（含对照矩阵与细胞元数据）
+        * @param assembly 装配契约（由 `assembly_options` 构造）；必填——
+        *  分组列与参考组必须由调用方声明，算法不做任何推断
+        * 
+        * + default value Is ``null``.
         * @param opt CellularAI 参数；`NULL` 使用默认值
         * 
         * + default value Is ``null``.
@@ -213,13 +296,19 @@ declare namespace VirtualCellular {
         * + default value Is ``0``.
         * @return 装配好的 [VirtualCellModel](cref:T:SMRUCC.genomics.Analysis.VirtualCellular.Model.VirtualCellModel)；需要保存时另行调用 `model.save`
       */
-      function build(exp: object, opt?: object, seed?: object): object;
+      function build(exp: object, assembly?: object, opt?: object, seed?: object): object;
       /**
        * 模型的基因轴。
        * 
        * 
       */
       function genes(model: object): string;
+      /**
+       * 模型的分组（训练记录名，来自装配时声明的分组列）。
+       * 
+       * 
+      */
+      function groups(model: object): string;
       /**
        * 打开一个已保存的模型包（纯 IO）。
        * 
@@ -228,7 +317,7 @@ declare namespace VirtualCellular {
       */
       function open(path: string): object;
       /**
-       * 模型的伪扰动轴（期别对比 / 患者对比 / 高表达签名）。
+       * 模型的伪扰动轴（对比视图 / 分组视图 / 应答分层视图的并集）。
        * 
        * 
       */

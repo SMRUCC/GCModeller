@@ -24,7 +24,9 @@
 
         <p>虚拟扰动的上下文：一组真实单细胞（细胞 × 基因）作为"对照组"， 取代模型里自带的那批对照细胞。</p>
 
-<p>语义：CellularAI 的合成是一个"以对照分布为模板"的重采样过程—— 逐基因的 CPM 谱、文库大小中位数、可调用基因判定全部来自对照矩阵。 把上下文换成"二期患者的细胞"，等于问"如果这些二期细胞被过表达 BATF， 会长成什么样"，而模型学到的扰动响应（签名面板）保持不变。</p>
+<p>语义：合成是一个"以对照分布为模板"的重采样过程—— 逐基因的 CPM 谱、文库大小中位数、可调用基因判定全部来自对照矩阵。 把上下文换成"另一组细胞的背景"，等于问"如果这批细胞被上调了某个基因， 会长成什么样"，而模型学到的扰动响应（应答面板）保持不变。</p>
+
+<p>哪一组算上下文完全由调用方决定：<a href="cref:M:SMRUCC.genomics.Analysis.VirtualCellular.Data.ExpressionStream.LoadContexts(System.String,SMRUCC.genomics.Analysis.VirtualCellular.Data.CellMetadata,SMRUCC.genomics.GCModeller.Workbench.ExperimentDesigner.Contrast.Selection[],System.Int32,System.Boolean)">ExpressionStream.LoadContexts()</a> 接收 <a href="cref:T:SMRUCC.genomics.GCModeller.Workbench.ExperimentDesigner.Contrast.Selection">Selection</a> 数组，因此分期、给药、时间点、批次这些含义 都留在脚本层，本类型只认"一批细胞"。</p>
 
 <p>基因轴对齐：上下文来自原始表达矩阵时，基因轴与模型未必同序， 因此提供 <a href="cref:M:SMRUCC.genomics.Analysis.VirtualCellular.Data.PerturbContext.AlignTo(System.String[])">PerturbContext.AlignTo()</a> 做一次重映射（缺失基因置零、多余基因丢弃）， 并把结果缓存下来（<a href="cref:P:SMRUCC.genomics.Analysis.VirtualCellular.Data.PerturbContext.Aligned">PerturbContext.Aligned</a>），避免每次扰动都重算。</p>
 
@@ -44,7 +46,7 @@ export class PerturbContext {
    Counts: <a href="/vignettes/clr/Microsoft/VisualBasic/Math/LinearAlgebra/Matrix/Compressed/CsrMatrix.html">CsrMatrix</a>;
    # 基因轴（与 <a href="cref:P:SMRUCC.genomics.Analysis.VirtualCellular.Data.PerturbContext.Counts">PerturbContext.Counts</a> 的列对应）。
    Genes: string;
-   # 上下文名（例如 <code>normal</code> / <code>stage:II</code>）。
+   # 上下文名（由选择器派生或显式指定，用作输出目录名与 barcode 前缀）。
    Name: string;
    # 非零个数。
    NonZeros: integer;

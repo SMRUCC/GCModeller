@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SMRUCC.genomics.GCModeller.Workbench.ExperimentDesigner.Contrast.Selection</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>Selection {SMRUCC.genomics.GCModeller.Workbench.ExperimentDesigner.Contrast}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>Selection</h2>
+
+        <h3>Description</h3>
+
+        <p>通用选择器：<code>字段 + 算子 + 取值</code>，用于从细胞元数据中挑出细胞子集。</p>
+
+<p>本类型不认识任何具体字段名：<code>stage</code> / <code>type</code> / <code>patient</code> 只是调用方数据里的普通列，与 <code>batch</code> / <code>timepoint</code> 完全等价。 选择器的语义完全由调用方给出的文本决定，算法层不做任何推断。</p>
+
+<p>支持的语法（算子两侧不允许省略，只有 <code>:</code> 是 <code>==</code> 的别名）：</p>
+
+
+<pre><code> field==value         等值
+ field:value          等值（别名）
+ field!=value         不等（缺失值视为不等成立）
+ field in (a,b,c)     集合命中
+ field==&lt;missing&gt;     仅保留该列为空的细胞
+ field!=&lt;missing&gt;     仅保留该列有值的细胞
+ field~IV*            通配（前缀匹配由 * 表达）
+ </code></pre>
+
+
+<p>为什么用显式文本：文本会原样写进模型清单（<code>reference=</code> / <code>filter=</code>）， 因此"这个模型是按什么分组契约训练的"永远可以追溯；同时 R# 脚本侧只需拼字符串， 不需要构造对象图。</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace SMRUCC.genomics.GCModeller.Workbench.ExperimentDesigner.Contrast
+export class Selection {
+   # 元数据列名（大小写不敏感）。
+   Field: string;
+   # 上下文 / 视图名（缺省时由字段与取值派生）。
+   Name: string;
+   # 匹配算子。
+   Operator: <a href="/vignettes/clr/SMRUCC/genomics/GCModeller/Workbench/ExperimentDesigner/Contrast/SelectionOperator.html">SelectionOperator</a>;
+   # 原始文本（作为模型清单的可追溯记录）。
+   Raw: string;
+   # 可持久化的文本形式（优先返回原始文本）。
+   Text: string;
+   # 编译结果（测试与诊断用的只读视图）。
+   Value: string;
+   # 算子右侧的取值（<a href="cref:F:SMRUCC.genomics.GCModeller.Workbench.ExperimentDesigner.Contrast.SelectionOperator.In">SelectionOperator.In</a> / <a href="cref:F:SMRUCC.genomics.GCModeller.Workbench.ExperimentDesigner.Contrast.SelectionOperator.NotIn">SelectionOperator.NotIn</a> 时为集合）。
+   Values: string;
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        <ol>
+<li>use by <i>property</i> member <code>Operator</code>: <a href="/vignettes/clr/SMRUCC/genomics/GCModeller/Workbench/ExperimentDesigner/Contrast/SelectionOperator.html">SelectionOperator</a></li>
+</ol>
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>

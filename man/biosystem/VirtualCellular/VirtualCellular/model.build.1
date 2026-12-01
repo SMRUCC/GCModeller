@@ -4,6 +4,7 @@
 model.build \- 由加载好的表达数据装配虚拟细胞模型（纯计算，不写任何文件）。
 .SH SYNOPSIS
 \fImodel.build(\fBexp\fR as <generic> ExpressionStream, 
+\fBassembly\fR as <generic> AssemblyOptions = \fB<NULL>\fR, 
 \fBopt\fR as <generic> CellularAiModel = \fB<NULL>\fR, 
 \fBseed\fR as integer = 0);\fR
 .SH DESCRIPTION
@@ -15,6 +16,12 @@ model.build \- 由加载好的表达数据装配虚拟细胞模型（纯计算�
 \fBexp\fB \fR\- 由 `load_expr` 得到的表达数据（含对照矩阵与细胞元数据）. 
 .PP
 .PP
+\fBassembly\fB \fR\- 
+ 装配契约（由 `assembly_options` 构造）；必填——
+ 分组列与参考组必须由调用方声明，算法不做任何推断
+. 
+.PP
+.PP
 \fBopt\fB \fR\- CellularAI 参数；`NULL` 使用默认值. 
 .PP
 .PP
@@ -23,6 +30,18 @@ model.build \- 由加载好的表达数据装配虚拟细胞模型（纯计算�
 .SH VALUE
 .PP
 装配好的 [VirtualCellModel](cref:T:SMRUCC.genomics.Analysis.VirtualCellular.Model.VirtualCellModel)；需要保存时另行调用 `model.save`
+.PP
+.SH DETAILS
+.PP
+装配出来的视图名（`contrast` / `group` / `response`）会同步写进
+ `opt.Pooling.Views`，否则池化阶段按默认的 `view_0/view_1` 取训练行会一行都取不到。
+ 
+
+
+ 
+
+
+ 传入的 **opt** 会被克隆后修改，调用方对象保持原样。
 .PP
 .SH SEE ALSO
 VirtualCellular

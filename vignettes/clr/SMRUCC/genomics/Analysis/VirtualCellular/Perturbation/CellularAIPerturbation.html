@@ -29,11 +29,11 @@
 
 <ol>
 <li>自身靶：直接给定目标基因的 log2 变化方向与强度（OE 取正、KO 取强负、KD 取弱负）；</li>
-<li>下游响应：从模型的 <code>signature</code> view 取该基因的"高表达签名"面板，</li>
+<li>下游响应：从模型的应答分层视图（<a href="cref:P:SMRUCC.genomics.Analysis.VirtualCellular.Model.VirtualCellModel.ResponseView">VirtualCellModel.ResponseView</a>）</li>
 </ol>
 
 
-<p>作为其他基因的效应方向（联合过表达时把多个签名叠加）。</p>
+<p>取该基因的"高表达签名"面板，作为其他基因的效应方向（联合过表达时把多个签名叠加）。</p>
 
 <p>合成完全走 CellularAI 的 <a href="cref:T:SMRUCC.genomics.Analysis.Illumina.CellularAI.Synthesis.SynthesisEngine">SynthesisEngine</a> + <a href="cref:T:SMRUCC.genomics.Analysis.Illumina.CellularAI.Synthesis.CellSynthesizer">CellSynthesizer</a>， 因此计数守恒、<code>2²⁴</code> 上限、同 seed 可复现这些约束与算法层一致。</p>
 

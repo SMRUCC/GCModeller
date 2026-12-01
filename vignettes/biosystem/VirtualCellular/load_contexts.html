@@ -27,7 +27,8 @@
         <h3>Usage</h3>
 
         <div style="width: 100%; padding-left: 3%; color: black;">
-            <pre><code class='language-R' style="color: black; font-weight:normal;"><strong>load_contexts</strong>(<i>expr</i>, <i>meta</i>, <i>groups</i>,
+            <pre><code class='language-R' style="color: black; font-weight:normal;"><strong>load_contexts</strong>(<i>expr</i>, <i>meta</i>, <i>selectors</i>,
+    <i>names</i> = <span style='color: blue !important;'>NULL</span>,
     <i>limit</i> = <span style='color: green;'>0</span>);</code></pre>
         </div>
 
@@ -40,11 +41,15 @@
 
 
 <dt>meta</dt>
-<dd><p>细胞元数据 CSV（含 ID / type / stage 等列）. [as string]</p></dd>
+<dd><p>细胞元数据 CSV（任意列，选择器自己指名列名）. [as <a href="/vignettes/clr/SMRUCC/genomics/Analysis/VirtualCellular/Data/CellMetadata.html">CellMetadata</a>]</p></dd>
 
 
-<dt>groups</dt>
-<dd><p>选择器，语法 <code>字段:值</code>：<code>type:normal</code>（全等）、 <code>stage:II</code> / <code>stage:IV</code>（前缀匹配，<code>IV</code> 同时命中 <code>IVB</code>/<code>IVC</code>）. [as string]</p></dd>
+<dt>selectors</dt>
+<dd><p>上下文选择器（字符串向量，每个元素一个上下文），语法见 <code>as_selection</code>： <code>"type==normal"</code>（全等）、<code>"timepoint in (0h,6h)"</code>（集合）、 <code>"stage~IV*"</code>（通配前缀，等价于"期别 IV 及其亚期"这类由脚本定义的语义）. [as string]</p></dd>
+
+
+<dt>names</dt>
+<dd><p>上下文名（与 <strong>selectors</strong> 等长）；<code>NULL</code> 时自动派生. [as string]</p></dd>
 
 
 <dt>limit</dt>
@@ -55,7 +60,9 @@
 
         <h3 style="display: block;">Details</h3>
 
-        <p>4.6 GB 的矩阵解析一遍约十几分钟，因此这里只扫一次：先把所有分组的细胞取并集建成矩阵， 再按行切分（<code>O(nnz)</code>）。返回的上下文各自持有"细胞 × 基因"的 CSR。</p>
+        <p>数 GB 的矩阵解析一遍是十几分钟，因此这里只扫一次：先把所有分组的细胞取并集建成矩阵， 再按行切分（<code>O(nnz)</code>）。返回的上下文各自持有"细胞 × 基因"的 CSR。</p>
+
+<p>上下文名会用于输出目录与合成细胞的 barcode 前缀，缺省按 <code>{field}_{value}</code> 派生 并做文件名安全化。</p>
 
         <h3 style="display: block">Authors</h3>
 
@@ -63,7 +70,7 @@
 
         <h3>Value</h3>
 
-        <p><a href="cref:T:SMRUCC.genomics.Analysis.VirtualCellular.Data.PerturbContext">PerturbContext</a> 数组，顺序与 <strong>groups</strong> 一致</p><h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/genomics/Analysis/VirtualCellular/Data/PerturbContext.html">PerturbContext[]</a></li></ul>
+        <p><a href="cref:T:SMRUCC.genomics.Analysis.VirtualCellular.Data.PerturbContext">PerturbContext</a> 数组，顺序与 <strong>selectors</strong> 一致</p><h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/genomics/Analysis/VirtualCellular/Data/PerturbContext.html">PerturbContext[]</a></li></ul>
 
         <h3 style="display: none;">Examples</h3>
 

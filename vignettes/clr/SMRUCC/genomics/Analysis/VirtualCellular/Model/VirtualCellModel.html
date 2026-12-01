@@ -24,7 +24,7 @@
 
         <p>可持久化的虚拟细胞模型：参数 + 三个 view 的摘要 + 对照矩阵 + 细胞元数据。</p>
 
-<p>保存的是"装配结果"，不是原始 CSV：加载之后可以直接跑 <code>ContextPipeline.Predict</code>，无需再解析 4.6 GB 表达矩阵。</p>
+<p>保存的是"装配结果"，不是原始 CSV：加载之后可以直接跑 <code>ContextPipeline.Predict</code>，无需再解析数 GB 表达矩阵。</p>
 
 <p>版本与基因轴指纹在加载时严格校验：换了一套基因轴却复用旧模型，会让面板与矩阵错位， 这种错误在数值上表现为"结果看起来还行但完全不对"，必须在入口处拒绝。</p>
 
@@ -56,8 +56,10 @@ export class VirtualCellModel {
    Options: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/Illumina/CellularAI/Model/CellularAiModel.html">CellularAiModel</a>;
    # 全部伪扰动名（各 view 的并集，保持首次出现顺序）。
    Perturbations: string;
-   # 高表达签名面板的摘要行（<code>view = signature</code>，惰性筛选并缓存）。
-   SignatureRows: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/Illumina/CellularAI/Summary/SummaryRow.html">SummaryRow[]</a>;
+   # 应答分层面板的摘要行（<code>view = ResponseView</code>，惰性筛选并缓存）。
+   ResponseRows: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/Illumina/CellularAI/Summary/SummaryRow.html">SummaryRow[]</a>;
+   # 应答分层视图名：取清单里记录的 <a href="cref:P:SMRUCC.genomics.Analysis.VirtualCellular.Model.ModelManifest.ResponseView">ModelManifest.ResponseView</a>， 缺失时退回 <a href="cref:F:SMRUCC.genomics.Analysis.VirtualCellular.Data.SummaryAssembly.DefaultViewResponse">SummaryAssembly.DefaultViewResponse</a>。
+   ResponseView: string;
 }
 </code>
         </pre>
@@ -72,7 +74,7 @@ export class VirtualCellModel {
 <li>use by <i>property</i> member <code>Manifest</code>: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/VirtualCellular/Model/ModelManifest.html">ModelManifest</a></li>
 <li>use by <i>property</i> member <code>Metadata</code>: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/VirtualCellular/Data/CellMetadata.html">CellMetadata</a></li>
 <li>use by <i>property</i> member <code>Options</code>: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/Illumina/CellularAI/Model/CellularAiModel.html">CellularAiModel</a></li>
-<li>use by <i>property</i> member <code>SignatureRows</code>: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/Illumina/CellularAI/Summary/SummaryRow.html">SummaryRow</a></li>
+<li>use by <i>property</i> member <code>ResponseRows</code>: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/Illumina/CellularAI/Summary/SummaryRow.html">SummaryRow</a></li>
 </ol>
 
 

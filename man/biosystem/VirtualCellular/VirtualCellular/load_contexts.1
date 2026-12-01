@@ -4,8 +4,9 @@
 load_contexts \- 单趟扫描表达矩阵，抽出多个"细胞上下文"，可直接作为虚拟扰动的对照输入。
 .SH SYNOPSIS
 \fIload_contexts(\fBexpr\fR as string, 
-\fBmeta\fR as string, 
-\fBgroups\fR as string, 
+\fBmeta\fR as <generic> CellMetadata, 
+\fBselectors\fR as string, 
+\fBnames\fR as string = \fB<NULL>\fR, 
 \fBlimit\fR as integer = 0);\fR
 .SH DESCRIPTION
 .PP
@@ -16,25 +17,37 @@ load_contexts \- 单趟扫描表达矩阵，抽出多个"细胞上下文"，可�
 \fBexpr\fB \fR\- 表达矩阵 CSV（行=基因，列=细胞）. 
 .PP
 .PP
-\fBmeta\fB \fR\- 细胞元数据 CSV（含 ID / type / stage 等列）. 
+\fBmeta\fB \fR\- 细胞元数据 CSV（任意列，选择器自己指名列名）. 
 .PP
 .PP
-\fBgroups\fB \fR\- 
- 选择器，语法 `字段:值`：`type:normal`（全等）、
- `stage:II` / `stage:IV`（前缀匹配，`IV` 同时命中 `IVB`/`IVC`）
+\fBselectors\fB \fR\- 
+ 上下文选择器（字符串向量，每个元素一个上下文），语法见 `as_selection`：
+ `"type==normal"`（全等）、`"timepoint in (0h,6h)"`（集合）、
+ `"stage~IV*"`（通配前缀，等价于"期别 IV 及其亚期"这类由脚本定义的语义）
 . 
+.PP
+.PP
+\fBnames\fB \fR\- 上下文名（与 **selectors** 等长）；`NULL` 时自动派生. 
 .PP
 .PP
 \fBlimit\fB \fR\- 每组最多保留的细胞数；`0` 表示用该组全部细胞. 
 .PP
 .SH VALUE
 .PP
-[PerturbContext](cref:T:SMRUCC.genomics.Analysis.VirtualCellular.Data.PerturbContext) 数组，顺序与 **groups** 一致
+[PerturbContext](cref:T:SMRUCC.genomics.Analysis.VirtualCellular.Data.PerturbContext) 数组，顺序与 **selectors** 一致
 .PP
 .SH DETAILS
 .PP
-4.6 GB 的矩阵解析一遍约十几分钟，因此这里只扫一次：先把所有分组的细胞取并集建成矩阵，
+数 GB 的矩阵解析一遍是十几分钟，因此这里只扫一次：先把所有分组的细胞取并集建成矩阵，
  再按行切分（`O(nnz)`）。返回的上下文各自持有"细胞 × 基因"的 CSR。
+ 
+
+
+ 
+
+
+ 上下文名会用于输出目录与合成细胞的 barcode 前缀，缺省按 `{field}_{value}` 派生
+ 并做文件名安全化。
 .PP
 .SH SEE ALSO
 VirtualCellular

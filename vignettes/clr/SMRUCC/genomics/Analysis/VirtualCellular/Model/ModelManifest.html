@@ -24,6 +24,10 @@
 
         <p>模型包的构建清单。</p>
 
+<p>清单记录的是装配契约：按哪一列分组、参考组是谁、细胞经过哪些筛选、 有哪些视图、主视图与应答视图是哪个。这些字段全部是"调用方声明"的原文， 因此任何时候都能回答"这个模型是按什么规则训练出来的"。</p>
+
+<p>清单里没有任何"分期"、"患者"、"组织类型"之类的语义字段——只有列名与选择器文本。</p>
+
         <h3>Declare</h3>        
 
         <pre>
@@ -32,19 +36,27 @@
 export class ModelManifest {
    CellCount: integer;
    CreatedAt: string;
-   # 包格式版本；加载时严格比对。
+   # 细胞筛选的选择器原文（未筛选时为空数组）。
+   Filter: string;
+   # 包格式版本；加载时严格比对（v1 包不再支持，需重建模型）。
    FormatVersion: integer;
    # 基因轴指纹（SHA256 前 16 字节的十六进制）。
    GeneAxisHash: string;
    GeneCount: integer;
+   # 把细胞归入训练记录的列名。
+   GroupField: string;
+   # 训练记录名的集合（去重、有序）。
+   Groups: string;
    NonZeros: integer;
-   # 正常对照的判定方式（<code>stage=NA</code> 或 <code>type=normal</code>）。
-   NormalSelector: string;
    # 全部伪扰动名（并集）。
    Perturbations: string;
+   # 主视图名（基因并集 / 相似度 / 对照剖面都取自它）。
+   PrimaryView: string;
+   # 参考对照组的选择器原文。
+   Reference: string;
+   # 应答分层视图名（承载"高表达签名"面板）。
+   ResponseView: string;
    Seed: integer;
-   # 实际使用的期别过滤。
-   StageFilter: string;
    # 参与装配的 view 名。
    Views: string;
 }

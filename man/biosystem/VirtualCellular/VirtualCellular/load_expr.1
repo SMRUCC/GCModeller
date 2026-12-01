@@ -4,21 +4,31 @@
 load_expr \- 
 .SH SYNOPSIS
 \fIload_expr(\fBexpr\fR as string, 
-\fBmeta\fR as string, 
-\fBstages\fR as string = \fB<NULL>\fR, 
+\fBmeta\fR as <generic> CellMetadata, 
+\fBfilter\fR as string = \fB<NULL>\fR, 
+\fBgroup_by\fR as string = \fB<NULL>\fR, 
 \fBlimit\fR as integer = 0);\fR
 .SH OPTIONS
-.PP
-\fBstages\fB \fR\- 只保留这些期别的细胞；`NULL` 表示全量. 
-.PP
-.PP
-\fBlimit\fB \fR\- 每个期别最多保留的细胞数；0 表示不限制. 
-.PP
 .PP
 \fBexpr\fB \fR\- 表达矩阵 CSV（行=基因，列=细胞）. 
 .PP
 .PP
-\fBmeta\fB \fR\- 细胞元数据 CSV（需含 ID / patient_id / stage / type 列）. 
+\fBmeta\fB \fR\- 细胞元数据 CSV（首列须为 barcode，例如 `ID`；其余列随意）. 
+.PP
+.PP
+\fBfilter\fB \fR\- 
+ 细胞筛选选择器（字符串向量，全部命中的细胞才保留）；`NULL` 表示全量。
+ 语法见 `as_selection`：`"batch==b1"` / `"donor!=<missing>"` /
+ `"timepoint in (0h,6h)"` / `"line~A*"`
+. 
+.PP
+.PP
+\fBgroup_by\fB \fR\- 
+ 限流抽样的维度列名（任意列）；`NULL` 表示不分组
+. 
+.PP
+.PP
+\fBlimit\fB \fR\- 每组最多保留的细胞数；0 表示不限制. 
 .PP
 .SH SEE ALSO
 VirtualCellular

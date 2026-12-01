@@ -272,6 +272,10 @@ declare namespace sampleInfo {
      *  each sample is its index order in the input sample id vector.
      * 
      * + default value Is ``null``.
+     * @param metadata the additional metadata of each sample, which can be a data frame object that contains the additional metadata of each sample.
+     *  this dataframe object must have the row names as the sample id, and the column names as the metadata name, and the cell value as the metadata value of each sample.
+     * 
+     * + default value Is ``null``.
      * @param env the R# runtime environment object.
      * 
      * + default value Is ``null``.
@@ -285,7 +289,7 @@ declare namespace sampleInfo {
      *  the ``sample_info`` should be 1(a single group label for all samples) or 
      *  equals to the size of the ``ID``.
    */
-   function sampleInfo(ID: string, sample_info: string, sample_name?: string, color?: string, batch?: object, inject_order?: object, env?: object): object;
+   function sampleInfo(ID: string, sample_info: string, sample_name?: string, color?: string, batch?: object, inject_order?: object, metadata?: object, env?: object): object;
    /**
     * do text replace of the sample group label
     * 

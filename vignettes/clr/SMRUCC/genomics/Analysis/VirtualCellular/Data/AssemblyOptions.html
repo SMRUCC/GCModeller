@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SMRUCC.genomics.Analysis.VirtualCellular.Data.AssemblyOptions</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>AssemblyOptions {SMRUCC.genomics.Analysis.VirtualCellular.Data}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>AssemblyOptions</h2>
+
+        <h3>Description</h3>
+
+        <p>摘要装配参数：全部由调用方声明，没有任何"场景默认值"。</p>
+
+<p>三个必填项描述的是"训练记录如何构成"这一契约：</p>
+
+
+<ol>
+<li><a href="cref:P:SMRUCC.genomics.Analysis.VirtualCellular.Data.AssemblyOptions.GroupField">AssemblyOptions.GroupField</a>：拿哪一列把细胞归到一条训练记录（写入 <code>SummaryRow.CellLine</code>）；</li>
+<li><a href="cref:P:SMRUCC.genomics.Analysis.VirtualCellular.Data.AssemblyOptions.Reference">AssemblyOptions.Reference</a>：参考对照组的显式选择器；</li>
+<li><a href="cref:P:SMRUCC.genomics.Analysis.VirtualCellular.Data.AssemblyOptions.Contrasts">AssemblyOptions.Contrasts</a>：要计算哪些两两对比（可空，为空则不产出 <code>contrast</code> 视图）。</li>
+</ol>
+
+
+<p><a href="cref:P:SMRUCC.genomics.Analysis.VirtualCellular.Data.AssemblyOptions.ResponseTargets">AssemblyOptions.ResponseTargets</a> 可空：给了就额外产出"高表达 / 低表达"分层的 <code>response</code> 视图， 用于承载"某个基因被上调后的下游响应"；不给就没有这一类伪扰动。</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace SMRUCC.genomics.Analysis.VirtualCellular.Data
+export class AssemblyOptions {
+   # 要计算的对比（可空；为空时不产出 contrast 视图）。
+   Contrasts: <a href="/vignettes/clr/SMRUCC/genomics/GCModeller/Workbench/ExperimentDesigner/Contrast/ContrastSpec.html">ContrastSpec[]</a>;
+   # 把细胞归入训练记录的列名（必填，例如 <code>donor</code> / <code>sample</code> / <code>subject</code>）。
+   GroupField: string;
+   # 每组最少细胞数，低于该值不做对比。
+   MinCells: integer;
+   # 参考对照组的选择器（必填）。
+   Reference: <a href="/vignettes/clr/SMRUCC/genomics/GCModeller/Workbench/ExperimentDesigner/Contrast/Selection.html">Selection</a>;
+   # 做表达分层签名的目标基因（可空；为空时不产出 response 视图）。
+   ResponseTargets: string;
+   # 分层比例：取上/下各 25% 作为 high / low。
+   StratifyQuantile: double;
+   # 对比视图名（默认 <code>contrast</code>）。
+   ViewContrast: string;
+   # 分组视图名（默认 <code>group</code>）。
+   ViewGroup: string;
+   # 应答分层视图名（默认 <code>response</code>）。
+   ViewResponse: string;
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        <ol>
+<li>use by <i>property</i> member <code>Contrasts</code>: <a href="/vignettes/clr/SMRUCC/genomics/GCModeller/Workbench/ExperimentDesigner/Contrast/ContrastSpec.html">ContrastSpec</a></li>
+<li>use by <i>property</i> member <code>Reference</code>: <a href="/vignettes/clr/SMRUCC/genomics/GCModeller/Workbench/ExperimentDesigner/Contrast/Selection.html">Selection</a></li>
+</ol>
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>

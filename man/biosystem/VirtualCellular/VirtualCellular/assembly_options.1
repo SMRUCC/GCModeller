@@ -1,0 +1,44 @@
+.\" man page create by R# package system.
+.TH VIRTUALCELLULAR 1 2000-1月 "assembly_options" "assembly_options"
+.SH NAME
+assembly_options \- 构造装配参数（`model.build` 的 `assembly` 实参）。
+.SH SYNOPSIS
+\fIassembly_options(\fBgroup_field\fR as string, 
+\fBreference\fR as string, 
+\fBcontrasts\fR as string = \fB<NULL>\fR, 
+\fBresponse_targets\fR as string = \fB<NULL>\fR, 
+\fBmin_cells\fR as integer = 10, 
+\fBquantile\fR as double = 0.25, 
+\fBviews\fR as string = \fB<NULL>\fR);\fR
+.SH DESCRIPTION
+.PP
+构造装配参数（`model.build` 的 `assembly` 实参）。
+.PP
+.SH OPTIONS
+.PP
+\fBgroup_field\fB \fR\- 把细胞归入一条训练记录的列名（必填）. 
+.PP
+.PP
+\fBreference\fB \fR\- 参考对照组的选择器文本（必填，算法不会自己猜哪一组是对照）. 
+.PP
+.PP
+\fBcontrasts\fB \fR\- 要计算的对比（`"case>control"` 或 `"name=case;control"`）. 
+.PP
+.PP
+\fBresponse_targets\fB \fR\- 做表达分层签名的目标基因（为空则不产出 response 视图）. 
+.PP
+.PP
+\fBmin_cells\fB \fR\- 每组最少细胞数，默认 10. 
+.PP
+.PP
+\fBquantile\fB \fR\- 分层比例，默认 0.25（取上/下各 25%）. 
+.PP
+.PP
+\fBviews\fB \fR\- 视图名三元组 `contrast / group / response`（默认即这三个名字）. 
+.PP
+.SH SEE ALSO
+VirtualCellular
+.SH FILES
+.PP
+biosystem.dll
+.PP
