@@ -10,21 +10,26 @@ Imports SMRUCC.genomics.Analysis.VirtualCellular.Data
 ''' </summary>
 ''' <remarks>
 ''' <para>
-''' 用一张"人造"的表达矩阵 + 元数据表覆盖四类边界：
+''' 用一张"人造"的表达矩阵 + 元数据表覆盖五类边界：
 ''' </para>
 ''' <list type="bullet">
-''' <item><description><c>stage:IV</c> 必须同时命中 <c>IVB</c> 与 <c>IVC</c>（前缀匹配）；</description></item>
-''' <item><description><c>type:normal</c> 只命中 <c>type=normal</c> 的细胞（与 stage 无关）；</description></item>
+''' <item><description><c>kind==normal</c> 只命中 <c>kind=normal</c> 的细胞（与 phase 无关）；</description></item>
+''' <item><description><c>phase~IV*</c> 命中 <c>IVB</c> 与 <c>IVC</c>（通配前缀，由<b>调用方</b>指定）；</description></item>
+''' <item><description><c>phase~II*</c> 会连 <c>III</c> 一起命中（字面前缀，没有内置的期别推断）；</description></item>
 ''' <item><description>每个上下文的矩阵取值必须等于原始 CSV 对应列的取值（行切分没串行）；</description></item>
 ''' <item><description><c>limit</c> 生效时按表内顺序等距抽样。</description></item>
 ''' </list>
+''' <para>
+''' 列名刻意使用中性的 <c>kind</c> / <c>phase</c> / <c>donor</c>：算法只认列名，
+''' 不认"分期"、"组织类型"、"患者"这些词。
+''' </para>
 ''' </remarks>
 Public Module ContextAudit
 
     Private genes As String() = {"g1", "g2", "g3", "g4", "g5", "g6"}
     Private cells As String() = {"cNormal1", "cII1", "cIII1", "cIVB1", "cIVC1", "cNormal2"}
-    Private types As String() = {"normal", "tumor", "tumor", "tumor", "tumor", "normal"}
-    Private stages As String() = {"NA", "II", "III", "IVB", "IVC", "NA"}
+    Private kinds As String() = {"normal", "tumor", "tumor", "tumor", "tumor", "normal"}
+    Private phases As String() = {"NA", "II", "III", "IVB", "IVC", "NA"}
 
     Public Function Run() As Integer
         Dim reportPath As String = Path.Combine(AppContext.BaseDirectory, "virtualcellular-context-report.json")
@@ -42,22 +47,23 @@ Public Module ContextAudit
             Call WriteFixture(expr, meta)
 
             ' ---- 全量选择 ----
-            Dim groups As String() = {"type:normal", "stage:II", "stage:III", "stage:IV"}
-            Dim contexts As PerturbContext() = ExpressionStream.LoadContexts(expr, meta, groups, 0, verbose:=False)
+            Dim selectors As String() = {"kind==normal", "phase==II", "phase==III", "phase~IV*"}
+            Dim contexts As PerturbContext() = ExpressionStream.LoadContexts(
+                expr, meta, Selection.ParseAll(selectors), 0, verbose:=False)
 
             Call DebugAudit.AreEqual(4, contexts.Length, "one context per selector")
 
-            DebugAudit.Test(contexts(0).Name = "normal", $"type selector keeps the raw value as the name ({contexts(0).Name})")
-            DebugAudit.Test(contexts(1).Name = "stage_II", $"stage selector is named field_value ({contexts(1).Name})")
-            DebugAudit.Test(contexts(3).Name = "stage_IV", $"stage selector is named field_value ({contexts(3).Name})")
+            DebugAudit.Test(contexts(0).Name = "kind_normal", $"a selector is named field_value ({contexts(0).Name})")
+            DebugAudit.Test(contexts(1).Name = "phase_II", $"a selector is named field_value ({contexts(1).Name})")
+            DebugAudit.Test(contexts(3).Name = "phase_IV", $"a glob drops its wildcard from the name ({contexts(3).Name})")
 
-            Call DebugAudit.AreEqual(2, contexts(0).Cells.Length, "type:normal matches 2 cells")
-            Call DebugAudit.AreEqual(1, contexts(1).Cells.Length, "stage:II matches 1 cell")
-            Call DebugAudit.AreEqual(1, contexts(2).Cells.Length, "stage:III matches 1 cell")
-            Call DebugAudit.AreEqual(2, contexts(3).Cells.Length, "stage:IV matches IVB + IVC")
+            Call DebugAudit.AreEqual(2, contexts(0).Cells.Length, "kind==normal matches 2 cells")
+            Call DebugAudit.AreEqual(1, contexts(1).Cells.Length, "phase==II matches 1 cell")
+            Call DebugAudit.AreEqual(1, contexts(2).Cells.Length, "phase==III matches 1 cell")
+            Call DebugAudit.AreEqual(2, contexts(3).Cells.Length, "phase~IV* matches IVB + IVC")
 
-            DebugAudit.Test(Array.IndexOf(contexts(3).Cells, "cIVB1") >= 0, "stage:IV includes IVB")
-            DebugAudit.Test(Array.IndexOf(contexts(3).Cells, "cIVC1") >= 0, "stage:IV includes IVC")
+            DebugAudit.Test(Array.IndexOf(contexts(3).Cells, "cIVB1") >= 0, "phase~IV* includes IVB")
+            DebugAudit.Test(Array.IndexOf(contexts(3).Cells, "cIVC1") >= 0, "phase~IV* includes IVC")
 
             For Each context As PerturbContext In contexts
                 Call DebugAudit.AreEqual(genes.Length, context.Genes.Length, $"{context.Name}: gene axis length")
@@ -83,9 +89,29 @@ Public Module ContextAudit
                 Call DebugAudit.AreEqual(0, mismatch, $"{context.Name}: every count matches the source matrix")
             Next
 
+            ' ---- 通配是字面前缀：II* 会连 III 一起命中 ----
+            Dim prefix As PerturbContext() = ExpressionStream.LoadContexts(
+                expr, meta, Selection.ParseAll({"phase~II*"}), 0, verbose:=False)
+
+            Call DebugAudit.AreEqual(2, prefix(0).Cells.Length, "phase~II* literally matches II and III")
+            DebugAudit.Test(Array.IndexOf(prefix(0).Cells, "cIII1") >= 0, "the literal prefix keeps III in the same context")
+
+            ' ---- 精确集合可以表达"只要二期" ----
+            Dim exact As PerturbContext() = ExpressionStream.LoadContexts(
+                expr, meta, Selection.ParseAll({"phase in (II)"}), 0, verbose:=False)
+
+            Call DebugAudit.AreEqual(1, exact(0).Cells.Length, "the exact set keeps II alone")
+
+            ' ---- 显式命名 ----
+            Dim renamed As PerturbContext() = ExpressionStream.LoadContexts(
+                expr, meta, {Selection.Parse("phase==II", "my context!")}, 0, verbose:=False)
+
+            Call DebugAudit.AreEqual("my_context_", renamed(0).Name,
+                                     $"an explicit context name is sanitised ({renamed(0).Name})")
+
             ' ---- 抽样 ----
             Dim limited As PerturbContext() = ExpressionStream.LoadContexts(
-                expr, meta, {"type:normal"}, 1, verbose:=False)
+                expr, meta, Selection.ParseAll({"kind==normal"}), 1, verbose:=False)
 
             Call DebugAudit.AreEqual(1, limited(0).Cells.Length, "limit keeps at most one cell per group")
             Call DebugAudit.AreEqual(1, limited(0).Counts.RowDimension, "limited context has one row")
@@ -118,12 +144,23 @@ Public Module ContextAudit
             Dim failed As Boolean = False
 
             Try
-                Call ExpressionStream.LoadContexts(expr, meta, {"stage:V"}, 0, verbose:=False)
+                Call ExpressionStream.LoadContexts(expr, meta, Selection.ParseAll({"phase==V"}), 0, verbose:=False)
             Catch ex As InvalidOperationException
                 failed = True
             End Try
 
             DebugAudit.Test(failed, "a selector that matches nothing fails fast")
+
+            ' ---- 引用了不存在的列也必须报错（列名拼写错误要能被发现）----
+            Dim ghost As Boolean = False
+
+            Try
+                Call ExpressionStream.LoadContexts(expr, meta, Selection.ParseAll({"nosuchcolumn==x"}), 0, verbose:=False)
+            Catch ex As InvalidOperationException
+                ghost = True
+            End Try
+
+            DebugAudit.Test(ghost, "a selector on an unknown column fails fast")
         Catch ex As Exception
             Call DebugAudit.Mark("context.crash", ex.ToString())
             DebugAudit.Test(False, $"the context audit should not throw: {ex.Message}")
@@ -190,10 +227,10 @@ Public Module ContextAudit
         End Using
 
         Using writer As New StreamWriter(meta, append:=False, encoding:=New UTF8Encoding(False))
-            Call writer.WriteLine("ID,sample_name,sample_info,group,patient_id,library,type,stage")
+            Call writer.WriteLine("ID,sample_name,sample_info,site,donor,library,kind,phase")
 
             For c As Integer = 0 To cells.Length - 1
-                Call writer.WriteLine($"{cells(c)},{cells(c)},{cells(c)},unknown,P1,1,{types(c)},{stages(c)}")
+                Call writer.WriteLine($"{cells(c)},{cells(c)},{cells(c)},unknown,D1,1,{kinds(c)},{phases(c)}")
             Next
         End Using
     End Sub
