@@ -184,17 +184,19 @@ Friend Module MemoryProfileTest
         Call Assert.Test(average > 0 AndAlso average < d * 0.9,
                          $"支持向量已稀疏化（{average:F1} < {d * 0.9:F1} 节点）")
 
-        ' 稀疏训练 + 稠密预测（EnsembleFeatureMatrix.ToNodes）必须仍然准确
+        ' 稀疏训练 + 稠密预测（EnsembleFeatureMatrix.ToNodes）必须仍然准确。
+        ' 这里用决策值（vote/margin）而不是概率：libsvm 的概率标定依赖内部随机
+        ' 5 折交叉验证，结果不稳定，不适合作为等价性断言。
         Dim correct As Integer = 0
 
         For i As Integer = 0 To n - 1
-            Dim probability As Double() = classifier.PredictProbability(x(i))
+            Dim nodes As Microsoft.VisualBasic.MachineLearning.SVM.Node() =
+                EnsembleFeatureMatrix.ToNodes(x(i), 1)
+            Dim decision As Microsoft.VisualBasic.MachineLearning.SVM.SVMPrediction =
+                Microsoft.VisualBasic.MachineLearning.SVM.Prediction.Predict(classifier.Fitted.model, nodes)
 
-            If probability(1) > probability(0) Then
-                If y(i) = 1 Then
-                    correct += 1
-                End If
-            ElseIf y(i) = 0 Then
+            ' 训练时 label = 类别索引 + FeatureOffset（1），所以 decision.class - 1 即 y
+            If decision.class - 1 = y(i) Then
                 correct += 1
             End If
         Next
