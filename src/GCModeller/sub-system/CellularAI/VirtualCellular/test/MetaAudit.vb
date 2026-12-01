@@ -144,7 +144,7 @@ Public Module MetaAudit
 
         ' ---- 交叉统计：表头由给定列拼装 ----
         Dim crossTab As String = metadata.CrossTab({probe})
-        Dim lines As String() = crossTab.Split(ControlChars.Lf)
+        Dim lines As String() = crossTab.Split({ControlChars.Cr, ControlChars.Lf}, StringSplitOptions.RemoveEmptyEntries)
 
         Call DebugAudit.Mark("metadata.crosstab_lines", lines.Length)
         Call DebugAudit.AreEqual($"{probe}{vbTab}cells", lines(0), "the cross tab header is built from the requested column")
