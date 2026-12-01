@@ -55,6 +55,7 @@
 
 Imports System.IO
 Imports Microsoft.VisualBasic.ApplicationServices.Terminal.ProgressBar
+Imports Microsoft.VisualBasic.ApplicationServices.Terminal.ProgressBar.Tqdm
 Imports Microsoft.VisualBasic.CommandLine.Reflection
 Imports Microsoft.VisualBasic.Data.Framework
 Imports Microsoft.VisualBasic.Linq
@@ -561,12 +562,18 @@ Module metaTraitsTool
     End Function
 
     Private Function LoadPfamSets(dir As String, Optional filename As String = "Pfam.csv") As Dictionary(Of String, PfamString())
-        Return dir _
-            .ListDirectory _
-            .ToDictionary(Function(d) d.BaseName,
-                          Function(d)
-                              Return $"{d}/{filename}".LoadCsv(Of PfamString)(mute:=True).ToArray
-                          End Function)
+        Dim table As New Dictionary(Of String, PfamString())
+        Dim bar As ProgressBar = Nothing
+        Dim proteomes As PfamString()
+
+        For Each d As String In TqdmWrapper.Wrap(dir.ListDirectory.ToArray, bar:=bar)
+            proteomes = $"{d}/{filename}".LoadCsv(Of PfamString)(mute:=True).ToArray
+            table(d.BaseName) = proteomes
+
+            Call bar.SetLabel(d.BaseName)
+        Next
+
+        Return table
     End Function
 
     ''' <summary>
