@@ -257,7 +257,8 @@ Friend Module MemoryProfileTest
 
         ' 第二遍：用「签名维度上的能量」的中位数作为阈值切分两类，
         ' 保证每个表型的两类样本数量都接近 50/50
-        Dim thresholds As New Double(N_TRAITS - 1) {}
+        Dim thresholds As Double()
+        ReDim thresholds(N_TRAITS - 1)
 
         For t As Integer = 0 To N_TRAITS - 1
             Dim sig As Integer() = signatures(t)
