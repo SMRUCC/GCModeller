@@ -19,6 +19,7 @@
 Imports System.Collections.Concurrent
 Imports System.Text
 Imports System.Text.RegularExpressions
+Imports Microsoft.VisualBasic.ApplicationServices.Terminal.ProgressBar.Tqdm
 Imports Microsoft.VisualBasic.Data.Framework
 Imports Microsoft.VisualBasic.MachineLearning.SVM
 Imports Microsoft.VisualBasic.Serialization.JSON
@@ -265,7 +266,7 @@ Namespace Traitar
                     .MaxDegreeOfParallelism = degree
                 }
 
-                Call System.Threading.Tasks.Parallel.ForEach(genomes, options,
+                Call Parallel.ForEach(genomes, options,
                     Sub(genomeDir)
                         Dim name As String = System.IO.Path.GetFileName(genomeDir)
                         Dim file As String = ResolvePfamFile(genomeDir, filename)
@@ -279,9 +280,13 @@ Namespace Traitar
                         parsed(name) = CountDomains(proteins)
                     End Sub)
             Else
-                For Each genomeDir As String In genomes
+                Dim bar As ProgressBar = Nothing
+
+                For Each genomeDir As String In TqdmWrapper.Wrap(genomes, bar:=bar)
                     Dim name As String = System.IO.Path.GetFileName(genomeDir)
                     Dim file As String = ResolvePfamFile(genomeDir, filename)
+
+                    Call bar.SetLabel(genomeDir.BaseName)
 
                     If file Is Nothing Then
                         Continue For
