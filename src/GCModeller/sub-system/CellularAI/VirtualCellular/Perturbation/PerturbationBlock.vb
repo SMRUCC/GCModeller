@@ -28,6 +28,25 @@ Namespace Perturbation
         ''' <summary>扰动名（多基因用 <c>+</c> 连接）。</summary>
         Public Property Perturbation As String
 
+        ''' <summary>
+        ''' 本次扰动使用的干预模式（<c>knockout</c> / <c>knockdown</c> / <c>overexpression</c> / <c>custom</c>）。
+        ''' </summary>
+        ''' <remarks>
+        ''' 之前模式只存在于 <see cref="Result"/> 的 <c>Spec.Mode</c> 里，而 <c>PerturbationBlock</c>
+        ''' 本身是导出层的输入；单独留一份是为了让"同靶基因、不同模式 / 不同剂量"的多份结果
+        ''' 在文件名与日志里有可区分的标签。
+        ''' </remarks>
+        Public Property Mode As String = "overexpression"
+
+        ''' <summary>
+        ''' 本次扰动使用的剂量（靶基因幅度与下游响应的乘性缩放系数）。
+        ''' </summary>
+        ''' <remarks>
+        ''' <c>1.0</c> = 与引入剂量前的固定强度逐位等价；<c>0.0</c> = 不发生扰动；
+        ''' 大于 <c>1.0</c> 表示超生理强度。
+        ''' </remarks>
+        Public Property Dose As Double = 1.0
+
         ''' <summary>基因轴（= 矩阵的列）。</summary>
         Public Property Genes As String()
 
@@ -58,7 +77,7 @@ Namespace Perturbation
         Public Property ElapsedMilliseconds As Long
 
         Public Overrides Function ToString() As String
-            Return $"{Context}/{Perturbation}: {CellCount} cell x {If(Genes, New String() {}).Length} gene, {NonZeros} non-zero(s)"
+            Return $"{Context}/{Perturbation} [{Mode} x{Dose:0.###}]: {CellCount} cell x {If(Genes, New String() {}).Length} gene, {NonZeros} non-zero(s)"
         End Function
 
     End Class

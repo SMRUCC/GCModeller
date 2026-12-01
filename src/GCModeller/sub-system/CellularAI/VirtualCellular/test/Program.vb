@@ -12,6 +12,8 @@ Imports System
 ''' VirtualCellular.test model    # 模型 Save/Load（v2 全列往返）
 ''' VirtualCellular.test pert     # 虚拟扰动
 ''' VirtualCellular.test cells    # 单细胞结果矩阵导出
+''' VirtualCellular.test dose     # 剂量（dose）语义与剂量-响应形状
+''' VirtualCellular.test traj     # 伪时间轨迹与松弛层不动点
 ''' </code>
 ''' 退出码为失败断言数，0 表示全部通过。
 ''' </remarks>
@@ -36,8 +38,12 @@ Public Module Program
                 Return ContextAudit.Run()
             Case "cells"
                 Return CellBlockAudit.Run()
+            Case "dose"
+                Return DoseAudit.Run()
+            Case "traj"
+                Return TrajectoryAudit.Run()
             Case Else
-                Call Console.WriteLine("usage: VirtualCellular.test <conv|sel|meta|ctx|model|pert|cells> [path]")
+                Call Console.WriteLine("usage: VirtualCellular.test <conv|sel|meta|ctx|model|pert|cells|dose|traj> [path]")
                 Return 1
         End Select
     End Function

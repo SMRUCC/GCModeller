@@ -1,0 +1,21 @@
+﻿{
+  "captures": {
+    "virtualcellular dose/trajectory api test": "start"
+  },
+  "failureCount": 0,
+  "records": [
+    {
+      "time": "2026-12-02T03:29:13.976",
+      "kind": "Mark",
+      "level": "infom",
+      "expression": null,
+      "message": "virtualcellular dose/trajectory api test = start",
+      "sourceFile": "G:\\GCModeller\\src\\R-sharp\\studio\\Rsharp_kit\\devkit\\debugAudit.vb",
+      "line": 369,
+      "member": "mark",
+      "threadId": 4,
+      "elapsedMs": 0,
+      "succeeded": true
+    }
+  ]
+}

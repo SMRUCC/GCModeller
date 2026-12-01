@@ -9,6 +9,15 @@
     <GenerateDocumentationFile>False</GenerateDocumentationFile>
   </PropertyGroup>
 
+  <!--
+    选择器 / 对比契约（Selection、ContrastSpec）在 ExperimentDesigner 的 Contrast 命名空间下；
+    VirtualCellular 自己的每个源文件都单独 Imports 了它，这里做成工程级导入，
+    避免审计模块逐个重复声明。
+  -->
+  <ItemGroup>
+    <Import Include="SMRUCC.genomics.GCModeller.Workbench.ExperimentDesigner.Contrast" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\VirtualCellular.vbproj" />
     <ProjectReference Include="..\..\..\analysis\HTS_matrix\HTS_matrix-netcore5.vbproj" />

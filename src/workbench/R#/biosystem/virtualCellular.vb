@@ -1,6 +1,7 @@
 Imports System.IO
 Imports Microsoft.VisualBasic.CommandLine.Reflection
 Imports Microsoft.VisualBasic.Scripting.MetaData
+Imports SMRUCC.genomics.Analysis.HTS.DataFrame
 Imports SMRUCC.genomics.Analysis.Illumina.CellularAI.Model
 Imports SMRUCC.genomics.Analysis.Illumina.CellularAI.Summary
 Imports SMRUCC.genomics.Analysis.VirtualCellular.Cuda
@@ -15,6 +16,8 @@ Imports SMRUCC.genomics.GCModeller.Workbench.ExperimentDesigner.Contrast
 Imports SMRUCC.Rsharp.Runtime
 Imports SMRUCC.Rsharp.Runtime.Internal.[Object]
 Imports SMRUCC.Rsharp.Runtime.Interop
+Imports RInternal = SMRUCC.Rsharp.Runtime.Internal
+Imports std = System.Math
 
 ''' <summary>
 ''' VirtualCellular: 基于 CellularAI 的虚拟细胞模型与虚拟扰动实验
@@ -217,15 +220,29 @@ Public Module virtualCellularTools
         Call context?.Release()
     End Sub
 
-    ''' <summary>一次扰动的摘要（上下文 / 扰动 / 细胞数 / 非零数 / 耗时）。</summary>
+    ''' <summary>
+    ''' 一次扰动（或一条伪时间轨迹）的摘要。
+    ''' </summary>
+    ''' <param name="value">
+    ''' <see cref="PerturbationBlock"/>（<c>perturbation.cells</c> 的返回）或
+    ''' <see cref="PerturbationTrajectory"/>（<c>as_trajectory</c> 的返回）
+    ''' </param>
     <ExportAPI("perturbation.info")>
     <RApiReturn(GetType(String))>
-    Public Function PerturbationInfo(block As PerturbationBlock) As String
-        If block Is Nothing Then
+    Public Function PerturbationInfo(value As Object) As String
+        If value Is Nothing Then
             Return ""
         End If
 
-        Return $"{block.Context}/{block.Perturbation}: {block.CellCount} cell x {If(block.Genes, New String() {}).Length} gene, {block.NonZeros} nnz, {block.ElapsedMilliseconds} ms"
+        Dim trajectory As PerturbationTrajectory = TryCast(value, PerturbationTrajectory)
+
+        If trajectory IsNot Nothing Then
+            Return trajectory.ToString()
+        End If
+
+        Dim block As PerturbationBlock = DirectCast(value, PerturbationBlock)
+
+        Return $"{block.Context}/{block.Perturbation}: {block.CellCount} cell x {If(block.Genes, New String() {}).Length} gene, {block.NonZeros} nnz, {block.ElapsedMilliseconds} ms, mode={block.Mode}, dose={block.Dose:0.###}"
     End Function
 
     ''' <summary>
@@ -358,6 +375,11 @@ Public Module virtualCellularTools
     ''' 可选的单细胞上下文（由 <c>load_contexts</c> 得到）：用它替换模型自带的对照细胞，
     ''' 即"在另一组细胞的背景下做同一个扰动"。<c>NULL</c> 表示沿用模型对照。
     ''' </param>
+    ''' <param name="dose">
+    ''' 默认剂量（靶基因幅度与下游响应的乘性缩放系数）。
+    ''' <c>1</c>（默认）等价于"固定的默认强度"，<c>0</c> 表示不扰动，大于 <c>1</c> 为超生理；
+    ''' 之后可被 <c>perturbation.cells(dose = ...)</c> 单次覆盖。
+    ''' </param>
     ''' <returns>
     ''' 实现了 <see cref="InsilicoPerturbationExperiment"/> 的 <see cref="CellularAIPerturbation"/>，
     ''' 可直接传给 <c>intervention::overexpress</c> / <c>knockouts</c> / <c>knockdown</c>。
@@ -368,10 +390,12 @@ Public Module virtualCellularTools
                                    Optional cells As Integer = 1200,
                                    Optional seed As Integer = 0,
                                    Optional threads As Integer = 0,
-                                   Optional context As PerturbContext = Nothing) As CellularAIPerturbation
+                                   Optional context As PerturbContext = Nothing,
+                                   Optional dose As Double = 1.0) As CellularAIPerturbation
         Dim experiment As New CellularAIPerturbation(model, seed) With {
             .DefaultCells = If(cells > 0, cells, 1200),
-            .MaxDegreeOfParallelism = If(threads > 0, threads, 0)
+            .MaxDegreeOfParallelism = If(threads > 0, threads, 0),
+            .DefaultDose = If(dose >= 0.0, dose, 1.0)
         }
 
         If context IsNot Nothing Then
@@ -382,17 +406,37 @@ Public Module virtualCellularTools
     End Function
 
     ''' <summary>
-    ''' 一次带单细胞矩阵输出的虚拟扰动（过表达，可多基因联合）。
+    ''' 一次带单细胞矩阵输出的虚拟扰动（默认过表达，可多基因联合、可指定模式与剂量）。
     ''' </summary>
     ''' <param name="experiment">由 <c>as_perturbation</c> 得到的实验对象（可带上下文）</param>
     ''' <param name="genes">目标基因</param>
     ''' <param name="cells">合成细胞数；<c>0</c> 表示用实验对象的默认值（1200）</param>
+    ''' <param name="mode">
+    ''' 干预模式：<c>"overexpression"</c>（默认）/ <c>"knockdown"</c> / <c>"knockout"</c> / <c>"custom"</c>
+    ''' </param>
+    ''' <param name="dose">
+    ''' 剂量（乘性缩放系数）；缺省（<c>NA</c>）时使用 <c>as_perturbation(dose = ...)</c> 设的默认值
+    ''' </param>
     ''' <returns>同时包含单细胞计数矩阵与差异表达汇总的 <see cref="PerturbationBlock"/></returns>
+    ''' <code>
+    ''' let pert = VirtualCellular::as_perturbation(model, cells = 300);
+    ''' let block = VirtualCellular::perturbation.cells(pert, c("CD3D", "MS4A1"), dose = 2);
+    ''' print(VirtualCellular::perturbation.info(block));
+    ''' </code>
     <ExportAPI("perturbation.cells")>
     <RApiReturn(GetType(PerturbationBlock))>
     Public Function PerturbationCells(experiment As CellularAIPerturbation, genes As String(),
-                                      Optional cells As Integer = 0) As PerturbationBlock
-        Return experiment.RunBlock(If(genes, New String() {}), InterventionMode.Overexpression, cells)
+                                      Optional cells As Integer = 0,
+                                      Optional mode As String = "overexpression",
+                                      Optional dose As Double = Double.NaN) As PerturbationBlock
+        Dim targets As String() = If(genes, New String() {})
+        Dim setting As InterventionMode = ParseMode(mode)
+
+        If Double.IsNaN(dose) Then
+            Return experiment.RunBlock(targets, setting, cells)
+        End If
+
+        Return experiment.RunBlock(targets, setting, cells, dose)
     End Function
 
     ''' <summary>
@@ -406,6 +450,225 @@ Public Module virtualCellularTools
     Public Function OverexpressGenes(experiment As CellularAIPerturbation, genes As String(),
                                      Optional cells As Integer = 0) As InterventionResult
         Return experiment.OverexpressGenes(If(genes, New String() {}), cells)
+    End Function
+
+    ''' <summary>
+    ''' 剂量-响应曲线：同一个扰动在一组剂量上各跑一次，返回"剂量 × 基因"的长表。
+    ''' </summary>
+    ''' <param name="experiment">由 <c>as_perturbation</c> 得到的实验对象</param>
+    ''' <param name="genes">目标基因</param>
+    ''' <param name="doses">
+    ''' 剂量网格；<c>NULL</c> 时取 <c>c(0, 0.25, 0.5, 1, 2)</c>
+    ''' （<c>0</c> = 无扰动、<c>1</c> = 默认强度、<c>2</c> = 超生理）
+    ''' </param>
+    ''' <param name="cells">每次合成的细胞数；<c>0</c> 表示用实验对象的默认值</param>
+    ''' <param name="mode">干预模式</param>
+    ''' <param name="top">只返回 |z| 最大的前多少个基因（按最大剂量处的 |z| 排名）；<c>0</c> 表示全部</param>
+    ''' <param name="env">R# 运行时环境（用于报错）</param>
+    ''' <returns>
+    ''' 长表 <c>dose</c> / <c>gene</c> / <c>fold_change</c> / <c>percent_change</c> / <c>z_score</c> / <c>significant</c>
+    ''' </returns>
+    ''' <remarks>
+    ''' <para>
+    ''' 每个剂量都是一次<b>完整的</b>扰动（含细胞合成），因此耗时 = 剂量点数 × 单次扰动。
+    ''' 想要"只算均值、不要细胞"的快速扫描时，请把 <paramref name="cells"/> 调到较小值。
+    ''' </para>
+    ''' <para>
+    ''' <c>dose = 0</c> 时靶基因幅度与下游响应都为 0，结果应当接近"无扰动"，
+    ''' 因此同一基因的 <c>|fold_change|</c> 会随剂量单调上升——这正是剂量-响应曲线的判读依据。
+    ''' </para>
+    ''' </remarks>
+    ''' <code>
+    ''' let pert = VirtualCellular::as_perturbation(model, cells = 300);
+    ''' let curve = VirtualCellular::perturbation.dose_response(pert, "CD3D", top = 20);
+    ''' write.csv(curve, file = "dose_response.csv");
+    ''' </code>
+    <ExportAPI("perturbation.dose_response")>
+    <RApiReturn(GetType(dataframe))>
+    Public Function PerturbationDoseResponse(experiment As CellularAIPerturbation, genes As String(),
+                                             Optional doses As Double() = Nothing,
+                                             Optional cells As Integer = 0,
+                                             Optional mode As String = "overexpression",
+                                             Optional top As Integer = 50,
+                                             Optional env As Environment = Nothing) As Object
+        If experiment Is Nothing Then
+            Return RInternal.debug.stop("a perturbation experiment is required: use as_perturbation(model)", env)
+        End If
+
+        Dim grid As Double() = If(doses IsNot Nothing AndAlso doses.Length > 0,
+                                  doses,
+                                  New Double() {0.0, 0.25, 0.5, 1.0, 2.0})
+        Dim setting As InterventionMode
+
+        Try
+            setting = ParseMode(mode)
+        Catch ex As Exception
+            Return RInternal.debug.stop(ex.Message, env)
+        End Try
+
+        Dim targets As String() = If(genes, New String() {})
+        Dim n As Integer = grid.Length
+        Dim folds As Double()() = New Double(n - 1)() {}
+        Dim percents As Double()() = New Double(n - 1)() {}
+        Dim zscores As Double()() = New Double(n - 1)() {}
+        Dim significant As Boolean()() = New Boolean(n - 1)() {}
+        Dim axis As String() = Nothing
+
+        For i As Integer = 0 To n - 1
+            If Double.IsNaN(grid(i)) OrElse Double.IsInfinity(grid(i)) OrElse grid(i) < 0.0 Then
+                Return RInternal.debug.stop(
+                    $"dose #{i + 1} is invalid ({grid(i)}); doses must be finite and non-negative", env)
+            End If
+
+            Dim detail As InterventionResult
+
+            Try
+                detail = experiment.Run(targets, setting, cells, grid(i))
+            Catch ex As Exception
+                Return RInternal.debug.stop($"dose {grid(i)}: {ex.Message}", env)
+            End Try
+
+            If detail Is Nothing OrElse detail.FoldChanges Is Nothing Then
+                Return RInternal.debug.stop("the perturbation produced no differential expression table", env)
+            End If
+
+            If axis Is Nothing Then
+                axis = detail.GeneNames
+            End If
+
+            folds(i) = detail.FoldChanges
+            percents(i) = detail.PercentChanges
+            zscores(i) = detail.ZScores
+            significant(i) = detail.IsSignificant
+        Next
+
+        Dim picked As Integer() = TopByMaxZ(zscores, If(axis, New String() {}).Length, top)
+
+        Return DoseTable(grid, axis, picked, folds, percents, zscores, significant)
+    End Function
+
+    ''' <summary>
+    ''' 一次虚拟扰动的伪时间轨迹（显式松弛层 + 终态约束）。
+    ''' </summary>
+    ''' <param name="experiment">由 <c>as_perturbation</c> 得到的实验对象</param>
+    ''' <param name="genes">目标基因</param>
+    ''' <param name="cells">合成细胞数（<b>只合成末态一次</b>）；<c>0</c> 表示用实验对象的默认值</param>
+    ''' <param name="mode">干预模式</param>
+    ''' <param name="dose">剂量；缺省（<c>NA</c>）时用 <c>as_perturbation(dose = ...)</c> 的默认值</param>
+    ''' <param name="steps">松弛迭代步数；<c>0</c> 表示用对象默认值（20）</param>
+    ''' <param name="omega">阻尼系数 ω（<c>(0, 1]</c>）；<c>0</c> 表示用对象默认值（0.35）</param>
+    ''' <param name="tolerance">收敛容差；<c>0</c> 表示用对象默认值（1e-3）</param>
+    ''' <param name="top">带单细胞样本向量的焦点基因数（目标基因之外按末态 |FC| 排名）</param>
+    ''' <param name="env">R# 运行时环境（用于报错）</param>
+    ''' <returns>
+    ''' <see cref="PerturbationTrajectory"/>：逐步均值 <c>MeanZ</c>、残差、收敛信息、
+    ''' 焦点基因的样本向量、末态单细胞矩阵，以及已填好 <c>DynamicTrajectory</c> 的结果对象
+    ''' </returns>
+    ''' <remarks>
+    ''' <para>
+    ''' 迭代式子是 <c>x(t+1) = x(t) + ω·(f(W·x(t)+b) − x(t))</c>：<c>W</c> 由模型的应答分层面板
+    ''' 投影而来，偏置 <c>b</c> 由终态目标反解，因此 CellularAI 的<b>合成终态严格是不动点</b>
+    ''' （<c>t = steps</c> 的轨迹与真正合成出来的细胞一致）。
+    ''' </para>
+    ''' <para>
+    ''' 用 <c>export.trajectory</c> 把它落成 <c>trajectory.mean.csv</c> /
+    ''' <c>trajectory.samples.csv</c> / <c>terminal/</c>；用
+    ''' <c>perturbation.trajectory</c> 直接拿长表。
+    ''' </para>
+    ''' </remarks>
+    ''' <code>
+    ''' let pert = VirtualCellular::as_perturbation(model, cells = 300);
+    ''' let traj = VirtualCellular::as_trajectory(pert, "CD3D", steps = 30, omega = 0.4);
+    ''' print(traj);
+    ''' VirtualCellular::export.trajectory(traj, "./result/traj_CD3D", samples = FALSE);
+    ''' </code>
+    <ExportAPI("as_trajectory")>
+    <RApiReturn(GetType(PerturbationTrajectory))>
+    Public Function AsTrajectory(experiment As CellularAIPerturbation, genes As String(),
+                                 Optional cells As Integer = 0,
+                                 Optional mode As String = "overexpression",
+                                 Optional dose As Double = Double.NaN,
+                                 Optional steps As Integer = 0,
+                                 Optional omega As Double = 0.0,
+                                 Optional tolerance As Double = 0.0,
+                                 Optional top As Integer = 100,
+                                 Optional env As Environment = Nothing) As Object
+        If experiment Is Nothing Then
+            Return RInternal.debug.stop("a perturbation experiment is required: use as_perturbation(model)", env)
+        End If
+
+        Try
+            Return experiment.RunTrajectory(If(genes, New String() {}), ParseMode(mode), cells,
+                                            dose, steps, omega, tolerance, top)
+        Catch ex As Exception
+            Return RInternal.debug.stop(ex.Message, env)
+        End Try
+    End Function
+
+    ''' <summary>
+    ''' 伪时间轨迹的长表（直接可画图）：<c>as_trajectory</c> 的表格形态。
+    ''' </summary>
+    ''' <param name="experiment">由 <c>as_perturbation</c> 得到的实验对象</param>
+    ''' <param name="genes">目标基因</param>
+    ''' <param name="cells">合成细胞数；<c>0</c> 表示用实验对象的默认值</param>
+    ''' <param name="mode">干预模式</param>
+    ''' <param name="dose">剂量；缺省（<c>NA</c>）时用实验对象的默认值</param>
+    ''' <param name="steps">松弛迭代步数；<c>0</c> 表示用对象默认值</param>
+    ''' <param name="omega">阻尼系数；<c>0</c> 表示用对象默认值</param>
+    ''' <param name="tolerance">收敛容差；<c>0</c> 表示用对象默认值</param>
+    ''' <param name="top">焦点基因数</param>
+    ''' <param name="env">R# 运行时环境（用于报错）</param>
+    ''' <returns>
+    ''' 长表 <c>step</c> / <c>pseudo_time</c> / <c>gene</c> / <c>log2_z</c> / <c>mean_cpm</c> /
+    ''' <c>residual</c> / <c>is_target</c>
+    ''' </returns>
+    ''' <code>
+    ''' let curve = VirtualCellular::perturbation.trajectory(pert, "CD3D", top = 30);
+    ''' </code>
+    <ExportAPI("perturbation.trajectory")>
+    <RApiReturn(GetType(dataframe))>
+    Public Function PerturbationTrajectoryTable(experiment As CellularAIPerturbation, genes As String(),
+                                                Optional cells As Integer = 0,
+                                                Optional mode As String = "overexpression",
+                                                Optional dose As Double = Double.NaN,
+                                                Optional steps As Integer = 0,
+                                                Optional omega As Double = 0.0,
+                                                Optional tolerance As Double = 0.0,
+                                                Optional top As Integer = 100,
+                                                Optional env As Environment = Nothing) As Object
+        Dim result As Object = AsTrajectory(experiment, genes, cells, mode, dose, steps, omega, tolerance, top, env)
+        Dim trajectory As PerturbationTrajectory = TryCast(result, PerturbationTrajectory)
+
+        If trajectory Is Nothing Then
+            ' 已经是 R# 的错误对象，原样传回去
+            Return result
+        End If
+
+        Return TrajectoryTable(trajectory)
+    End Function
+
+    ''' <summary>
+    ''' 导出伪时间轨迹（纯 IO）：均值表 + 单细胞长表 + 末态矩阵。
+    ''' </summary>
+    ''' <param name="trajectory">由 <c>as_trajectory</c> 得到的轨迹对象</param>
+    ''' <param name="folder">输出目录（不存在会自动创建）</param>
+    ''' <param name="format">末态矩阵格式：<c>"mtx"</c>（默认）或 <c>"csv"</c></param>
+    ''' <param name="samples">
+    ''' 是否写 <c>trajectory.samples.csv</c>；行数 = <c>(steps+1) × 焦点基因数 × 细胞数</c>，
+    ''' 只要均值曲线时设成 <c>FALSE</c>
+    ''' </param>
+    ''' <returns>输出目录</returns>
+    <ExportAPI("export.trajectory")>
+    <RApiReturn(GetType(String))>
+    Public Function ExportTrajectory(trajectory As PerturbationTrajectory, folder As String,
+                                     Optional format As String = "mtx",
+                                     Optional samples As Boolean = True) As String
+        If trajectory Is Nothing Then
+            Throw New ArgumentNullException(NameOf(trajectory))
+        End If
+
+        Return SMRUCC.genomics.Analysis.VirtualCellular.IO.TrajectoryExporter.Write(
+            trajectory, folder, format, samples)
     End Function
 
     ''' <summary>
@@ -542,6 +805,151 @@ Public Module virtualCellularTools
 
         Return SMRUCC.genomics.Analysis.VirtualCellular.IO.CellMatrixExporter.WriteMatrix(
             context.Counts, context.Genes, context.Cells, folder, format)
+    End Function
+
+    ''' <summary>把 R# 侧的字符串模式解析成 <see cref="InterventionMode"/>（大小写不敏感，支持常用缩写）。</summary>
+    Private Function ParseMode(mode As String) As InterventionMode
+        Select Case If(mode, "").Trim().ToLowerInvariant()
+            Case "", "overexpression", "overexpress", "oe"
+                Return InterventionMode.Overexpression
+            Case "knockdown", "kd"
+                Return InterventionMode.Knockdown
+            Case "knockout", "ko"
+                Return InterventionMode.Knockout
+            Case "custom"
+                Return InterventionMode.Custom
+            Case Else
+                Throw New ArgumentException(
+                    $"unknown intervention mode '{mode}': use overexpression / knockdown / knockout / custom")
+        End Select
+    End Function
+
+    ''' <summary>按"各剂量下 |z| 的最大值"排名，取前 <paramref name="top"/> 个基因下标（<c>top ≤ 0</c> 取全部）。</summary>
+    Private Function TopByMaxZ(zscores As Double()(), n As Integer, top As Integer) As Integer()
+        Dim ranked As New List(Of (Index As Integer, Score As Double))
+
+        For g As Integer = 0 To n - 1
+            Dim score As Double = 0.0
+
+            For i As Integer = 0 To zscores.Length - 1
+                Dim value As Double() = zscores(i)
+
+                If value IsNot Nothing AndAlso g < value.Length Then
+                    Dim weight As Double = std.Abs(value(g))
+
+                    If weight > score Then
+                        score = weight
+                    End If
+                End If
+            Next
+
+            Call ranked.Add((g, score))
+        Next
+
+        Call ranked.Sort(Function(a, b) b.Score.CompareTo(a.Score))
+
+        Dim count As Integer = If(top > 0 AndAlso top < ranked.Count, top, ranked.Count)
+        Dim picked(count - 1) As Integer
+
+        For i As Integer = 0 To count - 1
+            picked(i) = ranked(i).Index
+        Next
+
+        Return picked
+    End Function
+
+    ''' <summary>剂量-响应 → 长表 <c>dose / gene / fold_change / percent_change / z_score / significant</c>。</summary>
+    Private Function DoseTable(doses As Double(), axis As String(), picked As Integer(),
+                               folds As Double()(), percents As Double()(), zscores As Double()(),
+                               significant As Boolean()()) As dataframe
+        Dim table As New dataframe With {.columns = New Dictionary(Of String, Array)}
+        Dim names As String() = If(axis, New String() {})
+        Dim count As Integer = doses.Length * picked.Length
+        Dim doseColumn(count - 1) As Double
+        Dim geneColumn(count - 1) As String
+        Dim foldColumn(count - 1) As Double
+        Dim percentColumn(count - 1) As Double
+        Dim zColumn(count - 1) As Double
+        Dim significantColumn(count - 1) As Boolean
+        Dim cursor As Integer = 0
+
+        For i As Integer = 0 To doses.Length - 1
+            Dim flags As Boolean() = If(significant(i), New Boolean() {})
+
+            For Each at As Integer In picked
+                doseColumn(cursor) = doses(i)
+                geneColumn(cursor) = If(at < names.Length, names(at), CStr(at))
+                foldColumn(cursor) = value(folds(i), at)
+                percentColumn(cursor) = value(percents(i), at)
+                zColumn(cursor) = value(zscores(i), at)
+                significantColumn(cursor) = at < flags.Length AndAlso flags(at)
+                cursor += 1
+            Next
+        Next
+
+        Call table.add("dose", doseColumn)
+        Call table.add("gene", geneColumn)
+        Call table.add("fold_change", foldColumn)
+        Call table.add("percent_change", percentColumn)
+        Call table.add("z_score", zColumn)
+        Call table.add("significant", significantColumn)
+
+        Return table
+    End Function
+
+    ''' <summary>轨迹 → 长表 <c>step / pseudo_time / gene / log2_z / mean_cpm / residual / is_target</c>。</summary>
+    Private Function TrajectoryTable(trajectory As PerturbationTrajectory) As dataframe
+        Dim table As New dataframe With {.columns = New Dictionary(Of String, Array)}
+        Dim focus As Integer() = If(trajectory.FocusGenes, New Integer() {})
+        Dim genes As String() = If(trajectory.Genes, New String() {})
+        Dim steps As Integer = trajectory.Steps
+        Dim count As Integer = (steps + 1) * focus.Length
+        Dim targets As New HashSet(Of String)(If(trajectory.Targets, New String() {}), StringComparer.OrdinalIgnoreCase)
+        Dim stepColumn(count - 1) As Integer
+        Dim timeColumn(count - 1) As Double
+        Dim geneColumn(count - 1) As String
+        Dim zColumn(count - 1) As Double
+        Dim cpmColumn(count - 1) As Double
+        Dim residualColumn(count - 1) As Double
+        Dim targetColumn(count - 1) As Boolean
+        Dim cursor As Integer = 0
+
+        For t As Integer = 0 To steps
+            Dim residual As Double = 0.0
+
+            If trajectory.Residual IsNot Nothing AndAlso t < trajectory.Residual.Length Then
+                residual = trajectory.Residual(t)
+            End If
+
+            For Each at As Integer In focus
+                stepColumn(cursor) = t
+                timeColumn(cursor) = trajectory.PseudoTime(t)
+                geneColumn(cursor) = If(at < genes.Length, genes(at), CStr(at))
+                zColumn(cursor) = trajectory.MeanZ(t, at)
+                cpmColumn(cursor) = trajectory.MeanCpm(t, at)
+                residualColumn(cursor) = residual
+                targetColumn(cursor) = at < genes.Length AndAlso targets.Contains(If(genes(at), ""))
+                cursor += 1
+            Next
+        Next
+
+        Call table.add("step", stepColumn)
+        Call table.add("pseudo_time", timeColumn)
+        Call table.add("gene", geneColumn)
+        Call table.add("log2_z", zColumn)
+        Call table.add("mean_cpm", cpmColumn)
+        Call table.add("residual", residualColumn)
+        Call table.add("is_target", targetColumn)
+
+        Return table
+    End Function
+
+    Private Function value(data As Double(), at As Integer) As Double
+        If data Is Nothing OrElse at < 0 OrElse at >= data.Length Then
+            Return Double.NaN
+        End If
+
+        Return data(at)
     End Function
 
     ''' <summary>把 <see cref="InterventionResult"/> 或 <see cref="PerturbationBlock"/> 统一成前者。</summary>

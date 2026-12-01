@@ -1,0 +1,9 @@
+# VirtualCellular dose / trajectory R# API test
+assertions passed : 33
+assertions failed : 0
+audit failures    : 0
+target gene       : G00001
+synthesized cells : 60
+pseudo time steps : 40
+focus genes       : 10
+# artifacts: G:/GCModeller/test/virtualcellular/output/trajectory
