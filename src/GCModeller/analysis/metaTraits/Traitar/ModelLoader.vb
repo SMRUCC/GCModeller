@@ -348,6 +348,61 @@ Namespace Traitar
         End Function
 
         ''' <summary>
+        ''' 在仓库目录下定位一个记录在 index.json 之中的文件。
+        ''' </summary>
+        ''' <remarks>
+        ''' 兼容「在 Linux 上训练、文件名含 Windows 非法字符（例如冒号）」的旧仓库：
+        ''' 原始名字找不到时，再按净化后的名字探测一次。在 Linux 上把这类字符改名
+        ''' 为 <c>_</c> 之后（<c>for f in *; do mv "$f" "${f//:/_}"; done</c>），
+        ''' 该仓库即可在 Windows 上直接读取，不需要重新训练。
+        ''' </remarks>
+        Private Shared Function resolveRepoFile(dir As String, fileName As String) As String
+            If String.IsNullOrEmpty(fileName) Then
+                Return Nothing
+            End If
+
+            Dim path As String = System.IO.Path.Combine(dir, fileName)
+
+            If System.IO.File.Exists(path) Then
+                Return path
+            End If
+
+            Dim alternative As String = System.IO.Path.Combine(dir, SanitizeFileName(fileName))
+
+            If System.IO.File.Exists(alternative) Then
+                Return alternative
+            End If
+
+            Return Nothing
+        End Function
+
+        ''' <summary>
+        ''' 在仓库目录下定位一个记录在 index.json 之中的子目录（集成模型的 bundle）。
+        ''' </summary>
+        ''' <remarks>
+        ''' 与 <see cref="resolveRepoFile"/> 相同，带净化后名字的兼容探测。
+        ''' </remarks>
+        Private Shared Function resolveRepoDirectory(dir As String, name As String) As String
+            If String.IsNullOrEmpty(name) Then
+                Return Nothing
+            End If
+
+            Dim path As String = System.IO.Path.Combine(dir, name)
+
+            If System.IO.Directory.Exists(path) Then
+                Return path
+            End If
+
+            Dim alternative As String = System.IO.Path.Combine(dir, SanitizeFileName(name))
+
+            If System.IO.Directory.Exists(alternative) Then
+                Return alternative
+            End If
+
+            Return Nothing
+        End Function
+
+        ''' <summary>
         ''' 从模型仓库目录之中还原单个表型模型（流式预测使用）。
         ''' </summary>
         ''' <param name="dir">模型仓库目录</param>

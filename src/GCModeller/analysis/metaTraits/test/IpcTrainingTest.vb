@@ -47,7 +47,8 @@ Friend Module IpcTrainingTest
         Try
             Call RunSafe("batch-runtime", Sub() TestBatchRuntime(dataset, root))
             Call RunSafe("fallback", Sub() TestFallback(dataset, root))
-            Call RunSafe("contract", Sub() TestContract(dataset))
+            Call RunSafe("contract", Sub() TestContract(dataset, root))
+            Call RunSafe("file-name-safety", Sub() TestFileNameSafety())
         Finally
             ' 清理测试产物（保留失败现场没有意义，模型仓库体积不小）
             Try
@@ -247,7 +248,8 @@ Friend Module IpcTrainingTest
             .Verbose = True
         }
 
-        loader = captureConsole(Function() trainer.TrainEachPersist(dataset, dir), output)
+        ' enableFallback = True 才是「静默降级」；默认 False 是硬失败（见 TestContract）
+        loader = captureConsole(Function() trainer.TrainEachPersist(dataset, dir, Nothing, enableFallback:=True), output)
 
         Call Assert.Test(loader IsNot Nothing, "回退路径仍然返回模型加载器")
         Call Assert.AreEqual(3, If(loader Is Nothing, 0, loader.Index.Length), "回退路径的索引记录数量")
@@ -256,9 +258,55 @@ Friend Module IpcTrainingTest
     End Sub
 
     ''' <summary>
-    ''' 契约校验：IPC 模式下模型只能由子进程落盘，因此模型仓库目录是必填项
+    ''' 落盘文件名必须是跨平台安全的：Linux 上合法的 ':' '?' '"' 等在 Windows 上非法
     ''' </summary>
-    Private Sub TestContract(dataset As TraitTrainingSet)
+    ''' <remarks>
+    ''' 表型名里普遍带冒号（<c>enzyme activity: beta-galactosidase (EC3.2.1.23)</c>），
+    ''' 若直接用作文件名，在 Linux 上训练出来的仓库在 Windows 上完全无法打开。
+    ''' </remarks>
+    Private Sub TestFileNameSafety()
+        Dim invalid As Char() = {"\"c, "/"c, ":"c, "*"c, "?"c, """"c, "<"c, ">"c, "|"c}
+        Dim dirty As String() = {
+            "enzyme activity: beta-galactosidase (EC3.2.1.23)",
+            "oxygen tolerance: aerobic*",
+            "motility: yes/no\maybe",
+            "GC percentage? <high>|""low""",
+            "trailing dot and space. ",
+            "control" & ControlChars.Tab & "char"
+        }
+
+        For Each name As String In dirty
+            Dim safe As String = ModelLoader.SafeFileName(name, 134, "ensemble")
+
+            For Each c As Char In invalid
+                Call Assert.Test(safe.IndexOf(c) < 0,
+                                 $"文件名 '{safe}' 不应包含非法字符 '{c}'")
+            Next
+
+            For Each c As Char In safe
+                Call Assert.Test(c >= " "c, $"文件名 '{safe}' 不应包含控制字符 0x{ASCW(c):X2}")
+            Next
+
+            Call Assert.Test(safe.StartsWith("00134_"), $"文件名 '{safe}' 保留了序号前缀")
+            Call Assert.Test(safe.EndsWith(".ensemble.json"), $"文件名 '{safe}' 保留了后缀")
+        Next
+
+        ' 净化后的名字不能再以点号或空格结尾（Windows 会静默截断）
+        Dim sanitized As String = ModelLoader.SanitizeFileName("name with tail. ")
+
+        Call Assert.Test(sanitized = "name with tail", $"SanitizeFileName 去掉了结尾的点号与空格，实际：'{sanitized}'")
+        Call Assert.Test(sanitized.Length > 0, "SanitizeFileName 对普通文本保持不变")
+
+        ' 冒号被替换成下划线
+        Call Assert.Test(ModelLoader.SafeFileName("enzyme activity: x", 1).Contains("activity_"),
+                         "冒号被替换为下划线")
+    End Sub
+
+    ''' <summary>
+    ''' 契约校验：模型仓库目录必填；IPC 不可用时默认硬失败，只有显式
+    ''' <c>enableFallback = True</c> 才降级
+    ''' </summary>
+    Private Sub TestContract(dataset As TraitTrainingSet, root As String)
         Dim trainer As New PhenotypeEnsembleTrainer With {
             .UseIpc = True,
             .Verbose = False
@@ -273,6 +321,26 @@ Friend Module IpcTrainingTest
 
         Call Assert.Test(TypeOf caught Is ArgumentException,
                          $"IPC 模式下未指定模型仓库目录时必须抛出 ArgumentException，实际：{If(caught Is Nothing, "<no exception>", caught.GetType.Name)}")
+
+        ' 默认 enableFallback = False：IPC 不可用时必须抛错，不能静默降级
+        Dim strict As New PhenotypeEnsembleTrainer With {
+            .UseIpc = True,
+            .IpcBatchPath = Path.Combine(root, "no_such_batch_runtime"),
+            .Folds = FOLDS,
+            .MinSamples = 8,
+            .Compact = True,
+            .Verbose = False
+        }
+        Dim strictError As Exception = Nothing
+
+        Try
+            Call strict.TrainEachPersist(dataset, Path.Combine(root, "strict_models"))
+        Catch ex As Exception
+            strictError = ex
+        End Try
+
+        Call Assert.Test(TypeOf strictError Is InvalidProgramException,
+                         $"enableFallback = False 时 batch 运行时缺失必须抛 InvalidProgramException，实际：{If(strictError Is Nothing, "<no exception>", strictError.GetType.Name)}")
     End Sub
 
     Private Sub RunSafe(name As String, test As System.Action)

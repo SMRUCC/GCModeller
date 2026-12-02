@@ -366,10 +366,15 @@ Namespace Traitar.Modules
                     End If
                 End If
 
-                If enableFallback Then
-                    ipcMode = False
-                Else
-                    Throw New InvalidProgramException("Run training task error: " & fallbackReason)
+                ' 只有在「IPC 确实不可用」（fallbackReason 非空）时才需要决策：
+                ' enableFallback = True  -> 静默降级到进程内多线程
+                ' enableFallback = False -> 直接抛出，避免误以为跑的是多进程
+                If Not String.IsNullOrEmpty(fallbackReason) Then
+                    If enableFallback Then
+                        ipcMode = False
+                    Else
+                        Throw New InvalidProgramException("Run training task error: " & fallbackReason)
+                    End If
                 End If
             End If
 
