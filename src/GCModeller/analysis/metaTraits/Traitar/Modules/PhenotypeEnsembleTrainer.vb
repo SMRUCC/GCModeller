@@ -382,36 +382,29 @@ Namespace Traitar.Modules
                 Dim writer As New ModelStoreWriter(repository, dataset.embedding, dataset.SampleCount(), Verbose)
                 Dim ipc As New Ipc.PhenotypeIpcTrainer(Me)
 
-                Try
-                    Call ipc.TrainEach(dataset, traits, repository,
-                        Sub(order As Integer, record As PhenotypeModelIndex)
-                            Call writer.SetIndex(order, record)
+                Call ipc.TrainEach(dataset, traits, repository,
+                    Sub(order As Integer, record As PhenotypeModelIndex)
+                        Call writer.SetIndex(order, record)
 
-                            If onIndex IsNot Nothing Then
-                                Call onIndex(record)
-                            End If
-                        End Sub)
+                        If onIndex IsNot Nothing Then
+                            Call onIndex(record)
+                        End If
+                    End Sub)
 
-                    Call watch.Stop()
+                Call watch.Stop()
 
-                    If Verbose Then
-                        Console.WriteLine($"[phenotype] done (ipc): {traits.Length} traits in {watch.ElapsedMilliseconds}ms")
-                    End If
+                If Verbose Then
+                    Console.WriteLine($"[phenotype] done (ipc): {traits.Length} traits in {watch.ElapsedMilliseconds}ms")
+                End If
 
-                    Return writer.Complete()
-                Catch ex As Ipc.IpcUnavailableException
-                    ' 探针失败：环境不可用。已经写入的模型文件会被下面的多线程
-                    ' 回退路径按同一组序号覆盖，不会产生孤儿记录
-                    ipcMode = False
-                    fallbackReason = ex.Message
-                End Try
+                Return writer.Complete()
+            Else
+                If Verbose AndAlso Not String.IsNullOrEmpty(fallbackReason) Then
+                    Console.WriteLine($"[phenotype] ipc training is unavailable, fallback to the multi-thread implementation: {fallbackReason}")
+                End If
+
+                Return trainEachPersistThreads(dataset, traits, repository, innerDegree, watch, onIndex)
             End If
-
-            If Verbose AndAlso Not String.IsNullOrEmpty(fallbackReason) Then
-                Console.WriteLine($"[phenotype] ipc training is unavailable, fallback to the multi-thread implementation: {fallbackReason}")
-            End If
-
-            Return trainEachPersistThreads(dataset, traits, repository, innerDegree, watch, onIndex)
         End Function
 
         ''' <summary>
