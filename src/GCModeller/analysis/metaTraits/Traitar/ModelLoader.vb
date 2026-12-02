@@ -11,6 +11,7 @@
 ' ============================================================================
 
 Imports System.IO
+Imports System.Text
 Imports Microsoft.VisualBasic.MachineLearning.Bootstrapping.Ensemble.Persistence
 Imports Microsoft.VisualBasic.MachineLearning.SVM
 Imports Microsoft.VisualBasic.MachineLearning.SVM.StorageProcedure
@@ -53,21 +54,71 @@ Namespace Traitar
         End Function
 
         ''' <summary>
-        ''' 把表型名转换为安全的 json 文件名
+        ''' 相对于 Windows 文件系统的非法文件名字符集合。
         ''' </summary>
-        Public Shared Function SafeFileName(trait_name As String, Optional index As Integer = 0,
-                                            Optional suffix As String = Nothing) As String
-            Dim name As String = If(trait_name, "")
+        ''' <remarks>
+        ''' 这里**不能**使用 <see cref="System.IO.Path.GetInvalidFileNameChars"/>：
+        ''' 它在 Linux / macOS 上只会返回 NUL 和 <c>/</c>，于是 <c>:</c>、<c>?</c>、
+        ''' <c>"</c>、<c>|</c>、<c>*</c>、<c>&lt;</c>、<c>&gt;</c> 与 <c>\</c> 会被原样
+        ''' 写进文件名。表型模型仓库经常在 Linux 服务器上训练、在 Windows 上使用，
+        ''' 这类文件名在 Windows 上既无法创建也无法打开，所以统一按 Windows 的规则
+        ''' 做净化，保证产物跨平台可移植。
+        ''' </remarks>
+        Private Shared ReadOnly windowsInvalidFileNameChars As Char() = {
+            "\"c, "/"c, ":"c, "*"c, "?"c, """"c, "<"c, ">"c, "|"c
+        }
 
-            For Each c As Char In System.IO.Path.GetInvalidFileNameChars()
-                name = name.Replace(c, "_"c)
+        ''' <summary>
+        ''' 把任意文本净化为跨平台（按 Windows 规则）安全的文件名片段：
+        ''' 非法字符与控制字符替换为 <c>_</c>，并去掉结尾的空格与点号。
+        ''' </summary>
+        ''' <param name="name">原始文本</param>
+        ''' <remarks>
+        ''' 不做长度截断，也不添加前缀/后缀，因此可以直接作用在已经生成好的
+        ''' 文件名上（用于读取旧仓库时做兼容探测）。
+        ''' </remarks>
+        Public Shared Function SanitizeFileName(name As String) As String
+            If String.IsNullOrEmpty(name) Then
+                Return ""
+            End If
+
+            Dim sb As New StringBuilder(name.Length)
+
+            For Each c As Char In name
+                ' 0x00-0x1F 的控制字符在 Windows 下同样是非法的
+                If c < " "c OrElse Array.IndexOf(windowsInvalidFileNameChars, c) >= 0 Then
+                    Call sb.Append("_"c)
+                Else
+                    Call sb.Append(c)
+                End If
             Next
 
-            name = name.Trim()
+            ' Windows 不允许文件名以空格或点号结尾
+            Return sb.ToString().Trim().TrimEnd("."c, " "c)
+        End Function
+
+        ''' <summary>
+        ''' 把表型名转换为安全的 json 文件名
+        ''' </summary>
+        ''' <remarks>
+        ''' 表型名里常常带有冒号（例如 <c>enzyme activity: beta-galactosidase (EC3.2.1.23)</c>），
+        ''' 以及括号、斜杠等字符，必须按 Windows 规则净化后才能落盘。
+        ''' </remarks>
+        Public Shared Function SafeFileName(trait_name As String, Optional index As Integer = 0,
+                                            Optional suffix As String = Nothing) As String
+            Dim name As String = SanitizeFileName(trait_name)
 
             If name.Length > 80 Then
-                name = name.Substring(0, 80).Trim()
+                Dim cut As Integer = 80
+
+                ' 避免把代理对（surrogate pair）从中间截断，产生半个字符
+                If Char.IsHighSurrogate(name(cut - 1)) Then
+                    cut -= 1
+                End If
+
+                name = name.Substring(0, cut).Trim().TrimEnd("."c, " "c)
             End If
+
             If name.Length = 0 Then
                 name = "trait"
             End If
@@ -320,30 +371,30 @@ Namespace Traitar
             }
 
             If item.model_family = "ensemble" AndAlso Not String.IsNullOrEmpty(item.ensembleFile) Then
-                Dim metaPath As String = System.IO.Path.Combine(dir, item.ensembleFile)
+                Dim metaPath As String = resolveRepoFile(dir, item.ensembleFile)
 
-                If System.IO.File.Exists(metaPath) Then
+                If metaPath IsNot Nothing Then
                     Dim dto As ModelsNS.EnsembleModelDTO = System.IO.File _
                         .ReadAllText(metaPath) _
                         .LoadJSON(Of ModelsNS.EnsembleModelDTO)()
-                    Dim bundlePath As String = System.IO.Path.Combine(
+                    Dim bundlePath As String = resolveRepoDirectory(
                         dir, System.IO.Path.GetFileNameWithoutExtension(item.ensembleFile))
 
                     Call Modules.ScaledSvmCodecRegistration.EnsureRegistered()
 
-                    If System.IO.Directory.Exists(bundlePath) Then
+                    If bundlePath IsNot Nothing Then
                         model.Ensemble = dto.CreateEnsemble(EnsembleModelStore.LoadModel(bundlePath))
                     Else
                         model.Status = "skipped"
-                        model.ErrorMessage = $"the ensemble model bundle '{bundlePath}' is not found"
+                        model.ErrorMessage = $"the ensemble model bundle of '{item.trait_name}' is not found"
                     End If
                 End If
             End If
 
             If item.modelFile IsNot Nothing AndAlso item.modelFile.Length > 0 Then
-                Dim path As String = System.IO.Path.Combine(dir, item.modelFile)
+                Dim path As String = resolveRepoFile(dir, item.modelFile)
 
-                If System.IO.File.Exists(path) Then
+                If path IsNot Nothing Then
                     model.Model = System.IO.File _
                         .ReadAllText(path) _
                         .LoadJSON(Of SvmModelJSON)() _
