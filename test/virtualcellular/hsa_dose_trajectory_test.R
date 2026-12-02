@@ -310,7 +310,7 @@ for (i in 1:N_TARGETS) {
         top = DOSAGE_TOP);
 
     dose_csv = file.path(DOSE_DIR, paste(tag, "dose.csv", sep = "."));
-    write.csv(curve, file = dose_csv);
+    write.csv(curve, file = dose_csv, row_names = FALSE);
 
     n_curve = nrow(curve);
 
@@ -634,7 +634,7 @@ let series = data.frame(
     abs_fold_change = x_fc,
     z_score = x_z);
 
-write.csv(series, file = DOSE_SERIES);
+write.csv(series, file = DOSE_SERIES, row_names = FALSE);
 print(paste("[INFO] target dose series rows =", nrow(series)));
 
 let dose_sum = data.frame(
@@ -648,7 +648,7 @@ let dose_sum = data.frame(
     monotonic = s_mono,
     saturated_by_last_dose = s_sat);
 
-write.csv(dose_sum, file = DOSE_SUMMARY);
+write.csv(dose_sum, file = DOSE_SUMMARY, row_names = FALSE);
 
 let traj_sum = data.frame(
     gene = t_gene,
@@ -662,7 +662,7 @@ let traj_sum = data.frame(
     target_cpm_t0 = t_cpm0,
     target_cpm_terminal = t_cpmT);
 
-write.csv(traj_sum, file = TRAJ_SUMMARY);
+write.csv(traj_sum, file = TRAJ_SUMMARY, row_names = FALSE);
 
 print(dose_sum);
 print(traj_sum);
