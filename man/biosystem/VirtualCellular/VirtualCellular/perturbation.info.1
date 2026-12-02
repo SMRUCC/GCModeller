@@ -1,12 +1,19 @@
 .\" man page create by R# package system.
 .TH VIRTUALCELLULAR 1 2000-1月 "perturbation.info" "perturbation.info"
 .SH NAME
-perturbation.info \- 一次扰动的摘要（上下文 / 扰动 / 细胞数 / 非零数 / 耗时）。
+perturbation.info \- 一次扰动（或一条伪时间轨迹）的摘要。
 .SH SYNOPSIS
-\fIperturbation.info(\fBblock\fR as <generic> PerturbationBlock);\fR
+\fIperturbation.info(\fBvalue\fR as any);\fR
 .SH DESCRIPTION
 .PP
-一次扰动的摘要（上下文 / 扰动 / 细胞数 / 非零数 / 耗时）。
+一次扰动（或一条伪时间轨迹）的摘要。
+.PP
+.SH OPTIONS
+.PP
+\fBvalue\fB \fR\- 
+ [PerturbationBlock](cref:T:SMRUCC.genomics.Analysis.VirtualCellular.Perturbation.PerturbationBlock)（`perturbation.cells` 的返回）或
+ [PerturbationTrajectory](cref:T:SMRUCC.genomics.Analysis.VirtualCellular.Perturbation.PerturbationTrajectory)（`as_trajectory` 的返回）
+. 
 .PP
 .SH SEE ALSO
 VirtualCellular

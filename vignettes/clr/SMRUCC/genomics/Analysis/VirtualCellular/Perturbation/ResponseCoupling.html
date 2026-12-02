@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SMRUCC.genomics.Analysis.VirtualCellular.Perturbation.ResponseCoupling</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>ResponseCoupling {SMRUCC.genomics.Analysis.VirtualCellular.Perturbation}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>ResponseCoupling</h2>
+
+        <h3>Description</h3>
+
+        <p>由模型签名面板导出的低秩耦合算子 <code>W</code>：把"某个基因被上调后的下游响应" 投影到当前状态上，供松弛层计算一步驱动量 <code>W·x</code>。</p>
+
+<p>为什么不是 G×G 矩阵：hsa 模型的基因轴是 18,533，稠密矩阵要 18533² × 8B ≈ 2.7 GB， 而 CellularAI 本来也不学习 GRN。它学到的是每个应答分层视图下 <code>&lt;gene&gt;_high</code> 面板的 log2FC 效应向量（基因 × 面板）， 这正是"该基因被抬高后整个转录组如何响应"的实测记录。</p>
+
+<p>因此把每个面板当成一个基向量 <code>u_p</code>（长度 G），定义 <code>W·x = Σ_p u_p · (&lt;u_p, x&gt; / ‖u_p‖²)</code>， 即"到签名子空间的正交投影"。这条式子的好处是：</p>
+
+
+<ul>
+<li>内存 <code>O(G·P)</code>、每步 <code>O(G·P)</code>：4 个面板时约 0.6 MB、单步 7 万次乘加；</li>
+<li>量纲一致：投影是幂等的，<code>W·x</code> 与 <code>x</code> 同量级，不会像"未归一化的效应矩阵"那样把驱动量压成 0；</li>
+<li><code>P = 0</code>（模型没有应答分层视图）时严格退化为零算子，松弛层自动降级为一阶弛豫。</li>
+</ul>
+
+
+<p>聚合口径：同一面板名可能在多行（多细胞系）里出现，这里取行间真均值 （<code>Σ / 行数</code>）。注意这与 <a href="cref:T:SMRUCC.genomics.Analysis.VirtualCellular.Perturbation.CellularAIPerturbation">CellularAIPerturbation</a> 里下游响应面板的 <code>1/(hits × nModels)</code> 口径不同——后者是历史遗留的既有语义（刻意保留）， 若耦合基照抄，列会被压到接近 0，轨迹退化成阶跃。</p>
+
+<p>面板数超过上限时按"面板总效应能量"（<code>Σ v²</code>）取前 <code>maxPanels</code> 个： 第一遍只算能量（不保存向量，<code>O(1)</code> 额外内存），第二遍只为入选面板分配内存。</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace SMRUCC.genomics.Analysis.VirtualCellular.Perturbation
+export class ResponseCoupling {
+   # 构造算子时被能量筛选丢弃的面板数（诊断用）。
+   DroppedPanels: integer;
+   # 基因数 <code>G</code>。
+   GeneCount: integer;
+   # 模型的基因轴（耦合算子的作用空间）。
+   Genes: string;
+   # 算子是否为空（没有任何可用面板）。
+   IsEmpty: boolean;
+   # 入选面板数 <code>P</code>。
+   PanelCount: integer;
+   # 入选面板各自的来源基因（不是应答面板时为 <code>Nothing</code>）。
+   PanelGenes: string;
+   # 入选的面板名（形如 <code>&lt;gene&gt;_high</code>）。
+   PanelNames: string;
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        this clr type has no other .net clr type reference.
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>

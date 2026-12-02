@@ -2,7 +2,7 @@
 <html>
 
 <head>
-    <title>一次带单细胞矩阵输出的虚拟扰动（过表达，可多基因联合）。</title>
+    <title>一次带单细胞矩阵输出的虚拟扰动（默认过表达，可多基因联合、可指定模式与剂量）。</title>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
     <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
@@ -18,7 +18,7 @@
             </tr>
         </table>
 
-        <h2>一次带单细胞矩阵输出的虚拟扰动（过表达，可多基因联合）。</h2>
+        <h2>一次带单细胞矩阵输出的虚拟扰动（默认过表达，可多基因联合、可指定模式与剂量）。</h2>
 
         <h3>Description</h3>
 
@@ -28,7 +28,9 @@
 
         <div style="width: 100%; padding-left: 3%; color: black;">
             <pre><code class='language-R' style="color: black; font-weight:normal;"><strong>perturbation.cells</strong>(<i>experiment</i>, <i>genes</i>,
-    <i>cells</i> = <span style='color: green;'>0</span>);</code></pre>
+    <i>cells</i> = <span style='color: green;'>0</span>,
+    <i>mode</i> = <span style='color: brown;'><strong>"overexpression"</strong></span>,
+    <i>dose</i> = <span style='color: green;'>NaN</span>);</code></pre>
         </div>
 
         <h3>Arguments</h3>
@@ -45,6 +47,14 @@
 
 <dt>cells</dt>
 <dd><p>合成细胞数；<code>0</code> 表示用实验对象的默认值（1200）. [as integer]</p></dd>
+
+
+<dt>mode</dt>
+<dd><p>干预模式：<code>"overexpression"</code>（默认）/ <code>"knockdown"</code> / <code>"knockout"</code> / <code>"custom"</code>. [as string]</p></dd>
+
+
+<dt>dose</dt>
+<dd><p>剂量（乘性缩放系数）；缺省（<code>NA</code>）时使用 <code>as_perturbation(dose = ...)</code> 设的默认值. [as double]</p></dd>
 
         </table>
 

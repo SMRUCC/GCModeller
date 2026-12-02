@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>导出伪时间轨迹（纯 IO）：均值表 + 单细胞长表 + 末态矩阵。</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>export.trajectory {VirtualCellular}</td>
+                <td style="text-align: right;">R Documentation</td>
+            </tr>
+        </table>
+
+        <h2>导出伪时间轨迹（纯 IO）：均值表 + 单细胞长表 + 末态矩阵。</h2>
+
+        <h3>Description</h3>
+
+        
+
+        <h3>Usage</h3>
+
+        <div style="width: 100%; padding-left: 3%; color: black;">
+            <pre><code class='language-R' style="color: black; font-weight:normal;"><strong>export.trajectory</strong>(<i>trajectory</i>, <i>folder</i>,
+    <i>format</i> = <span style='color: brown;'><strong>"mtx"</strong></span>,
+    <i>samples</i> = <span style='color: blue !important;'>TRUE</span>);</code></pre>
+        </div>
+
+        <h3>Arguments</h3>
+
+        <table>
+            
+<dt>trajectory</dt>
+<dd><p>由 <code>as_trajectory</code> 得到的轨迹对象. [as <a href="/vignettes/clr/SMRUCC/genomics/Analysis/VirtualCellular/Perturbation/PerturbationTrajectory.html">PerturbationTrajectory</a>]</p></dd>
+
+
+<dt>folder</dt>
+<dd><p>输出目录（不存在会自动创建）. [as string]</p></dd>
+
+
+<dt>format</dt>
+<dd><p>末态矩阵格式：<code>"mtx"</code>（默认）或 <code>"csv"</code>. [as string]</p></dd>
+
+
+<dt>samples</dt>
+<dd><p>是否写 <code>trajectory.samples.csv</code>；行数 = <code>(steps+1) × 焦点基因数 × 细胞数</code>， 只要均值曲线时设成 <code>FALSE</code>. [as boolean]</p></dd>
+
+        </table>
+
+
+        <h3 style="display: none;">Details</h3>
+
+        
+
+        <h3 style="display: block">Authors</h3>
+
+        biosystem
+
+        <h3>Value</h3>
+
+        <p>输出目录</p><h4>clr value class</h4><ul><li>string</li></ul>
+
+        <h3 style="display: none;">Examples</h3>
+
+        
+
+        <hr />
+        <div style="text-align: center;">[Package <em>VirtualCellular</em> version 1.0.0.0 <a
+                href="../VirtualCellular.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("example_r");</script>
+
+</html>

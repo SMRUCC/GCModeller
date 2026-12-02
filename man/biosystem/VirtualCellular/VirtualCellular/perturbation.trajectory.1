@@ -1,0 +1,61 @@
+.\" man page create by R# package system.
+.TH VIRTUALCELLULAR 1 2000-1月 "perturbation.trajectory" "perturbation.trajectory"
+.SH NAME
+perturbation.trajectory \- 伪时间轨迹的长表（直接可画图）：`as_trajectory` 的表格形态。
+.SH SYNOPSIS
+\fIperturbation.trajectory(\fBexperiment\fR as <generic> CellularAIPerturbation, 
+\fBgenes\fR as string, 
+\fBcells\fR as integer = 0, 
+\fBmode\fR as string = "overexpression", 
+\fBdose\fR as double = NAN, 
+\fBsteps\fR as integer = 0, 
+\fBomega\fR as double = 0, 
+\fBtolerance\fR as double = 0, 
+\fBtop\fR as integer = 100, 
+[\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+伪时间轨迹的长表（直接可画图）：`as_trajectory` 的表格形态。
+.PP
+.SH OPTIONS
+.PP
+\fBexperiment\fB \fR\- 由 `as_perturbation` 得到的实验对象. 
+.PP
+.PP
+\fBgenes\fB \fR\- 目标基因. 
+.PP
+.PP
+\fBcells\fB \fR\- 合成细胞数；`0` 表示用实验对象的默认值. 
+.PP
+.PP
+\fBmode\fB \fR\- 干预模式. 
+.PP
+.PP
+\fBdose\fB \fR\- 剂量；缺省（`NA`）时用实验对象的默认值. 
+.PP
+.PP
+\fBsteps\fB \fR\- 松弛迭代步数；`0` 表示用对象默认值. 
+.PP
+.PP
+\fBomega\fB \fR\- 阻尼系数；`0` 表示用对象默认值. 
+.PP
+.PP
+\fBtolerance\fB \fR\- 收敛容差；`0` 表示用对象默认值. 
+.PP
+.PP
+\fBtop\fB \fR\- 焦点基因数. 
+.PP
+.PP
+\fBenv\fB \fR\- R# 运行时环境（用于报错）. 
+.PP
+.SH VALUE
+.PP
+长表 `step` / `pseudo_time` / `gene` / `log2_z` / `mean_cpm` /
+ `residual` / `is_target`
+.PP
+.SH SEE ALSO
+VirtualCellular
+.SH FILES
+.PP
+biosystem.dll
+.PP

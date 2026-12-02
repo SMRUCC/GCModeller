@@ -57,10 +57,15 @@ declare namespace VirtualCellular {
      *  即"在另一组细胞的背景下做同一个扰动"。`NULL` 表示沿用模型对照。
      * 
      * + default value Is ``null``.
+     * @param dose 默认剂量（靶基因幅度与下游响应的乘性缩放系数）。
+     *  `1`（默认）等价于"固定的默认强度"，`0` 表示不扰动，大于 `1` 为超生理；
+     *  之后可被 `perturbation.cells(dose = ...)` 单次覆盖。
+     * 
+     * + default value Is ``1``.
      * @return 实现了 [InsilicoPerturbationExperiment](cref:T:SMRUCC.genomics.BioSystem.InsilicoPerturbationExperiment) 的 [CellularAIPerturbation](cref:T:SMRUCC.genomics.Analysis.VirtualCellular.Perturbation.CellularAIPerturbation)，
      *  可直接传给 `intervention::overexpress` / `knockouts` / `knockdown`。
    */
-   function as_perturbation(model: object, cells?: object, seed?: object, threads?: object, context?: object): object;
+   function as_perturbation(model: object, cells?: object, seed?: object, threads?: object, context?: object, dose?: number): object;
    /**
     * 构造一条通用选择器（`字段 + 算子 + 取值`）。
     * 
@@ -83,6 +88,52 @@ declare namespace VirtualCellular {
     * 
    */
    function as_selections(texts: string): object;
+   /**
+    * 一次虚拟扰动的伪时间轨迹（显式松弛层 + 终态约束）。
+    * 
+    * > 迭代式子是 `x(t+1) = x(t) + ω·(f(W·x(t)+b) − x(t))`：`W` 由模型的应答分层面板
+    * >  投影而来，偏置 `b` 由终态目标反解，因此 CellularAI 的合成终态严格是不动点
+    * >  （`t = steps` 的轨迹与真正合成出来的细胞一致）。
+    * >  
+    * > 
+    * > 
+    * >  
+    * > 
+    * > 
+    * >  用 `export.trajectory` 把它落成 `trajectory.mean.csv` /
+    * >  `trajectory.samples.csv` / `terminal/`；用
+    * >  `perturbation.trajectory` 直接拿长表。
+    * 
+     * @param experiment 由 `as_perturbation` 得到的实验对象
+     * @param genes 目标基因
+     * @param cells 合成细胞数（只合成末态一次）；`0` 表示用实验对象的默认值
+     * 
+     * + default value Is ``0``.
+     * @param mode 干预模式
+     * 
+     * + default value Is ``'overexpression'``.
+     * @param dose 剂量；缺省（`NA`）时用 `as_perturbation(dose = ...)` 的默认值
+     * 
+     * + default value Is ``NaN``.
+     * @param steps 松弛迭代步数；`0` 表示用对象默认值（20）
+     * 
+     * + default value Is ``0``.
+     * @param omega 阻尼系数 ω（`(0, 1]`）；`0` 表示用对象默认值（0.35）
+     * 
+     * + default value Is ``0``.
+     * @param tolerance 收敛容差；`0` 表示用对象默认值（1e-3）
+     * 
+     * + default value Is ``0``.
+     * @param top 带单细胞样本向量的焦点基因数（目标基因之外按末态 |FC| 排名）
+     * 
+     * + default value Is ``100``.
+     * @param env R# 运行时环境（用于报错）
+     * 
+     * + default value Is ``null``.
+     * @return [PerturbationTrajectory](cref:T:SMRUCC.genomics.Analysis.VirtualCellular.Perturbation.PerturbationTrajectory)：逐步均值 `MeanZ`、残差、收敛信息、
+     *  焦点基因的样本向量、末态单细胞矩阵，以及已填好 `DynamicTrajectory` 的结果对象
+   */
+   function as_trajectory(experiment: object, genes: string, cells?: object, mode?: string, dose?: number, steps?: object, omega?: number, tolerance?: number, top?: object, env?: object): object;
    /**
     * 构造装配参数（`model.build` 的 `assembly` 实参）。
     * 
@@ -179,6 +230,22 @@ declare namespace VirtualCellular {
         * + default value Is ``200``.
       */
       function summary(result: any, path: string, top_n?: object): string;
+      /**
+       * 导出伪时间轨迹（纯 IO）：均值表 + 单细胞长表 + 末态矩阵。
+       * 
+       * 
+        * @param trajectory 由 `as_trajectory` 得到的轨迹对象
+        * @param folder 输出目录（不存在会自动创建）
+        * @param format 末态矩阵格式：`"mtx"`（默认）或 `"csv"`
+        * 
+        * + default value Is ``'mtx'``.
+        * @param samples 是否写 `trajectory.samples.csv`；行数 = `(steps+1) × 焦点基因数 × 细胞数`，
+        *  只要均值曲线时设成 `FALSE`
+        * 
+        * + default value Is ``true``.
+        * @return 输出目录
+      */
+      function trajectory(trajectory: object, folder: string, format?: string, samples?: boolean): string;
    }
    module gpu {
       /**
@@ -343,7 +410,7 @@ declare namespace VirtualCellular {
    function overexpress_genes(experiment: object, genes: string, cells?: object): object;
    module perturbation {
       /**
-       * 一次带单细胞矩阵输出的虚拟扰动（过表达，可多基因联合）。
+       * 一次带单细胞矩阵输出的虚拟扰动（默认过表达，可多基因联合、可指定模式与剂量）。
        * 
        * 
         * @param experiment 由 `as_perturbation` 得到的实验对象（可带上下文）
@@ -351,15 +418,58 @@ declare namespace VirtualCellular {
         * @param cells 合成细胞数；`0` 表示用实验对象的默认值（1200）
         * 
         * + default value Is ``0``.
+        * @param mode 干预模式：`"overexpression"`（默认）/ `"knockdown"` / `"knockout"` / `"custom"`
+        * 
+        * + default value Is ``'overexpression'``.
+        * @param dose 剂量（乘性缩放系数）；缺省（`NA`）时使用 `as_perturbation(dose = ...)` 设的默认值
+        * 
+        * + default value Is ``NaN``.
         * @return 同时包含单细胞计数矩阵与差异表达汇总的 [PerturbationBlock](cref:T:SMRUCC.genomics.Analysis.VirtualCellular.Perturbation.PerturbationBlock)
       */
-      function cells(experiment: object, genes: string, cells?: object): object;
+      function cells(experiment: object, genes: string, cells?: object, mode?: string, dose?: number): object;
       /**
-       * 一次扰动的摘要（上下文 / 扰动 / 细胞数 / 非零数 / 耗时）。
+       * 剂量-响应曲线：同一个扰动在一组剂量上各跑一次，返回"剂量 × 基因"的长表。
        * 
+       * > 每个剂量都是一次完整的扰动（含细胞合成），因此耗时 = 剂量点数 × 单次扰动。
+       * >  想要"只算均值、不要细胞"的快速扫描时，请把 **cells** 调到较小值。
+       * >  
+       * > 
+       * > 
+       * >  
+       * > 
+       * > 
+       * >  `dose = 0` 时靶基因幅度与下游响应都为 0，结果应当接近"无扰动"，
+       * >  因此同一基因的 `|fold_change|` 会随剂量单调上升——这正是剂量-响应曲线的判读依据。
        * 
+        * @param experiment 由 `as_perturbation` 得到的实验对象
+        * @param genes 目标基因
+        * @param doses 剂量网格；`NULL` 时取 `c(0, 0.25, 0.5, 1, 2)`
+        *  （`0` = 无扰动、`1` = 默认强度、`2` = 超生理）
+        * 
+        * + default value Is ``null``.
+        * @param cells 每次合成的细胞数；`0` 表示用实验对象的默认值
+        * 
+        * + default value Is ``0``.
+        * @param mode 干预模式
+        * 
+        * + default value Is ``'overexpression'``.
+        * @param top 只返回 |z| 最大的前多少个基因（按最大剂量处的 |z| 排名）；`0` 表示全部
+        * 
+        * + default value Is ``50``.
+        * @param env R# 运行时环境（用于报错）
+        * 
+        * + default value Is ``null``.
+        * @return 长表 `dose` / `gene` / `fold_change` / `percent_change` / `z_score` / `significant`
       */
-      function info(block: object): string;
+      function dose_response(experiment: object, genes: string, doses?: number, cells?: object, mode?: string, top?: object, env?: object): object;
+      /**
+       * 一次扰动（或一条伪时间轨迹）的摘要。
+       * 
+       * 
+        * @param value [PerturbationBlock](cref:T:SMRUCC.genomics.Analysis.VirtualCellular.Perturbation.PerturbationBlock)（`perturbation.cells` 的返回）或
+        *  [PerturbationTrajectory](cref:T:SMRUCC.genomics.Analysis.VirtualCellular.Perturbation.PerturbationTrajectory)（`as_trajectory` 的返回）
+      */
+      function info(value: any): string;
       /**
        * 显著变化的基因（纯查询，无 IO）。
        * 
@@ -367,5 +477,39 @@ declare namespace VirtualCellular {
         * @param result 一次扰动结果（[InterventionResult](cref:T:SMRUCC.genomics.BioSystem.Intervention.InterventionResult) 或 [PerturbationBlock](cref:T:SMRUCC.genomics.Analysis.VirtualCellular.Perturbation.PerturbationBlock)）
       */
       function significant(result: any): string;
+      /**
+       * 伪时间轨迹的长表（直接可画图）：`as_trajectory` 的表格形态。
+       * 
+       * 
+        * @param experiment 由 `as_perturbation` 得到的实验对象
+        * @param genes 目标基因
+        * @param cells 合成细胞数；`0` 表示用实验对象的默认值
+        * 
+        * + default value Is ``0``.
+        * @param mode 干预模式
+        * 
+        * + default value Is ``'overexpression'``.
+        * @param dose 剂量；缺省（`NA`）时用实验对象的默认值
+        * 
+        * + default value Is ``NaN``.
+        * @param steps 松弛迭代步数；`0` 表示用对象默认值
+        * 
+        * + default value Is ``0``.
+        * @param omega 阻尼系数；`0` 表示用对象默认值
+        * 
+        * + default value Is ``0``.
+        * @param tolerance 收敛容差；`0` 表示用对象默认值
+        * 
+        * + default value Is ``0``.
+        * @param top 焦点基因数
+        * 
+        * + default value Is ``100``.
+        * @param env R# 运行时环境（用于报错）
+        * 
+        * + default value Is ``null``.
+        * @return 长表 `step` / `pseudo_time` / `gene` / `log2_z` / `mean_cpm` /
+        *  `residual` / `is_target`
+      */
+      function trajectory(experiment: object, genes: string, cells?: object, mode?: string, dose?: number, steps?: object, omega?: number, tolerance?: number, top?: object, env?: object): object;
    }
 }

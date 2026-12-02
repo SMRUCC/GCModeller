@@ -1,0 +1,76 @@
+.\" man page create by R# package system.
+.TH VIRTUALCELLULAR 1 2000-1月 "as_trajectory" "as_trajectory"
+.SH NAME
+as_trajectory \- 一次虚拟扰动的伪时间轨迹（显式松弛层 + 终态约束）。
+.SH SYNOPSIS
+\fIas_trajectory(\fBexperiment\fR as <generic> CellularAIPerturbation, 
+\fBgenes\fR as string, 
+\fBcells\fR as integer = 0, 
+\fBmode\fR as string = "overexpression", 
+\fBdose\fR as double = NAN, 
+\fBsteps\fR as integer = 0, 
+\fBomega\fR as double = 0, 
+\fBtolerance\fR as double = 0, 
+\fBtop\fR as integer = 100, 
+[\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+一次虚拟扰动的伪时间轨迹（显式松弛层 + 终态约束）。
+.PP
+.SH OPTIONS
+.PP
+\fBexperiment\fB \fR\- 由 `as_perturbation` 得到的实验对象. 
+.PP
+.PP
+\fBgenes\fB \fR\- 目标基因. 
+.PP
+.PP
+\fBcells\fB \fR\- 合成细胞数（只合成末态一次）；`0` 表示用实验对象的默认值. 
+.PP
+.PP
+\fBmode\fB \fR\- 干预模式. 
+.PP
+.PP
+\fBdose\fB \fR\- 剂量；缺省（`NA`）时用 `as_perturbation(dose = ...)` 的默认值. 
+.PP
+.PP
+\fBsteps\fB \fR\- 松弛迭代步数；`0` 表示用对象默认值（20）. 
+.PP
+.PP
+\fBomega\fB \fR\- 阻尼系数 ω（`(0, 1]`）；`0` 表示用对象默认值（0.35）. 
+.PP
+.PP
+\fBtolerance\fB \fR\- 收敛容差；`0` 表示用对象默认值（1e-3）. 
+.PP
+.PP
+\fBtop\fB \fR\- 带单细胞样本向量的焦点基因数（目标基因之外按末态 |FC| 排名）. 
+.PP
+.PP
+\fBenv\fB \fR\- R# 运行时环境（用于报错）. 
+.PP
+.SH VALUE
+.PP
+[PerturbationTrajectory](cref:T:SMRUCC.genomics.Analysis.VirtualCellular.Perturbation.PerturbationTrajectory)：逐步均值 `MeanZ`、残差、收敛信息、
+ 焦点基因的样本向量、末态单细胞矩阵，以及已填好 `DynamicTrajectory` 的结果对象
+.PP
+.SH DETAILS
+.PP
+迭代式子是 `x(t+1) = x(t) + ω·(f(W·x(t)+b) − x(t))`：`W` 由模型的应答分层面板
+ 投影而来，偏置 `b` 由终态目标反解，因此 CellularAI 的合成终态严格是不动点
+ （`t = steps` 的轨迹与真正合成出来的细胞一致）。
+ 
+
+
+ 
+
+
+ 用 `export.trajectory` 把它落成 `trajectory.mean.csv` /
+ `trajectory.samples.csv` / `terminal/`；用
+ `perturbation.trajectory` 直接拿长表。
+.PP
+.SH SEE ALSO
+VirtualCellular
+.SH FILES
+.PP
+biosystem.dll
+.PP

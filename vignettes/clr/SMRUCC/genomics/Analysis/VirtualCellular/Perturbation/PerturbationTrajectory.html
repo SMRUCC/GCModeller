@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SMRUCC.genomics.Analysis.VirtualCellular.Perturbation.PerturbationTrajectory</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>PerturbationTrajectory {SMRUCC.genomics.Analysis.VirtualCellular.Perturbation}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>PerturbationTrajectory</h2>
+
+        <h3>Description</h3>
+
+        <p>一次虚拟扰动的伪时间轨迹：逐步的基因均值曲线 + 末态单细胞矩阵。</p>
+
+<p>两步走：松弛层（<a href="cref:T:SMRUCC.genomics.Analysis.VirtualCellular.Perturbation.RelaxationLayer">RelaxationLayer</a>）在"基因均值 log2 z"空间迭代出 <code>x(0) … x(steps)</code>，其中 <code>x(0)</code> 是干预前基线、<code>x(∞)</code> 以 CellularAI 的合成终态 <code>z*</code> 为不动点；然后只跑一次计数合成拿到末态单细胞矩阵 （<a href="cref:P:SMRUCC.genomics.Analysis.VirtualCellular.Perturbation.PerturbationTrajectory.Terminal">PerturbationTrajectory.Terminal</a>），再按 <code>2^(x(t,g) − x(steps,g))</code> 对每个细胞的计数做逐基因对数平移， 得到每一步的样本向量。这样代价 ≈ 一次扰动，而不是 <code>steps</code> 次。</p>
+
+<p>为什么保留细胞级结构：如果只给均值曲线，下游没法算"每个细胞的 z-score / 表达比例"； 而按对数平移复用末态细胞的秩与离散度，既保持了单细胞异质性，又让 <code>t = steps</code> 严格等于合成结果（<a href="cref:P:SMRUCC.genomics.Analysis.VirtualCellular.Perturbation.PerturbationTrajectory.Trajectory">PerturbationTrajectory.Trajectory</a>(steps, g) 与 <a href="cref:P:SMRUCC.genomics.Analysis.VirtualCellular.Perturbation.PerturbationTrajectory.Terminal">PerturbationTrajectory.Terminal</a> 的对应列逐元素相同）、<code>t = 0</code> 回到对照水平。</p>
+
+<p>内存：只有焦点基因（<a href="cref:P:SMRUCC.genomics.Analysis.VirtualCellular.Perturbation.PerturbationTrajectory.FocusGenes">PerturbationTrajectory.FocusGenes</a>）带样本向量， 其余基因在 <a href="cref:P:SMRUCC.genomics.Analysis.VirtualCellular.Perturbation.PerturbationTrajectory.Trajectory">PerturbationTrajectory.Trajectory</a> 里是 <code>Nothing</code>。 默认焦点头 100 个基因时约 <code>(steps+1) × 100 × 细胞数 × 8B</code> （21 步 × 100 基因 × 1200 细胞 ≈ 20 MB）；全基因时按同一比例放大。</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace SMRUCC.genomics.Analysis.VirtualCellular.Perturbation
+export class PerturbationTrajectory {
+   # 细胞数（带样本向量的步内长度）。
+   CellCount: integer;
+   # 上下文名（未注入时为 <code>model</code>）。
+   Context: string;
+   # 是否在步数预算内收敛到不动点。
+   Converged: boolean;
+   # 首次满足容差的步号；未收敛为 <code>-1</code>。
+   ConvergedAt: integer;
+   # 耦合增益 α（<code>1</code> = 未限幅；见 <a href="cref:M:SMRUCC.genomics.Analysis.VirtualCellular.Perturbation.RelaxationLayer.Gain(SMRUCC.genomics.Analysis.VirtualCellular.Perturbation.ResponseCoupling)">RelaxationLayer.Gain()</a>）。
+   CouplingGain: double;
+   # 剂量。
+   Dose: double;
+   # 焦点基因的列下标（带样本向量的基因）。
+   FocusGenes: integer;
+   # 基因轴（<a href="cref:P:SMRUCC.genomics.Analysis.VirtualCellular.Perturbation.PerturbationTrajectory.MeanZ">PerturbationTrajectory.MeanZ</a> 与 <a href="cref:P:SMRUCC.genomics.Analysis.VirtualCellular.Perturbation.PerturbationTrajectory.Trajectory">PerturbationTrajectory.Trajectory</a> 的第二维）。
+   Genes: string;
+   # 每步相对终态的最大偏移 Δ（log2 单位）。
+   MaxShift: double;
+   # 逐步的基因均值（<code>[step, gene]</code>，log2 z 空间；<code>[0, ·]</code> 为基线）。
+   MeanZ: <a href="/vignettes/clr/System/Double.html">Double[,]</a>;
+   # 干预模式（小写）。
+   Mode: string;
+   # 阻尼系数 ω。
+   Omega: double;
+   # 扰动名（多基因用 <code>+</code> 连接）。
+   Perturbation: string;
+   # 每步残差（<code>max|x(t)−x(t−1)|</code>，长度 = steps + 1，<code>[0]</code> 恒为 0）。
+   Residual: double;
+   # 末态的差异表达汇总（已填充 <a href="cref:P:SMRUCC.genomics.BioSystem.Intervention.InterventionResult.DynamicTrajectory">InterventionResult.DynamicTrajectory</a>）。
+   Result: <a href="/vignettes/clr/SMRUCC/genomics/BioSystem/Intervention/InterventionResult.html">InterventionResult</a>;
+   # 实际迭代步数。
+   Steps: integer;
+   # 目标基因（模型轴上的规范名；多基因联合时逐个列出）。
+   Targets: string;
+   # 末态扰动的完整产出（单细胞矩阵 + 差异表达汇总）。
+   Terminal: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/VirtualCellular/Perturbation/PerturbationBlock.html">PerturbationBlock</a>;
+   # 伪时间轴（长度 = steps + 1，取值 0 … 1）；仅用于画图 / 导出。
+   Times: double;
+   # 逐步的单细胞样本向量（<code>[step, gene] = samples</code>，长度 = 细胞数）； 非焦点基因为 <code>Nothing</code>。
+   Trajectory: <a href="/vignettes/clr/System/Double[].html">Double[][,]</a>;
+   # 对照（干预前）逐基因均值 CPM，用于把 log2 z 还原成 CPM。
+   Wildtype: double;
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        <ol>
+<li>use by <i>property</i> member <code>MeanZ</code>: <a href="/vignettes/clr/System/Double.html">Double</a></li>
+<li>use by <i>property</i> member <code>Result</code>: <a href="/vignettes/clr/SMRUCC/genomics/BioSystem/Intervention/InterventionResult.html">InterventionResult</a></li>
+<li>use by <i>property</i> member <code>Terminal</code>: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/VirtualCellular/Perturbation/PerturbationBlock.html">PerturbationBlock</a></li>
+<li>use by <i>property</i> member <code>Trajectory</code>: <a href="/vignettes/clr/System/Double[].html">Double[]</a></li>
+</ol>
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>

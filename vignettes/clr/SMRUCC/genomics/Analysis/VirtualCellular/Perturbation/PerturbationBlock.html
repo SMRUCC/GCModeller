@@ -42,10 +42,14 @@ export class PerturbationBlock {
    Context: string;
    # 合成出来的单细胞计数矩阵（细胞 × 基因）。
    Counts: <a href="/vignettes/clr/Microsoft/VisualBasic/Math/LinearAlgebra/Matrix/Compressed/CsrMatrix.html">CsrMatrix</a>;
+   # 本次扰动使用的剂量（靶基因幅度与下游响应的乘性缩放系数）。
+   Dose: double;
    # 病人生成耗时（毫秒，仅统计计数合成阶段）。
    ElapsedMilliseconds: integer;
    # 基因轴（= 矩阵的列）。
    Genes: string;
+   # 本次扰动使用的干预模式（<code>knockout</code> / <code>knockdown</code> / <code>overexpression</code> / <code>custom</code>）。
+   Mode: string;
    # 非零计数个数。
    NonZeros: integer;
    # 扰动名（多基因用 <code>+</code> 连接）。

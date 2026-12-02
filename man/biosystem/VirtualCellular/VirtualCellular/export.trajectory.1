@@ -1,0 +1,39 @@
+.\" man page create by R# package system.
+.TH VIRTUALCELLULAR 1 2000-1月 "export.trajectory" "export.trajectory"
+.SH NAME
+export.trajectory \- 导出伪时间轨迹（纯 IO）：均值表 + 单细胞长表 + 末态矩阵。
+.SH SYNOPSIS
+\fIexport.trajectory(\fBtrajectory\fR as <generic> PerturbationTrajectory, 
+\fBfolder\fR as string, 
+\fBformat\fR as string = "mtx", 
+\fBsamples\fR as boolean = TRUE);\fR
+.SH DESCRIPTION
+.PP
+导出伪时间轨迹（纯 IO）：均值表 + 单细胞长表 + 末态矩阵。
+.PP
+.SH OPTIONS
+.PP
+\fBtrajectory\fB \fR\- 由 `as_trajectory` 得到的轨迹对象. 
+.PP
+.PP
+\fBfolder\fB \fR\- 输出目录（不存在会自动创建）. 
+.PP
+.PP
+\fBformat\fB \fR\- 末态矩阵格式：`"mtx"`（默认）或 `"csv"`. 
+.PP
+.PP
+\fBsamples\fB \fR\- 
+ 是否写 `trajectory.samples.csv`；行数 = `(steps+1) × 焦点基因数 × 细胞数`，
+ 只要均值曲线时设成 `FALSE`
+. 
+.PP
+.SH VALUE
+.PP
+输出目录
+.PP
+.SH SEE ALSO
+VirtualCellular
+.SH FILES
+.PP
+biosystem.dll
+.PP

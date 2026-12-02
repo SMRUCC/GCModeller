@@ -49,14 +49,28 @@ export class CellularAIPerturbation {
    Context: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/VirtualCellular/Data/PerturbContext.html">PerturbContext</a>;
    # 上下文名（未注入时为 <code>model</code>）。
    ContextName: string;
+   # 由模型签名面板构造的耦合算子 <code>W</code>（惰性构建并缓存）。
+   Coupling: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/VirtualCellular/Perturbation/ResponseCoupling.html">ResponseCoupling</a>;
    # 默认合成细胞数：接口方法的 <code>nSamples</code> 传 0 时使用。
    DefaultCells: integer;
+   # 默认剂量：三参数入口（接口方法、<code>Run</code> / <code>RunBlock</code> 的三参版本）使用它。
+   DefaultDose: double;
+   # 轨迹松弛的默认阻尼系数 ω（必须落在 <code>(0, 1]</code>）。
+   DefaultOmega: double;
+   # 轨迹松弛的默认迭代步数。
+   DefaultSteps: integer;
+   # 轨迹松弛的默认收敛容差（<code>max|x(t)−x(t−1)|</code>）；<code>≤ 0</code> 表示不提前停。
+   DefaultTolerance: double;
    # 最近一次扰动的诊断信息。
    Diagnostics: list;
    # 是否已注入上下文。
    HasContext: boolean;
    # 最近一次扰动实际使用的求解后端名（<code>cpu</code> / <code>cuda</code>）。
    LastBackend: string;
+   # 耦合算子保留的签名面板数上限（见 <a href="cref:F:SMRUCC.genomics.Analysis.VirtualCellular.Perturbation.ResponseCoupling.DefaultMaxPanels">ResponseCoupling.DefaultMaxPanels</a>）。
+   MaxCouplingPanels: integer;
+   # 松弛层允许的耦合位移上界（log2 单位，<a href="cref:M:SMRUCC.genomics.Analysis.VirtualCellular.Perturbation.RelaxationLayer.Gain(SMRUCC.genomics.Analysis.VirtualCellular.Perturbation.ResponseCoupling)">RelaxationLayer.Gain()</a>）。
+   MaxCouplingShift: double;
    # 合成内核的并行度：<code>0</code> = 用满所有核心，<code>1</code> = 串行。
    MaxDegreeOfParallelism: integer;
    # 模型。
@@ -70,6 +84,7 @@ export class CellularAIPerturbation {
         <ol>
 <li>use by <i>property</i> member <code>AlignmentMode</code>: <a href="/vignettes/clr/SMRUCC/genomics/BioSystem/ContextAlignmentMode.html">ContextAlignmentMode</a></li>
 <li>use by <i>property</i> member <code>Context</code>: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/VirtualCellular/Data/PerturbContext.html">PerturbContext</a></li>
+<li>use by <i>property</i> member <code>Coupling</code>: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/VirtualCellular/Perturbation/ResponseCoupling.html">ResponseCoupling</a></li>
 <li>use by <i>property</i> member <code>Diagnostics</code>: list</li>
 <li>use by <i>property</i> member <code>Model</code>: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/VirtualCellular/Model/VirtualCellModel.html">VirtualCellModel</a></li>
 </ol>

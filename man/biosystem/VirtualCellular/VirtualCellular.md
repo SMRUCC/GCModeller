@@ -31,7 +31,7 @@ VirtualCellular: 基于 CellularAI 的虚拟细胞模型与虚拟扰动实验
 + [context.name](VirtualCellular/context.name.1) 上下文名（用作输出目录名，缺省为 `{field}_{value}`，可由 `load_contexts(names=)` 覆盖）。
 + [context.cells](VirtualCellular/context.cells.1) 上下文的细胞数。
 + [context.release](VirtualCellular/context.release.1) 释放上下文占用的矩阵内存（处理完一个上下文后调用）。
-+ [perturbation.info](VirtualCellular/perturbation.info.1) 一次扰动的摘要（上下文 / 扰动 / 细胞数 / 非零数 / 耗时）。
++ [perturbation.info](VirtualCellular/perturbation.info.1) 一次扰动（或一条伪时间轨迹）的摘要。
 + [model.build](VirtualCellular/model.build.1) 由加载好的表达数据装配虚拟细胞模型（纯计算，不写任何文件）。
 + [model.groups](VirtualCellular/model.groups.1) 模型的分组（训练记录名，来自装配时声明的分组列）。
 + [model.save](VirtualCellular/model.save.1) 把模型保存为模型包（纯 IO）。
@@ -39,8 +39,12 @@ VirtualCellular: 基于 CellularAI 的虚拟细胞模型与虚拟扰动实验
 + [model.genes](VirtualCellular/model.genes.1) 模型的基因轴。
 + [model.perturbations](VirtualCellular/model.perturbations.1) 模型的伪扰动轴（对比视图 / 分组视图 / 应答分层视图的并集）。
 + [as_perturbation](VirtualCellular/as_perturbation.1) 把模型包装成虚拟扰动实验对象（纯计算，不做任何 IO）。
-+ [perturbation.cells](VirtualCellular/perturbation.cells.1) 一次带单细胞矩阵输出的虚拟扰动（过表达，可多基因联合）。
++ [perturbation.cells](VirtualCellular/perturbation.cells.1) 一次带单细胞矩阵输出的虚拟扰动（默认过表达，可多基因联合、可指定模式与剂量）。
 + [overexpress_genes](VirtualCellular/overexpress_genes.1) 联合过表达（接口只定义了单基因，多基因场景走这个入口）。
++ [perturbation.dose_response](VirtualCellular/perturbation.dose_response.1) 剂量-响应曲线：同一个扰动在一组剂量上各跑一次，返回"剂量 × 基因"的长表。
++ [as_trajectory](VirtualCellular/as_trajectory.1) 一次虚拟扰动的伪时间轨迹（显式松弛层 + 终态约束）。
++ [perturbation.trajectory](VirtualCellular/perturbation.trajectory.1) 伪时间轨迹的长表（直接可画图）：`as_trajectory` 的表格形态。
++ [export.trajectory](VirtualCellular/export.trajectory.1) 导出伪时间轨迹（纯 IO）：均值表 + 单细胞长表 + 末态矩阵。
 + [gpu.enable](VirtualCellular/gpu.enable.1) 启用 CUDA 后端（虚拟扰动合成的 GPU 加速）。
 + [gpu.disable](VirtualCellular/gpu.disable.1) 关闭 CUDA 后端，回到 CPU 求解。
 + [gpu.status](VirtualCellular/gpu.status.1) 当前加速后端的状态摘要（诊断用）。

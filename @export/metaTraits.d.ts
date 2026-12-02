@@ -223,10 +223,17 @@ declare namespace metaTraits {
         * @param inner_degree 表型内部的并行度（基学习器 × 交叉验证折）；``0``（默认）= 自动
         * 
         * + default value Is ``0``.
+        * @param ipc 是否使用 IPC 多进程训练（每一种表型运行在一个独立的 ``batch`` 子进程中），
+        *  默认为 ``TRUE``。多进程模式能真正吃满服务器的全部 CPU 核心，但要求模型
+        *  由子进程直接落盘，因此必须同时指定 ``dir``；``ipc = FALSE`` 时退回进程内
+        *  多线程实现（``dir`` 可以为空，此时模型留在内存中返回）。
+        *  当找不到可用的 ``batch`` 运行时时，会自动回退到多线程实现。
+        * 
+        * + default value Is ``true``.
         * @param env 
         * + default value Is ``null``.
       */
-      function phenotype_models(dataset: object, kernel?: string, nrfold?: object, tune?: string, verbose?: boolean, estimator?: string, dir?: string, threads?: object, filter?: string, topN?: object, compact?: boolean, inner_degree?: object, env?: object): object;
+      function phenotype_models(dataset: object, kernel?: string, nrfold?: object, tune?: string, verbose?: boolean, estimator?: string, dir?: string, threads?: object, filter?: string, topN?: object, compact?: boolean, inner_degree?: object, ipc?: boolean, env?: object): object;
    }
    module tune {
       /**

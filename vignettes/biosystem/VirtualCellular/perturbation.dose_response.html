@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>剂量-响应曲线：同一个扰动在一组剂量上各跑一次，返回"剂量 × 基因"的长表。</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>perturbation.dose_response {VirtualCellular}</td>
+                <td style="text-align: right;">R Documentation</td>
+            </tr>
+        </table>
+
+        <h2>剂量-响应曲线：同一个扰动在一组剂量上各跑一次，返回"剂量 × 基因"的长表。</h2>
+
+        <h3>Description</h3>
+
+        
+
+        <h3>Usage</h3>
+
+        <div style="width: 100%; padding-left: 3%; color: black;">
+            <pre><code class='language-R' style="color: black; font-weight:normal;"><strong>perturbation.dose_response</strong>(<i>experiment</i>, <i>genes</i>,
+    <i>doses</i> = <span style='color: blue !important;'>NULL</span>,
+    <i>cells</i> = <span style='color: green;'>0</span>,
+    <i>mode</i> = <span style='color: brown;'><strong>"overexpression"</strong></span>,
+    <i>top</i> = <span style='color: green;'>50</span>);</code></pre>
+        </div>
+
+        <h3>Arguments</h3>
+
+        <table>
+            
+<dt>experiment</dt>
+<dd><p>由 <code>as_perturbation</code> 得到的实验对象. [as <a href="/vignettes/clr/SMRUCC/genomics/Analysis/VirtualCellular/Perturbation/CellularAIPerturbation.html">CellularAIPerturbation</a>]</p></dd>
+
+
+<dt>genes</dt>
+<dd><p>目标基因. [as string]</p></dd>
+
+
+<dt>doses</dt>
+<dd><p>剂量网格；<code>NULL</code> 时取 <code>c(0, 0.25, 0.5, 1, 2)</code> （<code>0</code> = 无扰动、<code>1</code> = 默认强度、<code>2</code> = 超生理）. [as double]</p></dd>
+
+
+<dt>cells</dt>
+<dd><p>每次合成的细胞数；<code>0</code> 表示用实验对象的默认值. [as integer]</p></dd>
+
+
+<dt>mode</dt>
+<dd><p>干预模式. [as string]</p></dd>
+
+
+<dt>top</dt>
+<dd><p>只返回 |z| 最大的前多少个基因（按最大剂量处的 |z| 排名）；<code>0</code> 表示全部. [as integer]</p></dd>
+
+
+<dt>env</dt>
+<dd><p>R# 运行时环境（用于报错）. [as <a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Environment.html">Environment</a>]</p></dd>
+
+        </table>
+
+
+        <h3 style="display: block;">Details</h3>
+
+        <p>每个剂量都是一次完整的扰动（含细胞合成），因此耗时 = 剂量点数 × 单次扰动。 想要"只算均值、不要细胞"的快速扫描时，请把 <strong>cells</strong> 调到较小值。</p>
+
+<p><code>dose = 0</code> 时靶基因幅度与下游响应都为 0，结果应当接近"无扰动"， 因此同一基因的 <code>|fold_change|</code> 会随剂量单调上升——这正是剂量-响应曲线的判读依据。</p>
+
+        <h3 style="display: block">Authors</h3>
+
+        biosystem
+
+        <h3>Value</h3>
+
+        <p>长表 <code>dose</code> / <code>gene</code> / <code>fold_change</code> / <code>percent_change</code> / <code>z_score</code> / <code>significant</code></p><h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Internal/Object/dataframe.html">dataframe</a></li></ul>
+
+        <h3 style="display: none;">Examples</h3>
+
+        
+
+        <hr />
+        <div style="text-align: center;">[Package <em>VirtualCellular</em> version 1.0.0.0 <a
+                href="../VirtualCellular.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("example_r");</script>
+
+</html>

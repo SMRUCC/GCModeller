@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>一次虚拟扰动的伪时间轨迹（显式松弛层 + 终态约束）。</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>as_trajectory {VirtualCellular}</td>
+                <td style="text-align: right;">R Documentation</td>
+            </tr>
+        </table>
+
+        <h2>一次虚拟扰动的伪时间轨迹（显式松弛层 + 终态约束）。</h2>
+
+        <h3>Description</h3>
+
+        
+
+        <h3>Usage</h3>
+
+        <div style="width: 100%; padding-left: 3%; color: black;">
+            <pre><code class='language-R' style="color: black; font-weight:normal;"><strong>as_trajectory</strong>(<i>experiment</i>, <i>genes</i>,
+    <i>cells</i> = <span style='color: green;'>0</span>,
+    <i>mode</i> = <span style='color: brown;'><strong>"overexpression"</strong></span>,
+    <i>dose</i> = <span style='color: green;'>NaN</span>,
+    <i>steps</i> = <span style='color: green;'>0</span>,
+    <i>omega</i> = <span style='color: green;'>0</span>,
+    <i>tolerance</i> = <span style='color: green;'>0</span>,
+    <i>top</i> = <span style='color: green;'>100</span>);</code></pre>
+        </div>
+
+        <h3>Arguments</h3>
+
+        <table>
+            
+<dt>experiment</dt>
+<dd><p>由 <code>as_perturbation</code> 得到的实验对象. [as <a href="/vignettes/clr/SMRUCC/genomics/Analysis/VirtualCellular/Perturbation/CellularAIPerturbation.html">CellularAIPerturbation</a>]</p></dd>
+
+
+<dt>genes</dt>
+<dd><p>目标基因. [as string]</p></dd>
+
+
+<dt>cells</dt>
+<dd><p>合成细胞数（只合成末态一次）；<code>0</code> 表示用实验对象的默认值. [as integer]</p></dd>
+
+
+<dt>mode</dt>
+<dd><p>干预模式. [as string]</p></dd>
+
+
+<dt>dose</dt>
+<dd><p>剂量；缺省（<code>NA</code>）时用 <code>as_perturbation(dose = ...)</code> 的默认值. [as double]</p></dd>
+
+
+<dt>steps</dt>
+<dd><p>松弛迭代步数；<code>0</code> 表示用对象默认值（20）. [as integer]</p></dd>
+
+
+<dt>omega</dt>
+<dd><p>阻尼系数 ω（<code>(0, 1]</code>）；<code>0</code> 表示用对象默认值（0.35）. [as double]</p></dd>
+
+
+<dt>tolerance</dt>
+<dd><p>收敛容差；<code>0</code> 表示用对象默认值（1e-3）. [as double]</p></dd>
+
+
+<dt>top</dt>
+<dd><p>带单细胞样本向量的焦点基因数（目标基因之外按末态 |FC| 排名）. [as integer]</p></dd>
+
+
+<dt>env</dt>
+<dd><p>R# 运行时环境（用于报错）. [as <a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Environment.html">Environment</a>]</p></dd>
+
+        </table>
+
+
+        <h3 style="display: block;">Details</h3>
+
+        <p>迭代式子是 <code>x(t+1) = x(t) + ω·(f(W·x(t)+b) − x(t))</code>：<code>W</code> 由模型的应答分层面板 投影而来，偏置 <code>b</code> 由终态目标反解，因此 CellularAI 的合成终态严格是不动点 （<code>t = steps</code> 的轨迹与真正合成出来的细胞一致）。</p>
+
+<p>用 <code>export.trajectory</code> 把它落成 <code>trajectory.mean.csv</code> / <code>trajectory.samples.csv</code> / <code>terminal/</code>；用 <code>perturbation.trajectory</code> 直接拿长表。</p>
+
+        <h3 style="display: block">Authors</h3>
+
+        biosystem
+
+        <h3>Value</h3>
+
+        <p><a href="cref:T:SMRUCC.genomics.Analysis.VirtualCellular.Perturbation.PerturbationTrajectory">PerturbationTrajectory</a>：逐步均值 <code>MeanZ</code>、残差、收敛信息、 焦点基因的样本向量、末态单细胞矩阵，以及已填好 <code>DynamicTrajectory</code> 的结果对象</p><h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/genomics/Analysis/VirtualCellular/Perturbation/PerturbationTrajectory.html">PerturbationTrajectory</a></li></ul>
+
+        <h3 style="display: none;">Examples</h3>
+
+        
+
+        <hr />
+        <div style="text-align: center;">[Package <em>VirtualCellular</em> version 1.0.0.0 <a
+                href="../VirtualCellular.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("example_r");</script>
+
+</html>

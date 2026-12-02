@@ -38,7 +38,8 @@
     <i>filter</i> = <span style='color: blue !important;'>NULL</span>,
     <i>topN</i> = <span style='color: green;'>0</span>,
     <i>compact</i> = <span style='color: blue !important;'>FALSE</span>,
-    <i>inner.degree</i> = <span style='color: green;'>0</span>);</code></pre>
+    <i>inner.degree</i> = <span style='color: green;'>0</span>,
+    <i>ipc</i> = <span style='color: blue !important;'>TRUE</span>);</code></pre>
         </div>
 
         <h3>Arguments</h3>
@@ -79,6 +80,10 @@
 
 <dt>inner.degree</dt>
 <dd><p>表型内部的并行度（基学习器 × 交叉验证折）；<code>0</code>（默认）= 自动. [as integer]</p></dd>
+
+
+<dt>ipc</dt>
+<dd><p>是否使用 IPC 多进程训练（每一种表型运行在一个独立的 <code>batch</code> 子进程中）， 默认为 <code>TRUE</code>。多进程模式能真正吃满服务器的全部 CPU 核心，但要求模型 由子进程直接落盘，因此必须同时指定 <code>dir</code>；<code>ipc = FALSE</code> 时退回进程内 多线程实现（<code>dir</code> 可以为空，此时模型留在内存中返回）。 当找不到可用的 <code>batch</code> 运行时时，会自动回退到多线程实现。. [as boolean]</p></dd>
 
         </table>
 

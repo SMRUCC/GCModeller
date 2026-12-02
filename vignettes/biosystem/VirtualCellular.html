@@ -169,7 +169,7 @@ table caption {font-size:14px;font-weight:bolder;}
   <td id="perturbation.info">
     <a href="./VirtualCellular/perturbation.info.html">perturbation.info</a>
   </td>
-  <td><p>一次扰动的摘要（上下文 / 扰动 / 细胞数 / 非零数 / 耗时）。</p></td>
+  <td><p>一次扰动（或一条伪时间轨迹）的摘要。</p></td>
 </tr>
 <tr>
   <td id="model.build">
@@ -217,13 +217,37 @@ table caption {font-size:14px;font-weight:bolder;}
   <td id="perturbation.cells">
     <a href="./VirtualCellular/perturbation.cells.html">perturbation.cells</a>
   </td>
-  <td><p>一次带单细胞矩阵输出的虚拟扰动（过表达，可多基因联合）。</p></td>
+  <td><p>一次带单细胞矩阵输出的虚拟扰动（默认过表达，可多基因联合、可指定模式与剂量）。</p></td>
 </tr>
 <tr>
   <td id="overexpress_genes">
     <a href="./VirtualCellular/overexpress_genes.html">overexpress_genes</a>
   </td>
   <td><p>联合过表达（接口只定义了单基因，多基因场景走这个入口）。</p></td>
+</tr>
+<tr>
+  <td id="perturbation.dose_response">
+    <a href="./VirtualCellular/perturbation.dose_response.html">perturbation.dose_response</a>
+  </td>
+  <td><p>剂量-响应曲线：同一个扰动在一组剂量上各跑一次，返回"剂量 × 基因"的长表。</p></td>
+</tr>
+<tr>
+  <td id="as_trajectory">
+    <a href="./VirtualCellular/as_trajectory.html">as_trajectory</a>
+  </td>
+  <td><p>一次虚拟扰动的伪时间轨迹（显式松弛层 + 终态约束）。</p></td>
+</tr>
+<tr>
+  <td id="perturbation.trajectory">
+    <a href="./VirtualCellular/perturbation.trajectory.html">perturbation.trajectory</a>
+  </td>
+  <td><p>伪时间轨迹的长表（直接可画图）：<code>as_trajectory</code> 的表格形态。</p></td>
+</tr>
+<tr>
+  <td id="export.trajectory">
+    <a href="./VirtualCellular/export.trajectory.html">export.trajectory</a>
+  </td>
+  <td><p>导出伪时间轨迹（纯 IO）：均值表 + 单细胞长表 + 末态矩阵。</p></td>
 </tr>
 <tr>
   <td id="gpu.enable">

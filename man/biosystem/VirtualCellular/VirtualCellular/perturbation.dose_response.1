@@ -1,0 +1,64 @@
+.\" man page create by R# package system.
+.TH VIRTUALCELLULAR 1 2000-1月 "perturbation.dose_response" "perturbation.dose_response"
+.SH NAME
+perturbation.dose_response \- 剂量-响应曲线：同一个扰动在一组剂量上各跑一次，返回"剂量 × 基因"的长表。
+.SH SYNOPSIS
+\fIperturbation.dose_response(\fBexperiment\fR as <generic> CellularAIPerturbation, 
+\fBgenes\fR as string, 
+\fBdoses\fR as double = \fB<NULL>\fR, 
+\fBcells\fR as integer = 0, 
+\fBmode\fR as string = "overexpression", 
+\fBtop\fR as integer = 50, 
+[\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+剂量-响应曲线：同一个扰动在一组剂量上各跑一次，返回"剂量 × 基因"的长表。
+.PP
+.SH OPTIONS
+.PP
+\fBexperiment\fB \fR\- 由 `as_perturbation` 得到的实验对象. 
+.PP
+.PP
+\fBgenes\fB \fR\- 目标基因. 
+.PP
+.PP
+\fBdoses\fB \fR\- 
+ 剂量网格；`NULL` 时取 `c(0, 0.25, 0.5, 1, 2)`
+ （`0` = 无扰动、`1` = 默认强度、`2` = 超生理）
+. 
+.PP
+.PP
+\fBcells\fB \fR\- 每次合成的细胞数；`0` 表示用实验对象的默认值. 
+.PP
+.PP
+\fBmode\fB \fR\- 干预模式. 
+.PP
+.PP
+\fBtop\fB \fR\- 只返回 |z| 最大的前多少个基因（按最大剂量处的 |z| 排名）；`0` 表示全部. 
+.PP
+.PP
+\fBenv\fB \fR\- R# 运行时环境（用于报错）. 
+.PP
+.SH VALUE
+.PP
+长表 `dose` / `gene` / `fold_change` / `percent_change` / `z_score` / `significant`
+.PP
+.SH DETAILS
+.PP
+每个剂量都是一次完整的扰动（含细胞合成），因此耗时 = 剂量点数 × 单次扰动。
+ 想要"只算均值、不要细胞"的快速扫描时，请把 **cells** 调到较小值。
+ 
+
+
+ 
+
+
+ `dose = 0` 时靶基因幅度与下游响应都为 0，结果应当接近"无扰动"，
+ 因此同一基因的 `|fold_change|` 会随剂量单调上升——这正是剂量-响应曲线的判读依据。
+.PP
+.SH SEE ALSO
+VirtualCellular
+.SH FILES
+.PP
+biosystem.dll
+.PP

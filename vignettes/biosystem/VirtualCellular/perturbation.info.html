@@ -2,7 +2,7 @@
 <html>
 
 <head>
-    <title>一次扰动的摘要（上下文 / 扰动 / 细胞数 / 非零数 / 耗时）。</title>
+    <title>一次扰动（或一条伪时间轨迹）的摘要。</title>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
     <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
@@ -18,7 +18,7 @@
             </tr>
         </table>
 
-        <h2>一次扰动的摘要（上下文 / 扰动 / 细胞数 / 非零数 / 耗时）。</h2>
+        <h2>一次扰动（或一条伪时间轨迹）的摘要。</h2>
 
         <h3>Description</h3>
 
@@ -27,13 +27,16 @@
         <h3>Usage</h3>
 
         <div style="width: 100%; padding-left: 3%; color: black;">
-            <pre><code class='language-R' style="color: black; font-weight:normal;"><strong>perturbation.info</strong>(<i>block</i>);</code></pre>
+            <pre><code class='language-R' style="color: black; font-weight:normal;"><strong>perturbation.info</strong>(<i>value</i>);</code></pre>
         </div>
 
         <h3>Arguments</h3>
 
         <table>
             
+<dt>value</dt>
+<dd><p><a href="cref:T:SMRUCC.genomics.Analysis.VirtualCellular.Perturbation.PerturbationBlock">PerturbationBlock</a>（<code>perturbation.cells</code> 的返回）或 <a href="cref:T:SMRUCC.genomics.Analysis.VirtualCellular.Perturbation.PerturbationTrajectory">PerturbationTrajectory</a>（<code>as_trajectory</code> 的返回）</p></dd>
+
         </table>
 
 

@@ -7,7 +7,8 @@ as_perturbation \- 把模型包装成虚拟扰动实验对象（纯计算，不�
 \fBcells\fR as integer = 1200, 
 \fBseed\fR as integer = 0, 
 \fBthreads\fR as integer = 0, 
-\fBcontext\fR as <generic> PerturbContext = \fB<NULL>\fR);\fR
+\fBcontext\fR as <generic> PerturbContext = \fB<NULL>\fR, 
+\fBdose\fR as double = 1);\fR
 .SH DESCRIPTION
 .PP
 把模型包装成虚拟扰动实验对象（纯计算，不做任何 IO）。
@@ -29,6 +30,13 @@ as_perturbation \- 把模型包装成虚拟扰动实验对象（纯计算，不�
 \fBcontext\fB \fR\- 
  可选的单细胞上下文（由 `load_contexts` 得到）：用它替换模型自带的对照细胞，
  即"在另一组细胞的背景下做同一个扰动"。`NULL` 表示沿用模型对照。
+. 
+.PP
+.PP
+\fBdose\fB \fR\- 
+ 默认剂量（靶基因幅度与下游响应的乘性缩放系数）。
+ `1`（默认）等价于"固定的默认强度"，`0` 表示不扰动，大于 `1` 为超生理；
+ 之后可被 `perturbation.cells(dose = ...)` 单次覆盖。
 . 
 .PP
 .SH VALUE

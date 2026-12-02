@@ -15,6 +15,7 @@ train.phenotype_models \- 训练全部表型所对应的 SVM 模型
 \fBtopN\fR as integer = 0, 
 \fBcompact\fR as boolean = FALSE, 
 \fBinner_degree\fR as integer = 0, 
+\fBipc\fR as boolean = TRUE, 
 [\fB<Environment>\fR]);\fR
 .SH DESCRIPTION
 .PP
@@ -57,6 +58,15 @@ train.phenotype_models \- 训练全部表型所对应的 SVM 模型
 .PP
 \fBinner_degree\fB \fR\- 
  表型内部的并行度（基学习器 × 交叉验证折）；\fB0\fR（默认）= 自动
+. 
+.PP
+.PP
+\fBipc\fB \fR\- 
+ 是否使用 IPC 多进程训练（每一种表型运行在一个独立的 \fBbatch\fR 子进程中），
+ 默认为 \fBTRUE\fR。多进程模式能真正吃满服务器的全部 CPU 核心，但要求模型
+ 由子进程直接落盘，因此必须同时指定 \fBdir\fR；\fBipc = FALSE\fR 时退回进程内
+ 多线程实现（\fBdir\fR 可以为空，此时模型留在内存中返回）。
+ 当找不到可用的 \fBbatch\fR 运行时时，会自动回退到多线程实现。
 . 
 .PP
 .SH SEE ALSO

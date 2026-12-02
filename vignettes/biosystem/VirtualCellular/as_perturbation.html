@@ -31,7 +31,8 @@
     <i>cells</i> = <span style='color: green;'>1200</span>,
     <i>seed</i> = <span style='color: green;'>0</span>,
     <i>threads</i> = <span style='color: green;'>0</span>,
-    <i>context</i> = <span style='color: blue !important;'>NULL</span>);</code></pre>
+    <i>context</i> = <span style='color: blue !important;'>NULL</span>,
+    <i>dose</i> = <span style='color: green;'>1</span>);</code></pre>
         </div>
 
         <h3>Arguments</h3>
@@ -56,6 +57,10 @@
 
 <dt>context</dt>
 <dd><p>可选的单细胞上下文（由 <code>load_contexts</code> 得到）：用它替换模型自带的对照细胞， 即"在另一组细胞的背景下做同一个扰动"。<code>NULL</code> 表示沿用模型对照。. [as <a href="/vignettes/clr/SMRUCC/genomics/Analysis/VirtualCellular/Data/PerturbContext.html">PerturbContext</a>]</p></dd>
+
+
+<dt>dose</dt>
+<dd><p>默认剂量（靶基因幅度与下游响应的乘性缩放系数）。 <code>1</code>（默认）等价于"固定的默认强度"，<code>0</code> 表示不扰动，大于 <code>1</code> 为超生理； 之后可被 <code>perturbation.cells(dose = ...)</code> 单次覆盖。. [as double]</p></dd>
 
         </table>
 
