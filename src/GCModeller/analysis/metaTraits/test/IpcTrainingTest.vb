@@ -111,7 +111,19 @@ Friend Module IpcTrainingTest
 
         Dim watch As Stopwatch = Stopwatch.StartNew()
 
-        ipcLoader = captureConsole(Function() ipcTrainer.TrainEachPersist(dataset, ipcDir), ipcOutput)
+        ' 记录索引回填顺序：ThreadTask 是「谁先算完谁先回填」，顺序由任务自带序号还原
+        Dim completionOrder As New List(Of String)()
+        Dim orderLocker As New Object()
+
+        ipcLoader = captureConsole(
+            Function() ipcTrainer.TrainEachPersist(
+                dataset, ipcDir,
+                Sub(record As PhenotypeModelIndex)
+                    SyncLock orderLocker
+                        Call completionOrder.Add(record.trait_name)
+                    End SyncLock
+                End Sub),
+            ipcOutput)
 
         Call watch.Stop()
         ipcElapsed = watch.ElapsedMilliseconds
@@ -131,6 +143,16 @@ Friend Module IpcTrainingTest
                          "IPC 模式实际执行了多进程训练（输出含 [phenotype/ipc] done）")
         Call Assert.Test(Not outputContains(ipcOutput, "fallback to the multi-thread implementation"),
                          "IPC 模式没有发生回退")
+
+        ' --- 1b. 调度器（ThreadTask 池）工作正常 ---
+        ' 每个表型都必须回填一次索引：结果按完成先后 yield，由任务自带序号还原顺序
+        Call Assert.AreEqual(dataset.traits.Length, completionOrder.Count,
+                             $"每个表型都应回填一次索引（完成顺序：{String.Join(" -> ", completionOrder)}）")
+        Call DebugAudit.Mark("ipc:completion-order", String.Join(" -> ", completionOrder))
+        Call Assert.Test(outputContains(ipcOutput, "[phenotype/ipc] scheduler: tasks=3, slots=3"),
+                         "调度器打印了 tasks/slots 摘要（ThreadTask 池已启用）")
+        Call Assert.Test(outputContains(ipcOutput, "startInterval=100ms"),
+                         "调度器使用了默认的任务启动间隔 100ms")
 
         ' --- 2. 两条路径的产物结构一致 ---
         Call Assert.Test(ipcLoader IsNot Nothing, "IPC 训练返回了模型加载器")

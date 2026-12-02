@@ -28,10 +28,10 @@
 
 Imports System.IO
 Imports System.Threading
-Imports System.Threading.Tasks
 Imports batch
 Imports Darwinism.HPC.Parallel
 Imports Darwinism.HPC.Parallel.IpcStream
+Imports Darwinism.HPC.Parallel.ThreadTask
 Imports Microsoft.VisualBasic.MachineLearning.SVM.StorageProcedure
 Imports Microsoft.VisualBasic.Serialization.JSON
 
@@ -218,9 +218,10 @@ Namespace Traitar.Modules.Ipc
             Dim completed As Integer = 0
             Dim succeeded As Integer = 0
             Dim hardFailures As Integer = 0
-            Dim abort As Integer = 0
+            Dim aborted As New AbortFlag()
             Dim unavailableMessage As String = Nothing
             Dim progressStep As Integer = Math.Max(1, traits.Length \ 10)
+            Dim startInterval As Integer = Math.Max(0, trainer.IpcTaskStartInterval)
 
             ' 探针阈值：连续这么多个表型「子进程直接崩掉」且一个都没成功，
             ' 判定为 IPC 环境不可用，立即中止并让调用方回退
@@ -251,71 +252,64 @@ Namespace Traitar.Modules.Ipc
                     End SyncLock
                 End Sub
 
-            Dim consume As Action(Of Integer) =
-                Sub(i As Integer)
-                    If Volatile.Read(abort) <> 0 Then
-                        Return
+            ' 每个表型一个任务委托。任务体必须「绝不抛异常、绝不返回 Nothing」：
+            ' AsyncHandle 的后台线程没有任何异常捕获，抛异常会终止进程且槽位永不释放；
+            ' 返回 Nothing 会让 GetValue 在调用线程上把任务重跑一次（重复拉起子进程）。
+            Dim ipcTasks As New List(Of Func(Of TraitTaskOutcome))(traits.Length)
+
+            For i As Integer = 0 To traits.Length - 1
+                ' VB 的 For 循环变量在闭包中是共享的，必须每轮新建局部变量再捕获
+                Dim index As Integer = i
+                Call ipcTasks.Add(
+                    Function() runTrait(dataset, traits, index, innerDegree, repository, env, task, aborted))
+            Next
+
+            ' 使用 Darwinism 的 ThreadTask 线程池驱动任务：只要有一个槽位空闲就立刻
+            ' 补位启动下一个表型，不存在 Parallel.For 那种「批次末尾等待最长任务」
+            ' 的屏障，长时间运行的表型不会拖住其它空闲的计算资源。
+            ' 注意 WithDegreeOfParallelism 必须在 RunParallel 之前调用（它负责初始化
+            ' 槽位数组），且 verbose 必须为 False（ThreadTask 每个任务完成都会打印）。
+            Dim pool As New ThreadTask(Of TraitTaskOutcome)(
+                ipcTasks,
+                debugMode:=False,
+                verbose:=False,
+                taskInterval:=startInterval)
+
+            Try
+                For Each item As TraitTaskOutcome In pool.WithDegreeOfParallelism(processCount).RunParallel()
+                    Dim outcome As TraitTaskOutcome = item
+
+                    If outcome Is Nothing Then
+                        Continue For
                     End If
 
-                    Dim trait As PhenotypeTrait = traits(i)
-                    Dim record As PhenotypeModelIndex
-                    Dim skipReason As String = Nothing
-                    Dim sampleCount As Integer = 0
-                    Dim problem As TraitTrainingProblem = buildProblem(
-                        dataset, trait, i, innerDegree, repository, skipReason, sampleCount)
-
-                    If problem Is Nothing Then
-                        ' 注定 skipped 的表型不必再开进程
-                        record = skippedRecord(trait, skipReason, sampleCount)
-                        Call publish(i, record)
-                        Return
-                    End If
-
-                    Dim payload As SocketRef = Nothing
-
-                    Try
-                        payload = SocketRef.WriteBuffer(
-                            problem, StreamEmit.Custom(Of TraitTrainingProblem)(New TraitTrainingProblemFile()))
-                        ' 一表型一进程：框架没有进程池复用，每次迭代都新建一个 batch 子进程
-                        Dim slave As SlaveTask = env.CreateHost()
-                        Dim json As String = slave.RunTask(Of String)(task, payload)
-
-                        If String.IsNullOrWhiteSpace(json) Then
-                            Throw New InvalidDataException("the slave node returned an empty model index!")
-                        End If
-
-                        record = json.LoadJSON(Of PhenotypeModelIndex)()
+                    If outcome.Dispatched Then
                         Call Interlocked.Increment(succeeded)
-                    Catch ex As Exception
+                    End If
+
+                    Call publish(outcome.Order, outcome.Record)
+
+                    If outcome.Failed Then
                         Dim hard As Integer = Interlocked.Increment(hardFailures)
 
                         If hard >= probeLimit AndAlso Volatile.Read(succeeded) = 0 Then
-                            Volatile.Write(abort, 1)
-                            unavailableMessage = $"{ex.GetType.Name}: {ex.Message}"
+                            ' 提前退出惰性迭代器：尚未启动的排队任务直接作废（不再无谓
+                            ' 拉起子进程），已经在运行的任务会自然跑完并由各自的
+                            ' Finally 清理载荷临时文件
+                            Call aborted.Abort()
+                            unavailableMessage = outcome.Message
+                            Exit For
                         End If
-
-                        record = skippedRecord(trait, $"{ex.GetType.Name}: {ex.Message}", problem.SampleCount)
-                    Finally
-                        Call deletePayload(payload)
-                    End Try
-
-                    If Volatile.Read(abort) = 0 Then
-                        Call publish(i, record)
                     End If
-                End Sub
-
-            Try
-                Call Parallel.For(0, traits.Length,
-                                  New ParallelOptions With {.MaxDegreeOfParallelism = processCount},
-                                  Sub(i As Integer) Call consume(i))
-            Catch ex As AggregateException
-                ' 迭代体已经吞掉全部业务异常，这里只可能是编排层面的错误
+                Next
+            Catch ex As Exception
+                ' 任务体已经吞掉全部业务异常，这里只可能是编排层面的错误
                 Throw New IpcUnavailableException($"the ipc parallel training was aborted: {ex.Message}", ex)
             End Try
 
             Call watch.Stop()
 
-            If Volatile.Read(abort) <> 0 Then
+            If aborted.IsAborted Then
                 Throw New IpcUnavailableException(
                     $"the ipc parallel training was aborted because none of the first {probeLimit} " &
                     $"trait task(s) could be solved by the batch slave process: {unavailableMessage}")
@@ -324,8 +318,129 @@ Namespace Traitar.Modules.Ipc
             If trainer.Verbose Then
                 Call Console.WriteLine($"[phenotype/ipc] done: {succeeded}/{traits.Length} traits solved by " &
                                       $"{processCount} slave process(es) in {watch.ElapsedMilliseconds}ms")
+                Call Console.WriteLine($"[phenotype/ipc] scheduler: tasks={traits.Length}, slots={processCount}, " &
+                                      $"startInterval={startInterval}ms, elapsed={watch.ElapsedMilliseconds}ms")
             End If
         End Sub
+
+        ''' <summary>
+        ''' 单个表型任务的执行结果载体（由驱动线程消费，顺序由其自带的序号还原）。
+        ''' </summary>
+        ''' <remarks>
+        ''' 任务委托必须永远返回一个实例：<c>AsyncHandle</c> 在结果为空时会重跑任务。
+        ''' </remarks>
+        Private NotInheritable Class TraitTaskOutcome
+            ''' <summary>该表型在本次训练序列中的序号</summary>
+            Public Property Order As Integer
+            ''' <summary>索引记录；失败时为 skipped 记录，永不为 Nothing</summary>
+            Public Property Record As PhenotypeModelIndex
+            ''' <summary>是否成功派发到子进程并拿到了回传结果</summary>
+            Public Property Dispatched As Boolean
+            ''' <summary>是否为子进程/传输层失败（数据不满足条件导致的 skipped 不算失败）</summary>
+            Public Property Failed As Boolean
+            ''' <summary>失败原因</summary>
+            Public Property Message As String
+        End Class
+
+        ''' <summary>跨任务共享的中止标志（探针判定 IPC 环境不可用时置位）</summary>
+        Private NotInheritable Class AbortFlag
+            Private flag As Integer
+
+            Public ReadOnly Property IsAborted As Boolean
+                Get
+                    Return Volatile.Read(flag) <> 0
+                End Get
+            End Property
+
+            Public Sub Abort()
+                Call Volatile.Write(flag, 1)
+            End Sub
+        End Class
+
+        ''' <summary>
+        ''' 训练单个表型：装配载荷 → 拉起一个 <c>batch</c> 子进程 → 收集索引记录。
+        ''' </summary>
+        ''' <remarks>
+        ''' 本方法运行在 <c>ThreadTask</c> 的后台线程（<c>AsyncHandle</c> 里裸跑一个
+        ''' <c>New Thread</c>，没有任何异常捕获），因此**必须**吞掉全部异常并返回
+        ''' 一个 <c>Failed = True</c> 的结果：未捕获的异常会终止整个进程，并且让
+        ''' <c>IsCompleted</c> 永远为 False，使调度器的收尾循环死锁。
+        ''' </remarks>
+        Private Function runTrait(dataset As TraitTrainingSet,
+                                  traits As PhenotypeTrait(),
+                                  index As Integer,
+                                  innerDegree As Integer,
+                                  repository As String,
+                                  env As Argument,
+                                  task As Func(Of TraitTrainingProblem, String),
+                                  aborted As AbortFlag) As TraitTaskOutcome
+
+            Dim trait As PhenotypeTrait = traits(index)
+            Dim sampleCount As Integer = 0
+
+            If aborted.IsAborted Then
+                ' 已经判定环境不可用，排队中的任务直接作废，不再拉子进程
+                Return New TraitTaskOutcome With {
+                    .Order = index,
+                    .Record = skippedRecord(trait, "the ipc training was aborted", 0),
+                    .Dispatched = False,
+                    .Failed = False
+                }
+            End If
+
+            Try
+                Dim skipReason As String = Nothing
+                Dim problem As TraitTrainingProblem = buildProblem(
+                    dataset, trait, index, innerDegree, repository, skipReason, sampleCount)
+
+                If problem Is Nothing Then
+                    ' 注定 skipped 的表型不必再开进程
+                    Return New TraitTaskOutcome With {
+                        .Order = index,
+                        .Record = skippedRecord(trait, skipReason, sampleCount),
+                        .Dispatched = False,
+                        .Failed = False
+                    }
+                End If
+
+                Dim payload As SocketRef = Nothing
+
+                Try
+                    payload = SocketRef.WriteBuffer(
+                        problem, StreamEmit.Custom(Of TraitTrainingProblem)(New TraitTrainingProblemFile()))
+                    ' 一表型一进程：框架没有进程池复用，每个任务都新建一个 batch 子进程
+                    Dim slave As SlaveTask = env.CreateHost()
+                    Dim json As String = slave.RunTask(Of String)(task, payload)
+
+                    If String.IsNullOrWhiteSpace(json) Then
+                        Throw New InvalidDataException("the slave node returned an empty model index!")
+                    End If
+
+                    Dim record As PhenotypeModelIndex = json.LoadJSON(Of PhenotypeModelIndex)()
+
+                    If record Is Nothing Then
+                        Throw New InvalidDataException("the slave node returned a NULL model index!")
+                    End If
+
+                    Return New TraitTaskOutcome With {
+                        .Order = index,
+                        .Record = record,
+                        .Dispatched = True,
+                        .Failed = False
+                    }
+                Finally
+                    Call deletePayload(payload)
+                End Try
+            Catch ex As Exception
+                Return New TraitTaskOutcome With {
+                    .Order = index,
+                    .Record = skippedRecord(trait, $"{ex.GetType.Name}: {ex.Message}", sampleCount),
+                    .Dispatched = False,
+                    .Failed = True,
+                    .Message = $"{ex.GetType.Name}: {ex.Message}"
+                }
+            End Try
+        End Function
 
         ''' <summary>
         ''' 把「表型 + 数据集」装配成跨进程训练载荷；不满足训练条件时返回

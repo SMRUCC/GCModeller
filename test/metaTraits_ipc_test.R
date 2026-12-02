@@ -116,6 +116,19 @@ let thr_text = thr_index[1];
 DebugAudit::mark("ipc:index-chars", length(strsplit(ipc_text, "")));
 DebugAudit::mark("threads:index-chars", length(strsplit(thr_text, "")));
 
+# 逐条记录的 trait_name 数量必须一致（调度器换实现后产物结构不能变）
+let ipc_records = length(strsplit(ipc_text, "trait_name")) - 1;
+let thr_records = length(strsplit(thr_text, "trait_name")) - 1;
+
+DebugAudit::mark("ipc:records", ipc_records);
+DebugAudit::mark("threads:records", thr_records);
+
+let same_records = DebugAudit::test(ipc_records == thr_records, "ipc 与 threads 的索引记录数量一致");
+
+if (same_records != TRUE) {
+    stop("[FAIL] the ipc and threads repositories have different model record counts");
+}
+
 # 仓库可以被懒加载（index.json 缺失时 ModelLoader 会抛异常，这里必须不抛）
 let restored = tryCatch(
     load.trait_models(repo = ipc_repo, lazy = TRUE),

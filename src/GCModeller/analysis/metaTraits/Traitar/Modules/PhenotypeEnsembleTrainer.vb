@@ -109,6 +109,23 @@ Namespace Traitar.Modules
         Public Property IpcBatchPath As String
         ''' <summary>IPC 单个任务的传输层重试次数</summary>
         Public Property IpcMaxAttempts As Integer = 2
+        ''' <summary>
+        ''' IPC 调度器中每启动一个子进程任务后的间隔（毫秒）。
+        ''' </summary>
+        ''' <remarks>
+        ''' <para>
+        ''' 任务本身由 <c>Darwinism.HPC.Parallel.ThreadTask</c> 的线程池驱动：
+        ''' 只要有一个槽位空闲就会立刻补位启动下一个表型，不存在批次屏障。
+        ''' 这个间隔只是用来避免瞬时把全部子进程一起拉起来（进程创建、程序集
+        ''' 加载、xgboost 原生库加载在启动瞬间会有明显的 IO 与内存尖峰）。
+        ''' </para>
+        ''' <para>
+        ''' 设为 0 表示不额外等待，追求最大吞吐；默认 100ms。
+        ''' 注意 <c>ThreadTask</c> 的循环体本身还有固定的 100ms 退让，因此实际
+        ''' 调度粒度约 100ms，对单个表型分钟级的训练耗时可以忽略。
+        ''' </para>
+        ''' </remarks>
+        Public Property IpcTaskStartInterval As Integer = 100
 
         ''' <summary>实际生效的并行度（不含内存预算约束，用于日志）</summary>
         Public ReadOnly Property Parallelism As Integer
