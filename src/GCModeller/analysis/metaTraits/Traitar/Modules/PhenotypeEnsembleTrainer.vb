@@ -88,6 +88,27 @@ Namespace Traitar.Modules
         Public Property TraitFilter As String
         ''' <summary>精简模式：减少随机森林树数与 XGBoost 轮数，便于小样本快速评估</summary>
         Public Property Compact As Boolean = False
+        ''' <summary>
+        ''' 是否使用 IPC 多进程（一表型一 <c>batch</c> 子进程）方式训练。
+        ''' </summary>
+        ''' <remarks>
+        ''' 默认开启。仅对「流式落盘」路径（<see cref="TrainEachPersist"/>）生效，
+        ''' 因为模型对象无法跨进程传输，必须由子进程直接写进模型仓库。
+        ''' 当 batch 运行时缺失或子进程无法启动时会自动回退到多线程实现。
+        ''' </remarks>
+        Public Property UseIpc As Boolean = True
+        ''' <summary>
+        ''' IPC 模式下的并发子进程数量；小于等于 0 时自动取 CPU 逻辑核数
+        ''' （再按内存预算与表型数量收敛）。
+        ''' </summary>
+        Public Property IpcProcessCount As Integer = 0
+        ''' <summary>
+        ''' batch 运行时所在目录（需同时包含 <c>batch.dll</c> 与
+        ''' <c>batch.runtimeconfig.json</c>）；为 <c>Nothing</c> 时自动探测。
+        ''' </summary>
+        Public Property IpcBatchPath As String
+        ''' <summary>IPC 单个任务的传输层重试次数</summary>
+        Public Property IpcMaxAttempts As Integer = 2
 
         ''' <summary>实际生效的并行度（不含内存预算约束，用于日志）</summary>
         Public ReadOnly Property Parallelism As Integer
@@ -271,6 +292,202 @@ Namespace Traitar.Modules
         End Sub
 
         ''' <summary>
+        ''' 流式训练并直接落盘，优先使用 IPC 多进程（一表型一子进程）。
+        ''' </summary>
+        ''' <remarks>
+        ''' <para>
+        ''' 与 <see cref="TrainEach"/> 的区别：模型不再回到主进程，而是由执行
+        ''' 训练的那一方（子进程或主进程）直接写入模型仓库，主进程只汇总索引。
+        ''' 因此本方法没有 <c>sink(模型)</c> 回调，只有 <c>onIndex(索引)</c>。
+        ''' </para>
+        ''' <para>
+        ''' 模型文件名的数字前缀固定为「表型在本次训练序列中的序号」，因此
+        ''' 无论并发度是 1 还是 CPU 核数，产出的文件名与 index.json 顺序都一致。
+        ''' </para>
+        ''' </remarks>
+        ''' <param name="dataset">训练数据集</param>
+        ''' <param name="repository">模型仓库目录（必须指定）</param>
+        ''' <param name="onIndex">每完成一个表型时的索引回调（可用于进度显示）</param>
+        Public Function TrainEachPersist(dataset As TraitTrainingSet,
+                                        repository As String,
+                                        Optional onIndex As Action(Of PhenotypeModelIndex) = Nothing) As ModelLoader
+            If dataset Is Nothing Then
+                Throw New ArgumentNullException(NameOf(dataset))
+            End If
+            If String.IsNullOrWhiteSpace(repository) Then
+                Throw New ArgumentException("the model repository directory can not be empty!", NameOf(repository))
+            End If
+
+            Dim traits As PhenotypeTrait() = FilterTraits(dataset)
+            Dim watch As Stopwatch = Stopwatch.StartNew()
+            Dim total As Integer = TotalParallelism(dataset)
+            Dim effective As Integer = Nothing
+            Dim innerDegree As Integer = Nothing
+
+            Call TrainingParallelism.Plan(total, traits.Length, effective, innerDegree, TargetInnerDegree)
+
+            If Verbose Then
+                Console.WriteLine($"[phenotype] training {traits.Length} traits, threads={total} " &
+                                  $"(outer={effective}, inner={innerDegree}, cpu={Environment.ProcessorCount}), " &
+                                  $"{dataset.SampleCount()} samples, {dataset.embedding.GetDimensionCount()} dims")
+            End If
+
+            ' 注意：VB 不区分大小写，这里不能用 ``useIpc`` 作为局部变量名，
+            ' 否则会遮蔽同名属性 UseIpc 并使初始化表达式恒为 False
+            Dim ipcMode As Boolean = Me.UseIpc
+            Dim fallbackReason As String = Nothing
+
+            If ipcMode Then
+                If traits.Length <= 1 Then
+                    ipcMode = False
+                    fallbackReason = $"only {traits.Length} trait(s) to train"
+                Else
+                    Dim batchPath As String = Ipc.PhenotypeIpcTrainer.ResolveBatchPath(IpcBatchPath)
+
+                    If batchPath Is Nothing Then
+                        ipcMode = False
+                        fallbackReason = $"the batch runtime ('{Ipc.PhenotypeIpcTrainer.BATCH_ASSEMBLY}' + " &
+                                         $"'{Ipc.PhenotypeIpcTrainer.BATCH_RUNTIME_CONFIG}') was not found"
+                    End If
+                End If
+            End If
+
+            If ipcMode Then
+                Dim writer As New ModelStoreWriter(repository, dataset.embedding, dataset.SampleCount(), Verbose)
+                Dim ipc As New Ipc.PhenotypeIpcTrainer(Me)
+
+                Try
+                    Call ipc.TrainEach(dataset, traits, repository,
+                        Sub(order As Integer, record As PhenotypeModelIndex)
+                            Call writer.SetIndex(order, record)
+
+                            If onIndex IsNot Nothing Then
+                                Call onIndex(record)
+                            End If
+                        End Sub)
+
+                    Call watch.Stop()
+
+                    If Verbose Then
+                        Console.WriteLine($"[phenotype] done (ipc): {traits.Length} traits in {watch.ElapsedMilliseconds}ms")
+                    End If
+
+                    Return writer.Complete()
+                Catch ex As Ipc.IpcUnavailableException
+                    ' 探针失败：环境不可用。已经写入的模型文件会被下面的多线程
+                    ' 回退路径按同一组序号覆盖，不会产生孤儿记录
+                    ipcMode = False
+                    fallbackReason = ex.Message
+                End Try
+            End If
+
+            If Verbose AndAlso Not String.IsNullOrEmpty(fallbackReason) Then
+                Console.WriteLine($"[phenotype] ipc training is unavailable, fallback to the multi-thread implementation: {fallbackReason}")
+            End If
+
+            Return trainEachPersistThreads(dataset, traits, repository, innerDegree, watch, onIndex)
+        End Function
+
+        ''' <summary>
+        ''' <see cref="TrainEachPersist"/> 的多线程回退实现：训练在主进程内并行完成，
+        ''' 但模型同样立即落盘（序号与 IPC 路径一致）。
+        ''' </summary>
+        Private Function trainEachPersistThreads(dataset As TraitTrainingSet,
+                                                 traits As PhenotypeTrait(),
+                                                 repository As String,
+                                                 innerDegree As Integer,
+                                                 watch As Stopwatch,
+                                                 onIndex As Action(Of PhenotypeModelIndex)) As ModelLoader
+
+            Dim writer As New ModelStoreWriter(repository, dataset.embedding, dataset.SampleCount(), Verbose)
+            Dim effective As Integer = ResolveParallelism(dataset, traits.Length)
+            Dim locker As New Object()
+            Dim completed As Integer = 0
+            Dim total As Integer = TotalParallelism(dataset)
+
+            Dim consume As Action(Of Integer) =
+                Sub(i)
+                    Dim trait As PhenotypeTrait = traits(i)
+                    Dim model As Models.PhenotypeModel
+
+                    Try
+                        model = TrainOne(dataset, trait, innerDegree)
+                    Catch ex As Exception
+                        ' 单个表型失败不应该中断整个训练
+                        model = New Models.PhenotypeModel With {
+                            .Trait = trait,
+                            .Status = "skipped",
+                            .ErrorMessage = $"{ex.GetType.Name}: {ex.Message}"
+                        }
+                    End Try
+
+                    SyncLock locker
+                        Dim record As PhenotypeModelIndex
+
+                        Try
+                            record = ModelLoader.SaveOne(repository, trait.trait_name, i, model)
+                        Catch ex As Exception
+                            record = New PhenotypeModelIndex With {
+                                .trait_name = trait.trait_name,
+                                .data_type = trait.data_type,
+                                .unit = trait.unit,
+                                .group_1_category = trait.group_1_category,
+                                .group_2_subcategory = trait.group_2_subcategory,
+                                .status = "skipped",
+                                .sampleCount = model.SampleCount,
+                                .errorMessage = $"{ex.GetType.Name}: {ex.Message}",
+                                .modelFile = "",
+                                .ensembleFile = "",
+                                .model_family = "ensemble"
+                            }
+                        End Try
+
+                        Call writer.SetIndex(i, record)
+
+                        If onIndex IsNot Nothing Then
+                            Call onIndex(record)
+                        End If
+
+                        completed += 1
+
+                        If LargeObjectHeapCompactionInterval > 0 AndAlso
+                           completed Mod LargeObjectHeapCompactionInterval = 0 Then
+
+                            Call CompactLargeObjectHeap()
+
+                            If Verbose Then
+                                Console.WriteLine($"[phenotype] LOH compacted at {completed}/{traits.Length} " &
+                                                  $"({watch.ElapsedMilliseconds}ms, heap={GC.GetTotalMemory(False) \ (1024 * 1024)}MB)")
+                            End If
+                        End If
+                    End SyncLock
+                End Sub
+
+            If Parallel AndAlso traits.Length > 1 Then
+                Dim options As New ParallelOptions With {.MaxDegreeOfParallelism = effective}
+
+                ' 阻塞式限流会让线程池饿死，先抬高最小线程数
+                Call TrainingParallelism.EnsureThreadPool(total + LearnerLanes.NonScalingLanes + 4)
+
+                Using scope As IDisposable = NestedParallelScope(enter:=DisableNestedParallelism)
+                    Call System.Threading.Tasks.Parallel.For(0, traits.Length, options, Sub(i) Call consume(i))
+                End Using
+            Else
+                For i As Integer = 0 To traits.Length - 1
+                    Call consume(i)
+                Next
+            End If
+
+            Call watch.Stop()
+
+            If Verbose Then
+                Console.WriteLine($"[phenotype] done: {completed}/{traits.Length} traits in {watch.ElapsedMilliseconds}ms")
+            End If
+
+            Return writer.Complete()
+        End Function
+
+        ''' <summary>
         ''' 训练期间临时关闭底层数值库的内部分块并行，避免与表型级并行叠加造成线程超订。
         ''' </summary>
         ''' <param name="enter">为 <c>True</c> 时进入作用域（关闭内层并行）</param>
@@ -360,16 +577,72 @@ Namespace Traitar.Modules
             Dim dims As Integer = dataset.embedding.GetDimensionCount()
             Dim x As Double()() = EnsembleFeatureMatrix.ToMatrix(rows, dataset.embedding.dimensionNames)
             Dim labels As String() = rows.Select(Function(v) v.labels(topic)).ToArray()
-            Dim model As Models.PhenotypeModel
+
+            Return TrainMatrix(trait, x, labels, dims, innerDegree, result)
+        End Function
+
+        ''' <summary>
+        ''' 使用「已经展开好的特征矩阵」训练单个表型。
+        ''' </summary>
+        ''' <remarks>
+        ''' 这是 IPC 多进程路径与进程内多线程路径共用的训练内核：子进程拿到的
+        ''' 只是矩阵与标签，不需要重建 <see cref="TraitTrainingSet"/>。
+        ''' </remarks>
+        ''' <param name="trait">表型元数据</param>
+        ''' <param name="x">行对齐 <c>PfamEmbedding.dimensionNames</c> 的稠密矩阵</param>
+        ''' <param name="labels">与 <paramref name="x"/> 行对齐的标签文本</param>
+        ''' <param name="dims">特征维度数量</param>
+        ''' <param name="innerDegree">表型内部（基学习器 / 交叉验证折）的并行度</param>
+        ''' <param name="result">
+        ''' 可选的、已经预置了 <see cref="Models.PhenotypeModel.Trait"/> 与
+        ''' <see cref="Models.PhenotypeModel.SampleCount"/> 的结果对象
+        ''' </param>
+        Public Function TrainMatrix(trait As PhenotypeTrait,
+                                    x As Double()(),
+                                    labels As String(),
+                                    dims As Integer,
+                                    Optional innerDegree As Integer = 1,
+                                    Optional result As Models.PhenotypeModel = Nothing) As Models.PhenotypeModel
+
+            Dim model As Models.PhenotypeModel = If(result, New Models.PhenotypeModel())
+
+            model.Trait = trait
+            model.SampleCount = If(labels Is Nothing, 0, labels.Length)
+
+            If trait Is Nothing OrElse String.IsNullOrWhiteSpace(trait.trait_name) Then
+                model.Status = "skipped"
+                model.ErrorMessage = "empty trait definition"
+                Return model
+            End If
+
+            If trait.GetDataType() = TraitDataType.Unknown Then
+                model.Status = "skipped"
+                model.ErrorMessage = "unknown trait data type"
+                Return model
+            End If
+
+            Dim required As Integer = Math.Max(2, MinSamples)
+
+            If model.SampleCount < required Then
+                model.Status = "skipped"
+                model.ErrorMessage = $"insufficient samples ({model.SampleCount} < {required})"
+                Return model
+            End If
+
+            If x Is Nothing Then
+                model.Status = "skipped"
+                model.ErrorMessage = "the feature matrix is NULL"
+                Return model
+            End If
 
             If trait.IsRegression() Then
-                model = TrainRegression(result, x, labels, dims, innerDegree)
+                model = TrainRegression(model, x, labels, dims, innerDegree)
             Else
-                model = TrainClassification(result, x, labels, dims, innerDegree)
+                model = TrainClassification(model, x, labels, dims, innerDegree)
             End If
 
             If Verbose Then
-                Console.WriteLine($"  {topic}: {model}")
+                Console.WriteLine($"  {trait.trait_name}: {model}")
             End If
 
             Return model

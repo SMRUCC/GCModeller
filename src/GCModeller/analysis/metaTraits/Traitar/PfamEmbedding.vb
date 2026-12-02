@@ -265,6 +265,12 @@ Namespace Traitar
                 Dim options As New ParallelOptions With {
                     .MaxDegreeOfParallelism = degree
                 }
+                ' CSV 读取器在第一次解析某个类型时会填充「字段映射」的静态缓存，
+                ' 该缓存不是并发安全的：多个线程同时首次解析会抛出
+                ' 「A concurrent update was performed on this collection」。
+                ' 这里让第一个线程串行预热，其余线程等待预热完成后再并行解析。
+                Dim warmup As New Threading.ManualResetEventSlim(initialState:=False)
+                Dim warming As Integer = 0
 
                 Call Parallel.ForEach(genomes, options,
                     Sub(genomeDir)
@@ -275,7 +281,18 @@ Namespace Traitar
                             Return
                         End If
 
-                        Dim proteins As List(Of PfamString) = file.LoadCsv(Of PfamString)(mute:=True)
+                        Dim proteins As List(Of PfamString)
+
+                        If Threading.Interlocked.CompareExchange(warming, 1, 0) = 0 Then
+                            Try
+                                proteins = file.LoadCsv(Of PfamString)(mute:=True)
+                            Finally
+                                Call warmup.Set()
+                            End Try
+                        Else
+                            Call warmup.Wait()
+                            proteins = file.LoadCsv(Of PfamString)(mute:=True)
+                        End If
 
                         parsed(name) = CountDomains(proteins)
                     End Sub)

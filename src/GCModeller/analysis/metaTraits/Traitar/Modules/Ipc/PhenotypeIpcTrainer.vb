@@ -32,6 +32,7 @@ Imports System.Threading.Tasks
 Imports batch
 Imports Darwinism.HPC.Parallel
 Imports Darwinism.HPC.Parallel.IpcStream
+Imports Microsoft.VisualBasic.MachineLearning.SVM.StorageProcedure
 Imports Microsoft.VisualBasic.Serialization.JSON
 
 Namespace Traitar.Modules.Ipc
@@ -79,11 +80,21 @@ Namespace Traitar.Modules.Ipc
         ''' <param name="explicit">调用方显式指定的目录（优先）</param>
         ''' <returns>可用目录；找不到时返回 <c>Nothing</c></returns>
         Public Shared Function ResolveBatchPath(Optional explicit As String = Nothing) As String
-            Dim candidates As New List(Of String)()
-
+            ' 调用方显式指定时必须严格命中：静默改用其它目录会让「强制回退」这类
+            ' 诊断场景失效
             If Not String.IsNullOrWhiteSpace(explicit) Then
-                Call candidates.Add(explicit)
+                Dim normalize As String = explicit.TrimEnd("\"c, "/"c)
+
+                If File.Exists(Path.Combine(normalize, BATCH_ASSEMBLY)) AndAlso
+                   File.Exists(Path.Combine(normalize, BATCH_RUNTIME_CONFIG)) Then
+
+                    Return normalize
+                End If
+
+                Return Nothing
             End If
+
+            Dim candidates As New List(Of String)()
 
             ' R# / GCModeller 的运行目录（batch.dll 与运行时的其它程序集一起发布在这里）
             Call candidates.Add(AppDomain.CurrentDomain.BaseDirectory)
@@ -193,9 +204,9 @@ Namespace Traitar.Modules.Ipc
                 Call Console.WriteLine($"[phenotype/ipc] batch runtime: '{batchPath}', repository: '{repository}'")
             End If
 
+            ' 子进程的逐条日志会经 stderr pump 回传，全量训练时过于嘈杂，默认关闭
             Dim env As New Argument(processCount) With {
                 .Transport = TransportKind.Auto,
-                ' 子进程的逐条日志会经 stderr pump 回传，全量训练时过于嘈杂，默认关闭
                 .verbose = False,
                 .libpath = batchPath,
                 .ignoreError = False,
@@ -209,11 +220,36 @@ Namespace Traitar.Modules.Ipc
             Dim hardFailures As Integer = 0
             Dim abort As Integer = 0
             Dim unavailableMessage As String = Nothing
-            Dim lastProgress As Long = 0
+            Dim progressStep As Integer = Math.Max(1, traits.Length \ 10)
 
             ' 探针阈值：连续这么多个表型「子进程直接崩掉」且一个都没成功，
             ' 判定为 IPC 环境不可用，立即中止并让调用方回退
             Dim probeLimit As Integer = Math.Min(3, traits.Length)
+
+            ' 单个表型的索引回收必须在锁内进行：ModelStoreWriter / 调用方的
+            ' 进度统计都不是线程安全的，而且顺序要保证可复现
+            Dim publish As Action(Of Integer, PhenotypeModelIndex) =
+                Sub(order As Integer, record As PhenotypeModelIndex)
+                    Dim done As Integer
+
+                    SyncLock locker
+                        Try
+                            Call onIndex(order, record)
+                        Catch ex As Exception
+                            ' 索引回填失败不应该中断整轮训练
+                            Call Console.WriteLine($"[phenotype/ipc] persist index '{record.trait_name}' failed: " &
+                                                   $"{ex.GetType.Name}: {ex.Message}")
+                        End Try
+
+                        completed += 1
+                        done = completed
+
+                        If trainer.Verbose AndAlso done Mod progressStep = 0 Then
+                            Call Console.WriteLine($"[phenotype/ipc] {done}/{traits.Length} traits done " &
+                                                   $"({watch.ElapsedMilliseconds}ms)")
+                        End If
+                    End SyncLock
+                End Sub
 
             Dim consume As Action(Of Integer) =
                 Sub(i As Integer)
@@ -226,7 +262,7 @@ Namespace Traitar.Modules.Ipc
                     Dim skipReason As String = Nothing
                     Dim sampleCount As Integer = 0
                     Dim problem As TraitTrainingProblem = buildProblem(
-                        dataset, trait, i, innerDegree, skipReason, sampleCount)
+                        dataset, trait, i, innerDegree, repository, skipReason, sampleCount)
 
                     If problem Is Nothing Then
                         ' 注定 skipped 的表型不必再开进程
@@ -251,7 +287,6 @@ Namespace Traitar.Modules.Ipc
                         record = json.LoadJSON(Of PhenotypeModelIndex)()
                         Call Interlocked.Increment(succeeded)
                     Catch ex As Exception
-                        Dim isHard As Boolean = Not TypeOf ex Is IpcUnavailableException
                         Dim hard As Integer = Interlocked.Increment(hardFailures)
 
                         If hard >= probeLimit AndAlso Volatile.Read(succeeded) = 0 Then
@@ -300,6 +335,7 @@ Namespace Traitar.Modules.Ipc
                                       trait As PhenotypeTrait,
                                       index As Integer,
                                       innerDegree As Integer,
+                                      repository As String,
                                       ByRef skipReason As String,
                                       ByRef sampleCount As Integer) As TraitTrainingProblem
 
@@ -337,7 +373,7 @@ Namespace Traitar.Modules.Ipc
             Dim labels As String() = rows.Select(Function(v) v.labels(topic)).ToArray()
 
             Return New TraitTrainingProblem With {
-                .Repository = Nothing,
+                .Repository = repository,
                 .Index = index,
                 .TraitName = trait.trait_name,
                 .DataType = trait.data_type,

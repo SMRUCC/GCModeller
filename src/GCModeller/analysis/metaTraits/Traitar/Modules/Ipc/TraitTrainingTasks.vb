@@ -67,6 +67,11 @@ Namespace Traitar.Modules.Ipc
         End Function
 
         Private Function TrainModel(problem As TraitTrainingProblem, trait As PhenotypeTrait) As Models.PhenotypeModel
+            ' 一个子进程只跑一个表型，表型级并行在子进程内部没有意义；
+            ' innerDegree <= 1 说明本进程只应占用一个线程，此时再放开底层数值库的
+            ' 内部分块并行会造成跨进程的线程超订
+            Dim disableNested As Boolean = problem.InnerDegree <= 1
+            Dim innerDegree As Integer = Math.Max(1, problem.InnerDegree)
             Dim trainer As New PhenotypeEnsembleTrainer With {
                 .Folds = problem.Folds,
                 .Seed = problem.Seed,
@@ -75,13 +80,10 @@ Namespace Traitar.Modules.Ipc
                 .MinSamples = problem.MinSamples,
                 .Compact = problem.Compact,
                 .Verbose = problem.Verbose,
-                ' 一个子进程只跑一个表型，表型级并行在子进程内部没有意义
                 .Parallel = False,
-                ' innerDegree <= 1 说明本进程只应占用一个线程，此时再放开底层
-                ' 数值库的内部分块并行会造成跨进程的线程超订
-                .DisableNestedParallelism = problem.InnerDegree <= 1,
-                .TargetInnerDegree = problem.InnerDegree,
-                .MaxDegreeOfParallelism = Math.Max(1, problem.InnerDegree)
+                .DisableNestedParallelism = disableNested,
+                .TargetInnerDegree = innerDegree,
+                .MaxDegreeOfParallelism = innerDegree
             }
 
             Return trainer.TrainMatrix(trait, problem.X, problem.Labels, problem.Dims,

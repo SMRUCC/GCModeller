@@ -1,0 +1,119 @@
+﻿{
+  "captures": {
+    "traits": "2652",
+    "embedding": "created",
+    "dataset": "created",
+    "ipc:index": "1",
+    "threads:index": "1",
+    "ipc:index-chars": "2023",
+    "threads:index-chars": "2023",
+    "ipc:reload": "ok"
+  },
+  "failureCount": 0,
+  "records": [
+    {
+      "time": "2026-12-02T17:02:17.173",
+      "kind": "Mark",
+      "level": "infom",
+      "expression": null,
+      "message": "traits = 2652",
+      "sourceFile": "G:\\GCModeller\\src\\R-sharp\\studio\\Rsharp_kit\\devkit\\debugAudit.vb",
+      "line": 369,
+      "member": "mark",
+      "threadId": 4,
+      "elapsedMs": 0,
+      "succeeded": true
+    },
+    {
+      "time": "2026-12-02T17:02:17.654",
+      "kind": "Mark",
+      "level": "infom",
+      "expression": null,
+      "message": "embedding = created",
+      "sourceFile": "G:\\GCModeller\\src\\R-sharp\\studio\\Rsharp_kit\\devkit\\debugAudit.vb",
+      "line": 369,
+      "member": "mark",
+      "threadId": 4,
+      "elapsedMs": 0,
+      "succeeded": true
+    },
+    {
+      "time": "2026-12-02T17:02:18.528",
+      "kind": "Mark",
+      "level": "infom",
+      "expression": null,
+      "message": "dataset = created",
+      "sourceFile": "G:\\GCModeller\\src\\R-sharp\\studio\\Rsharp_kit\\devkit\\debugAudit.vb",
+      "line": 369,
+      "member": "mark",
+      "threadId": 4,
+      "elapsedMs": 0,
+      "succeeded": true
+    },
+    {
+      "time": "2026-12-02T17:02:23.592",
+      "kind": "Mark",
+      "level": "infom",
+      "expression": null,
+      "message": "ipc:index = 1",
+      "sourceFile": "G:\\GCModeller\\src\\R-sharp\\studio\\Rsharp_kit\\devkit\\debugAudit.vb",
+      "line": 369,
+      "member": "mark",
+      "threadId": 4,
+      "elapsedMs": 0,
+      "succeeded": true
+    },
+    {
+      "time": "2026-12-02T17:02:28.149",
+      "kind": "Mark",
+      "level": "infom",
+      "expression": null,
+      "message": "threads:index = 1",
+      "sourceFile": "G:\\GCModeller\\src\\R-sharp\\studio\\Rsharp_kit\\devkit\\debugAudit.vb",
+      "line": 369,
+      "member": "mark",
+      "threadId": 4,
+      "elapsedMs": 0,
+      "succeeded": true
+    },
+    {
+      "time": "2026-12-02T17:02:28.151",
+      "kind": "Mark",
+      "level": "infom",
+      "expression": null,
+      "message": "ipc:index-chars = 2023",
+      "sourceFile": "G:\\GCModeller\\src\\R-sharp\\studio\\Rsharp_kit\\devkit\\debugAudit.vb",
+      "line": 369,
+      "member": "mark",
+      "threadId": 4,
+      "elapsedMs": 0,
+      "succeeded": true
+    },
+    {
+      "time": "2026-12-02T17:02:28.151",
+      "kind": "Mark",
+      "level": "infom",
+      "expression": null,
+      "message": "threads:index-chars = 2023",
+      "sourceFile": "G:\\GCModeller\\src\\R-sharp\\studio\\Rsharp_kit\\devkit\\debugAudit.vb",
+      "line": 369,
+      "member": "mark",
+      "threadId": 4,
+      "elapsedMs": 0,
+      "succeeded": true
+    },
+    {
+      "time": "2026-12-02T17:02:28.159",
+      "kind": "Mark",
+      "level": "infom",
+      "expression": null,
+      "message": "ipc:reload = ok",
+      "sourceFile": "G:\\GCModeller\\src\\R-sharp\\studio\\Rsharp_kit\\devkit\\debugAudit.vb",
+      "line": 369,
+      "member": "mark",
+      "threadId": 4,
+      "elapsedMs": 0,
+      "succeeded": true
+    }
+  ]
+}

@@ -101,12 +101,12 @@ Namespace Traitar.Modules.Ipc
                         Dim width As Integer = If(row Is Nothing, 0, Math.Min(dims, row.Length))
 
                         If width = dims Then
-                            Call Buffer.BlockCopy(row, 0, rowBytes, 0, rowBytes.Length)
+                            Call System.Buffer.BlockCopy(row, 0, rowBytes, 0, rowBytes.Length)
                         Else
                             ' 缺失的维度补 0（与 EnsembleFeatureMatrix 的补零语义一致）
                             Array.Clear(rowBytes, 0, rowBytes.Length)
                             If width > 0 Then
-                                Call Buffer.BlockCopy(row, 0, rowBytes, 0, width * 8)
+                                Call System.Buffer.BlockCopy(row, 0, rowBytes, 0, width * 8)
                             End If
                         End If
 
@@ -191,15 +191,15 @@ Namespace Traitar.Modules.Ipc
                         Dim rowBytes As Byte() = New Byte(dims * 8 - 1) {}
 
                         For i As Integer = 0 To samples - 1
-                            Dim buffer As Byte() = reader.ReadBytes(rowBytes.Length)
+                            Dim chunk As Byte() = reader.ReadBytes(rowBytes.Length)
 
-                            If buffer.Length <> rowBytes.Length Then
-                                Throw New InvalidDataException($"truncated {NameOf(TraitTrainingProblem)} buffer: matrix row {i} expects {rowBytes.Length} bytes but got {buffer.Length}")
+                            If chunk.Length <> rowBytes.Length Then
+                                Throw New InvalidDataException($"truncated {NameOf(TraitTrainingProblem)} buffer: matrix row {i} expects {rowBytes.Length} bytes but got {chunk.Length}")
                             End If
 
                             Dim row As Double() = New Double(dims - 1) {}
 
-                            Call Buffer.BlockCopy(buffer, 0, row, 0, rowBytes.Length)
+                            Call System.Buffer.BlockCopy(chunk, 0, row, 0, rowBytes.Length)
                             x(i) = row
                         Next
                     Else

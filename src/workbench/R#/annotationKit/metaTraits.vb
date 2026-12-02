@@ -413,6 +413,13 @@ Module metaTraitsTool
     ''' <param name="inner_degree">
     ''' 表型内部的并行度（基学习器 × 交叉验证折）；``0``（默认）= 自动
     ''' </param>
+    ''' <param name="ipc">
+    ''' 是否使用 IPC 多进程训练（每一种表型运行在一个独立的 ``batch`` 子进程中），
+    ''' 默认为 ``TRUE``。多进程模式能真正吃满服务器的全部 CPU 核心，但要求模型
+    ''' 由子进程直接落盘，因此必须同时指定 ``dir``；``ipc = FALSE`` 时退回进程内
+    ''' 多线程实现（``dir`` 可以为空，此时模型留在内存中返回）。
+    ''' 当找不到可用的 ``batch`` 运行时时，会自动回退到多线程实现。
+    ''' </param>
     <ExportAPI("train.phenotype_models")>
     <RApiReturn(GetType(ModelLoader))>
     Public Function train_phenotype_models(dataset As TraitTrainingSet,
@@ -427,6 +434,7 @@ Module metaTraitsTool
                                            Optional topN As Integer = 0,
                                            Optional compact As Boolean = False,
                                            Optional inner_degree As Integer = 0,
+                                           Optional ipc As Boolean = True,
                                            Optional env As Environment = Nothing) As Object
 
         If dataset Is Nothing Then
@@ -449,6 +457,14 @@ Module metaTraitsTool
             }
         End If
 
+        ' IPC 多进程模式下模型由子进程直接落盘（IClassifier/IRegressor 无法跨进程
+        ' 传输），因此必须显式指定模型仓库目录
+        If ipc AndAlso String.IsNullOrEmpty(dir) Then
+            Return RInternal.debug.stop(
+                "the ``dir`` parameter is required when training the phenotype models in the ipc multi-process mode: " &
+                "specify ``dir = <model repository>``, or use ``ipc = FALSE`` to train the models in memory.", env)
+        End If
+
         Dim trainer As New PhenotypeEnsembleTrainer With {
             .Verbose = verbose,
             .Folds = nrfold,
@@ -458,18 +474,18 @@ Module metaTraitsTool
             .TraitFilter = filter,
             .TopN = topN,
             .Compact = compact,
-            .TargetInnerDegree = inner_degree
+            .TargetInnerDegree = inner_degree,
+            .UseIpc = ipc,
+            .IpcProcessCount = threads
         }
 
         ' 指定输出目录时走流式落盘：每训练完一个表型立即写盘并释放运行时对象。
         ' 全量训练 2652 个表型时，这是把峰值内存控制在常数级别的唯一方式
         ' （每个模型约 8MB，全部驻留会吃掉 20GB 以上）。
+        ' TrainEachPersist 内部优先使用 IPC 多进程（一表型一 batch 子进程），
+        ' 环境不可用时自动回退到进程内多线程。
         If Not String.IsNullOrEmpty(dir) Then
-            Dim writer As New ModelStoreWriter(dir, dataset.embedding, dataset.SampleCount(), verbose)
-
-            Call trainer.TrainEach(dataset, Sub(traitName, model) writer.Write(traitName, model))
-
-            Return writer.Complete()
+            Return trainer.TrainEachPersist(dataset, dir)
         End If
 
         Dim models As Dictionary(Of String, PhenotypeModel) = trainer.TrainAll(dataset)

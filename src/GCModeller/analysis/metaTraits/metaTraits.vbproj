@@ -32,6 +32,9 @@
     <ProjectReference Include="..\..\..\runtime\sciBASIC#\Data_science\Mathematica\Math\Math\Math.NET5.vbproj" />
     <ProjectReference Include="..\..\..\runtime\sciBASIC#\Microsoft.VisualBasic.Core\src\Core.vbproj" />
     <ProjectReference Include="..\..\core\Bio.Assembly\biocore-netcore5.vbproj" />
+    <!-- IPC 多进程并行训练：batch 作为子进程宿主，parallel 提供 IpcParallel 协议 -->
+    <ProjectReference Include="..\..\..\runtime\Darwinism\src\computing\batch\batch.vbproj" />
+    <ProjectReference Include="..\..\..\runtime\Darwinism\src\computing\Parallel\parallel-netcore5.vbproj" />
   </ItemGroup>
 
 </Project>

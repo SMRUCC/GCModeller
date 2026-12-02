@@ -75,6 +75,15 @@ Module Program
             End Try
         End If
 
+        ' IPC 多进程训练（一表型一 batch 子进程）与多线程路径的一致性回归
+        If runSuite(only, "ipc") Then
+            Try
+                Call IpcTrainingTest.Run()
+            Catch ex As Exception
+                Call Assert.Test(False, $"ipc training suite threw: {ex.GetType.Name}: {ex.Message}")
+            End Try
+        End If
+
         Console.WriteLine()
         Console.WriteLine(DebugAudit.Dump(includeRecords:=False))
         Console.WriteLine()
