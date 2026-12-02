@@ -1,0 +1,408 @@
+' ============================================================================
+' PhenotypeIpcTrainer.vb
+'
+' 表型级 IPC 多进程训练编排器。
+'
+' 与原有的 Parallel.For 多线程实现相比，这里把「一个表型的训练」整体搬到
+' 一个独立的 batch 子进程里执行：
+'
+'   主进程                                       batch 子进程
+'   ------                                       ------------
+'   按表型抽取样本行 -> 稠密矩阵                  （仅一次，可复用）
+'   SocketRef 写临时文件  ─────── 载荷 ─────────>  TraitTrainingTasks.TrainTraitModel
+'                                                  -> PhenotypeEnsembleTrainer.TrainMatrix
+'                                                  -> ModelLoader.SaveOne 落盘
+'   索引 JSON           <─────── 结果 ──────────  PhenotypeModelIndex.GetJson
+'   ModelStoreWriter.SetIndex（按序号汇总）
+'
+' 关键点：
+'   1. 模型对象（IClassifier/IRegressor）无法跨进程序列化，因此由子进程
+'      直接写进模型仓库，主进程只拿轻量索引；
+'   2. 文件名序号由主进程按表型顺序预定，保证不同并发度下产物一致；
+'   3. SocketRef 创建的临时文件框架不会自动回收，必须自己删除；
+'   4. 探针失败（连续若干个表型在子进程里直接崩掉，且没有任何一个成功）
+'      说明 IPC 环境不可用（batch.dll 缺失 / dotnet 不可用 / 子进程找不到
+'      metaTraits 程序集），此时抛 IpcUnavailableException，由调用方整体
+'      回退到多线程实现。
+' ============================================================================
+
+Imports System.IO
+Imports System.Threading
+Imports System.Threading.Tasks
+Imports batch
+Imports Darwinism.HPC.Parallel
+Imports Darwinism.HPC.Parallel.IpcStream
+Imports Microsoft.VisualBasic.Serialization.JSON
+
+Namespace Traitar.Modules.Ipc
+
+    ''' <summary>
+    ''' IPC 多进程训练环境不可用（batch 运行时缺失、子进程启动失败等）
+    ''' </summary>
+    Public Class IpcUnavailableException
+        Inherits Exception
+
+        Public Sub New(message As String)
+            MyBase.New(message)
+        End Sub
+
+        Public Sub New(message As String, inner As Exception)
+            MyBase.New(message, inner)
+        End Sub
+
+    End Class
+
+    ''' <summary>
+    ''' 以「一表型一子进程」的方式并行训练全部生物表型
+    ''' </summary>
+    Public Class PhenotypeIpcTrainer
+
+        ''' <summary>batch 运行时文件名（由 <c>batch.vbproj</c> 产出）</summary>
+        Public Const BATCH_ASSEMBLY As String = "batch.dll"
+        ''' <summary>子进程启动所必需的运行时配置文件</summary>
+        Public Const BATCH_RUNTIME_CONFIG As String = "batch.runtimeconfig.json"
+
+        ReadOnly trainer As PhenotypeEnsembleTrainer
+
+        Public Sub New(trainer As PhenotypeEnsembleTrainer)
+            If trainer Is Nothing Then
+                Throw New ArgumentNullException(NameOf(trainer))
+            End If
+
+            Me.trainer = trainer
+        End Sub
+
+        ''' <summary>
+        ''' 探测一个可用的 batch 运行时目录（同时包含 <c>batch.dll</c> 与
+        ''' <c>batch.runtimeconfig.json</c>）。
+        ''' </summary>
+        ''' <param name="explicit">调用方显式指定的目录（优先）</param>
+        ''' <returns>可用目录；找不到时返回 <c>Nothing</c></returns>
+        Public Shared Function ResolveBatchPath(Optional explicit As String = Nothing) As String
+            Dim candidates As New List(Of String)()
+
+            If Not String.IsNullOrWhiteSpace(explicit) Then
+                Call candidates.Add(explicit)
+            End If
+
+            ' R# / GCModeller 的运行目录（batch.dll 与运行时的其它程序集一起发布在这里）
+            Call candidates.Add(AppDomain.CurrentDomain.BaseDirectory)
+            ' 本程序集自身所在目录（常规命令行宿主）
+            Call candidates.Add(GetType(PhenotypeIpcTrainer).Assembly.Location.ParentPath())
+            ' batch 程序集已加载时的实际位置
+            Call candidates.Add(GetType(Host).Assembly.Location.ParentPath())
+
+            For Each dir As String In candidates
+                If String.IsNullOrWhiteSpace(dir) Then
+                    Continue For
+                End If
+
+                Dim normalize As String = dir.TrimEnd("\"c, "/"c)
+
+                If File.Exists(Path.Combine(normalize, BATCH_ASSEMBLY)) AndAlso
+                   File.Exists(Path.Combine(normalize, BATCH_RUNTIME_CONFIG)) Then
+
+                    Return normalize
+                End If
+            Next
+
+            Return Nothing
+        End Function
+
+        ''' <summary>当前环境是否具备 IPC 多进程训练能力</summary>
+        Public Shared Function IsAvailable(Optional explicit As String = Nothing) As Boolean
+            Return Not String.IsNullOrEmpty(ResolveBatchPath(explicit))
+        End Function
+
+        ''' <summary>
+        ''' 计算本次训练使用的并发子进程数量。
+        ''' </summary>
+        ''' <remarks>
+        ''' 同时受三方面约束：调用方指定的进程数 / CPU 逻辑核数 / 内存预算
+        ''' （单表型峰值内存 × 进程数）。表型数量少时也不需要多开进程。
+        ''' </remarks>
+        Public Shared Function ResolveProcessCount(dataset As TraitTrainingSet,
+                                                   traitCount As Integer,
+                                                   requested As Integer,
+                                                   Optional memoryBudgetMB As Double = 0) As Integer
+
+            Dim cores As Integer = Math.Max(1, Environment.ProcessorCount)
+            Dim want As Integer = If(requested > 0, requested, cores)
+            Dim dims As Integer = If(dataset Is Nothing OrElse dataset.embedding Is Nothing,
+                                     0, dataset.embedding.GetDimensionCount())
+            Dim samples As Integer = If(dataset Is Nothing, 0, dataset.SampleCount())
+            Dim perTraitMB As Double = TrainingParallelism.EstimatePerTraitMB(samples, dims)
+            Dim budget As Integer = TrainingParallelism.Resolve(want, perTraitMB, memoryBudgetMB)
+
+            If traitCount > 0 Then
+                budget = Math.Min(budget, traitCount)
+            End If
+
+            Return Math.Max(1, budget)
+        End Function
+
+        ''' <summary>
+        ''' 并行训练全部表型：每个表型一个子进程，训练完成后由子进程直接落盘，
+        ''' 主进程通过 <paramref name="onIndex"/> 按序号回收索引记录。
+        ''' </summary>
+        ''' <param name="dataset">训练数据集</param>
+        ''' <param name="traits">已经过滤/排序好的表型序列</param>
+        ''' <param name="repository">模型仓库目录（子进程直接写入）</param>
+        ''' <param name="onIndex">每完成一个表型时被回调（表型序号, 索引记录）</param>
+        Public Sub TrainEach(dataset As TraitTrainingSet,
+                             traits As PhenotypeTrait(),
+                             repository As String,
+                             onIndex As Action(Of Integer, PhenotypeModelIndex))
+
+            If dataset Is Nothing Then
+                Throw New ArgumentNullException(NameOf(dataset))
+            End If
+            If traits Is Nothing OrElse traits.Length = 0 Then
+                Return
+            End If
+            If String.IsNullOrWhiteSpace(repository) Then
+                Throw New ArgumentException("the model repository directory can not be empty!", NameOf(repository))
+            End If
+            If onIndex Is Nothing Then
+                Throw New ArgumentNullException(NameOf(onIndex))
+            End If
+
+            Dim batchPath As String = ResolveBatchPath(trainer.IpcBatchPath)
+
+            If batchPath Is Nothing Then
+                Throw New IpcUnavailableException(
+                    $"unable to locate the batch runtime for the ipc parallel training: ''{BATCH_ASSEMBLY}'' and " &
+                    $"''{BATCH_RUNTIME_CONFIG}'' are required in the same directory. " &
+                    $"current probe candidates: batch_path='{trainer.IpcBatchPath}', " &
+                    $"app_home='{AppDomain.CurrentDomain.BaseDirectory}', " &
+                    $"module='{GetType(PhenotypeIpcTrainer).Assembly.Location.ParentPath()}'")
+            End If
+
+            If Not Directory.Exists(repository) Then
+                Call Directory.CreateDirectory(repository)
+            End If
+
+            Dim processCount As Integer = ResolveProcessCount(
+                dataset, traits.Length, trainer.IpcProcessCount, trainer.MemoryBudgetMB)
+            Dim innerDegree As Integer = Math.Max(1, Environment.ProcessorCount \ processCount)
+
+            If trainer.Verbose Then
+                Call Console.WriteLine($"[phenotype/ipc] {traits.Length} traits, processes={processCount} " &
+                                      $"(inner={innerDegree}, cpu={Environment.ProcessorCount}), " &
+                                      $"{dataset.SampleCount()} samples, {dataset.embedding.GetDimensionCount()} dims")
+                Call Console.WriteLine($"[phenotype/ipc] batch runtime: '{batchPath}', repository: '{repository}'")
+            End If
+
+            Dim env As New Argument(processCount) With {
+                .Transport = TransportKind.Auto,
+                ' 子进程的逐条日志会经 stderr pump 回传，全量训练时过于嘈杂，默认关闭
+                .verbose = False,
+                .libpath = batchPath,
+                .ignoreError = False,
+                .MaxAttempts = Math.Max(1, trainer.IpcMaxAttempts)
+            }
+            Dim task As New Func(Of TraitTrainingProblem, String)(AddressOf TraitTrainingTasks.TrainTraitModel)
+            Dim locker As New Object()
+            Dim watch As Stopwatch = Stopwatch.StartNew()
+            Dim completed As Integer = 0
+            Dim succeeded As Integer = 0
+            Dim hardFailures As Integer = 0
+            Dim abort As Integer = 0
+            Dim unavailableMessage As String = Nothing
+            Dim lastProgress As Long = 0
+
+            ' 探针阈值：连续这么多个表型「子进程直接崩掉」且一个都没成功，
+            ' 判定为 IPC 环境不可用，立即中止并让调用方回退
+            Dim probeLimit As Integer = Math.Min(3, traits.Length)
+
+            Dim consume As Action(Of Integer) =
+                Sub(i As Integer)
+                    If Volatile.Read(abort) <> 0 Then
+                        Return
+                    End If
+
+                    Dim trait As PhenotypeTrait = traits(i)
+                    Dim record As PhenotypeModelIndex
+                    Dim skipReason As String = Nothing
+                    Dim sampleCount As Integer = 0
+                    Dim problem As TraitTrainingProblem = buildProblem(
+                        dataset, trait, i, innerDegree, skipReason, sampleCount)
+
+                    If problem Is Nothing Then
+                        ' 注定 skipped 的表型不必再开进程
+                        record = skippedRecord(trait, skipReason, sampleCount)
+                        Call publish(i, record)
+                        Return
+                    End If
+
+                    Dim payload As SocketRef = Nothing
+
+                    Try
+                        payload = SocketRef.WriteBuffer(
+                            problem, StreamEmit.Custom(Of TraitTrainingProblem)(New TraitTrainingProblemFile()))
+                        ' 一表型一进程：框架没有进程池复用，每次迭代都新建一个 batch 子进程
+                        Dim slave As SlaveTask = env.CreateHost()
+                        Dim json As String = slave.RunTask(Of String)(task, payload)
+
+                        If String.IsNullOrWhiteSpace(json) Then
+                            Throw New InvalidDataException("the slave node returned an empty model index!")
+                        End If
+
+                        record = json.LoadJSON(Of PhenotypeModelIndex)()
+                        Call Interlocked.Increment(succeeded)
+                    Catch ex As Exception
+                        Dim isHard As Boolean = Not TypeOf ex Is IpcUnavailableException
+                        Dim hard As Integer = Interlocked.Increment(hardFailures)
+
+                        If hard >= probeLimit AndAlso Volatile.Read(succeeded) = 0 Then
+                            Volatile.Write(abort, 1)
+                            unavailableMessage = $"{ex.GetType.Name}: {ex.Message}"
+                        End If
+
+                        record = skippedRecord(trait, $"{ex.GetType.Name}: {ex.Message}", problem.SampleCount)
+                    Finally
+                        Call deletePayload(payload)
+                    End Try
+
+                    If Volatile.Read(abort) = 0 Then
+                        Call publish(i, record)
+                    End If
+                End Sub
+
+            Try
+                Call Parallel.For(0, traits.Length,
+                                  New ParallelOptions With {.MaxDegreeOfParallelism = processCount},
+                                  Sub(i As Integer) Call consume(i))
+            Catch ex As AggregateException
+                ' 迭代体已经吞掉全部业务异常，这里只可能是编排层面的错误
+                Throw New IpcUnavailableException($"the ipc parallel training was aborted: {ex.Message}", ex)
+            End Try
+
+            Call watch.Stop()
+
+            If Volatile.Read(abort) <> 0 Then
+                Throw New IpcUnavailableException(
+                    $"the ipc parallel training was aborted because none of the first {probeLimit} " &
+                    $"trait task(s) could be solved by the batch slave process: {unavailableMessage}")
+            End If
+
+            If trainer.Verbose Then
+                Call Console.WriteLine($"[phenotype/ipc] done: {succeeded}/{traits.Length} traits solved by " &
+                                      $"{processCount} slave process(es) in {watch.ElapsedMilliseconds}ms")
+            End If
+        End Sub
+
+        ''' <summary>
+        ''' 把「表型 + 数据集」装配成跨进程训练载荷；不满足训练条件时返回
+        ''' <c>Nothing</c> 并给出跳过原因。
+        ''' </summary>
+        Private Function buildProblem(dataset As TraitTrainingSet,
+                                      trait As PhenotypeTrait,
+                                      index As Integer,
+                                      innerDegree As Integer,
+                                      ByRef skipReason As String,
+                                      ByRef sampleCount As Integer) As TraitTrainingProblem
+
+            skipReason = Nothing
+            sampleCount = 0
+
+            If trait Is Nothing OrElse String.IsNullOrWhiteSpace(trait.trait_name) Then
+                skipReason = "empty trait definition"
+                Return Nothing
+            End If
+
+            Dim topic As String = trait.trait_name
+            Dim rows As SupportVector() = dataset.problems.vectors _
+                .Where(Function(v) v IsNot Nothing AndAlso
+                                   v.labels IsNot Nothing AndAlso
+                                   v.labels.ContainsKey(topic)) _
+                .ToArray()
+
+            sampleCount = rows.Length
+
+            If trait.GetDataType() = TraitDataType.Unknown Then
+                skipReason = "unknown trait data type"
+                Return Nothing
+            End If
+
+            Dim required As Integer = Math.Max(2, trainer.MinSamples)
+
+            If rows.Length < required Then
+                skipReason = $"insufficient samples ({rows.Length} < {required})"
+                Return Nothing
+            End If
+
+            Dim dims As Integer = dataset.embedding.GetDimensionCount()
+            Dim x As Double()() = EnsembleFeatureMatrix.ToMatrix(rows, dataset.embedding.dimensionNames)
+            Dim labels As String() = rows.Select(Function(v) v.labels(topic)).ToArray()
+
+            Return New TraitTrainingProblem With {
+                .Repository = Nothing,
+                .Index = index,
+                .TraitName = trait.trait_name,
+                .DataType = trait.data_type,
+                .Unit = trait.unit,
+                .Group1 = trait.group_1_category,
+                .Group2 = trait.group_2_subcategory,
+                .Dims = dims,
+                .X = x,
+                .Labels = labels,
+                .Folds = trainer.Folds,
+                .Seed = trainer.Seed,
+                .AutoWeight = trainer.AutoWeight,
+                .ManualWeights = trainer.ManualWeights,
+                .MinSamples = trainer.MinSamples,
+                .Compact = trainer.Compact,
+                .Verbose = False,
+                .InnerDegree = innerDegree
+            }
+        End Function
+
+        ''' <summary>单表型训练中被跳过（样本不足 / 类型未知 / 子进程失败）时的索引记录</summary>
+        Private Shared Function skippedRecord(trait As PhenotypeTrait,
+                                              errorMessage As String,
+                                              Optional sampleCount As Integer = 0) As PhenotypeModelIndex
+            Return New PhenotypeModelIndex With {
+                .trait_name = If(trait Is Nothing OrElse String.IsNullOrWhiteSpace(trait.trait_name),
+                                 "unknown", trait.trait_name),
+                .data_type = If(trait Is Nothing, Nothing, trait.data_type),
+                .unit = If(trait Is Nothing, Nothing, trait.unit),
+                .group_1_category = If(trait Is Nothing, Nothing, trait.group_1_category),
+                .group_2_subcategory = If(trait Is Nothing, Nothing, trait.group_2_subcategory),
+                .status = "skipped",
+                .sampleCount = sampleCount,
+                .cvScore = 0.0R,
+                .errorMessage = errorMessage,
+                .modelFile = "",
+                .ensembleFile = "",
+                .model_family = "ensemble"
+            }
+        End Function
+
+        ''' <summary>
+        ''' 回收 SocketRef 创建的载荷临时文件。
+        ''' </summary>
+        ''' <remarks>
+        ''' Darwinism 的 SocketRef 只负责创建临时文件，从不主动删除；2652 个表型
+        ''' 每个几十 MB，如果不清理会留下上百 GB 的垃圾文件。
+        ''' </remarks>
+        Private Shared Sub deletePayload(payload As SocketRef)
+            If payload Is Nothing Then
+                Return
+            End If
+            If payload.inline OrElse String.IsNullOrWhiteSpace(payload.address) Then
+                Return
+            End If
+
+            Try
+                If File.Exists(payload.address) Then
+                    Call File.Delete(payload.address)
+                End If
+            Catch ex As Exception
+                ' 清理失败不影响训练结果
+            End Try
+        End Sub
+
+    End Class
+
+End Namespace
