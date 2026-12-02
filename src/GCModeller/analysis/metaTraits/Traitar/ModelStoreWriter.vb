@@ -21,6 +21,11 @@
         Public Property Verbose As Boolean = True
 
         Private ReadOnly records As New List(Of PhenotypeModelIndex)()
+        ''' <summary>
+        ''' IPC 多进程模式下由子进程落盘、主进程回填的索引记录：
+        ''' key = 表型在本次训练序列之中的序号
+        ''' </summary>
+        Private ReadOnly slots As New SortedDictionary(Of Integer, PhenotypeModelIndex)()
         Private ReadOnly sync As New Object()
 
         Public Sub New(dir As String, embedding As PfamEmbedding,
@@ -46,10 +51,37 @@
         Public ReadOnly Property Count As Integer
             Get
                 SyncLock sync
-                    Return records.Count
+                    Return records.Count + slots.Count
                 End SyncLock
             End Get
         End Property
+
+        ''' <summary>
+        ''' 回填一条已经由 <b>子进程</b> 落盘的模型索引记录。
+        ''' </summary>
+        ''' <param name="order">
+        ''' 该表型在本次训练序列之中的序号（同时也是模型文件名的数字前缀）。
+        ''' </param>
+        ''' <param name="record">子进程回传的索引记录</param>
+        ''' <remarks>
+        ''' IPC 模式下模型由子进程直接写入 <see cref="Directory"/>，
+        ''' 主进程不再持有模型对象，只负责按序号汇总索引，
+        ''' 这样即使并发度不同，最终的文件名与 index.json 顺序也完全一致。
+        ''' </remarks>
+        Public Sub SetIndex(order As Integer, record As PhenotypeModelIndex)
+            If record Is Nothing Then
+                Return
+            End If
+
+            SyncLock sync
+                slots(order) = record
+
+                If Verbose Then
+                    Console.WriteLine($"  [{slots.Count}] {record.trait_name}: {record.status}" &
+                                      If(String.IsNullOrEmpty(record.errorMessage), "", $" ({record.errorMessage})"))
+                End If
+            End SyncLock
+        End Sub
 
         ''' <summary>
         ''' 写入一个表型模型；返回之后调用方应立即丢弃该模型对象。
@@ -72,7 +104,12 @@
             Dim snapshot As PhenotypeModelIndex()
 
             SyncLock sync
-                snapshot = records.ToArray()
+                If slots.Count > 0 Then
+                    ' IPC 模式：按表型序号稳定排序，保证与并发度无关的可复现输出
+                    snapshot = slots.Values.ToArray()
+                Else
+                    snapshot = records.ToArray()
+                End If
             End SyncLock
 
             Call ModelLoader.SaveIndex(Directory, Embedding, snapshot, SampleCount, Verbose)
