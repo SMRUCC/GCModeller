@@ -331,9 +331,16 @@ Namespace Traitar
 
         ''' <summary>
         ''' 在基因组目录下定位 Pfam 注释文件；<paramref name="filename"/> 为空时按
-        ''' <see cref="pfamFileCandidates"/> 依次探测
+        ''' <see cref="pfamFileCandidates"/> 依次探测。
         ''' </summary>
-        Private Shared Function ResolvePfamFile(genomeDir As String, filename As String) As String
+        ''' <remarks>
+        ''' 上游数据处理流程输出的注释文件名可能是 ``pfam_annotation.csv``，
+        ''' 也可能仍是 ``Pfam.csv``，因此对外也开放这个方法供其它目录装配入口复用。
+        ''' </remarks>
+        ''' <param name="genomeDir">单个基因组的目录</param>
+        ''' <param name="filename">显式指定的注释文件名；为空时自动探测</param>
+        ''' <returns>注释文件的完整路径；找不到时返回 <c>Nothing</c></returns>
+        Public Shared Function ResolvePfamFile(genomeDir As String, Optional filename As String = Nothing) As String
             If Not String.IsNullOrEmpty(filename) Then
                 Dim path As String = System.IO.Path.Combine(genomeDir, filename)
 
@@ -428,10 +435,98 @@ Namespace Traitar
         End Function
 
         ''' <summary>
+        ''' 剥离上游数据处理流程添加的数字序列号前缀。
+        ''' </summary>
+        ''' <remarks>
+        ''' <para>
+        ''' 上游会把每个基因组的 Pfam 注释结果目录命名为
+        ''' ``0920_Lactobacillus_jensenii`` 这种形式（流水号 + 分隔符 + 物种学名），
+        ''' 而表型标注表里的 <c>taxon_name</c> 是 ``Lactobacillus jensenii``。
+        ''' 两者要做匹配就必须先去掉这个流水号。
+        ''' </para>
+        ''' <para>
+        ''' 兼容的写法：``0920_Lactobacillus``、``0920-Lactobacillus``、
+        ''' ``0920 Lactobacillus``（数字 + 任意个分隔符），以及
+        ''' ``0920Lactobacillus``（数字后**紧跟大写字母**）。
+        ''' </para>
+        ''' <para>
+        ''' 不满足条件时原样返回：没有前缀的正常物种名、纯数字目录名，
+        ''' 以及 ``2fold`` / ``3utr`` 这类「数字紧贴小写字母」的普通标识都不会被误改。
+        ''' </para>
+        ''' </remarks>
+        ''' <param name="name">原始目录名或基因组标识</param>
+        ''' <returns>去掉流水号前缀之后的文本</returns>
+        Public Shared Function StripNumericPrefix(name As String) As String
+            If String.IsNullOrWhiteSpace(name) Then
+                Return If(name, "")
+            End If
+
+            Dim text As String = name.Trim()
+            Dim digits As Integer = 0
+
+            While digits < text.Length AndAlso Char.IsDigit(text(digits))
+                digits += 1
+            End While
+
+            If digits = 0 OrElse digits >= text.Length Then
+                ' 没有数字前缀，或者整段都是数字
+                Return text
+            End If
+
+            Dim start As Integer = digits
+
+            ' 流水号与名字之间通常有分隔符（_、-、. 或空白），可能有多个
+            While start < text.Length AndAlso IsNameSeparator(text(start))
+                start += 1
+            End While
+
+            If start >= text.Length Then
+                ' 只有「数字 + 分隔符」，后面没有名字
+                Return text
+            End If
+            If Not Char.IsLetter(text(start)) Then
+                Return text
+            End If
+            If start = digits AndAlso Not Char.IsUpper(text(start)) Then
+                ' 数字紧贴小写字母（例如 2fold）：不是「流水号 + 学名」的写法，保守地不改动
+                Return text
+            End If
+
+            Return text.Substring(start)
+        End Function
+
+        ''' <summary>判断字符是否是流水号与名字之间的分隔符</summary>
+        Private Shared Function IsNameSeparator(c As Char) As Boolean
+            Return c = "_"c OrElse c = "-"c OrElse c = "."c OrElse Char.IsWhiteSpace(c)
+        End Function
+
+        ''' <summary>
+        ''' 把基因组目录名规范化为可与表型标注表比较的匹配键。
+        ''' </summary>
+        ''' <remarks>
+        ''' 与 <see cref="NormalizeSpeciesName"/> 的区别：目录名侧需要额外剥离上游添加的
+        ''' 数字流水号前缀（见 <see cref="StripNumericPrefix"/>），而标注表里的
+        ''' <c>taxon_name</c> 不需要。二者规范化之后都只剩小写字母与数字。
+        ''' 这里返回的只是**比较用的键**，样本 ID / 预测输出仍然使用原始目录名。
+        ''' </remarks>
+        ''' <param name="name">基因组目录名（可能带数字流水号前缀）</param>
+        Public Shared Function NormalizeGenomeName(name As String) As String
+            If name Is Nothing Then
+                Return ""
+            End If
+
+            Return NormalizeSpeciesName(StripNumericPrefix(name))
+        End Function
+
+        ''' <summary>
         ''' 物种名规范化，用于把 pfam 目录名（``Carnobacterium_divergens``）
         ''' 与表型表之中的 ``taxon_name``（``Carnobacterium divergens``）
         ''' 匹配起来
         ''' </summary>
+        ''' <remarks>
+        ''' 这里**不**剥离数字前缀：本方法同时用于标注表一侧，前缀容错只在
+        ''' <see cref="NormalizeGenomeName"/>（目录名一侧）处理。
+        ''' </remarks>
         Public Shared Function NormalizeSpeciesName(name As String) As String
             If name Is Nothing Then
                 Return ""

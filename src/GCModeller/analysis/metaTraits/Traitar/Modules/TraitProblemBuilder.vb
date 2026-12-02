@@ -138,11 +138,13 @@ Namespace Traitar.Modules
             Dim traitList As PhenotypeTrait() = traits.ToArray
             ' 基因组目录名规范化之后作为索引：
             ' "Carnobacterium_divergens" <-> "Carnobacterium divergens"
+            ' 目录名一侧还要兼容上游添加的数字流水号前缀：
+            ' "0920_Lactobacillus_jensenii" <-> "Lactobacillus jensenii"
             Dim genomes As New Dictionary(Of String, String)
 
             If counts IsNot Nothing Then
                 For Each genome As KeyValuePair(Of String, Dictionary(Of String, Integer)) In counts
-                    Dim key As String = PfamEmbedding.NormalizeSpeciesName(genome.Key)
+                    Dim key As String = PfamEmbedding.NormalizeGenomeName(genome.Key)
 
                     If key.Length = 0 OrElse genomes.ContainsKey(key) Then
                         Continue For

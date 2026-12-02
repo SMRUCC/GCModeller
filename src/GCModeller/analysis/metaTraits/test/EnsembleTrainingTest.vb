@@ -12,6 +12,7 @@ Imports System.IO
 Imports System.Linq
 Imports Microsoft.VisualBasic.ApplicationServices.Debugging
 Imports Microsoft.VisualBasic.MachineLearning.SVM.StorageProcedure
+Imports SMRUCC.genomics.Analysis.metaTraits
 Imports SMRUCC.genomics.Analysis.metaTraits.Traitar
 Imports SMRUCC.genomics.Analysis.metaTraits.Traitar.Models
 Imports SMRUCC.genomics.Analysis.metaTraits.Traitar.Modules
@@ -32,6 +33,7 @@ Friend Module EnsembleTrainingTest
         Call RunSafe("prediction", Sub() TestPrediction(dataset))
         Call RunSafe("persistence", Sub() TestPersistence(dataset))
         Call RunSafe("svm", Sub() TestSvmCompat(dataset))
+        Call RunSafe("species-name", Sub() TestSpeciesNameMatching())
 
         Dim delta As Integer = Assert.Failures - before
 
@@ -219,6 +221,110 @@ Friend Module EnsembleTrainingTest
     End Sub
 
     ''' <summary>构造二分类 / 三分类 / 回归三个表型的合成训练集</summary>
+    ''' <summary>
+    ''' 上游会在 Pfam 注释结果目录名前加数字流水号
+    ''' （``0920_Lactobacillus_jensenii``），训练集的物种匹配必须兼容这种写法，
+    ''' 同时样本 ID 仍然保留原始目录名
+    ''' </summary>
+    Private Sub TestSpeciesNameMatching()
+        ' --- 1. 前缀剥离规则 ---
+        Call Assert.AreEqual("Lactobacillus_jensenii",
+                             PfamEmbedding.StripNumericPrefix("0920_Lactobacillus_jensenii"),
+                             "下划线分隔的数字前缀")
+        Call Assert.AreEqual("Lactobacillus_jensenii",
+                             PfamEmbedding.StripNumericPrefix("0920-Lactobacillus_jensenii"),
+                             "连字符分隔的数字前缀")
+        Call Assert.AreEqual("Lactobacillus jensenii",
+                             PfamEmbedding.StripNumericPrefix("0920 Lactobacillus jensenii"),
+                             "空格分隔的数字前缀")
+        Call Assert.AreEqual("Lactobacillus_jensenii",
+                             PfamEmbedding.StripNumericPrefix("0920Lactobacillus_jensenii"),
+                             "数字紧贴大写字母的前缀")
+        Call Assert.AreEqual("Lactobacillus_jensenii",
+                             PfamEmbedding.StripNumericPrefix("Lactobacillus_jensenii"),
+                             "没有前缀的名字保持原样")
+        Call Assert.AreEqual("2fold",
+                             PfamEmbedding.StripNumericPrefix("2fold"),
+                             "数字紧贴小写字母的普通标识不应被改动")
+        Call Assert.AreEqual("2024",
+                             PfamEmbedding.StripNumericPrefix("2024"),
+                             "纯数字目录名保持原样")
+        Call Assert.AreEqual("0920_",
+                             PfamEmbedding.StripNumericPrefix("0920_"),
+                             "只有数字与分隔符时保持原样")
+
+        ' --- 2. 匹配键等价性 ---
+        Dim speciesKey As String = PfamEmbedding.NormalizeSpeciesName("Lactobacillus jensenii")
+
+        Call Assert.AreEqual(speciesKey,
+                             PfamEmbedding.NormalizeGenomeName("0920_Lactobacillus_jensenii"),
+                             "带前缀的目录名与标注表物种名规范化之后相等")
+        Call Assert.AreEqual(speciesKey,
+                             PfamEmbedding.NormalizeGenomeName("Lactobacillus_jensenii"),
+                             "不带前缀的目录名仍然等价")
+        Call Assert.Test(PfamEmbedding.NormalizeSpeciesName("0920_Lactobacillus_jensenii") <> speciesKey,
+                         "标注侧使用的 NormalizeSpeciesName 不剥离前缀（因此需要单独的 NormalizeGenomeName）")
+
+        ' --- 3. 训练集装配：counts 的键是带前缀的目录名 ---
+        Dim folders As String() = {
+            "0920_Lactobacillus_jensenii",
+            "0921_Lactobacillus_johnsonii",
+            "0922_Lactococcus_lactis"
+        }
+        Dim names As String() = {
+            "Lactobacillus jensenii",
+            "Lactobacillus johnsonii",
+            "Lactococcus lactis"
+        }
+        Dim pfs As String() = {"PF00001", "PF00002", "PF00003"}
+        Dim counts As New Dictionary(Of String, Dictionary(Of String, Integer))()
+
+        For i As Integer = 0 To folders.Length - 1
+            Dim hits As New Dictionary(Of String, Integer)()
+
+            For Each pf As String In pfs
+                hits(pf) = i + 1
+            Next
+
+            counts(folders(i)) = hits
+        Next
+
+        Dim embedding As New PfamEmbedding With {
+            .dimensionNames = pfs,
+            .encoding = PfamEncoding.NormalizedCount,
+            .minGenomes = 1
+        }
+        Dim traits As PhenotypeTrait() = {
+            New PhenotypeTrait With {
+                .trait_name = "prefix_demo", .data_type = "boolean", .unit = "boolean",
+                .group_1_category = "Demo", .group_2_subcategory = "Prefix"
+            }
+        }
+        Dim annotations As New List(Of TraitAnnotation)()
+
+        For i As Integer = 0 To names.Length - 1
+            annotations.Add(New TraitAnnotation With {
+                .taxon_name = names(i),
+                .trait_name = "prefix_demo",
+                .consensus_value = If(i Mod 2 = 0, "true", "false"),
+                .total_observations = 1
+            })
+        Next
+
+        Dim dataset As TraitTrainingSet = TraitProblemBuilder.Build(annotations, counts, traits, embedding)
+
+        Call DebugAudit.Mark("species-name:samples", dataset.SampleCount())
+        Call Assert.AreEqual(3, dataset.SampleCount(),
+                             $"带数字前缀的目录名应全部匹配上（实际 {dataset.SampleCount()} 个样本）")
+
+        For Each row As SupportVector In dataset.problems.vectors
+            Call Assert.Test(Array.IndexOf(folders, row.id) >= 0,
+                             $"样本 ID 必须保留原始目录名，实际：'{row.id}'")
+            Call Assert.Test(row.labels.ContainsKey("prefix_demo"),
+                             $"样本 '{row.id}' 带有表型标签")
+        Next
+    End Sub
+
     Private Function BuildSyntheticDataset() As TraitTrainingSet
         Dim random As New Random(2026)
         Dim names As String() = Enumerable.Range(1, DIMS).Select(Function(i) $"PF{i:00000}").ToArray()

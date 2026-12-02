@@ -20,8 +20,13 @@ Namespace Traitar.Modules
     Public Module PhenotypeDatasetBuilder
 
         ''' <summary>
-        ''' 读取每个物种目录下的 <c>Pfam.csv</c>（列：ProteinId,Length,Description,Pfam-string,Domain.Ids）。
+        ''' 读取每个物种目录下的 Pfam 注释表
+        ''' （列：ProteinId,Length,Description,Pfam-string,Domain.Ids）。
         ''' </summary>
+        ''' <remarks>
+        ''' 注释文件名由 <see cref="PfamEmbedding.ResolvePfamFile"/> 自动探测，
+        ''' 因此同时兼容上游输出的 ``pfam_annotation.csv`` 与旧的 ``Pfam.csv``。
+        ''' </remarks>
         ''' <param name="dir">包含物种子目录的根目录</param>
         Public Function LoadPfamSets(dir As String) As Dictionary(Of String, PfamString())
             Dim sets As New Dictionary(Of String, PfamString())(StringComparer.Ordinal)
@@ -31,9 +36,9 @@ Namespace Traitar.Modules
             End If
 
             For Each folder As String In Directory.GetDirectories(dir)
-                Dim csv As String = Path.Combine(folder, "Pfam.csv")
+                Dim csv As String = PfamEmbedding.ResolvePfamFile(folder)
 
-                If File.Exists(csv) Then
+                If Not String.IsNullOrEmpty(csv) Then
                     sets(Path.GetFileName(folder)) = csv _
                         .LoadCsv(Of PfamString)(mute:=True) _
                         .ToArray()
