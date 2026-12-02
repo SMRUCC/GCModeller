@@ -1,3 +1,0 @@
-﻿Namespace Traitar
-
-End Namespace
