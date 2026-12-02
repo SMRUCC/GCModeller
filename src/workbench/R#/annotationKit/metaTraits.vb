@@ -419,6 +419,8 @@ Module metaTraitsTool
     ''' 由子进程直接落盘，因此必须同时指定 ``dir``；``ipc = FALSE`` 时退回进程内
     ''' 多线程实现（``dir`` 可以为空，此时模型留在内存中返回）。
     ''' 当找不到可用的 ``batch`` 运行时时，会自动回退到多线程实现。
+    ''' 
+    ''' 对于IPC并行，在Linux docker容器中会使用/dev/shm共享内存来传递数据，但是docker容器默认的shm大小仅为64MB，可能会导致内存不足的错误而无法启动IPC并行。可以通过在运行docker时添加参数--shm-size=32g来增加共享内存大小。
     ''' </param>
     <ExportAPI("train.phenotype_models")>
     <RApiReturn(GetType(ModelLoader))>
