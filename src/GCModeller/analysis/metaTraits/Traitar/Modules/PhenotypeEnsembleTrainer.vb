@@ -325,9 +325,9 @@ Namespace Traitar.Modules
         ''' <param name="dataset">训练数据集</param>
         ''' <param name="repository">模型仓库目录（必须指定）</param>
         ''' <param name="onIndex">每完成一个表型时的索引回调（可用于进度显示）</param>
-        Public Function TrainEachPersist(dataset As TraitTrainingSet,
-                                        repository As String,
-                                        Optional onIndex As Action(Of PhenotypeModelIndex) = Nothing) As ModelLoader
+        Public Function TrainEachPersist(dataset As TraitTrainingSet, repository As String,
+                                         Optional onIndex As Action(Of PhenotypeModelIndex) = Nothing,
+                                         Optional enableFallback As Boolean = False) As ModelLoader
             If dataset Is Nothing Then
                 Throw New ArgumentNullException(NameOf(dataset))
             End If
@@ -356,16 +356,20 @@ Namespace Traitar.Modules
 
             If ipcMode Then
                 If traits.Length <= 1 Then
-                    ipcMode = False
                     fallbackReason = $"only {traits.Length} trait(s) to train"
                 Else
                     Dim batchPath As String = Ipc.PhenotypeIpcTrainer.ResolveBatchPath(IpcBatchPath)
 
                     If batchPath Is Nothing Then
-                        ipcMode = False
                         fallbackReason = $"the batch runtime ('{Ipc.PhenotypeIpcTrainer.BATCH_ASSEMBLY}' + " &
                                          $"'{Ipc.PhenotypeIpcTrainer.BATCH_RUNTIME_CONFIG}') was not found"
                     End If
+                End If
+
+                If enableFallback Then
+                    ipcMode = False
+                Else
+                    Throw New InvalidProgramException("Run training task error: " & fallbackReason)
                 End If
             End If
 

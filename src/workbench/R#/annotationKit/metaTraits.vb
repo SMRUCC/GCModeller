@@ -486,15 +486,15 @@ Module metaTraitsTool
         ' 环境不可用时自动回退到进程内多线程。
         If Not String.IsNullOrEmpty(dir) Then
             Return trainer.TrainEachPersist(dataset, dir)
+        Else
+            Dim models As Dictionary(Of String, PhenotypeModel) = trainer.TrainAll(dataset)
+
+            Return New ModelLoader With {
+                .Models = models,
+                .Embedding = dataset.embedding,
+                .Directory = Nothing
+            }
         End If
-
-        Dim models As Dictionary(Of String, PhenotypeModel) = trainer.TrainAll(dataset)
-
-        Return New ModelLoader With {
-            .Models = models,
-            .Embedding = dataset.embedding,
-            .Directory = Nothing
-        }
     End Function
 
     ''' <summary>

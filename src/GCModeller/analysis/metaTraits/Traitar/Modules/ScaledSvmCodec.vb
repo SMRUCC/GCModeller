@@ -89,7 +89,7 @@ Namespace Traitar.Modules
         End Function
 
         Public Function LoadModel(manifest As ModelManifest, bundle As ModelBundle) As Object Implements IModelCodec.LoadModel
-            Dim relative As String
+            Dim relative As String = Nothing
 
             If manifest.data Is Nothing OrElse Not manifest.data.TryGetValue("svmModel", relative) Then
                 Throw New InvalidDataException("the scaled svm manifest has no 'svmModel' data file!")

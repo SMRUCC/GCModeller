@@ -279,6 +279,8 @@ Namespace Traitar
 
                         If file Is Nothing Then
                             Return
+                        Else
+                            Call $"load pfam annotation: {genomeDir.BaseName}".debug
                         End If
 
                         Dim proteins As List(Of PfamString)
