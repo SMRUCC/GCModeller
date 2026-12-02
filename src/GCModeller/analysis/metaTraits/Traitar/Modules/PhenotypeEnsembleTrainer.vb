@@ -8,13 +8,10 @@
 '   4. 单个基学习器失败只记录状态，不中断整个集成模型的训练。
 ' ============================================================================
 
-Imports System
-Imports System.Collections.Generic
-Imports System.Linq
 Imports System.Runtime
 Imports Microsoft.VisualBasic.MachineLearning.Bootstrapping.Ensemble
 Imports Microsoft.VisualBasic.MachineLearning.SVM.StorageProcedure
-Imports Microsoft.VisualBasic.Serialization.JSON
+Imports Microsoft.VisualBasic.Math.SIMD
 Imports SMRUCC.genomics.Analysis.metaTraits.Traitar.Models
 
 Namespace Traitar.Modules
@@ -252,7 +249,7 @@ Namespace Traitar.Modules
                 End Sub
 
             If Parallel AndAlso traits.Length > 1 Then
-                Dim options As New System.Threading.Tasks.ParallelOptions With {.MaxDegreeOfParallelism = effective}
+                Dim options As New ParallelOptions With {.MaxDegreeOfParallelism = effective}
 
                 ' 阻塞式限流会让线程池饿死，先抬高最小线程数
                 Call TrainingParallelism.EnsureThreadPool(total + LearnerLanes.NonScalingLanes + 4)
@@ -299,12 +296,12 @@ Namespace Traitar.Modules
             Private ReadOnly previous As Boolean
 
             Public Sub New()
-                Me.previous = Microsoft.VisualBasic.Math.SIMD.SimdParallel.Enable
-                Microsoft.VisualBasic.Math.SIMD.SimdParallel.Enable = False
+                Me.previous = SimdParallel.Enable
+                SimdParallel.Enable = False
             End Sub
 
             Public Sub Dispose() Implements IDisposable.Dispose
-                Microsoft.VisualBasic.Math.SIMD.SimdParallel.Enable = previous
+                SimdParallel.Enable = previous
             End Sub
         End Class
 
@@ -447,7 +444,7 @@ Namespace Traitar.Modules
                 .Classifier = voting
             }
             result.Status = "trained"
-            result.CVScore = AverageScore(members)
+            result.CVScore = AverageCVScore(members)
 
             Return result
         End Function
@@ -474,9 +471,7 @@ Namespace Traitar.Modules
 
             Dim specs As EnsembleLearnerSpec() = EnsembleLearnerFactory.CreateRegressors(dims, Compact, labels.Length)
             Dim learners As IRegressorLearner() = specs.Select(Function(s) s.Regressor).ToArray()
-            Dim weight As EnsembleWeightResult = ResolveWeights(
-                learners.Length,
-                Function() EnsembleWeighting.EstimateRegressorWeights(learners, x, y, Folds, Seed, innerDegree))
+            Dim weight As EnsembleWeightResult = ResolveWeights(learners.Length, Function() EnsembleWeighting.EstimateRegressorWeights(learners, x, y, Folds, Seed, innerDegree))
             Dim trained As New List(Of IRegressor)()
             Dim used As New List(Of EnsembleLearnerSpec)()
             Dim scores As New List(Of Double)()
@@ -514,7 +509,7 @@ Namespace Traitar.Modules
                 .Regressor = voting
             }
             result.Status = "trained"
-            result.CVScore = AverageScore(members)
+            result.CVScore = AverageCVScore(members)
 
             Return result
         End Function
@@ -545,7 +540,7 @@ Namespace Traitar.Modules
                 Return fitted
             End If
 
-            Dim options As New System.Threading.Tasks.ParallelOptions With {
+            Dim options As New ParallelOptions With {
                 .MaxDegreeOfParallelism = Math.Min(degree, learners.Length)
             }
 
@@ -578,7 +573,7 @@ Namespace Traitar.Modules
                 Return fitted
             End If
 
-            Dim options As New System.Threading.Tasks.ParallelOptions With {
+            Dim options As New ParallelOptions With {
                 .MaxDegreeOfParallelism = Math.Min(degree, learners.Length)
             }
 
@@ -636,7 +631,7 @@ Namespace Traitar.Modules
             Return members
         End Function
 
-        Private Function AverageScore(members As EnsembleMember()) As Double
+        Private Function AverageCVScore(members As EnsembleMember()) As Double
             If members Is Nothing OrElse members.Length = 0 Then
                 Return 0.0R
             End If
@@ -650,8 +645,10 @@ Namespace Traitar.Modules
 
             If Not String.IsNullOrEmpty(TraitFilter) Then
                 query = query.Where(
-                    Function(t) t.trait_name IsNot Nothing AndAlso
-                                t.trait_name.IndexOf(TraitFilter, StringComparison.OrdinalIgnoreCase) >= 0)
+                    Function(t)
+                        Return t.trait_name IsNot Nothing AndAlso
+                               t.trait_name.IndexOf(TraitFilter, StringComparison.OrdinalIgnoreCase) >= 0
+                    End Function)
             End If
 
             Return query.ToArray()
@@ -665,12 +662,16 @@ Namespace Traitar.Modules
             Dim counts As New Dictionary(Of String, Integer)(StringComparer.Ordinal)
 
             For Each trait As PhenotypeTrait In traits
-                counts(trait.trait_name) = dataset.problems.vectors.Count(
-                    Function(v) v.labels IsNot Nothing AndAlso v.labels.ContainsKey(trait.trait_name))
+                counts(trait.trait_name) = dataset.problems.vectors _
+                    .Count(Function(v)
+                               Return v.labels IsNot Nothing AndAlso v.labels.ContainsKey(trait.trait_name)
+                           End Function)
             Next
 
             Dim ordered As IEnumerable(Of PhenotypeTrait) = traits _
-                .OrderByDescending(Function(t) If(counts.ContainsKey(t.trait_name), counts(t.trait_name), 0)) _
+                .OrderByDescending(Function(t)
+                                       Return If(counts.ContainsKey(t.trait_name), counts(t.trait_name), 0)
+                                   End Function) _
                 .ThenBy(Function(t) t.trait_name, StringComparer.Ordinal)
 
             If TopN > 0 Then
