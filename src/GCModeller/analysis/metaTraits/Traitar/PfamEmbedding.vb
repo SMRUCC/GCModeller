@@ -19,10 +19,16 @@
 Imports System.Collections.Concurrent
 Imports System.Text
 Imports System.Text.RegularExpressions
+Imports System.Threading
 Imports Microsoft.VisualBasic.ApplicationServices.Terminal.ProgressBar.Tqdm
+Imports Microsoft.VisualBasic.ComponentModel.DataSourceModel
 Imports Microsoft.VisualBasic.Data.Framework
+Imports Microsoft.VisualBasic.FileIO
+Imports Microsoft.VisualBasic.Linq
 Imports Microsoft.VisualBasic.MachineLearning.SVM
+Imports Microsoft.VisualBasic.MachineLearning.XGBoost.tree
 Imports Microsoft.VisualBasic.Serialization.JSON
+Imports SMRUCC.genomics.Assembly.NCBI.COG.COGs
 Imports SMRUCC.genomics.ProteinModel
 
 Namespace Traitar
@@ -158,7 +164,7 @@ Namespace Traitar
                                                Optional minGenomes As Integer = 1,
                                                Optional encoding As PfamEncoding = PfamEncoding.NormalizedCount) As PfamEmbedding
 
-            Dim counts As New Dictionary(Of String, Dictionary(Of String, Integer))
+            Dim counts As New ProfileMatrix
 
             If pfams IsNot Nothing Then
                 For Each genome As KeyValuePair(Of String, PfamString()) In pfams
@@ -166,7 +172,7 @@ Namespace Traitar
                         Continue For
                     End If
 
-                    counts(genome.Key) = CountDomains(genome.Value)
+                    Call counts.Add(genome.Key, CountDomains(genome.Value))
                 Next
             End If
 
@@ -183,10 +189,7 @@ Namespace Traitar
         ''' <param name="counts">基因组名 -> （PF 编号 -> 命中次数）</param>
         ''' <param name="minGenomes">词表剪枝阈值，默认为 1（不剪枝）</param>
         ''' <param name="encoding">编码方式</param>
-        Public Shared Function BuildVocabularyFromCounts(counts As IDictionary(Of String, Dictionary(Of String, Integer)),
-                                                         Optional minGenomes As Integer = 1,
-                                                         Optional encoding As PfamEncoding = PfamEncoding.NormalizedCount) As PfamEmbedding
-
+        Public Shared Function BuildVocabularyFromCounts(counts As ProfileMatrix, Optional minGenomes As Integer = 1, Optional encoding As PfamEncoding = PfamEncoding.NormalizedCount) As PfamEmbedding
             If minGenomes < 1 Then
                 minGenomes = 1
             End If
@@ -195,12 +198,14 @@ Namespace Traitar
             Dim df As New Dictionary(Of String, Integer)
 
             If counts IsNot Nothing Then
-                For Each genome As KeyValuePair(Of String, Dictionary(Of String, Integer)) In counts
-                    If genome.Value Is Nothing Then
+                For Each genomeName As String In counts.names
+                    Dim genome As Dictionary(Of String, Integer) = counts(genomeName)
+
+                    If genome Is Nothing Then
                         Continue For
                     End If
 
-                    For Each id As String In genome.Value.Keys
+                    For Each id As String In genome.Keys
                         Dim n As Integer = 0
 
                         If df.TryGetValue(id, n) Then
@@ -244,94 +249,88 @@ Namespace Traitar
         ''' </param>
         Public Shared Function LoadCounts(dir As String,
                                           Optional filename As String = Nothing,
-                                          Optional threads As Integer = 0) As Dictionary(Of String, Dictionary(Of String, Integer))
+                                          Optional threads As Integer = 0) As ProfileMatrix
 
-            Dim result As New Dictionary(Of String, Dictionary(Of String, Integer))
+            Dim result As New ProfileMatrix
 
             If dir Is Nothing OrElse Not System.IO.Directory.Exists(dir) Then
                 Return result
             End If
 
-            Dim genomes As String() = System.IO.Directory.GetDirectories(dir)
-            Dim degree As Integer = If(threads > 0,
-                                       Math.Min(threads, Environment.ProcessorCount),
-                                       Environment.ProcessorCount)
-            Dim parsed As New ConcurrentDictionary(Of String, Dictionary(Of String, Integer))
+            Dim genomes As String() = ResolvePfamFiles(dir, filename).SafeQuery.ToArray
+            Dim degree As Integer = If(threads > 0, Math.Min(threads, Environment.ProcessorCount), Environment.ProcessorCount)
+            Dim parsed As ConcurrentDictionary(Of String, Dictionary(Of String, Integer))
 
             ' CSV 解析（反射 + 字符串拆分）是纯 CPU 操作，按基因组并行可以把
             ' 1000+ 个文件的准备时间从分钟级压到十几秒；每个并发槽位只驻留
             ' 一个基因组的蛋白质组（约 2~3MB）
             If degree > 1 AndAlso genomes.Length > 1 Then
-                Dim options As New ParallelOptions With {
-                    .MaxDegreeOfParallelism = degree
-                }
-                ' CSV 读取器在第一次解析某个类型时会填充「字段映射」的静态缓存，
-                ' 该缓存不是并发安全的：多个线程同时首次解析会抛出
-                ' 「A concurrent update was performed on this collection」。
-                ' 这里让第一个线程串行预热，其余线程等待预热完成后再并行解析。
-                Dim warmup As New Threading.ManualResetEventSlim(initialState:=False)
-                Dim warming As Integer = 0
-
-                Call Parallel.ForEach(genomes, options,
-                    Sub(genomeDir)
-                        Dim name As String = System.IO.Path.GetFileName(genomeDir)
-                        Dim file As String = ResolvePfamFile(genomeDir, filename)
-
-                        If file Is Nothing Then
-                            Return
-                        Else
-                            Call $"load pfam annotation: {genomeDir.BaseName}".debug
-                        End If
-
-                        Dim proteins As List(Of PfamString)
-
-                        If Threading.Interlocked.CompareExchange(warming, 1, 0) = 0 Then
-                            Try
-                                proteins = file.LoadCsv(Of PfamString)(mute:=True)
-                            Finally
-                                Call warmup.Set()
-                            End Try
-                        Else
-                            Call warmup.Wait()
-                            proteins = file.LoadCsv(Of PfamString)(mute:=True)
-                        End If
-
-                        parsed(name) = CountDomains(proteins)
-                    End Sub)
+                parsed = ParseParallel(genomes, degree)
             Else
-                Dim bar As ProgressBar = Nothing
-
-                For Each genomeDir As String In TqdmWrapper.Wrap(genomes, bar:=bar)
-                    Dim name As String = System.IO.Path.GetFileName(genomeDir)
-                    Dim file As String = ResolvePfamFile(genomeDir, filename)
-
-                    Call bar.SetLabel(genomeDir.BaseName)
-
-                    If file Is Nothing Then
-                        Continue For
-                    End If
-
-                    Dim proteins As List(Of PfamString) = file.LoadCsv(Of PfamString)(mute:=True)
-
-                    parsed(name) = CountDomains(proteins)
-                Next
+                parsed = ParseSequential(genomes)
             End If
 
             ' 并行读取之后按基因组名排序重建，保证下游的训练集行顺序（以及
             ' 交叉验证的折划分）与串行读取完全一致，结果可复现
             For Each name As String In parsed.Keys.OrderBy(Function(n) n, StringComparer.Ordinal)
-                result(name) = parsed(name)
+                result.Add(name, parsed(name))
             Next
 
             Return result
         End Function
 
-        ''' <summary>候选的 Pfam 注释文件名（按优先级）</summary>
-        Private Shared ReadOnly pfamFileCandidates As String() = {"pfam_annotation.csv", "Pfam.csv", "pfam.csv"}
+        Private Shared Function ParseParallel(genomes As String(), degree As Integer) As ConcurrentDictionary(Of String, Dictionary(Of String, Integer))
+            Dim parsed As New ConcurrentDictionary(Of String, Dictionary(Of String, Integer))
+            Dim options As New ParallelOptions With {.MaxDegreeOfParallelism = degree}
+            ' CSV 读取器在第一次解析某个类型时会填充「字段映射」的静态缓存，
+            ' 该缓存不是并发安全的：多个线程同时首次解析会抛出
+            ' 「A concurrent update was performed on this collection」。
+            ' 这里让第一个线程串行预热，其余线程等待预热完成后再并行解析。
+            Dim warmup As New ManualResetEventSlim(initialState:=False)
+            Dim warming As Integer = 0
+
+            Call Parallel.ForEach(genomes, options,
+                 body:=Sub(genomeFile)
+                           Dim name As String = genomeFile.BaseName
+                           Dim proteins As List(Of PfamString)
+
+                           Call $"load pfam annotation: {genomeFile.BaseName}".debug
+
+                           If Interlocked.CompareExchange(warming, 1, 0) = 0 Then
+                               Try
+                                   proteins = genomeFile.LoadCsv(Of PfamString)(mute:=True)
+                               Finally
+                                   Call warmup.Set()
+                               End Try
+                           Else
+                               Call warmup.Wait()
+                               proteins = genomeFile.LoadCsv(Of PfamString)(mute:=True)
+                           End If
+
+                           parsed(name) = CountDomains(proteins)
+                       End Sub)
+
+            Return parsed
+        End Function
+
+        Private Shared Function ParseSequential(genomes As String()) As ConcurrentDictionary(Of String, Dictionary(Of String, Integer))
+            Dim parsed As New ConcurrentDictionary(Of String, Dictionary(Of String, Integer))
+            Dim bar As ProgressBar = Nothing
+
+            For Each genomeFile As String In TqdmWrapper.Wrap(genomes, bar:=bar)
+                Dim name As String = genomeFile.BaseName
+                Dim proteins As List(Of PfamString) = genomeFile.LoadCsv(Of PfamString)(mute:=True)
+
+                Call parsed.TryAdd(name, CountDomains(proteins))
+                Call bar.SetLabel(genomeFile.BaseName)
+            Next
+
+            Return parsed
+        End Function
 
         ''' <summary>
         ''' 在基因组目录下定位 Pfam 注释文件；<paramref name="filename"/> 为空时按
-        ''' <see cref="pfamFileCandidates"/> 依次探测。
+        ''' "pfamFileCandidates" 依次探测。
         ''' </summary>
         ''' <remarks>
         ''' 上游数据处理流程输出的注释文件名可能是 ``pfam_annotation.csv``，
@@ -340,20 +339,34 @@ Namespace Traitar
         ''' <param name="genomeDir">单个基因组的目录</param>
         ''' <param name="filename">显式指定的注释文件名；为空时自动探测</param>
         ''' <returns>注释文件的完整路径；找不到时返回 <c>Nothing</c></returns>
-        Public Shared Function ResolvePfamFile(genomeDir As String, Optional filename As String = Nothing) As String
-            If Not String.IsNullOrEmpty(filename) Then
-                Dim path As String = System.IO.Path.Combine(genomeDir, filename)
+        Public Shared Function ResolvePfamFiles(genomeDir As String, Optional filename As String = Nothing) As IEnumerable(Of String)
+            Dim files As Dictionary(Of String, String)
+            Dim glob As New Glob(genomeDir)
 
-                Return If(System.IO.File.Exists(path), path, Nothing)
+            ' 候选的 Pfam 注释文件名（按优先级）
+            Static pfamFileCandidates As String() = {"pfam_annotation.csv", "Pfam.csv", "pfam.csv"}
+
+            If Not String.IsNullOrEmpty(filename) Then
+                files = glob.GlobFiles(filename)
+
+                If files.Any Then
+                    Return files.Values
+                End If
             End If
 
             For Each candidate As String In pfamFileCandidates
-                Dim path As String = System.IO.Path.Combine(genomeDir, candidate)
+                files = glob.GlobFiles(candidate)
 
-                If System.IO.File.Exists(path) Then
-                    Return path
+                If files.Any Then
+                    Return files.Values
                 End If
             Next
+
+            files = glob.GlobTopFiles("*.csv")
+
+            If files.Any Then
+                Return files.Values
+            End If
 
             Return Nothing
         End Function
