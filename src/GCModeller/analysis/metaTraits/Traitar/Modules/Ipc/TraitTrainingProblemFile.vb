@@ -39,7 +39,28 @@ Namespace Traitar.Modules.Ipc
         Public Const MAGIC As Integer = &H4D545042
 
         ''' <summary>当前格式版本</summary>
-        Public Const VERSION As Integer = 1
+        ''' <remarks>
+        ''' v1：稠密 <c>Double</c> 矩阵；
+        ''' v2：头部之后多一个 layout 字节，主体可以是稀疏（索引 + float32 值）。
+        ''' 读端仍然兼容 v1。
+        ''' </remarks>
+        Public Const VERSION As Integer = 2
+
+        ''' <summary>稠密矩阵布局（v1 的默认布局）</summary>
+        Public Const LAYOUT_DENSE As Byte = 0
+
+        ''' <summary>稀疏布局：逐行 <c>nnz + Int32[nnz] 索引 + Single[nnz] 值</c></summary>
+        Public Const LAYOUT_SPARSE As Byte = 1
+
+        ''' <summary>
+        ''' 单份 IPC 载荷允许的上限字节数。
+        ''' </summary>
+        ''' <remarks>
+        ''' IPC 框架最终把载荷读成单个 <c>Byte()</c>，受 <c>int.MaxValue</c> 约束；
+        ''' 这里留出安全余量（1.5 GB），在序列化**之前**就把超限的数据拦下来，
+        ''' 避免出现含义模糊的 <c>IOException: Stream was too long</c>。
+        ''' </remarks>
+        Public Const MAX_PAYLOAD_BYTES As Long = 1500L * 1024 * 1024
 
         Public Function BufferInMemory(obj As Object) As Boolean Implements IEmitStream.BufferInMemory
             ' 载荷通常有几十 MB，走 SocketRef 的临时文件通道比整块驻留内存更省
@@ -92,26 +113,52 @@ Namespace Traitar.Modules.Ipc
                     Next
                 End If
 
-                ' 特征矩阵：行优先连续块，避免逐个 Double 调用 BinaryWriter
-                If samples > 0 AndAlso dims > 0 Then
-                    Dim rowBytes As Byte() = New Byte(dims * 8 - 1) {}
+                ' 特征矩阵：主进程侧一律走稀疏（稠密矩阵在上万样本 × 上万维度时
+                ' 会超过 IPC 框架 2 GB 的流上限）；稠密布局仅用于兼容旧数据
+                Dim sparse As SparseFeatureRow() = problem.Sparse
+                Dim layout As Byte = If(sparse IsNot Nothing, LAYOUT_SPARSE, LAYOUT_DENSE)
 
+                Call writer.Write(layout)
+
+                If layout = LAYOUT_SPARSE Then
                     For i As Integer = 0 To samples - 1
-                        Dim row As Double() = If(problem.X Is Nothing, Nothing, problem.X(i))
-                        Dim width As Integer = If(row Is Nothing, 0, Math.Min(dims, row.Length))
+                        Dim row As SparseFeatureRow = If(i < sparse.Length, sparse(i), SparseFeatureRow.Empty)
+                        Dim nnz As Integer = row.Count
 
-                        If width = dims Then
-                            Call System.Buffer.BlockCopy(row, 0, rowBytes, 0, rowBytes.Length)
-                        Else
-                            ' 缺失的维度补 0（与 EnsembleFeatureMatrix 的补零语义一致）
-                            Array.Clear(rowBytes, 0, rowBytes.Length)
-                            If width > 0 Then
-                                Call System.Buffer.BlockCopy(row, 0, rowBytes, 0, width * 8)
-                            End If
+                        Call writer.Write(nnz)
+
+                        If nnz > 0 Then
+                            Dim indexBytes As Byte() = New Byte(nnz * 4 - 1) {}
+                            Dim valueBytes As Byte() = New Byte(nnz * 4 - 1) {}
+
+                            Call System.Buffer.BlockCopy(row.Indices, 0, indexBytes, 0, indexBytes.Length)
+                            Call System.Buffer.BlockCopy(row.Values, 0, valueBytes, 0, valueBytes.Length)
+                            Call writer.Write(indexBytes)
+                            Call writer.Write(valueBytes)
                         End If
-
-                        Call writer.Write(rowBytes)
                     Next
+                Else
+                    ' 稠密布局：行优先连续块，避免逐个 Double 调用 BinaryWriter
+                    If samples > 0 AndAlso dims > 0 Then
+                        Dim rowBytes As Byte() = New Byte(dims * 8 - 1) {}
+
+                        For i As Integer = 0 To samples - 1
+                            Dim row As Double() = If(problem.X Is Nothing, Nothing, problem.X(i))
+                            Dim width As Integer = If(row Is Nothing, 0, Math.Min(dims, row.Length))
+
+                            If width = dims Then
+                                Call System.Buffer.BlockCopy(row, 0, rowBytes, 0, rowBytes.Length)
+                            Else
+                                ' 缺失的维度补 0（与 EnsembleFeatureMatrix 的补零语义一致）
+                                Array.Clear(rowBytes, 0, rowBytes.Length)
+                                If width > 0 Then
+                                    Call System.Buffer.BlockCopy(row, 0, rowBytes, 0, width * 8)
+                                End If
+                            End If
+
+                            Call writer.Write(rowBytes)
+                        Next
+                    End If
                 End If
 
                 For i As Integer = 0 To samples - 1
@@ -123,9 +170,19 @@ Namespace Traitar.Modules.Ipc
         End Function
 
         Public Function WriteBuffer(obj As Object) As Stream Implements IEmitStream.WriteBuffer
+            Dim problem As TraitTrainingProblem = TryCast(obj, TraitTrainingProblem)
+
+            If problem Is Nothing Then
+                Throw New ArgumentException($"the target object is not a {NameOf(TraitTrainingProblem)}!", NameOf(obj))
+            End If
+
+            ' 在分配 MemoryStream 之前就把体积超限的载荷拦下来：框架侧最终会把
+            ' 这条流读成单个 Byte()，超过 2 GB 只会得到一个看不懂的 IOException
+            Call guardPayloadSize(problem)
+
             Dim memory As New MemoryStream()
 
-            Call Me.WriteBuffer(obj, memory)
+            Call Me.WriteBuffer(problem, memory)
             Call memory.Seek(0, SeekOrigin.Begin)
 
             Return memory
@@ -145,8 +202,9 @@ Namespace Traitar.Modules.Ipc
 
                 Dim version As Integer = reader.ReadInt32()
 
-                If version <> VERSION Then
-                    Throw New InvalidDataException($"unsupported {NameOf(TraitTrainingProblem)} buffer version: {version}, expected={VERSION}")
+                ' v1（纯稠密）的旧载荷仍然要能读：版本 1 没有 layout 字节
+                If version <> 1 AndAlso version <> VERSION Then
+                    Throw New InvalidDataException($"unsupported {NameOf(TraitTrainingProblem)} buffer version: {version}, expected=1 or {VERSION}")
                 End If
 
                 Dim problem As New TraitTrainingProblem With {
@@ -183,11 +241,46 @@ Namespace Traitar.Modules.Ipc
                     problem.ManualWeights = weights
                 End If
 
+                Dim layout As Byte = If(version >= 2, reader.ReadByte(), LAYOUT_DENSE)
+
                 If samples > 0 Then
                     Dim dims As Integer = Math.Max(0, problem.Dims)
                     Dim x As Double()() = New Double(samples - 1)() {}
 
-                    If dims > 0 Then
+                    If layout = LAYOUT_SPARSE Then
+                        ' 稀疏布局：逐行读 nnz + 索引 + float32 值，并**直接展开成稠密行**，
+                        ' 避免稀疏与稠密两份数据同时驻留
+                        For i As Integer = 0 To samples - 1
+                            Dim nnz As Integer = reader.ReadInt32()
+                            Dim row As Double() = If(dims > 0, New Double(dims - 1) {}, New Double() {})
+
+                            If nnz > 0 Then
+                                Dim indexBytes As Byte() = reader.ReadBytes(nnz * 4)
+                                Dim valueBytes As Byte() = reader.ReadBytes(nnz * 4)
+
+                                If indexBytes.Length <> nnz * 4 OrElse valueBytes.Length <> nnz * 4 Then
+                                    Throw New InvalidDataException(
+                                        $"truncated {NameOf(TraitTrainingProblem)} sparse row {i}: expects {nnz * 8} bytes")
+                                End If
+
+                                Dim slots As Integer() = New Integer(nnz - 1) {}
+                                Dim values As Single() = New Single(nnz - 1) {}
+
+                                Call System.Buffer.BlockCopy(indexBytes, 0, slots, 0, indexBytes.Length)
+                                Call System.Buffer.BlockCopy(valueBytes, 0, values, 0, valueBytes.Length)
+
+                                For k As Integer = 0 To nnz - 1
+                                    Dim column As Integer = slots(k)
+
+                                    If column >= 0 AndAlso column < dims Then
+                                        row(column) = values(k)
+                                    End If
+                                Next
+                            End If
+
+                            x(i) = row
+                        Next
+                    ElseIf dims > 0 Then
                         Dim rowBytes As Byte() = New Byte(dims * 8 - 1) {}
 
                         For i As Integer = 0 To samples - 1
@@ -209,6 +302,8 @@ Namespace Traitar.Modules.Ipc
                     End If
 
                     problem.X = x
+                    ' 子进程只需要稠密矩阵，稀疏副本读出来就丢掉
+                    problem.Sparse = Nothing
 
                     Dim labels As String() = New String(samples - 1) {}
 
@@ -224,6 +319,68 @@ Namespace Traitar.Modules.Ipc
 
                 Return problem
             End Using
+        End Function
+
+        ''' <summary>
+        ''' 估算一份载荷序列化之后的字节数（稀疏布局按每行 nnz 计算）。
+        ''' </summary>
+        ''' <remarks>
+        ''' 纯算术，毫秒级完成；用于在分配 <see cref="MemoryStream"/> 之前做体积守卫。
+        ''' </remarks>
+        Public Shared Function EstimatePayloadBytes(problem As TraitTrainingProblem) As Long
+            If problem Is Nothing Then
+                Return 0
+            End If
+
+            Dim samples As Integer = problem.SampleCount
+            Dim dims As Integer = Math.Max(0, problem.Dims)
+            Dim bytes As Long = 512
+
+            bytes += stringBytes(problem.Repository)
+            bytes += stringBytes(problem.TraitName)
+            bytes += stringBytes(problem.DataType)
+            bytes += stringBytes(problem.Unit)
+            bytes += stringBytes(problem.Group1)
+            bytes += stringBytes(problem.Group2)
+            bytes += If(problem.ManualWeights Is Nothing, 4L, 4L + problem.ManualWeights.Length * 8L)
+
+            If problem.Sparse IsNot Nothing Then
+                For i As Integer = 0 To samples - 1
+                    Dim row As SparseFeatureRow = If(i < problem.Sparse.Length, problem.Sparse(i), SparseFeatureRow.Empty)
+
+                    ' 4 字节 nnz + 每个非零元 4 字节列号 + 4 字节 float32 值
+                    bytes += 4L + row.Count * 8L
+                Next
+            ElseIf problem.X IsNot Nothing Then
+                bytes += CLng(samples) * dims * 8L
+            End If
+
+            For i As Integer = 0 To samples - 1
+                Dim label As String = If(problem.Labels Is Nothing OrElse i >= problem.Labels.Length, Nothing, problem.Labels(i))
+
+                bytes += stringBytes(label)
+            Next
+
+            Return bytes
+        End Function
+
+        ''' <summary>体积超限时抛出含义明确的 <see cref="TraitPayloadTooLargeException"/></summary>
+        Private Shared Sub guardPayloadSize(problem As TraitTrainingProblem)
+            Dim estimated As Long = EstimatePayloadBytes(problem)
+
+            If estimated > MAX_PAYLOAD_BYTES Then
+                Throw TraitPayloadTooLargeException.Create(
+                    problem.TraitName, problem.SampleCount, problem.Dims, estimated, MAX_PAYLOAD_BYTES)
+            End If
+        End Sub
+
+        ''' <summary>字符串在缓冲区里的字节数（Int32 长度前缀 + UTF8）</summary>
+        Private Shared Function stringBytes(value As String) As Long
+            If value Is Nothing Then
+                Return 4
+            End If
+
+            Return 4L + Text.Encoding.UTF8.GetByteCount(value)
         End Function
 
         Private Shared Sub writeString(writer As BinaryWriter, value As String)

@@ -35,6 +35,7 @@ Friend Module EnsembleTrainingTest
         Call RunSafe("persistence", Sub() TestPersistence(dataset))
         Call RunSafe("svm", Sub() TestSvmCompat(dataset))
         Call RunSafe("species-name", Sub() TestSpeciesNameMatching())
+        Call RunSafe("strain-sampling", Sub() TestStrainSampling())
 
         Dim delta As Integer = Assert.Failures - before
 
@@ -419,6 +420,73 @@ Friend Module EnsembleTrainingTest
         Dim exactSet As TraitTrainingSet = TraitProblemBuilder.Build(annotations, exact, traits, embedding)
 
         Call Assert.AreEqual(1, exactSet.SampleCount(), "物种级（精确匹配）行为保持不变")
+    End Sub
+
+    ''' <summary>
+    ''' 物种级别的样本抽样：每个物种保留固定数量的菌株，结果可复现
+    ''' </summary>
+    ''' <remarks>
+    ''' 菌株级数据里同一个物种常有几十上百个菌株，全量训练既慢又吃内存；
+    ''' 按「属名 + 种加词」分组后每个物种只留几个代表样本。
+    ''' </remarks>
+    Private Sub TestStrainSampling()
+        ' 物种键：只取前两段，数字流水号前缀先被剥离
+        Call Assert.AreEqual("Acetilactobacillus jinshanensis",
+                             PfamEmbedding.SpeciesKey("Acetilactobacillus jinshanensis BJ01"),
+                             "菌株名 -> 属名 + 种加词")
+        Call Assert.AreEqual("Lactobacillus jensenii",
+                             PfamEmbedding.SpeciesKey("0920_Lactobacillus_jensenii"),
+                             "带流水号下划线的目录名")
+        Call Assert.AreEqual("Lactobacillus jensenii",
+                             PfamEmbedding.SpeciesKey("Lactobacillus_jensenii"),
+                             "不带流水号的目录名")
+        Call Assert.AreEqual("Singleton",
+                             PfamEmbedding.SpeciesKey("Singleton"),
+                             "只有一段的名字原样作为物种键")
+
+        ' 三个物种：前两个各 7 个菌株（超过 5），第三个只有 2 个（不足 5）
+        Dim names As New List(Of String)()
+
+        For i As Integer = 1 To 7
+            Call names.Add($"Acetilactobacillus jinshanensis S{i:D2}")
+            Call names.Add($"Lactococcus lactis X{i:D2}")
+        Next
+
+        Call names.Add("Bacillus subtilis A")
+        Call names.Add("Bacillus subtilis B")
+
+        Dim picked As HashSet(Of String) = PfamEmbedding.SamplePerSpecies(names, 5, 1234)
+
+        Call Assert.AreEqual(12, picked.Count, $"5 + 5 + 2 = 12 个样本（实际 {picked.Count}）")
+
+        Dim perSpecies As New Dictionary(Of String, Integer)()
+
+        For Each name As String In picked
+            Dim key As String = PfamEmbedding.SpeciesKey(name)
+            Dim n As Integer = 0
+
+            Call perSpecies.TryGetValue(key, n)
+            perSpecies(key) = n + 1
+        Next
+
+        Call Assert.AreEqual(5, If(perSpecies.ContainsKey("Acetilactobacillus jinshanensis"), perSpecies("Acetilactobacillus jinshanensis"), 0),
+                             "第一个物种抽到 5 个")
+        Call Assert.AreEqual(5, If(perSpecies.ContainsKey("Lactococcus lactis"), perSpecies("Lactococcus lactis"), 0),
+                             "第二个物种抽到 5 个")
+        Call Assert.AreEqual(2, If(perSpecies.ContainsKey("Bacillus subtilis"), perSpecies("Bacillus subtilis"), 0),
+                             "样本不足 5 个的物种全取")
+
+        ' 同一个种子必须抽到同一批样本（与输入顺序无关）
+        Dim reversed As New List(Of String)(names)
+
+        Call reversed.Reverse()
+
+        Dim again As HashSet(Of String) = PfamEmbedding.SamplePerSpecies(reversed, 5, 1234)
+
+        Call Assert.Test(picked.SetEquals(again), "同一随机种子下抽样结果与输入顺序无关，且完全可复现")
+
+        ' 不抽样（perSpecies <= 0）时返回空集合，调用方据此跳过过滤
+        Call Assert.AreEqual(0, PfamEmbedding.SamplePerSpecies(names, 0, 1234).Count, "perSpecies = 0 表示不抽样")
     End Sub
 
     Private Function BuildSyntheticDataset() As TraitTrainingSet

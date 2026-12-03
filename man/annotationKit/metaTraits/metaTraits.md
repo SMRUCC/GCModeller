@@ -17,6 +17,8 @@ toolkit for the microbial phenotype (Traitar) svm models
 + [load.phenotype_traits](metaTraits/load.phenotype_traits.1) 读取表型定义表，每一种表型对应一个 SVM 模型实例
 + [read.pfam_proteomes](metaTraits/read.pfam_proteomes.1) 读取一个目录之下的全部微生物基因组的蛋白质组 Pfam 结构域注释
 + [pfam.embedding](metaTraits/pfam.embedding.1) 构建 Pfam 结构域的嵌入配置（词表 + 编码方式）
++ [pfam_profile](metaTraits/pfam_profile.1) Load pfam annotation profiles from a directory
++ [as.pfam_profile](metaTraits/as.pfam_profile.1) Load pfam annotation profiles from a directory
 + [read.pfam_counts](metaTraits/read.pfam_counts.1) 流式读取一个目录下各基因组的 Pfam 结构域命中计数（用于检查数据/调参）
 + [phenotype.problem](metaTraits/phenotype.problem.1) 装配表型的训练数据集
 + [train.phenotype_models](metaTraits/train.phenotype_models.1) 训练全部表型所对应的 SVM 模型

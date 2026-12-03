@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Microsoft.VisualBasic.ComponentModel.DataSourceModel.ProfileMatrix</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>ProfileMatrix {Microsoft.VisualBasic.ComponentModel.DataSourceModel}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>ProfileMatrix</h2>
+
+        <h3>Description</h3>
+
+        <p>稀疏的「样本 x 术语」计数矩阵。</p>
+
+<p>内存布局采用「名称池 + CSR（Compressed Sparse Row，压缩稀疏行）」：</p>
+
+
+<ul>
+<li>术语名与样本名在整张表之中各自只保存一份字符串实例（termNames / rowNames）；</li>
+<li>全部非零元按行主序扁平存放于 columns（术语索引）与 values（计数）之中；</li>
+<li>第 i 行的非零元区间为 [rowOffsets(i), rowOffsets(i + 1))，</li>
+</ul>
+
+
+<p>行内按术语索引有序，单点查找走二分。</p>
+
+<p>对比原来的 <code>Dictionary(Of String, Dictionary(Of String, Integer))</code>：每个非零元的内存占用 从约 70 字节（重复的字符串实例 + 字典条目 + 桶数组）降低到 8 字节，并且彻底消除了 同一个术语在每一行各存一份字符串副本的重复浪费。</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace Microsoft.VisualBasic.ComponentModel.DataSourceModel
+export class ProfileMatrix {
+   # 全部样本的名称（按添加顺序）
+   names: <a href="/vignettes/clr/System/String.html">iterates(String)</a>;
+   # 非零元的总数量
+   nnz: integer;
+   # 样本的数量
+   size: integer;
+   # 整张表中出现过的全部术语（每个术语仅出现一次）
+   terms: <a href="/vignettes/clr/System/String.html">iterates(String)</a>;
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        <ol>
+<li>use by <i>property</i> member <code>names</code>: <a href="/vignettes/clr/System/String.html">iterates(String)</a></li>
+<li>use by <i>property</i> member <code>terms</code>: <a href="/vignettes/clr/System/String.html">iterates(String)</a></li>
+</ol>
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>

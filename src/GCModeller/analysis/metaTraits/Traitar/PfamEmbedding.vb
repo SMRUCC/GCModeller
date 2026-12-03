@@ -256,10 +256,18 @@ Namespace Traitar
         ''' 用于在上万份样本（如 26196 个菌株）上做小批量校准，
         ''' 截断发生在**解析之前**，因此不会白读被裁掉的注释表。
         ''' </param>
+        ''' <param name="perSpecies">
+        ''' 每个物种（属名 + 种加词，见 <see cref="SpeciesKey"/>）最多保留多少个样本，
+        ''' 小于等于 0 表示不抽样。抽样同样发生在**解析之前**：菌株级数据里同一个物种
+        ''' 可能有几十上百个菌株，只留几个代表样本可以显著降低训练耗时与内存。
+        ''' </param>
+        ''' <param name="sampleSeed">抽样用的随机种子（固定种子保证结果可复现）</param>
         Public Shared Function LoadCounts(dir As String,
                                           Optional filename As String = Nothing,
                                           Optional threads As Integer = 0,
-                                          Optional maxGenomes As Integer = 0) As ProfileMatrix
+                                          Optional maxGenomes As Integer = 0,
+                                          Optional perSpecies As Integer = 0,
+                                          Optional sampleSeed As Integer = 1234) As ProfileMatrix
 
             Dim result As New ProfileMatrix
 
@@ -273,6 +281,20 @@ Namespace Traitar
 
             If genomes Is Nothing Then
                 Return result
+            End If
+
+            If perSpecies > 0 AndAlso genomes.Count > perSpecies Then
+                ' 每个物种抽固定数量：被裁掉的注释表根本不会被解析
+                Dim keep As HashSet(Of String) = SamplePerSpecies(genomes.Keys, perSpecies, sampleSeed)
+                Dim sampled As New Dictionary(Of String, String)(StringComparer.Ordinal)
+
+                For Each name As String In genomes.Keys
+                    If keep.Contains(name) Then
+                        sampled(name) = genomes(name)
+                    End If
+                Next
+
+                genomes = sampled
             End If
 
             If maxGenomes > 0 AndAlso genomes.Count > maxGenomes Then
@@ -539,6 +561,138 @@ Namespace Traitar
         ''' <summary>判断字符是否是流水号与名字之间的分隔符</summary>
         Private Shared Function IsNameSeparator(c As Char) As Boolean
             Return c = "_"c OrElse c = "-"c OrElse c = "."c OrElse Char.IsWhiteSpace(c)
+        End Function
+
+        ''' <summary>
+        ''' 从基因组名（目录名 / 文件名）解析出「属名 + 种加词」形式的物种键。
+        ''' </summary>
+        ''' <remarks>
+        ''' <para>
+        ''' ``Acetilactobacillus jinshanensis BJ01`` → ``Acetilactobacillus jinshanensis``；
+        ''' ``0920_Lactobacillus_jensenii`` → ``Lactobacillus jensenii``。
+        ''' </para>
+        ''' <para>
+        ''' 只取前两段：菌株编号、血清型等后缀都不参与分组。这个规则与
+        ''' <see cref="NormalizeGenomeName"/> 的前缀匹配保持一致，因此按它分组抽样
+        ''' 不会把不同物种混到一起。
+        ''' </para>
+        ''' </remarks>
+        ''' <param name="genomeName">原始目录名或文件名（可带数字流水号前缀）</param>
+        Public Shared Function SpeciesKey(genomeName As String) As String
+            Dim text As String = StripNumericPrefix(genomeName)
+
+            If String.IsNullOrWhiteSpace(text) Then
+                Return ""
+            End If
+
+            Dim tokens As New List(Of String)(4)
+            Dim buffer As New StringBuilder()
+
+            For Each c As Char In text
+                If c = "_"c OrElse c = "-"c OrElse Char.IsWhiteSpace(c) Then
+                    If buffer.Length > 0 Then
+                        Call tokens.Add(buffer.ToString())
+                        Call buffer.Clear()
+                    End If
+                Else
+                    Call buffer.Append(c)
+                End If
+            Next
+
+            If buffer.Length > 0 Then
+                Call tokens.Add(buffer.ToString())
+            End If
+
+            If tokens.Count = 0 Then
+                Return ""
+            ElseIf tokens.Count = 1 Then
+                Return tokens(0)
+            Else
+                Return tokens(0) & " " & tokens(1)
+            End If
+        End Function
+
+        ''' <summary>
+        ''' 每个物种随机抽取最多 <paramref name="perSpecies"/> 个样本（结果完全可复现）。
+        ''' </summary>
+        ''' <remarks>
+        ''' <para>
+        ''' 先在物种内按名字排序、再用「固定种子 + 物种序号」洗牌，因此抽到哪几个样本
+        ''' 与输入顺序、并发度、机器都无关；物种不足 <paramref name="perSpecies"/> 个时
+        ''' 全取。
+        ''' </para>
+        ''' <para>
+        ''' 上游的菌株级数据里同一个物种可能有几十上百个菌株，全量训练既慢又占内存；
+        ''' 每个物种留几个代表样本即可覆盖物种内的表型多样性。
+        ''' </para>
+        ''' </remarks>
+        ''' <param name="names">全部基因组名</param>
+        ''' <param name="perSpecies">每个物种保留的样本数，小于等于 0 表示不抽样</param>
+        ''' <param name="seed">随机种子</param>
+        ''' <returns>被选中的名字集合</returns>
+        Public Shared Function SamplePerSpecies(names As IEnumerable(Of String),
+                                                perSpecies As Integer,
+                                                Optional seed As Integer = 1234) As HashSet(Of String)
+
+            Dim selected As New HashSet(Of String)(StringComparer.Ordinal)
+
+            If names Is Nothing OrElse perSpecies <= 0 Then
+                Return selected
+            End If
+
+            ' 先按物种分桶，桶内按名字排序：保证结果与输入顺序无关
+            Dim groups As New Dictionary(Of String, List(Of String))(StringComparer.Ordinal)
+
+            For Each name As String In names
+                Dim key As String = SpeciesKey(name)
+
+                If key.Length = 0 Then
+                    key = name
+                End If
+
+                Dim bucket As List(Of String) = Nothing
+
+                If Not groups.TryGetValue(key, bucket) Then
+                    bucket = New List(Of String)()
+                    groups(key) = bucket
+                End If
+
+                Call bucket.Add(name)
+            Next
+
+            Dim species As String() = groups.Keys.ToArray
+
+            Call Array.Sort(species, StringComparer.Ordinal)
+
+            For i As Integer = 0 To species.Length - 1
+                Dim bucket As List(Of String) = groups(species(i))
+
+                Call bucket.Sort(StringComparer.Ordinal)
+
+                If bucket.Count <= perSpecies Then
+                    For Each name As String In bucket
+                        Call selected.Add(name)
+                    Next
+                    Continue For
+                End If
+
+                ' 「种子 + 物种序号」作为随机源：物种列表已排序，因此结果稳定可复现
+                Dim rnd As New Random(seed + i * 7919)
+
+                For k As Integer = bucket.Count - 1 To 1 Step -1
+                    Dim j As Integer = rnd.Next(k + 1)
+                    Dim swap As String = bucket(k)
+
+                    bucket(k) = bucket(j)
+                    bucket(j) = swap
+                Next
+
+                For k As Integer = 0 To perSpecies - 1
+                    Call selected.Add(bucket(k))
+                Next
+            Next
+
+            Return selected
         End Function
 
         ''' <summary>

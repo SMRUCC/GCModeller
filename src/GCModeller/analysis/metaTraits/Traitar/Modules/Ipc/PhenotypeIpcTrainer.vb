@@ -217,6 +217,7 @@ Namespace Traitar.Modules.Ipc
             Dim completed As Integer = 0
             Dim succeeded As Integer = 0
             Dim hardFailures As Integer = 0
+            Dim payloadFailures As Integer = 0
             Dim aborted As New AbortFlag()
             Dim unavailableMessage As String = Nothing
             Dim progressStep As Integer = Math.Max(1, traits.Length \ 10)
@@ -256,13 +257,20 @@ Namespace Traitar.Modules.Ipc
             ' 返回 Nothing 会让 GetValue 在调用线程上把任务重跑一次（重复拉起子进程）。
             Dim ipcTasks As New List(Of Func(Of TraitTaskOutcome))(traits.Length)
 
+            ' 全部样本的稀疏特征行只计算一次。SupportVector.Properties 是**稠密**字典
+            ' （PfamEmbedding.Embed 对每个维度都写值，缺失写 0），如果每个表型现场
+            ' 展开，就是「表型数 × 样本数 × 维度数」次查表；预计算之后每个表型只需
+            ' 按行号取用，而且 IPC 载荷从稠密矩阵（2.6 万样本 × 1.3 万维 ≈ 2.7 GB，
+            ' 超过框架 2 GB 的流上限）降到几百 MB
+            Dim sparseRows As SparseFeatureRow() = precomputeSparseRows(dataset, trainer.Verbose)
+
             For i As Integer = 0 To traits.Length - 1
                 ' VB 的 For 循环变量在闭包中是共享的，必须每轮新建局部变量再捕获
                 Dim index As Integer = i
                 Dim trait As PhenotypeTrait = traits(i)
                 Dim ipctask As Func(Of TraitTaskOutcome) =
                     Function()
-                        Return runTrait(dataset, trait, index, innerDegree, repository, env, task, aborted)
+                        Return runTrait(dataset, trait, index, innerDegree, repository, env, task, aborted, sparseRows)
                     End Function
 
                 Call ipcTasks.Add(ipctask)
@@ -296,6 +304,10 @@ Namespace Traitar.Modules.Ipc
                     If outcome.Failed Then
                         Dim hard As Integer = Interlocked.Increment(hardFailures)
 
+                        If outcome.PayloadTooLarge Then
+                            Call Interlocked.Increment(payloadFailures)
+                        End If
+
                         If hard >= probeLimit AndAlso Volatile.Read(succeeded) = 0 Then
                             ' 提前退出惰性迭代器：尚未启动的排队任务直接作废（不再无谓
                             ' 拉起子进程），已经在运行的任务会自然跑完并由各自的
@@ -314,6 +326,17 @@ Namespace Traitar.Modules.Ipc
             Call watch.Stop()
 
             If aborted.IsAborted Then
+                ' 载荷过大是**数据规模**问题，不是 IPC 环境不可用：绝不能降级到进程内
+                ' 多线程（那里同样装不下这么多数据，只会 OOM），所以用专用异常把真实
+                ' 原因和处置建议直接报给调用方
+                If Volatile.Read(payloadFailures) > 0 Then
+                    Throw New TraitPayloadTooLargeException(
+                        $"the ipc parallel training was aborted: {Volatile.Read(payloadFailures)} of the first " &
+                        $"{probeLimit} trait task(s) failed because the payload exceeded the ipc stream limit " &
+                        $"({TraitPayloadTooLargeException.humanSize(TraitTrainingProblemFile.MAX_PAYLOAD_BYTES)}). " &
+                        $"last error: {unavailableMessage}")
+                End If
+
                 Throw New IpcUnavailableException(
                     $"the ipc parallel training was aborted because none of the first {probeLimit} " &
                     $"trait task(s) could be solved by the batch slave process: {unavailableMessage}")
@@ -342,6 +365,10 @@ Namespace Traitar.Modules.Ipc
             Public Property Dispatched As Boolean
             ''' <summary>是否为子进程/传输层失败（数据不满足条件导致的 skipped 不算失败）</summary>
             Public Property Failed As Boolean
+            ''' <summary>
+            ''' 失败原因是「载荷体积超限」（数据规模问题，不是 IPC 环境不可用）
+            ''' </summary>
+            Public Property PayloadTooLarge As Boolean
             ''' <summary>失败原因</summary>
             Public Property Message As String
         End Class
@@ -377,7 +404,8 @@ Namespace Traitar.Modules.Ipc
                                   repository As String,
                                   env As Argument,
                                   task As Func(Of TraitTrainingProblem, String),
-                                  aborted As AbortFlag) As TraitTaskOutcome
+                                  aborted As AbortFlag,
+                                  sparseRows As SparseFeatureRow()) As TraitTaskOutcome
 
             Dim sampleCount As Integer = 0
 
@@ -394,7 +422,7 @@ Namespace Traitar.Modules.Ipc
             Try
                 Dim skipReason As String = Nothing
                 Dim problem As TraitTrainingProblem = buildProblem(
-                    dataset, trait, index, innerDegree, repository, skipReason, sampleCount)
+                    dataset, trait, index, innerDegree, repository, sparseRows, skipReason, sampleCount)
 
                 If problem Is Nothing Then
                     ' 注定 skipped 的表型不必再开进程
@@ -435,14 +463,82 @@ Namespace Traitar.Modules.Ipc
                     Call deletePayload(payload)
                 End Try
             Catch ex As Exception
+                ' 载荷过大是数据规模问题：要单独标记出来，驱动线程在 abort 时才能给出
+                ' 「提高 minGenomes / 减少样本」这种可执行的建议，而不是笼统的「环境不可用」
+                Dim tooLarge As Boolean = TypeOf ex Is TraitPayloadTooLargeException
+
                 Return New TraitTaskOutcome With {
                     .Order = index,
                     .Record = skippedRecord(trait, $"{ex.GetType.Name}: {ex.Message}", sampleCount),
                     .Dispatched = False,
                     .Failed = True,
+                    .PayloadTooLarge = tooLarge,
                     .Message = $"{ex.GetType.Name}: {ex.Message}"
                 }
             End Try
+        End Function
+
+        ''' <summary>
+        ''' 把全部样本一次性折叠成稀疏特征行（列号对齐 <c>PfamEmbedding.dimensionNames</c>）。
+        ''' </summary>
+        ''' <remarks>
+        ''' <para>
+        ''' 每个表型都用同一批样本的不同子集，因此只算一次并缓存：缓存量约为
+        ''' 「样本数 × nnz × 8 字节」（本例 2.6 万 × 2000 × 8 ≈ 400 MB），
+        ''' 远小于「每表型一份稠密矩阵 × 并发进程数」（24 × 2.7 GB）。
+        ''' </para>
+        ''' <para>
+        ''' 不在这里做 Linq 链式处理：26089 个样本各含上万维，函数式写法会产生
+        ''' 大量中间迭代器与装箱。
+        ''' </para>
+        ''' </remarks>
+        Private Function precomputeSparseRows(dataset As TraitTrainingSet, verbose As Boolean) As SparseFeatureRow()
+            Dim vectors As SupportVector() = If(dataset.problems Is Nothing, Nothing, dataset.problems.vectors)
+
+            If vectors Is Nothing OrElse vectors.Length = 0 Then
+                Return New SparseFeatureRow() {}
+            End If
+
+            Dim dimensionNames As String() = dataset.embedding.dimensionNames
+            Dim index As Dictionary(Of String, Integer) = EnsembleFeatureMatrix.CreateDimensionIndex(dimensionNames)
+            Dim rows As SparseFeatureRow() = New SparseFeatureRow(vectors.Length - 1) {}
+            Dim watch As Stopwatch = Stopwatch.StartNew()
+            Dim degree As Integer = Math.Max(1, Math.Min(Environment.ProcessorCount, 8))
+
+            If vectors.Length > 1024 AndAlso degree > 1 Then
+                Dim options As New System.Threading.Tasks.ParallelOptions With {.MaxDegreeOfParallelism = degree}
+
+                Call System.Threading.Tasks.Parallel.For(0, vectors.Length, options,
+                    Sub(i As Integer)
+                        rows(i) = EnsembleFeatureMatrix.ToSparseRow(vectors(i).Properties, index)
+                    End Sub)
+            Else
+                For i As Integer = 0 To vectors.Length - 1
+                    rows(i) = EnsembleFeatureMatrix.ToSparseRow(vectors(i).Properties, index)
+                Next
+            End If
+
+            If verbose Then
+                Dim nnz As Long = 0
+                Dim peak As Integer = 0
+
+                For i As Integer = 0 To rows.Length - 1
+                    Dim n As Integer = rows(i).Count
+
+                    nnz += n
+
+                    If n > peak Then
+                        peak = n
+                    End If
+                Next
+
+                Call Console.WriteLine($"[phenotype/ipc] sparse rows precomputed: {rows.Length} samples, " &
+                                      $"{nnz} non-zero feature(s) (avg={nnz \ Math.Max(1, rows.Length)}, peak={peak}), " &
+                                      $"full-trait payload ~{TraitPayloadTooLargeException.humanSize(peak * 8L * Math.Max(1, rows.Length))}, " &
+                                      $"{watch.ElapsedMilliseconds}ms")
+            End If
+
+            Return rows
         End Function
 
         ''' <summary>
@@ -454,6 +550,7 @@ Namespace Traitar.Modules.Ipc
                                       index As Integer,
                                       innerDegree As Integer,
                                       repository As String,
+                                      sparseRows As SparseFeatureRow(),
                                       ByRef skipReason As String,
                                       ByRef sampleCount As Integer) As TraitTrainingProblem
 
@@ -466,13 +563,25 @@ Namespace Traitar.Modules.Ipc
             End If
 
             Dim topic As String = trait.trait_name
-            Dim rows As SupportVector() = dataset.problems.vectors _
-                .Where(Function(v) v IsNot Nothing AndAlso
-                                   v.labels IsNot Nothing AndAlso
-                                   v.labels.ContainsKey(topic)) _
-                .ToArray()
+            Dim all As SupportVector() = If(dataset.problems Is Nothing, Nothing, dataset.problems.vectors)
+            ' 只记录行号与标签，特征行从预先算好的稀疏缓存里取（不再物化稠密矩阵）
+            Dim picked As New List(Of Integer)()
+            Dim labels As New List(Of String)()
 
-            sampleCount = rows.Length
+            If all IsNot Nothing Then
+                For i As Integer = 0 To all.Length - 1
+                    Dim row As SupportVector = all(i)
+
+                    If row Is Nothing OrElse row.labels Is Nothing OrElse Not row.labels.ContainsKey(topic) Then
+                        Continue For
+                    End If
+
+                    Call picked.Add(i)
+                    Call labels.Add(row.labels(topic))
+                Next
+            End If
+
+            sampleCount = picked.Count
 
             If trait.GetDataType() = TraitDataType.Unknown Then
                 skipReason = "unknown trait data type"
@@ -481,14 +590,21 @@ Namespace Traitar.Modules.Ipc
 
             Dim required As Integer = Math.Max(2, trainer.MinSamples)
 
-            If rows.Length < required Then
-                skipReason = $"insufficient samples ({rows.Length} < {required})"
+            If picked.Count < required Then
+                skipReason = $"insufficient samples ({picked.Count} < {required})"
                 Return Nothing
             End If
 
             Dim dims As Integer = dataset.embedding.GetDimensionCount()
-            Dim x As Double()() = EnsembleFeatureMatrix.ToMatrix(rows, dataset.embedding.dimensionNames)
-            Dim labels As String() = rows.Select(Function(v) v.labels(topic)).ToArray()
+            Dim sparse As SparseFeatureRow() = New SparseFeatureRow(picked.Count - 1) {}
+
+            For k As Integer = 0 To picked.Count - 1
+                Dim row As Integer = picked(k)
+
+                sparse(k) = If(sparseRows IsNot Nothing AndAlso row < sparseRows.Length,
+                               sparseRows(row),
+                               SparseFeatureRow.Empty)
+            Next
 
             Return New TraitTrainingProblem With {
                 .Repository = repository,
@@ -499,8 +615,9 @@ Namespace Traitar.Modules.Ipc
                 .Group1 = trait.group_1_category,
                 .Group2 = trait.group_2_subcategory,
                 .Dims = dims,
-                .X = x,
-                .Labels = labels,
+                .Sparse = sparse,
+                .X = Nothing,
+                .Labels = labels.ToArray,
                 .Folds = trainer.Folds,
                 .Seed = trainer.Seed,
                 .AutoWeight = trainer.AutoWeight,

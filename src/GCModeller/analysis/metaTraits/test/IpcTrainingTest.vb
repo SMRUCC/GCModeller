@@ -49,6 +49,7 @@ Friend Module IpcTrainingTest
             Call RunSafe("fallback", Sub() TestFallback(dataset, root))
             Call RunSafe("contract", Sub() TestContract(dataset, root))
             Call RunSafe("file-name-safety", Sub() TestFileNameSafety())
+            Call RunSafe("sparse-payload", Sub() TestSparsePayload())
         Finally
             ' 清理测试产物（保留失败现场没有意义，模型仓库体积不小）
             Try
@@ -300,6 +301,200 @@ Friend Module IpcTrainingTest
         ' 冒号被替换成下划线
         Call Assert.Test(ModelLoader.SafeFileName("enzyme activity: x", 1).Contains("activity_"),
                          "冒号被替换为下划线")
+    End Sub
+
+    ''' <summary>
+    ''' 载荷编解码：稀疏（float32）往返一致、v1 稠密格式仍可读、体积超限有明确报错
+    ''' </summary>
+    ''' <remarks>
+    ''' 全量训练时单表型稠密载荷可达 2.7 GB，超过 IPC 框架 2 GB 的流上限，
+    ''' 表现为含糊的 <c>IOException: Stream was too long</c>；改为稀疏后
+    ''' 载荷降到几百 MB，且超限时抛出可执行的 <see cref="TraitPayloadTooLargeException"/>。
+    ''' </remarks>
+    Private Sub TestSparsePayload()
+        Dim dims As Integer = 128
+        Dim samples As Integer = 5
+        Dim sparse As SparseFeatureRow() = New SparseFeatureRow(samples - 1) {}
+
+        ' 第 0 行全零（必须能原样往返），其余行给出不同的非零分布
+        sparse(0) = SparseFeatureRow.Empty
+
+        For i As Integer = 1 To samples - 1
+            Dim indices As New List(Of Integer)()
+            Dim values As New List(Of Single)()
+
+            For k As Integer = 0 To i * 3
+                Call indices.Add((k * 7 + i) Mod dims)
+                Call values.Add(CSng(k) / 10.0F + i)
+            Next
+
+            ' 去重并升序（真实数据由 ToSparseRow 保证，这里显式构造）
+            Dim pairs As New SortedDictionary(Of Integer, Single)()
+
+            For k As Integer = 0 To indices.Count - 1
+                pairs(indices(k)) = values(k)
+            Next
+
+            Dim slots As Integer() = New Integer(pairs.Count - 1) {}
+            Dim numbers As Single() = New Single(pairs.Count - 1) {}
+            Dim n As Integer = 0
+
+            For Each pair As KeyValuePair(Of Integer, Single) In pairs
+                slots(n) = pair.Key
+                numbers(n) = pair.Value
+                n += 1
+            Next
+
+            sparse(i) = New SparseFeatureRow With {
+                .Indices = slots,
+                .Values = numbers
+            }
+        Next
+
+        Dim problem As New TraitTrainingProblem With {
+            .Repository = "repo",
+            .TraitName = "sparse demo",
+            .DataType = "boolean",
+            .Dims = dims,
+            .Sparse = sparse,
+            .Labels = {"true", "false", "true", "false", "true"},
+            .Folds = 2,
+            .MinSamples = 2,
+            .InnerDegree = 1
+        }
+
+        Dim codec As New TraitTrainingProblemFile()
+        Dim estimated As Long = TraitTrainingProblemFile.EstimatePayloadBytes(problem)
+
+        Call Assert.Test(estimated > 0 AndAlso estimated < 64 * 1024, $"稀疏载荷的估算体积很小（{estimated} B）")
+
+        Dim buffer As Stream = codec.WriteBuffer(problem)
+        Dim decoded As TraitTrainingProblem = DirectCast(codec.ReadBuffer(buffer), TraitTrainingProblem)
+
+        Call Assert.AreEqual(samples, decoded.SampleCount, "往返之后样本数不变")
+        Call Assert.AreEqual(dims, decoded.Dims, "往返之后维度数不变")
+        Call Assert.Test(decoded.Sparse Is Nothing, "子进程侧不再保留稀疏副本")
+        Call Assert.AreEqual("sparse demo", decoded.TraitName, "表型名往返一致")
+
+        ' 逐元素比较：非零位等于原值（float32 精度），其余位为 0
+        Dim mismatch As Integer = 0
+        Dim expected As Double()() = New Double(samples - 1)() {}
+
+        For i As Integer = 0 To samples - 1
+            expected(i) = New Double(dims - 1) {}
+
+            For k As Integer = 0 To sparse(i).Count - 1
+                expected(i)(sparse(i).Indices(k)) = sparse(i).Values(k)
+            Next
+        Next
+
+        For i As Integer = 0 To samples - 1
+            Dim row As Double() = decoded.X(i)
+
+            If row Is Nothing OrElse row.Length <> dims Then
+                mismatch += 1
+                Continue For
+            End If
+
+            For k As Integer = 0 To dims - 1
+                If Math.Abs(row(k) - expected(i)(k)) > 0.0001R Then
+                    mismatch += 1
+                End If
+            Next
+        Next
+
+        Call Assert.AreEqual(0, mismatch, "稀疏行展开成稠密矩阵之后逐元素一致")
+
+        ' v1（纯稠密、没有 layout 字节）必须仍然能读
+        Call AssertV1Compatibility(dims)
+
+        ' 体积守卫：样本 × 维度超过上限时必须抛出可执行的异常
+        Dim huge As New TraitTrainingProblem With {
+            .TraitName = "too large",
+            .Dims = 13220,
+            .X = New Double()() {},
+            .Labels = New String(20000 - 1) {}
+        }
+        Dim caught As Exception = Nothing
+
+        Try
+            Call codec.WriteBuffer(huge)
+        Catch ex As Exception
+            caught = ex
+        End Try
+
+        Call Assert.Test(TypeOf caught Is TraitPayloadTooLargeException,
+                         $"载荷超限时必须抛出 TraitPayloadTooLargeException，实际：{If(caught Is Nothing, "<no exception>", caught.GetType.Name)}")
+        Call Assert.Test(caught IsNot Nothing AndAlso caught.Message.Contains("minGenomes"),
+                         "载荷超限的报错给出了可执行的处置建议")
+    End Sub
+
+    ''' <summary>手工构造 v1 稠密载荷，验证读端仍兼容旧格式</summary>
+    Private Sub AssertV1Compatibility(dims As Integer)
+        Dim samples As Integer = 2
+        Dim dense As Double()() = {
+            New Double(dims - 1) {},
+            New Double(dims - 1) {}
+        }
+
+        dense(0)(1) = 0.5
+        dense(1)(dims - 1) = 1.0
+
+        Dim raw As New MemoryStream()
+
+        Using writer As New BinaryWriter(raw, Text.Encoding.UTF8, leaveOpen:=True)
+            Call writer.Write(TraitTrainingProblemFile.MAGIC)
+            Call writer.Write(1)          ' v1：没有 layout 字节
+            Call writeV1String(writer, "repo")
+            Call writeV1String(writer, "v1 demo")
+            Call writeV1String(writer, "boolean")
+            Call writeV1String(writer, Nothing)
+            Call writeV1String(writer, Nothing)
+            Call writeV1String(writer, Nothing)
+            Call writer.Write(0)          ' Index
+            Call writer.Write(dims)
+            Call writer.Write(samples)
+            Call writer.Write(2)          ' Folds
+            Call writer.Write(1)          ' Seed
+            Call writer.Write(2)          ' MinSamples
+            Call writer.Write(1)          ' InnerDegree
+            Call writer.Write(CByte(1))   ' AutoWeight
+            Call writer.Write(CByte(0))   ' Compact
+            Call writer.Write(CByte(0))   ' Verbose
+            Call writer.Write(-1)         ' 没有 manual weights
+
+            Dim rowBytes As Byte() = New Byte(dims * 8 - 1) {}
+
+            For i As Integer = 0 To samples - 1
+                Call Array.Clear(rowBytes, 0, rowBytes.Length)
+                Call System.Buffer.BlockCopy(dense(i), 0, rowBytes, 0, rowBytes.Length)
+                Call writer.Write(rowBytes)
+            Next
+
+            Call writeV1String(writer, "true")
+            Call writeV1String(writer, "false")
+        End Using
+
+        Call raw.Seek(0, SeekOrigin.Begin)
+
+        Dim decoded As TraitTrainingProblem =
+            DirectCast(New TraitTrainingProblemFile().ReadBuffer(raw), TraitTrainingProblem)
+
+        Call Assert.AreEqual(samples, decoded.SampleCount, "v1 载荷的样本数读取正确")
+        Call Assert.Test(decoded.X IsNot Nothing AndAlso decoded.X(0)(1) = 0.5 AndAlso decoded.X(1)(dims - 1) = 1.0,
+                         "v1 稠密载荷逐元素一致")
+    End Sub
+
+    Private Sub writeV1String(writer As BinaryWriter, value As String)
+        If value Is Nothing Then
+            Call writer.Write(-1)
+            Return
+        End If
+
+        Dim bytes As Byte() = Text.Encoding.UTF8.GetBytes(value)
+
+        Call writer.Write(bytes.Length)
+        Call writer.Write(bytes)
     End Sub
 
     ''' <summary>

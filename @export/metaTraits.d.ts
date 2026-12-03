@@ -19,6 +19,16 @@
  * >  4. 通过 R# 函数 ``make_predicts`` 使用模型仓库预测新基因组的全部表型。
 */
 declare namespace metaTraits {
+   module as {
+      /**
+       * Load pfam annotation profiles from a directory
+       * 
+       * 
+        * @param env 
+        * + default value Is ``null``.
+      */
+      function pfam_profile(pfam_sets: object, env?: object): object;
+   }
    module load {
       /**
        * 读取表型标注数据并按物种组织为表型谱
@@ -43,7 +53,7 @@ declare namespace metaTraits {
        * 读取表型标注的原始表格（每一行是一个物种的一种表型标注）
        * 
        * 
-        * @param file ncbi/gtdb species summary tsv 表文件
+        * @param file ncbi/gtdb species summary tsv 表文件路径向量
         * @param env 
         * + default value Is ``null``.
       */
@@ -91,17 +101,27 @@ declare namespace metaTraits {
         *  ``binary`` 表示退化为 0/1 的 one-hot 编码
         * 
         * + default value Is ``'normalized'``.
-        * @param dir 
-        * + default value Is ``null``.
-        * @param filename 
-        * + default value Is ``null``.
         * @param threads 
         * + default value Is ``0``.
         * @param env 
         * + default value Is ``null``.
       */
-      function embedding(pfams: any, minGenomes?: object, encoding?: string, dir?: string, filename?: string, threads?: object, env?: object): object;
+      function embedding(pfams: object, minGenomes?: object, encoding?: string, threads?: object, env?: object): object;
    }
+   /**
+    * Load pfam annotation profiles from a directory
+    * 
+    * 
+     * @param dir A direcotry path that contains multiple genome pfam annotation profiles
+     * @param filename -
+     * 
+     * + default value Is ``null``.
+     * @param threads 
+     * + default value Is ``0``.
+     * @param maxGenomes 
+     * + default value Is ``0``.
+   */
+   function pfam_profile(dir: string, filename?: string, threads?: object, maxGenomes?: object): object;
    module phenotype {
       /**
        * 装配表型的训练数据集
@@ -111,17 +131,13 @@ declare namespace metaTraits {
         * @param annotations 表型标注数据
         * @param pfams 各微生物基因组的蛋白质组 Pfam 注释（list 或者目录路径）
         * @param embedding Pfam 嵌入配置
-        * @param dir 
-        * + default value Is ``null``.
-        * @param filename 
-        * + default value Is ``null``.
         * @param threads 
         * + default value Is ``0``.
         * @param env 
         * + default value Is ``null``.
         * @return 行 = 微生物基因组样本，topic = 表型名的训练数据集
       */
-      function problem(traits: any, annotations: any, pfams: any, embedding: object, dir?: string, filename?: string, threads?: object, env?: object): object;
+      function problem(traits: any, annotations: any, pfams: object, embedding: object, threads?: object, env?: object): object;
    }
    /**
     * 把预测结果合并上模型的元数据，生成最终的表型预测报告
@@ -189,7 +205,7 @@ declare namespace metaTraits {
        * 训练全部表型所对应的 SVM 模型
        * 
        * 
-        * @param dataset 由 [metaTraitsTool.phenotype_problem()](cref:M:annotationKit.metaTraitsTool.phenotype_problem(System.Object,System.Object,System.Object,SMRUCC.genomics.Analysis.metaTraits.Traitar.PfamEmbedding,System.String,System.String,System.Int32,SMRUCC.Rsharp.Runtime.Environment)) 装配出来的训练数据集
+        * @param dataset 由 [metaTraitsTool.phenotype_problem()](cref:M:annotationKit.metaTraitsTool.phenotype_problem(System.Object,System.Object,Microsoft.VisualBasic.ComponentModel.DataSourceModel.ProfileMatrix,SMRUCC.genomics.Analysis.metaTraits.Traitar.PfamEmbedding,System.Int32,SMRUCC.Rsharp.Runtime.Environment)) 装配出来的训练数据集
         * @param kernel 核函数类型：rbf（默认）/ linear / poly / sigmoid
         * 
         * + default value Is ``'rbf'``.

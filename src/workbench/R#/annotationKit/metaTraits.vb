@@ -263,8 +263,10 @@ Module metaTraitsTool
     Public Function pfamProfile(dir As String,
                                 Optional filename As String = Nothing,
                                 Optional threads As Integer = 0,
-                                Optional maxGenomes As Integer = 0) As ProfileMatrix
-        Dim counts As ProfileMatrix = PfamEmbedding.LoadCounts(dir, filename, threads, maxGenomes)
+                                Optional maxGenomes As Integer = 0,
+                                Optional perSpecies As Integer = 0,
+                                Optional sampleSeed As Integer = 1234) As ProfileMatrix
+        Dim counts As ProfileMatrix = PfamEmbedding.LoadCounts(dir, filename, threads, maxGenomes, perSpecies, sampleSeed)
         Return counts
     End Function
 

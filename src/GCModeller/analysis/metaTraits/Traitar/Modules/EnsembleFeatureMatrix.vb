@@ -164,5 +164,78 @@ Namespace Traitar.Modules
             Return list.ToArray
         End Function
 
+        ''' <summary>
+        ''' 建立「Pfam 编号 -&gt; 列号」索引，供稀疏行折叠使用。
+        ''' </summary>
+        ''' <remarks>
+        ''' 训练前建立一次即可：<see cref="PfamEmbedding.Embed"/> 返回的是**稠密**
+        ''' 字典（每个样本都带全部维度），逐表型现场查找列号会退化成
+        ''' 「表型数 × 样本数 × 维度数」次查表，所以索引与稀疏行都只算一次。
+        ''' </remarks>
+        ''' <param name="dimensionNames">Pfam 词表（顺序即列号）</param>
+        Public Function CreateDimensionIndex(dimensionNames As String()) As Dictionary(Of String, Integer)
+            Dim index As New Dictionary(Of String, Integer)(StringComparer.Ordinal)
+
+            If dimensionNames Is Nothing Then
+                Return index
+            End If
+
+            For i As Integer = 0 To dimensionNames.Length - 1
+                Dim id As String = dimensionNames(i)
+
+                If Not String.IsNullOrEmpty(id) AndAlso Not index.ContainsKey(id) Then
+                    index(id) = i
+                End If
+            Next
+
+            Return index
+        End Function
+
+        ''' <summary>
+        ''' 把一行「Pfam 编号 -&gt; 值」折叠成稀疏行：只保留非零维度，列号升序。
+        ''' </summary>
+        ''' <param name="profile">稠密或稀疏的丰度字典</param>
+        ''' <param name="index">由 <see cref="CreateDimensionIndex"/> 建立的列号索引</param>
+        Public Function ToSparseRow(profile As IDictionary(Of String, Double),
+                                    index As Dictionary(Of String, Integer)) As Ipc.SparseFeatureRow
+
+            If profile Is Nothing OrElse profile.Count = 0 OrElse index Is Nothing OrElse index.Count = 0 Then
+                Return Ipc.SparseFeatureRow.Empty
+            End If
+
+            Dim slots As New List(Of Integer)(1024)
+            Dim values As New List(Of Single)(1024)
+
+            For Each item As KeyValuePair(Of String, Double) In profile
+                If item.Value = 0.0R Then
+                    Continue For
+                End If
+
+                Dim column As Integer = 0
+
+                If Not index.TryGetValue(item.Key, column) Then
+                    Continue For
+                End If
+
+                Call slots.Add(column)
+                Call values.Add(CSng(item.Value))
+            Next
+
+            If slots.Count = 0 Then
+                Return Ipc.SparseFeatureRow.Empty
+            End If
+
+            Dim columns As Integer() = slots.ToArray
+            Dim numbers As Single() = values.ToArray
+
+            ' 列号升序：读端可以顺序填充，也便于断言与后续压缩
+            Call Array.Sort(columns, numbers)
+
+            Return New Ipc.SparseFeatureRow With {
+                .Indices = columns,
+                .Values = numbers
+            }
+        End Function
+
     End Module
 End Namespace

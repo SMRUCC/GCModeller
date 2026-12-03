@@ -22,6 +22,34 @@ Imports Darwinism.HPC.Parallel
 Namespace Traitar.Modules.Ipc
 
     ''' <summary>
+    ''' 单行的稀疏特征：只保存非零维度的列号（0-based）与取值
+    ''' </summary>
+    ''' <remarks>
+    ''' 传输侧用它替代稠密 <c>Double()</c>：一个基因组通常只命中词表里的
+    ''' 一两千个 Pfam 家族，而词表可能有上万维，稠密矩阵在 2.6 万样本时会
+    ''' 达到 GB 级、超过 IPC 框架 2 GB 的流上限。
+    ''' </remarks>
+    Public Structure SparseFeatureRow
+        ''' <summary>非零维度的列号（升序，0-based）</summary>
+        Public Indices As Integer()
+        ''' <summary>与 <see cref="Indices"/> 一一对应的取值</summary>
+        Public Values As Single()
+
+        ''' <summary>整行为零（该样本没有任何命中）</summary>
+        Public Shared ReadOnly Empty As New SparseFeatureRow With {
+            .Indices = New Integer() {},
+            .Values = New Single() {}
+        }
+
+        ''' <summary>非零元个数</summary>
+        Public ReadOnly Property Count As Integer
+            Get
+                Return If(Me.Indices Is Nothing, 0, Me.Indices.Length)
+            End Get
+        End Property
+    End Structure
+
+    ''' <summary>
     ''' 单个表型的跨进程训练载荷
     ''' </summary>
     <EmitStream(GetType(TraitTrainingProblemFile))>
@@ -47,8 +75,20 @@ Namespace Traitar.Modules.Ipc
 
         ''' <summary>特征维度数量（Pfam 词表长度）</summary>
         Public Property Dims As Integer
-        ''' <summary>行对齐 <c>PfamEmbedding.dimensionNames</c> 的稠密特征矩阵</summary>
+        ''' <summary>
+        ''' 行对齐 <c>PfamEmbedding.dimensionNames</c> 的稠密特征矩阵。
+        ''' </summary>
+        ''' <remarks>
+        ''' **只在子进程侧有效**：主进程不再物化稠密矩阵（上万样本 × 上万维度
+        ''' 会吃掉数 GB 内存），而是填 <see cref="Sparse"/>；子进程在
+        ''' <see cref="TraitTrainingProblemFile.ReadBuffer"/> 里直接把稀疏行展开
+        ''' 成这里需要的稠密矩阵，训练内核的接口因此保持不变。
+        ''' </remarks>
         Public Property X As Double()()
+        ''' <summary>
+        ''' 稀疏特征行（主进程侧使用），与 <see cref="X"/> 互斥。
+        ''' </summary>
+        Public Property Sparse As SparseFeatureRow()
         ''' <summary>与 <see cref="X"/> 行对齐的标签文本</summary>
         Public Property Labels As String()
 
