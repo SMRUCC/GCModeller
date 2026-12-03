@@ -243,34 +243,13 @@ Module metaTraitsTool
     ''' </param>
     <ExportAPI("pfam.embedding")>
     <RApiReturn(GetType(PfamEmbedding))>
-    Public Function pfam_embedding(<RRawVectorArgument> pfams As Object,
+    Public Function pfam_embedding(pfams As ProfileMatrix,
                                    Optional minGenomes As Integer = 1,
                                    Optional encoding As String = "normalized",
-                                   Optional dir As String = Nothing,
-                                   Optional filename As String = Nothing,
                                    Optional threads As Integer = 0,
                                    Optional env As Environment = Nothing) As Object
 
-        ' 直接传目录时走「流式计数」路径：不把上千份蛋白质组常驻内存
-        Dim pfamDir As String = If(String.IsNullOrEmpty(dir), tryGetPfamDirectory(pfams), dir)
-
-        If Not String.IsNullOrEmpty(pfamDir) Then
-            If Not Directory.Exists(pfamDir) Then
-                Return RInternal.debug.stop($"the pfam proteome directory '{pfamDir}' is not exists!", env)
-            End If
-
-            Dim counts As ProfileMatrix = PfamEmbedding.LoadCounts(pfamDir, filename, threads)
-
-            Return TraitProblemBuilder.CreateEmbedding(counts, minGenomes, getEncoding(encoding))
-        End If
-
-        Dim sets As Dictionary(Of String, PfamString()) = tryGetPfamSets(pfams, env)
-
-        If sets Is Nothing Then
-            Return Nothing
-        End If
-
-        Return TraitProblemBuilder.CreateEmbedding(sets, minGenomes, getEncoding(encoding))
+        Return TraitProblemBuilder.CreateEmbedding(pfams, minGenomes, getEncoding(encoding))
     End Function
 
     ''' <summary>
@@ -285,34 +264,23 @@ Module metaTraitsTool
         Return counts
     End Function
 
-    ''' <summary>
-    ''' 判断 R# 端传入的 pfam 参数是不是一个目录路径。
-    ''' </summary>
-    ''' <remarks>
-    ''' R# 会把字符串字面量包装成 character 向量（而不是 CLR String），
-    ''' 因此不能只判断 <c>TypeOf ... Is String</c>。
-    ''' </remarks>
-    Private Function tryGetPfamDirectory(data As Object) As String
-        If data Is Nothing Then
-            Return Nothing
-        End If
-        If TypeOf data Is String Then
-            Dim value As String = DirectCast(data, String)
+    <ExportAPI("as.pfam_profile")>
+    <RApiReturn(GetType(ProfileMatrix))>
+    Public Function pfamProfile(pfam_sets As list, Optional env As Environment = Nothing) As Object
+        Dim mat As New ProfileMatrix
+        Dim err As Message = Nothing
 
-            Return If(Directory.Exists(value), value, Nothing)
-        End If
+        For Each name As String In pfam_sets.getNames
+            Dim vals As PfamString() = pfam_sets.getValue(Of PfamString())(name, env, err:=err)
 
-        Try
-            Dim chars As String() = CLRVector.asCharacter(data)
-
-            If chars IsNot Nothing AndAlso chars.Length = 1 AndAlso Directory.Exists(chars(0)) Then
-                Return chars(0)
+            If err IsNot Nothing Then
+                Return err
             End If
-        Catch ex As Exception
-            ' 不是字符向量，忽略
-        End Try
 
-        Return Nothing
+            Call mat.Add(name, PfamEmbedding.CountDomains(vals))
+        Next
+
+        Return mat
     End Function
 
     ''' <summary>
@@ -366,10 +334,8 @@ Module metaTraitsTool
     <RApiReturn(GetType(TraitTrainingSet))>
     Public Function phenotype_problem(<RRawVectorArgument> traits As Object,
                                       <RRawVectorArgument> annotations As Object,
-                                      <RRawVectorArgument> pfams As Object,
+                                      pfams As ProfileMatrix,
                                       embedding As PfamEmbedding,
-                                      Optional dir As String = Nothing,
-                                      Optional filename As String = Nothing,
                                       Optional threads As Integer = 0,
                                       Optional env As Environment = Nothing) As Object
 
@@ -383,26 +349,7 @@ Module metaTraitsTool
             Return RInternal.debug.stop("the required pfam embedding can not be nothing!", env)
         End If
 
-        ' 直接传目录时走「流式计数」路径，避免把全部蛋白质组常驻内存
-        Dim pfamDir As String = If(String.IsNullOrEmpty(dir), tryGetPfamDirectory(pfams), dir)
-
-        If Not String.IsNullOrEmpty(pfamDir) Then
-            If Not Directory.Exists(pfamDir) Then
-                Return RInternal.debug.stop($"the pfam proteome directory '{pfamDir}' is not exists!", env)
-            End If
-
-            Dim counts As ProfileMatrix = PfamEmbedding.LoadCounts(pfamDir, filename, threads)
-
-            Return TraitProblemBuilder.Build(annoList, counts, traitList, embedding)
-        End If
-
-        Dim sets As Dictionary(Of String, PfamString()) = tryGetPfamSets(pfams, env)
-
-        If sets Is Nothing Then
-            Return Nothing
-        End If
-
-        Return TraitProblemBuilder.Build(annoList, sets, traitList, embedding)
+        Return TraitProblemBuilder.Build(annoList, pfams, traitList, embedding)
     End Function
 
     ''' <summary>
