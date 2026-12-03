@@ -173,7 +173,7 @@ Namespace MatrixFile
                     row = Genome.First & blank
                 End If
 
-                row = row.NormalizePathString(True)
+                row = row.SanitizeFileName(True)
                 lstID.Add({row, Genome.First})
                 row &= " "
                 row &= String.Join(" ", (From n As String In Genome.Skip(1)

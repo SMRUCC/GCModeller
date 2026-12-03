@@ -294,8 +294,8 @@ Rodionov, D. A.", Volume:=14)>
                                        ExportDir As String)
             Dim FastaFile = CType(__exportMotifs(Collection, Family, Regprecise), FASTA.FastaFile)
 
-            Family = Family.Replace("[", "").Replace("]", "").NormalizePathString
-            SpeciesId = SpeciesId.NormalizePathString(True).Replace("-", "_").Replace(" ", "_")
+            Family = Family.Replace("[", "").Replace("]", "").SanitizeFileName
+            SpeciesId = SpeciesId.SanitizeFileName(True).Replace("-", "_").Replace(" ", "_")
 
             Dim Path As String = $"{ExportDir}/{Family}.{SpeciesId}.fasta"
             Call FastaFile.Save(Path, Encoding.ASCII)

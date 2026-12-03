@@ -396,7 +396,7 @@ Namespace Perturbation
         ''' <param name="design"></param>
         ''' <returns></returns>
         Public Function TrajectoryFileOf(design As PerturbationDesign) As String
-            Return $"perturb_{design.TargetGene.NormalizePathString(alphabetOnly:=False)}_{design.Type.ToString}.csv"
+            Return $"perturb_{design.TargetGene.SanitizeFileName(alphabetOnly:=False)}_{design.Type.ToString}.csv"
         End Function
 
         ''' <summary>

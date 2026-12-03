@@ -95,7 +95,7 @@ Public Module Assembler
             ' 所以不能够将reads数据都读进入内存中
             ' 在这里将reads缓存到硬盘工作区上的临时文件中
             If Not refs.ContainsKey(key) Then
-                refs(key) = $"{workspace}/{key.First}/{key.NormalizePathString}.sam".OpenWriter
+                refs(key) = $"{workspace}/{key.First}/{key.SanitizeFileName}.sam".OpenWriter
 
                 Call Console.WriteLine()
                 Call $"Open {key}".info
@@ -128,7 +128,7 @@ Public Module Assembler
                             Dim ref$ = refer.Key
                             Dim reads = refer.Select(Function(r) r.SequenceData).AsList
                             Dim contig$ = reads.AsList.ShortestCommonSuperString().First
-                            Dim covTxt$ = $"{path.TrimSuffix}/{ref.NormalizePathString}.txt"
+                            Dim covTxt$ = $"{path.TrimSuffix}/{ref.SanitizeFileName}.txt"
 
                             Using view As IO.StreamWriter = covTxt.OpenWriter
                                 Call reads.TableView(contig, view)

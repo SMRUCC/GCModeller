@@ -106,7 +106,7 @@ Namespace Regprecise
         End Function
 
         Public Shared Function Name(log As MotifSitelog) As String
-            Dim s As String = log.Taxonomy.Key.NormalizePathString & "_" & log.Regulog.Key.NormalizePathString
+            Dim s As String = log.Taxonomy.Key.SanitizeFileName & "_" & log.Regulog.Key.SanitizeFileName
             s = s.Replace(" ", "_").Replace("-", "_")
             Return s
         End Function

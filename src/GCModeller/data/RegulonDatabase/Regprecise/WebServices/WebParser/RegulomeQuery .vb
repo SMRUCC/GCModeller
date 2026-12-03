@@ -92,7 +92,7 @@ Namespace Regprecise
             Dim genomeName$ = r.Match(html, "<i>.*?</i>", RegexICSng) _
                 .Value _
                 .GetValue _
-                .NormalizePathString(False)
+                .SanitizeFileName(False)
             Dim regulatorQuery As New RegulatorQuery($"{cache}/regulators/{genomeName}", sleepInterval, offlineMode)
 
             html$ = r _
@@ -116,7 +116,7 @@ Namespace Regprecise
         <MethodImpl(MethodImplOptions.AggressiveInlining)>
         Protected Overrides Function doParseGuid(context As String) As String
             Dim str$ = r.Match(context, "href="".+?"">.+?</a>").Value
-            Dim genomeName As String = GetsId(str).NormalizePathString(False)
+            Dim genomeName As String = GetsId(str).SanitizeFileName(False)
 
             Return genomeName
         End Function

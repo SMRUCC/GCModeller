@@ -135,7 +135,7 @@ Public Module KEGGPathwayMap
         Call "KEGG pathway map visualization....".info
 
         For Each term As IKEGGTerm In Tqdm.Wrap(all)
-            Dim pngName$ = term.ID & "-" & term.Term.NormalizePathString
+            Dim pngName$ = term.ID & "-" & term.Term.SanitizeFileName
             Dim path$ = export & "/" & pngName & $"-pvalue={term.Pvalue}.png"
             Dim query = URLEncoder.URLParser(term.Link)
             Dim url As String = New NamedCollection(Of NamedValue(Of String)) With {
@@ -183,7 +183,7 @@ Public Module KEGGPathwayMap
         Call "KEGG pathway map visualization....".info
 
         For Each term As IKEGGTerm In Tqdm.Wrap(all)
-            Dim pngName$ = term.ID & "-" & term.Term.NormalizePathString
+            Dim pngName$ = term.ID & "-" & term.Term.SanitizeFileName
             Dim path$ = EXPORT & "/" & pngName & $"-pvalue={term.Pvalue}.png"
 
             If Not (path.FileLength > 0) OrElse path.MapImageInvalid Then

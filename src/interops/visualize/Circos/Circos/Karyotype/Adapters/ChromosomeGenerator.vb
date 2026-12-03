@@ -82,7 +82,7 @@ Namespace Karyotype
                    Let name As String = fasta.Title _
                        .Split("."c) _
                        .First _
-                       .NormalizePathString(True) _
+                       .SanitizeFileName(True) _
                        .Replace(" ", "_")
                    Let clInd As Integer = randf.NextInteger(colors.Length)
                    Select New KaryotypeEntry With {

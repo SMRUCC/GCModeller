@@ -378,7 +378,7 @@ Public Module DEGDesigner
                 Call appendLine()
             Next
 
-            path = workDIR & "/" & name & "-" & group.Key.NormalizePathString(False) & ".txt"
+            path = workDIR & "/" & name & "-" & group.Key.SanitizeFileName(False) & ".txt"
             file.SaveTo(path, Encoding.ASCII)
         Next
     End Sub
@@ -455,7 +455,7 @@ Public Module DEGDesigner
     Public Sub TtestDesignerIndependent(path$, designers As Designer(), Optional label As (label$, delimiter$) = Nothing, Optional workDIR$ = "./")
         Dim output As DataOutput =
             Sub(data, name, group)
-                Dim outName$ = name & "-" & group.NormalizePathString(False)
+                Dim outName$ = name & "-" & group.SanitizeFileName(False)
                 Dim out$ = workDIR & "/" & outName & ".txt"
 
                 Call data.SaveTo(out, Encoding.ASCII)
@@ -497,7 +497,7 @@ Public Module DEGDesigner
     Public Sub TtestDesigner(path$, designers As Designer(), Optional label As (label$, delimiter$) = Nothing, Optional workDIR$ = "./")
         Dim output As DataOutput =
             Sub(data, name, group)
-                Dim outName$ = name & "-" & group.NormalizePathString(False)
+                Dim outName$ = name & "-" & group.SanitizeFileName(False)
                 Dim out$ = workDIR & "/" & outName & ".txt"
 
                 Call data.SaveTo(out, Encoding.ASCII)

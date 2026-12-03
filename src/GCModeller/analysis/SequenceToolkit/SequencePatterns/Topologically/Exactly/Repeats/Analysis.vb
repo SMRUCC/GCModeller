@@ -131,7 +131,7 @@ Namespace Topologically
                                vector = RepeatsView.ToVector(genome.context, size)) _
                               .ToDictionary(Function(genome) genome.ID,
                                             Function(genome) genome.vector)
-            Dim refGenome As Double() = Vecotrs.TryGetValue(ref.NormalizePathString(True))
+            Dim refGenome As Double() = Vecotrs.TryGetValue(ref.SanitizeFileName(True))
 
             VBDebugger.Mute = False
 

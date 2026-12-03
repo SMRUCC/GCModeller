@@ -191,7 +191,7 @@ Namespace Regprecise
 
             Dim exportServletLnks$() = exportServlet(html)
             Dim motifFile$ = exportServletLnks.ElementAtOrDefault(1)
-            Dim cache$ = motifFile.Replace("https://regprecise.lbl.gov/", "").NormalizePathString(True).Replace("_", "/")
+            Dim cache$ = motifFile.Replace("https://regprecise.lbl.gov/", "").SanitizeFileName(True).Replace("_", "/")
 
             cache = $"{Me.cache}/{cache}.txt"
 

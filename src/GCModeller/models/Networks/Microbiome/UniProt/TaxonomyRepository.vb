@@ -168,7 +168,7 @@ Public Class TaxonomyRepository
     Public Function StorageReference(taxonomy As Taxonomy, Optional relative As Boolean = True) As String
         Dim part As String = taxonomy _
             .Select(TaxonomyRanks.Genus) _
-            .Select(Function(t) t.NormalizePathString(alphabetOnly:=False)) _
+            .Select(Function(t) t.SanitizeFileName(alphabetOnly:=False)) _
             .JoinBy("/") _
             .Trim("/"c, "_"c)
         Dim groupName$ = $"/{part}"

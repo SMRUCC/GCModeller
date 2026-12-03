@@ -299,7 +299,7 @@ Namespace Assembly.KEGG.DBGET.BriteHEntry
             Call levels.Reverse()
 
             Dim sub$ = levels _
-                .Select(Function(s) s.NormalizePathString(False)) _
+                .Select(Function(s) s.SanitizeFileName(False)) _
                 .JoinBy("/")
 
             Return EXPORT & "/" & [sub] & entryID & ext

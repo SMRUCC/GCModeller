@@ -118,7 +118,7 @@ Namespace Regprecise
         ''' <returns></returns>
         <Extension>
         Public Function uid(regulator As Regulator) As String
-            Return $"{regulator.LocusId.NormalizePathString(True)}.{regulator.locus_tags.Values.JoinBy(",").NormalizePathString(True)}"
+            Return $"{regulator.LocusId.SanitizeFileName(True)}.{regulator.locus_tags.Values.JoinBy(",").SanitizeFileName(True)}"
         End Function
 
         <ExportAPI("Regulon.Reconstruct")>

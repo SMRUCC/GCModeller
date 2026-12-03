@@ -98,7 +98,7 @@ Namespace KOBAS
             End If
 
             For Each d In SplitTable(path)
-                Dim outName$ = path.BaseName & "-" & d.name.NormalizePathString(False)
+                Dim outName$ = path.BaseName & "-" & d.name.SanitizeFileName(False)
                 Dim file$ = EXPORT & $"/{outName}.csv"
 
                 Call d.ToArray.SaveTo(file)

@@ -116,17 +116,17 @@ Namespace Assembly.KEGG.DBGET.BriteHEntry
             Dim tokens As New List(Of String)
 
             If [class].Length > 64 Then
-                tokens += Mid([class], 1, 61).NormalizePathString & "~"
+                tokens += Mid([class], 1, 61).SanitizeFileName & "~"
             Else
                 tokens += [class]
             End If
             If subclass.Length > 64 Then
-                tokens += Mid(subclass, 1, 61).NormalizePathString & "~"
+                tokens += Mid(subclass, 1, 61).SanitizeFileName & "~"
             Else
                 tokens += subclass
             End If
             If category.Length > 64 Then
-                tokens += Mid(category, 1, 61).NormalizePathString & "~"
+                tokens += Mid(category, 1, 61).SanitizeFileName & "~"
             Else
                 tokens += category
             End If

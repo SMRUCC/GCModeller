@@ -170,7 +170,7 @@ Namespace Assembly.KEGG.DBGET.BriteHEntry
             If Len(pathToken) > 56 Then
                 pathToken = Mid(pathToken, 1, 50) & "~"
             End If
-            Return pathToken.NormalizePathString(False)
+            Return pathToken.SanitizeFileName(False)
         End Function
 
         Public Overrides Function ToString() As String

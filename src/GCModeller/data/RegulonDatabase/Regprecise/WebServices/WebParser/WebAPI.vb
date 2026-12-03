@@ -158,7 +158,7 @@ Namespace Regprecise
         Private Function doDownload(entryHref$, EXPORT$) As BacteriaRegulome
             Dim str$ = r.Match(entryHref, "href="".+?"">.+?</a>").Value
             Dim entry$ = RegulomeQuery.GetsId(str)
-            Dim name$ = entry.NormalizePathString
+            Dim name$ = entry.SanitizeFileName
             Dim save$ = EXPORT & $"/{name}.xml"
 
             Static webQuery As New Dictionary(Of String, RegulomeQuery)

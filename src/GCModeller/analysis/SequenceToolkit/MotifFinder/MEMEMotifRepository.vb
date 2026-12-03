@@ -81,7 +81,7 @@ Public Class MEMEMotifRepository : Inherits MotifSet
 
     Public Overrides Sub AddPWM(family As String, pwm As IEnumerable(Of Probability))
         Dim writer As New MemeWriter(pwm)
-        Dim file As Stream = fs.OpenFile($"/{family.NormalizePathString(False)}.meme", FileMode.OpenOrCreate, FileAccess.Write)
+        Dim file As Stream = fs.OpenFile($"/{family.SanitizeFileName(False)}.meme", FileMode.OpenOrCreate, FileAccess.Write)
 
         Using doc As New StreamWriter(file)
             Call writer.WriteDocument(doc)

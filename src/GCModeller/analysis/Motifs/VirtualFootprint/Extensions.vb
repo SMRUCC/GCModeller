@@ -78,9 +78,9 @@ Public Module Extensions
         Dim sId As String
 
         If String.IsNullOrWhiteSpace(x.Pathway) Then ' 集合里面的元素的位置发生变化了之后，这个就失效了？？？？这样子会不会有问题？
-            sId = $"{x.Regulator}.{x.hits.First}".NormalizePathString
+            sId = $"{x.Regulator}.{x.hits.First}".SanitizeFileName
         Else
-            sId = $"{x.Regulator}.{x.Pathway}".NormalizePathString
+            sId = $"{x.Regulator}.{x.Pathway}".SanitizeFileName
         End If
 
         sId = sId.Replace(" ", "_")

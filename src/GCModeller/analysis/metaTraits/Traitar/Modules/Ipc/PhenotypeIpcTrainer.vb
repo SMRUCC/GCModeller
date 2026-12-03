@@ -193,8 +193,7 @@ Namespace Traitar.Modules.Ipc
                 Call Directory.CreateDirectory(repository)
             End If
 
-            Dim processCount As Integer = ResolveProcessCount(
-                dataset, traits.Length, trainer.IpcProcessCount, trainer.MemoryBudgetMB)
+            Dim processCount As Integer = ResolveProcessCount(dataset, traits.Length, trainer.IpcProcessCount, trainer.MemoryBudgetMB)
             Dim innerDegree As Integer = Math.Max(1, Environment.ProcessorCount \ processCount)
 
             If trainer.Verbose Then
@@ -260,8 +259,13 @@ Namespace Traitar.Modules.Ipc
             For i As Integer = 0 To traits.Length - 1
                 ' VB 的 For 循环变量在闭包中是共享的，必须每轮新建局部变量再捕获
                 Dim index As Integer = i
-                Call ipcTasks.Add(
-                    Function() runTrait(dataset, traits, index, innerDegree, repository, env, task, aborted))
+                Dim trait As PhenotypeTrait = traits(i)
+                Dim ipctask As Func(Of TraitTaskOutcome) =
+                    Function()
+                        Return runTrait(dataset, trait, index, innerDegree, repository, env, task, aborted)
+                    End Function
+
+                Call ipcTasks.Add(ipctask)
             Next
 
             ' 使用 Darwinism 的 ThreadTask 线程池驱动任务：只要有一个槽位空闲就立刻
@@ -367,7 +371,7 @@ Namespace Traitar.Modules.Ipc
         ''' <c>IsCompleted</c> 永远为 False，使调度器的收尾循环死锁。
         ''' </remarks>
         Private Function runTrait(dataset As TraitTrainingSet,
-                                  traits As PhenotypeTrait(),
+                                  trait As PhenotypeTrait,
                                   index As Integer,
                                   innerDegree As Integer,
                                   repository As String,
@@ -375,7 +379,6 @@ Namespace Traitar.Modules.Ipc
                                   task As Func(Of TraitTrainingProblem, String),
                                   aborted As AbortFlag) As TraitTaskOutcome
 
-            Dim trait As PhenotypeTrait = traits(index)
             Dim sampleCount As Integer = 0
 
             If aborted.IsAborted Then

@@ -218,7 +218,7 @@ Namespace gast
             Dim gi As String = Regex.Match(title, "gi\|\S+", RegexICSng).Value
 
             title = gi
-            title = title.NormalizePathString().Trim("_"c)
+            title = title.SanitizeFileName().Trim("_"c)
             gi = Regex.Match(title, "gi(\||_)\d+", RegexICSng).Value
             gi = Regex.Match(gi, "\d+").Value
 

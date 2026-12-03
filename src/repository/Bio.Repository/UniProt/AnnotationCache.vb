@@ -179,7 +179,7 @@ Public Module AnnotationCache
             Else
                 For Each name As String In protein.attributes(key)
                     If Not [handles].ContainsKey(name) Then
-                        [handles].Add(name, $"{outputdir}/{name.NormalizePathString}.ptf".OpenWriter(bufferSize:=1024))
+                        [handles].Add(name, $"{outputdir}/{name.SanitizeFileName}.ptf".OpenWriter(bufferSize:=1024))
                     End If
 
                     [handles](name).WriteLine(PtfFile.ToString(protein))

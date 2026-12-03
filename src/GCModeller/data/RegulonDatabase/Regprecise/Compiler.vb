@@ -139,7 +139,7 @@ Namespace Regprecise
                               In Regprecise.AsParallel
                           Let fasta As SMRUCC.genomics.SequenceModel.FASTA.FastaFile = FetchRegulators(genome, repository)
                           Where Not fasta.IsNullOrEmpty
-                          Select fasta.Save($"{MEME}/bbh/{genome.name.NormalizePathString.Replace(" ", "_")}.fasta")).ToArray  ' 调控因子的序列按照基因组保存，以方便建立bbh分析
+                          Select fasta.Save($"{MEME}/bbh/{genome.name.SanitizeFileName.Replace(" ", "_")}.fasta")).ToArray  ' 调控因子的序列按照基因组保存，以方便建立bbh分析
             'sites则是按照调控因子的家族分类，以方便meme建模
             Call SitesFamilyCategory(repository)
             Dim regulations = (From genome As JSON.genome
@@ -159,14 +159,14 @@ Namespace Regprecise
         <ExportAPI("Regulations.Compiler")>
         Public Function CompileRegulations(genome As JSON.genome, repository As String) As Regprecise.WebServices.Regulation()
             Dim regulators = (From file As String
-                              In FileIO.FileSystem.GetFiles($"{repository}/regulators/{genome.name.NormalizePathString}/", FileIO.SearchOption.SearchTopLevelOnly, "*.xml")
+                              In FileIO.FileSystem.GetFiles($"{repository}/regulators/{genome.name.SanitizeFileName}/", FileIO.SearchOption.SearchTopLevelOnly, "*.xml")
                               Select id = BaseName(file),
                                   regulator = file.LoadXml(Of JSON.regulator())).ToDictionary(Function(obj) obj.id, elementSelector:=Function(obj) obj.regulator)
             Dim sites = (From file As String
-                         In FileIO.FileSystem.GetFiles($"{repository}/sites/{genome.name.NormalizePathString}/", FileIO.SearchOption.SearchTopLevelOnly, "*.xml")
+                         In FileIO.FileSystem.GetFiles($"{repository}/sites/{genome.name.SanitizeFileName}/", FileIO.SearchOption.SearchTopLevelOnly, "*.xml")
                          Select id = BaseName(file),
                              site = file.LoadXml(Of JSON.site())).ToDictionary(Function(obj) obj.id, elementSelector:=Function(obj) obj.site)
-            Dim regulons = $"{repository}/regulons/{genome.genomeId}.{genome.name.NormalizePathString}.xml".LoadXml(Of JSON.regulon()).ToDictionary(Function(obj) obj.regulonId)
+            Dim regulons = $"{repository}/regulons/{genome.genomeId}.{genome.name.SanitizeFileName}.xml".LoadXml(Of JSON.regulon()).ToDictionary(Function(obj) obj.regulonId)
             Dim regulations = (From regulator In regulators
                                Where Not regulator.Value.IsNullOrEmpty AndAlso sites.ContainsKey(regulator.Key)
                                Let sitesValue = sites(regulator.Key)
@@ -203,7 +203,7 @@ Namespace Regprecise
 
         <ExportAPI("Fetch.Regulators")>
         Public Function FetchRegulators(genome As JSON.genome, repository As String) As FastaFile
-            Dim DIR As String = $"{repository}/Fasta/regulators/{genome.name.NormalizePathString}/"
+            Dim DIR As String = $"{repository}/Fasta/regulators/{genome.name.SanitizeFileName}/"
             If Not DIR.DirectoryExists Then
                 Return Nothing
             End If
@@ -314,7 +314,7 @@ SAVE:               Dim path As String = $"{repository}/MEME/pwm/{familyGroup.Fi
 
         <ExportAPI("Fetch.Sites")>
         Public Function FetchSites(regulon As JSON.regulon, repository As String) As FastaReaders.Site()
-            Dim path As String = $"{repository}/sites/{regulon.genomeName.NormalizePathString}/{regulon.regulogId}.xml"
+            Dim path As String = $"{repository}/sites/{regulon.genomeName.SanitizeFileName}/{regulon.regulogId}.xml"
             Dim sites = path.LoadXml(Of JSON.site())
             Dim Fasta = (From site As JSON.site
                              In sites

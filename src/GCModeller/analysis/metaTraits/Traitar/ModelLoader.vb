@@ -16,6 +16,7 @@ Imports Microsoft.VisualBasic.MachineLearning.Bootstrapping.Ensemble.Persistence
 Imports Microsoft.VisualBasic.MachineLearning.SVM
 Imports Microsoft.VisualBasic.MachineLearning.SVM.StorageProcedure
 Imports Microsoft.VisualBasic.Serialization.JSON
+Imports SMRUCC.genomics.Analysis.metaTraits.Traitar.Models
 Imports ModelsNS = SMRUCC.genomics.Analysis.metaTraits.Traitar.Models
 
 Namespace Traitar
@@ -54,50 +55,6 @@ Namespace Traitar
         End Function
 
         ''' <summary>
-        ''' 相对于 Windows 文件系统的非法文件名字符集合。
-        ''' </summary>
-        ''' <remarks>
-        ''' 这里**不能**使用 <see cref="System.IO.Path.GetInvalidFileNameChars"/>：
-        ''' 它在 Linux / macOS 上只会返回 NUL 和 <c>/</c>，于是 <c>:</c>、<c>?</c>、
-        ''' <c>"</c>、<c>|</c>、<c>*</c>、<c>&lt;</c>、<c>&gt;</c> 与 <c>\</c> 会被原样
-        ''' 写进文件名。表型模型仓库经常在 Linux 服务器上训练、在 Windows 上使用，
-        ''' 这类文件名在 Windows 上既无法创建也无法打开，所以统一按 Windows 的规则
-        ''' 做净化，保证产物跨平台可移植。
-        ''' </remarks>
-        Private Shared ReadOnly windowsInvalidFileNameChars As Char() = {
-            "\"c, "/"c, ":"c, "*"c, "?"c, """"c, "<"c, ">"c, "|"c
-        }
-
-        ''' <summary>
-        ''' 把任意文本净化为跨平台（按 Windows 规则）安全的文件名片段：
-        ''' 非法字符与控制字符替换为 <c>_</c>，并去掉结尾的空格与点号。
-        ''' </summary>
-        ''' <param name="name">原始文本</param>
-        ''' <remarks>
-        ''' 不做长度截断，也不添加前缀/后缀，因此可以直接作用在已经生成好的
-        ''' 文件名上（用于读取旧仓库时做兼容探测）。
-        ''' </remarks>
-        Public Shared Function SanitizeFileName(name As String) As String
-            If String.IsNullOrEmpty(name) Then
-                Return ""
-            End If
-
-            Dim sb As New StringBuilder(name.Length)
-
-            For Each c As Char In name
-                ' 0x00-0x1F 的控制字符在 Windows 下同样是非法的
-                If c < " "c OrElse Array.IndexOf(windowsInvalidFileNameChars, c) >= 0 Then
-                    Call sb.Append("_"c)
-                Else
-                    Call sb.Append(c)
-                End If
-            Next
-
-            ' Windows 不允许文件名以空格或点号结尾
-            Return sb.ToString().Trim().TrimEnd("."c, " "c)
-        End Function
-
-        ''' <summary>
         ''' 把表型名转换为安全的 json 文件名
         ''' </summary>
         ''' <remarks>
@@ -106,7 +63,8 @@ Namespace Traitar
         ''' </remarks>
         Public Shared Function SafeFileName(trait_name As String, Optional index As Integer = 0,
                                             Optional suffix As String = Nothing) As String
-            Dim name As String = SanitizeFileName(trait_name)
+
+            Dim name As String = SanitizeFileName(trait_name, alphabetOnly:=False, niceName:=True)
 
             If name.Length > 80 Then
                 Dim cut As Integer = 80
@@ -169,9 +127,7 @@ Namespace Traitar
         ''' <param name="trait_name">表型名</param>
         ''' <param name="index">该模型在仓库之中的序号（用于文件命名）</param>
         ''' <param name="model">模型实例；为 Nothing 时生成一条 skipped 记录</param>
-        Public Shared Function SaveOne(dir As String, trait_name As String, index As Integer,
-                                       model As Models.PhenotypeModel) As PhenotypeModelIndex
-
+        Public Shared Function SaveOne(dir As String, trait_name As String, index As Integer, model As PhenotypeModel) As PhenotypeModelIndex
             Dim trait As PhenotypeTrait = If(model Is Nothing, Nothing, model.Trait)
             Dim modelFile As String = ""
             Dim ensembleFile As String = ""

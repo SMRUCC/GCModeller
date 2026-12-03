@@ -153,7 +153,7 @@ Namespace Assembly.NCBI.COG.COGs
             Call $"Save data in the repository: {EXPORT}".debug
 
             For Each genome In groupData
-                Dim name$ = genome.Key.NormalizePathString(True).Replace(" ", "_")
+                Dim name$ = genome.Key.SanitizeFileName(True).Replace(" ", "_")
                 Dim path As String = $"{EXPORT}/{name}.fasta"  ' blast+ 的序列文件路径之中不能够有空格
                 Dim protFasta As New FastaFile(genome.Value)
 

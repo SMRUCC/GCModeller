@@ -428,8 +428,8 @@ Public Module SigmaDifference
         Call Console.WriteLine($"[DEBUG] Start the calculation threads ""{subjectFasta.Title}""... ")
 
         Dim profile As WindowDelta() = slidingWindowDeltaProfile(windowCaches, subjectFasta)
-        Dim queryId As String = queryFasta.Title.Split(CChar("|")).First.NormalizePathString
-        Dim subjectId As String = subjectFasta.Title.Split(CChar("|")).First.NormalizePathString
+        Dim queryId As String = queryFasta.Title.Split(CChar("|")).First.SanitizeFileName
+        Dim subjectId As String = subjectFasta.Title.Split(CChar("|")).First.SanitizeFileName
         Dim path As String = $"{export}/{queryId}-{subjectId}.csv"
 
         Call Console.WriteLine("[DEBUG] Calculation job done, trying to export data to filesystem " & path)
@@ -584,7 +584,7 @@ Public Module SigmaDifference
                            processPartitionSubject(subjectData, subjectFasta, emptyProfile, windowCaches, querySource, EXPORT)
                        Where Not procResult.Value.IsNullOrEmpty
                        Select procResult).ToArray
-        Dim fileName As String = $"{EXPORT}/Compiled/{querySource.Title.NormalizePathString}_{ptag}.csv"
+        Dim fileName As String = $"{EXPORT}/Compiled/{querySource.Title.SanitizeFileName}_{ptag}.csv"
         Dim file As IO.File = compileSiteDeltaMatrix(results)
 
         Call Console.WriteLine("[JOB DONE]")
@@ -614,8 +614,8 @@ Public Module SigmaDifference
         Dim profile As WindowDelta() = If(String.IsNullOrEmpty(subjectFasta.SequenceData) OrElse subjectFasta.SequenceData.Length = 1,
             emptyProfile,
             slidingWindowDeltaProfile(windowCaches, subjectFasta))
-        Dim queryId As String = querySource.Title.Split(CChar("|")).First.NormalizePathString
-        Dim subjectId As String = subjectFasta.Title.Split(CChar("|")).First.NormalizePathString
+        Dim queryId As String = querySource.Title.Split(CChar("|")).First.SanitizeFileName
+        Dim subjectId As String = subjectFasta.Title.Split(CChar("|")).First.SanitizeFileName
         Dim path As String = $"{EXPORT}/{queryId}-{subjectId}.csv"
 
         Call $"Calculation job done, trying to export data to filesystem {path}".debug

@@ -234,8 +234,8 @@ returns:    Return New Repeats With {
                 Dim repeatsViews = RepeatsView.TrimView(Topologically.Repeats.CreateDocument(repeats)).Trim(Min, Max, MinAppeared)
                 Dim revViews = ReverseRepeatsView.TrimView(rev).Trim(Min, Max, MinAppeared)
 
-                Call repeatsViews.SaveTo(saveDIR & $"/views.repeats/{genome.Title.NormalizePathString(True)}.csv")
-                Call revViews.SaveTo(saveDIR & $"/views.rev-repeats/{genome.Title.NormalizePathString(True)}.csv")
+                Call repeatsViews.SaveTo(saveDIR & $"/views.repeats/{genome.Title.SanitizeFileName(True)}.csv")
+                Call revViews.SaveTo(saveDIR & $"/views.rev-repeats/{genome.Title.SanitizeFileName(True)}.csv")
             Next
         End Sub
     End Module
