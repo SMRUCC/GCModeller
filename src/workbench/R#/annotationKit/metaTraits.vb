@@ -75,6 +75,7 @@ Imports SMRUCC.Rsharp.Runtime.Interop
 Imports SMRUCC.Rsharp.Runtime.Vectorization
 Imports rdataframe = SMRUCC.Rsharp.Runtime.Internal.Object.dataframe
 Imports RInternal = SMRUCC.Rsharp.Runtime.Internal
+Imports REnv = SMRUCC.Rsharp.Runtime
 
 ''' <summary>
 ''' toolkit for the microbial phenotype (Traitar) svm models
@@ -538,14 +539,24 @@ Module metaTraitsTool
         End If
 
         Dim predictor As New PhenotypePredictor(models)
-        Dim pfamDir As String = tryGetPfamDirectory(pfams)
+        Dim pfamDir As String = Nothing
+
+        If REnv.isScalarVector(pfams) Then
+            If REnv.isVector(Of String)(pfams) Then
+                pfamDir = CLRVector.asScalarCharacter(pfams)
+            ElseIf TypeOf pfams Is ProfileMatrix Then
+                Return predictAllFromCounts(predictor, DirectCast(pfams, ProfileMatrix))
+            End If
+        End If
 
         If Not String.IsNullOrEmpty(pfamDir) Then
+            ' make prediction for a set of the genome from a matrix of pfam counts, the matrix is loaded from a directory
             Return predictAllFromCounts(predictor, pfamDir)
         ElseIf TypeOf pfams Is list Then
             Dim slots As list = DirectCast(pfams, list)
             Dim sets As New Dictionary(Of String, PfamString())
 
+            ' make prediction for a set of the genome from a list
             For Each name As String In slots.getNames
                 Dim proteome As PfamString() = env.NullableVector(Of PfamString)(slots.getByName(name))
 
@@ -558,6 +569,7 @@ Module metaTraitsTool
 
             Return predictAll(predictor, sets)
         Else
+            ' preidct for a single genome
             Dim proteome As PfamString() = env.NullableVector(Of PfamString)(pfams)
 
             If proteome Is Nothing Then
@@ -573,7 +585,14 @@ Module metaTraitsTool
     ''' 全程不需要保留任何蛋白质组对象。
     ''' </summary>
     Private Function predictAllFromCounts(predictor As PhenotypePredictor, dir As String) As Object
-        Dim counts As ProfileMatrix = PfamEmbedding.LoadCounts(dir)
+        Return predictAllFromCounts(predictor, counts:=PfamEmbedding.LoadCounts(dir))
+    End Function
+
+    ''' <summary>
+    ''' 目录输入路径：Pfam 注释按「计数」流式读取，再逐基因组嵌入为丰度向量，
+    ''' 全程不需要保留任何蛋白质组对象。
+    ''' </summary>
+    Private Function predictAllFromCounts(predictor As PhenotypePredictor, counts As ProfileMatrix) As Object
         Dim embedding As PfamEmbedding = predictor.Loader.Embedding
         Dim profiles As New Dictionary(Of String, IDictionary(Of String, Double))
 
