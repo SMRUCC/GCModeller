@@ -175,7 +175,7 @@ Module metaTraitsTool
     ''' <summary>
     ''' 读取表型标注的原始表格（每一行是一个物种的一种表型标注）
     ''' </summary>
-    ''' <param name="file">ncbi/gtdb species summary tsv 表文件</param>
+    ''' <param name="file">ncbi/gtdb species summary tsv 表文件路径向量</param>
     <ExportAPI("load.trait_annotations")>
     <RApiReturn(GetType(TraitAnnotation))>
     Public Function load_trait_annotations(<RRawVectorArgument(TypeCodes.string)> file As Object, Optional env As Environment = Nothing) As Object
