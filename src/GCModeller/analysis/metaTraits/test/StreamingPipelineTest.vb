@@ -19,6 +19,7 @@ Imports System.Globalization
 Imports System.IO
 Imports System.Linq
 Imports Microsoft.VisualBasic.ApplicationServices.Debugging
+Imports Microsoft.VisualBasic.ComponentModel.DataSourceModel
 Imports Microsoft.VisualBasic.Data.Framework
 Imports Microsoft.VisualBasic.MachineLearning.SVM.StorageProcedure
 Imports SMRUCC.genomics.Analysis.metaTraits
@@ -114,9 +115,9 @@ Friend Module StreamingPipelineTest
             legacy(name) = PfamEmbedding.CountDomains(loaded)
         Next
 
-        Dim streamed As Dictionary(Of String, Dictionary(Of String, Integer)) = PfamEmbedding.LoadCounts(workdir)
+        Dim streamed As ProfileMatrix = PfamEmbedding.LoadCounts(workdir)
 
-        Call Assert.AreEqual(legacy.Count, streamed.Count, "流式读取覆盖全部基因组")
+        Call Assert.AreEqual(legacy.Count, streamed.size, "流式读取覆盖全部基因组")
 
         Dim dims As Integer = 0
 
@@ -149,10 +150,10 @@ Friend Module StreamingPipelineTest
 
         ' 词表：从计数构建与从蛋白质组构建必须一致
         Dim names As String() = legacy.Keys.ToArray
-        Dim countsOnly As New Dictionary(Of String, Dictionary(Of String, Integer))
+        Dim countsOnly As New ProfileMatrix()
 
         For Each name As String In names
-            countsOnly(name) = legacy(name)
+            Call countsOnly.Add(name, legacy(name))
         Next
 
         Dim fromCounts As PfamEmbedding = PfamEmbedding.BuildVocabularyFromCounts(countsOnly, 1, PfamEncoding.NormalizedCount)
@@ -161,7 +162,7 @@ Friend Module StreamingPipelineTest
         Call Assert.Test(fromCounts.GetDimensionCount() > 0, "从计数构建的词表非空")
         Call Assert.AreEqual(fromProteins.GetDimensionCount(), fromCounts.GetDimensionCount(), "计数词表与蛋白质组词表维度一致")
         Call Assert.Test(fromCounts.dimensionNames.SequenceEqual(fromProteins.dimensionNames), "计数词表与蛋白质组词表内容一致")
-        Call Record(report, "counts-ingest", $"{streamed.Count} genomes, {fromCounts.GetDimensionCount()} pfam dims (max {dims}/genome)")
+        Call Record(report, "counts-ingest", $"{streamed.size} genomes, {fromCounts.GetDimensionCount()} pfam dims (max {dims}/genome)")
 
         ' 训练集装配：两个重载在同样的输入下必须产出完全相同的特征
         Dim traits As PhenotypeTrait() = {

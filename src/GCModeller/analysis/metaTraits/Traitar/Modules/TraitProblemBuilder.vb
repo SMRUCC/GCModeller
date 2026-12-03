@@ -113,7 +113,7 @@ Namespace Traitar.Modules
                               embedding As PfamEmbedding) As TraitTrainingSet
 
             ' 先一次性把蛋白质组折算成计数，后面装配训练集时就不再需要蛋白质组对象
-            Dim counts As New Dictionary(Of String, Dictionary(Of String, Integer))
+            Dim counts As New ProfileMatrix()
 
             If pfams IsNot Nothing Then
                 For Each genome As KeyValuePair(Of String, PfamString()) In pfams
@@ -121,7 +121,7 @@ Namespace Traitar.Modules
                         Continue For
                     End If
 
-                    counts(genome.Key) = PfamEmbedding.CountDomains(genome.Value)
+                    Call counts.Add(genome.Key, PfamEmbedding.CountDomains(genome.Value))
                 Next
             End If
 

@@ -292,7 +292,7 @@ Friend Module IpcTrainingTest
         Next
 
         ' 净化后的名字不能再以点号或空格结尾（Windows 会静默截断）
-        Dim sanitized As String = ModelLoader.SanitizeFileName("name with tail. ")
+        Dim sanitized As String = "name with tail. ".SanitizeFileName(alphabetOnly:=False, niceName:=True)
 
         Call Assert.Test(sanitized = "name with tail", $"SanitizeFileName 去掉了结尾的点号与空格，实际：'{sanitized}'")
         Call Assert.Test(sanitized.Length > 0, "SanitizeFileName 对普通文本保持不变")

@@ -11,6 +11,7 @@ Imports System.Globalization
 Imports System.IO
 Imports System.Linq
 Imports Microsoft.VisualBasic.ApplicationServices.Debugging
+Imports Microsoft.VisualBasic.ComponentModel.DataSourceModel
 Imports Microsoft.VisualBasic.MachineLearning.SVM.StorageProcedure
 Imports SMRUCC.genomics.Analysis.metaTraits
 Imports SMRUCC.genomics.Analysis.metaTraits.Traitar
@@ -277,7 +278,7 @@ Friend Module EnsembleTrainingTest
             "Lactococcus lactis"
         }
         Dim pfs As String() = {"PF00001", "PF00002", "PF00003"}
-        Dim counts As New Dictionary(Of String, Dictionary(Of String, Integer))()
+        Dim counts As New ProfileMatrix()
 
         For i As Integer = 0 To folders.Length - 1
             Dim hits As New Dictionary(Of String, Integer)()
@@ -286,7 +287,7 @@ Friend Module EnsembleTrainingTest
                 hits(pf) = i + 1
             Next
 
-            counts(folders(i)) = hits
+            Call counts.Add(folders(i), hits)
         Next
 
         Dim embedding As New PfamEmbedding With {
@@ -323,6 +324,101 @@ Friend Module EnsembleTrainingTest
             Call Assert.Test(row.labels.ContainsKey("prefix_demo"),
                              $"样本 '{row.id}' 带有表型标签")
         Next
+
+        Call TestStrainLevelSamples()
+    End Sub
+
+    ''' <summary>
+    ''' 菌株级样本：一个菌株一个样本，通过最长前缀继承所属物种的表型标注
+    ''' </summary>
+    ''' <remarks>
+    ''' 上游的 ``bacterial_strains`` 目录下每个 csv 的文件名都是菌株名
+    ''' （``Acetilactobacillus jinshanensis BJ01``），而表型标注表只有物种名
+    ''' （``Acetilactobacillus jinshanensis``）。
+    ''' </remarks>
+    Private Sub TestStrainLevelSamples()
+        ' 两个同物种的不同菌株 + 一个其它物种的菌株 + 一个无法归属的样本
+        Dim strains As String() = {
+            "Acetilactobacillus jinshanensis BJ01",
+            "Acetilactobacillus jinshanensis HSLZ-75",
+            "Acetivibrio thermocellus M3",
+            "Unknown organism XYZ"
+        }
+        Dim species As String() = {
+            "Acetilactobacillus jinshanensis",
+            "Acetivibrio thermocellus"
+        }
+        Dim pfs As String() = {"PF00001", "PF00002", "PF00003"}
+        Dim counts As New ProfileMatrix()
+
+        For i As Integer = 0 To strains.Length - 1
+            Dim hits As New Dictionary(Of String, Integer)()
+
+            For Each pf As String In pfs
+                hits(pf) = i + 1
+            Next
+
+            Call counts.Add(strains(i), hits)
+        Next
+
+        Dim embedding As New PfamEmbedding With {
+            .dimensionNames = pfs,
+            .encoding = PfamEncoding.NormalizedCount,
+            .minGenomes = 1
+        }
+        Dim traits As PhenotypeTrait() = {
+            New PhenotypeTrait With {
+                .trait_name = "strain_demo", .data_type = "boolean", .unit = "boolean",
+                .group_1_category = "Demo", .group_2_subcategory = "Strain"
+            }
+        }
+        Dim annotations As New List(Of TraitAnnotation)()
+
+        For i As Integer = 0 To species.Length - 1
+            annotations.Add(New TraitAnnotation With {
+                .taxon_name = species(i),
+                .trait_name = "strain_demo",
+                .consensus_value = If(i Mod 2 = 0, "true", "false"),
+                .total_observations = 1
+            })
+        Next
+
+        Dim dataset As TraitTrainingSet = TraitProblemBuilder.Build(annotations, counts, traits, embedding)
+
+        Call DebugAudit.Mark("strain-level:samples", dataset.SampleCount())
+        ' 3 个可归属的菌株各算一个独立样本；Unknown organism XYZ 无法归属被丢弃
+        Call Assert.AreEqual(3, dataset.SampleCount(),
+                             $"菌株级样本应逐个保留（实际 {dataset.SampleCount()} 个），不可归属的样本被丢弃")
+
+        Dim ids As String() = dataset.problems.vectors.Select(Function(v) v.id).ToArray()
+
+        For Each strain As String In strains
+            If strain.StartsWith("Unknown", StringComparison.Ordinal) Then
+                Call Assert.Test(Array.IndexOf(ids, strain) < 0, $"无法归属的样本 '{strain}' 不应进入训练集")
+            Else
+                Call Assert.Test(Array.IndexOf(ids, strain) >= 0, $"菌株 '{strain}' 应作为独立样本保留")
+            End If
+        Next
+
+        ' 同物种的两个菌株没有被合并
+        Call Assert.AreEqual(2, ids.Where(Function(id) id.StartsWith("Acetilactobacillus jinshanensis", StringComparison.Ordinal)).Count(),
+                             "同一物种的两个菌株必须保留为两个样本")
+
+        ' 每个样本都继承到了物种级的标签
+        For Each row As SupportVector In dataset.problems.vectors
+            Call Assert.Test(row.labels.ContainsKey("strain_demo"), $"菌株 '{row.id}' 继承了物种级标签")
+        Next
+
+        ' 精确匹配的路径不受影响（物种名直接作为行名）
+        Dim exact As New ProfileMatrix()
+
+        Call exact.Add("Acetilactobacillus jinshanensis", New Dictionary(Of String, Integer) From {
+            {"PF00001", 1}, {"PF00002", 2}, {"PF00003", 3}
+        })
+
+        Dim exactSet As TraitTrainingSet = TraitProblemBuilder.Build(annotations, exact, traits, embedding)
+
+        Call Assert.AreEqual(1, exactSet.SampleCount(), "物种级（精确匹配）行为保持不变")
     End Sub
 
     Private Function BuildSyntheticDataset() As TraitTrainingSet
