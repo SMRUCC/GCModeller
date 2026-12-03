@@ -120,8 +120,12 @@ declare namespace metaTraits {
      * + default value Is ``0``.
      * @param maxGenomes 
      * + default value Is ``0``.
+     * @param perSpecies 
+     * + default value Is ``0``.
+     * @param sampleSeed 
+     * + default value Is ``1234``.
    */
-   function pfam_profile(dir: string, filename?: string, threads?: object, maxGenomes?: object): object;
+   function pfam_profile(dir: string, filename?: string, threads?: object, maxGenomes?: object, perSpecies?: object, sampleSeed?: object): object;
    module phenotype {
       /**
        * 装配表型的训练数据集
