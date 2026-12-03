@@ -257,14 +257,18 @@ Namespace Traitar
                 Return result
             End If
 
-            Dim genomes As String() = ResolvePfamFiles(dir, filename).SafeQuery.ToArray
+            Dim genomes As Dictionary(Of String, String) = ResolvePfamFiles(dir, filename)
             Dim degree As Integer = If(threads > 0, Math.Min(threads, Environment.ProcessorCount), Environment.ProcessorCount)
             Dim parsed As ConcurrentDictionary(Of String, Dictionary(Of String, Integer))
+
+            If genomes Is Nothing Then
+                Return result
+            End If
 
             ' CSV 解析（反射 + 字符串拆分）是纯 CPU 操作，按基因组并行可以把
             ' 1000+ 个文件的准备时间从分钟级压到十几秒；每个并发槽位只驻留
             ' 一个基因组的蛋白质组（约 2~3MB）
-            If degree > 1 AndAlso genomes.Length > 1 Then
+            If degree > 1 AndAlso genomes.Count > 1 Then
                 parsed = ParseParallel(genomes, degree)
             Else
                 parsed = ParseSequential(genomes)
@@ -279,7 +283,7 @@ Namespace Traitar
             Return result
         End Function
 
-        Private Shared Function ParseParallel(genomes As String(), degree As Integer) As ConcurrentDictionary(Of String, Dictionary(Of String, Integer))
+        Private Shared Function ParseParallel(genomes As Dictionary(Of String, String), degree As Integer) As ConcurrentDictionary(Of String, Dictionary(Of String, Integer))
             Dim parsed As New ConcurrentDictionary(Of String, Dictionary(Of String, Integer))
             Dim options As New ParallelOptions With {.MaxDegreeOfParallelism = degree}
             ' CSV 读取器在第一次解析某个类型时会填充「字段映射」的静态缓存，
@@ -291,20 +295,20 @@ Namespace Traitar
 
             Call Parallel.ForEach(genomes, options,
                  body:=Sub(genomeFile)
-                           Dim name As String = genomeFile.BaseName
+                           Dim name As String = genomeFile.Key
                            Dim proteins As List(Of PfamString)
 
-                           Call $"load pfam annotation: {genomeFile.BaseName}".debug
+                           Call $"load pfam annotation: {genomeFile.Key}".debug
 
                            If Interlocked.CompareExchange(warming, 1, 0) = 0 Then
                                Try
-                                   proteins = genomeFile.LoadCsv(Of PfamString)(mute:=True)
+                                   proteins = genomeFile.Value.LoadCsv(Of PfamString)(mute:=True)
                                Finally
                                    Call warmup.Set()
                                End Try
                            Else
                                Call warmup.Wait()
-                               proteins = genomeFile.LoadCsv(Of PfamString)(mute:=True)
+                               proteins = genomeFile.Value.LoadCsv(Of PfamString)(mute:=True)
                            End If
 
                            parsed(name) = CountDomains(proteins)
@@ -313,16 +317,16 @@ Namespace Traitar
             Return parsed
         End Function
 
-        Private Shared Function ParseSequential(genomes As String()) As ConcurrentDictionary(Of String, Dictionary(Of String, Integer))
+        Private Shared Function ParseSequential(genomes As Dictionary(Of String, String)) As ConcurrentDictionary(Of String, Dictionary(Of String, Integer))
             Dim parsed As New ConcurrentDictionary(Of String, Dictionary(Of String, Integer))
             Dim bar As ProgressBar = Nothing
 
-            For Each genomeFile As String In TqdmWrapper.Wrap(genomes, bar:=bar)
-                Dim name As String = genomeFile.BaseName
-                Dim proteins As List(Of PfamString) = genomeFile.LoadCsv(Of PfamString)(mute:=True)
+            For Each genomeFile As KeyValuePair(Of String, String) In TqdmWrapper.Wrap(genomes, bar:=bar)
+                Dim name As String = genomeFile.Key
+                Dim proteins As List(Of PfamString) = genomeFile.Value.LoadCsv(Of PfamString)(mute:=True)
 
                 Call parsed.TryAdd(name, CountDomains(proteins))
-                Call bar.SetLabel(genomeFile.BaseName)
+                Call bar.SetLabel(genomeFile.Key)
             Next
 
             Return parsed
@@ -339,7 +343,7 @@ Namespace Traitar
         ''' <param name="genomeDir">单个基因组的目录</param>
         ''' <param name="filename">显式指定的注释文件名；为空时自动探测</param>
         ''' <returns>注释文件的完整路径；找不到时返回 <c>Nothing</c></returns>
-        Public Shared Function ResolvePfamFiles(genomeDir As String, Optional filename As String = Nothing) As IEnumerable(Of String)
+        Public Shared Function ResolvePfamFiles(genomeDir As String, Optional filename As String = Nothing) As Dictionary(Of String, String)
             Dim files As Dictionary(Of String, String)
             Dim glob As New Glob(genomeDir)
 
@@ -350,7 +354,7 @@ Namespace Traitar
                 files = glob.GlobFiles(filename)
 
                 If files.Any Then
-                    Return files.Values
+                    Return files
                 End If
             End If
 
@@ -358,14 +362,14 @@ Namespace Traitar
                 files = glob.GlobFiles(candidate)
 
                 If files.Any Then
-                    Return files.Values
+                    Return files
                 End If
             Next
 
             files = glob.GlobTopFiles("*.csv")
 
             If files.Any Then
-                Return files.Values
+                Return files
             End If
 
             Return Nothing

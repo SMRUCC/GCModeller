@@ -11,6 +11,7 @@
 ' 独立的 Problem 用于训练该表型所对应的 SVM 模型实例。
 ' ============================================================================
 
+Imports Microsoft.VisualBasic.ComponentModel.DataSourceModel
 Imports Microsoft.VisualBasic.MachineLearning.SVM.StorageProcedure
 Imports SMRUCC.genomics.ProteinModel
 
@@ -78,7 +79,7 @@ Namespace Traitar.Modules
         ''' <param name="counts">基因组名 -> （PF 编号 -> 命中次数）</param>
         ''' <param name="minGenomes">词表剪枝阈值，默认为 1（不剪枝）</param>
         ''' <param name="encoding">编码方式，默认为 per-genome 归一化计数</param>
-        Public Function CreateEmbedding(counts As IDictionary(Of String, Dictionary(Of String, Integer)),
+        Public Function CreateEmbedding(counts As ProfileMatrix,
                                         Optional minGenomes As Integer = 1,
                                         Optional encoding As PfamEncoding = PfamEncoding.NormalizedCount) As PfamEmbedding
 
@@ -131,7 +132,7 @@ Namespace Traitar.Modules
         ''' <param name="traits">表型元数据</param>
         ''' <param name="embedding">Pfam 嵌入配置</param>
         Public Function Build(annotations As IEnumerable(Of TraitAnnotation),
-                              counts As IDictionary(Of String, Dictionary(Of String, Integer)),
+                              counts As ProfileMatrix,
                               traits As IEnumerable(Of PhenotypeTrait),
                               embedding As PfamEmbedding) As TraitTrainingSet
 
@@ -143,14 +144,14 @@ Namespace Traitar.Modules
             Dim genomes As New Dictionary(Of String, String)
 
             If counts IsNot Nothing Then
-                For Each genome As KeyValuePair(Of String, Dictionary(Of String, Integer)) In counts
-                    Dim key As String = PfamEmbedding.NormalizeGenomeName(genome.Key)
+                For Each genome As String In counts.names
+                    Dim key As String = PfamEmbedding.NormalizeGenomeName(genome)
 
                     If key.Length = 0 OrElse genomes.ContainsKey(key) Then
                         Continue For
                     End If
 
-                    genomes(key) = genome.Key
+                    genomes(key) = genome
                 Next
             End If
 

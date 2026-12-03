@@ -7,11 +7,10 @@
 '   phenotype_traits_and_types.csv                 -> PhenotypeTrait（含 data_type）
 ' ============================================================================
 
-Imports System
-Imports System.Collections.Generic
 Imports System.IO
-Imports System.Linq
+Imports Microsoft.VisualBasic.ApplicationServices.Terminal.ProgressBar.Tqdm
 Imports Microsoft.VisualBasic.Data.Framework
+Imports Microsoft.VisualBasic.Linq
 Imports SMRUCC.genomics.ProteinModel
 
 Namespace Traitar.Modules
@@ -24,7 +23,7 @@ Namespace Traitar.Modules
         ''' （列：ProteinId,Length,Description,Pfam-string,Domain.Ids）。
         ''' </summary>
         ''' <remarks>
-        ''' 注释文件名由 <see cref="PfamEmbedding.ResolvePfamFile"/> 自动探测，
+        ''' 注释文件名由 <see cref="PfamEmbedding.ResolvePfamFiles"/> 自动探测，
         ''' 因此同时兼容上游输出的 ``pfam_annotation.csv`` 与旧的 ``Pfam.csv``。
         ''' </remarks>
         ''' <param name="dir">包含物种子目录的根目录</param>
@@ -35,14 +34,20 @@ Namespace Traitar.Modules
                 Return sets
             End If
 
-            For Each folder As String In Directory.GetDirectories(dir)
-                Dim csv As String = PfamEmbedding.ResolvePfamFile(folder)
+            Dim genomes As Dictionary(Of String, String) = PfamEmbedding.ResolvePfamFiles(dir)
 
-                If Not String.IsNullOrEmpty(csv) Then
-                    sets(Path.GetFileName(folder)) = csv _
-                        .LoadCsv(Of PfamString)(mute:=True) _
-                        .ToArray()
-                End If
+            If genomes Is Nothing Then
+                Return sets
+            End If
+
+            Dim bar As ProgressBar = Nothing
+
+            For Each csv As KeyValuePair(Of String, String) In TqdmWrapper.Wrap(genomes, bar:=bar)
+                Call bar.SetLabel(csv.Key)
+
+                sets(csv.Key) = csv.Value _
+                    .LoadCsv(Of PfamString)(mute:=True) _
+                    .ToArray()
             Next
 
             Return sets

@@ -374,7 +374,7 @@ Namespace Perturbation
         ''' 因此耗时 ≈ 一次普通扰动 + <c>steps × G × P</c> 次浮点运算，而不是 <c>steps</c> 倍的合成。
         ''' </para>
         ''' <para>
-        ''' <b>末态一致性</b>：<see cref="RelaxationLayer.Bias"/> 反解出偏置 <c>b</c>，
+        ''' <b>末态一致性</b>："RelaxationLayer.Bias" 反解出偏置 <c>b</c>，
         ''' 使 <c>z*</c> 严格是迭代的不动点，所以
         ''' <c>DynamicTrajectory(steps, ·)</c> 与真正合成出来的细胞逐元素对齐（只差浮点尾数）。
         ''' </para>

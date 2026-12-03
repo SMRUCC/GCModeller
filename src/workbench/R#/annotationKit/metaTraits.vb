@@ -57,6 +57,7 @@ Imports System.IO
 Imports Microsoft.VisualBasic.ApplicationServices.Terminal.ProgressBar
 Imports Microsoft.VisualBasic.ApplicationServices.Terminal.ProgressBar.Tqdm
 Imports Microsoft.VisualBasic.CommandLine.Reflection
+Imports Microsoft.VisualBasic.ComponentModel.DataSourceModel
 Imports Microsoft.VisualBasic.Data.Framework
 Imports Microsoft.VisualBasic.Linq
 Imports Microsoft.VisualBasic.MachineLearning.SVM
@@ -258,7 +259,7 @@ Module metaTraitsTool
                 Return RInternal.debug.stop($"the pfam proteome directory '{pfamDir}' is not exists!", env)
             End If
 
-            Dim counts As Dictionary(Of String, Dictionary(Of String, Integer)) = PfamEmbedding.LoadCounts(pfamDir, filename, threads)
+            Dim counts As ProfileMatrix = PfamEmbedding.LoadCounts(pfamDir, filename, threads)
 
             Return TraitProblemBuilder.CreateEmbedding(counts, minGenomes, getEncoding(encoding))
         End If
@@ -270,6 +271,18 @@ Module metaTraitsTool
         End If
 
         Return TraitProblemBuilder.CreateEmbedding(sets, minGenomes, getEncoding(encoding))
+    End Function
+
+    ''' <summary>
+    ''' Load pfam annotation profiles from a directory
+    ''' </summary>
+    ''' <param name="dir">A direcotry path that contains multiple genome pfam annotation profiles</param>
+    ''' <param name="filename"></param>
+    ''' <returns></returns>
+    <ExportAPI("pfam_profile")>
+    Public Function pfamProfile(dir As String, Optional filename As String = Nothing, Optional threads As Integer = 0) As ProfileMatrix
+        Dim counts As ProfileMatrix = PfamEmbedding.LoadCounts(dir, filename, threads)
+        Return counts
     End Function
 
     ''' <summary>
@@ -313,16 +326,18 @@ Module metaTraitsTool
     Public Function read_pfam_counts(dir As String,
                                      Optional filename As String = Nothing,
                                      Optional env As Environment = Nothing) As Object
+
         If Not Directory.Exists(dir) Then
             Return RInternal.debug.stop($"the pfam proteome directory '{dir}' is not exists!", env)
         End If
 
-        Dim counts As Dictionary(Of String, Dictionary(Of String, Integer)) = PfamEmbedding.LoadCounts(dir, filename)
+        Dim counts As ProfileMatrix = PfamEmbedding.LoadCounts(dir, filename)
         Dim out As New list With {.slots = New Dictionary(Of String, Object)}
 
-        For Each genome As KeyValuePair(Of String, Dictionary(Of String, Integer)) In counts
-            Dim atoms As String() = genome.Value.Keys.ToArray
-            Dim values As Integer() = atoms.Select(Function(id) genome.Value(id)).ToArray
+        For Each genome As String In counts.names
+            Dim atoms As String() = counts(genome).Keys.ToArray
+            Dim vec As Dictionary(Of String, Integer) = counts(genome)
+            Dim values As Integer() = atoms.Select(Function(id) vec(id)).ToArray
             Dim df As New rdataframe With {
                 .columns = New Dictionary(Of String, Array) From {
                     {"pfam", atoms},
@@ -331,7 +346,7 @@ Module metaTraitsTool
                 .rownames = atoms
             }
 
-            Call out.add(genome.Key, CObj(df))
+            Call out.add(genome, CObj(df))
         Next
 
         Return out
@@ -376,7 +391,7 @@ Module metaTraitsTool
                 Return RInternal.debug.stop($"the pfam proteome directory '{pfamDir}' is not exists!", env)
             End If
 
-            Dim counts As Dictionary(Of String, Dictionary(Of String, Integer)) = PfamEmbedding.LoadCounts(pfamDir, filename, threads)
+            Dim counts As ProfileMatrix = PfamEmbedding.LoadCounts(pfamDir, filename, threads)
 
             Return TraitProblemBuilder.Build(annoList, counts, traitList, embedding)
         End If
@@ -611,12 +626,12 @@ Module metaTraitsTool
     ''' 全程不需要保留任何蛋白质组对象。
     ''' </summary>
     Private Function predictAllFromCounts(predictor As PhenotypePredictor, dir As String) As Object
-        Dim counts As Dictionary(Of String, Dictionary(Of String, Integer)) = PfamEmbedding.LoadCounts(dir)
+        Dim counts As ProfileMatrix = PfamEmbedding.LoadCounts(dir)
         Dim embedding As PfamEmbedding = predictor.Loader.Embedding
         Dim profiles As New Dictionary(Of String, IDictionary(Of String, Double))
 
-        For Each genome As KeyValuePair(Of String, Dictionary(Of String, Integer)) In counts
-            profiles(genome.Key) = embedding.Embed(genome.Value)
+        For Each genome As String In counts.names
+            profiles(genome) = embedding.Embed(counts(genome))
         Next
 
         counts = Nothing
