@@ -30,87 +30,84 @@ todos:
 
 ## 产品概述
 
-metaTraits 的训练流程需要把「Pfam 注释结果目录」与「表型标注表中的物种学名」对应起来。上游数据处理流程现在会在输出目录名前加一个数字序列号前缀（如 `0920_Lactobacillus_jensenii`），而表型标注表里仍是 `Lactobacillus jensenii`，导致目录名无法匹配到任何物种、训练集样本数变成 0 或大幅减少。本次改动让训练阶段的名称匹配兼容该前缀。
+metaTraits 的训练输入已重构为 `ProfileMatrix`（CSR 稀疏计数矩阵）+ `Glob` 目录扫描，R# 侧 `pfam.embedding` / `phenotype.problem` 的入参也从「目录路径」改成了矩阵对象。同时上游新增了 `K:\cultral_medium\bacterial_strains`（每菌株一个 csv，共 26196 个样本）这种扁平布局。本次改动让训练链路同时支持「一物种一目录」与「一菌株一文件」两种输入，并保证菌株是**独立样本**、不按物种合并。
 
 ## 核心功能
 
-- **目录名匹配兼容数字前缀**：训练装配训练集时，把目录名 `0920_Lactobacillus_jensenii` 规范化为与标注表可比较的键，从而能命中 `Lactobacillus jensenii`。
-- **兼容多种前缀写法**：`0920_Lactobacillus`（下划线）、`0920-Lactobacillus`（连字符）、`0920 Lactobacillus`（空格）、`0920Lactobacillus`（数字紧贴大写字母）均可识别。
-- **不影响正常数据**：没有前缀的物种名（含现有的 `Carnobacterium_divergens` / `Acinetobacter baumannii` 等）、纯数字目录名一律保持原样。
-- **保留样本可追溯性**：只有「匹配键」被规范化，训练样本的 ID 仍然是原始目录名（带序号）；预测阶段输出的基因组行名也仍然是原始目录名，与上游序号对应关系不变。
-- **同名去重行为保持**：若前缀不同但物种名相同的多个目录同时存在，仍按既有规则只取第一个（不新增合并逻辑）。
-- **附带修复同源的路径兼容缺口**：目录扫描装配训练集的那条辅助路径硬编码了 `Pfam.csv`，无法识别上游输出的 `pfam_annotation.csv`，改为复用既有的候选文件名探测逻辑。
+- **两种输入布局自动识别**：`bacterials`（子目录 + 统一注释文件名）与 `bacterial_strains`（顶层扁平 csv，文件名即菌株名）都能被同一个加载入口读取，无需在脚本里手工指定文件名。
+- **菌株继承物种标注**：菌株行名（`Acetilactobacillus jinshanensis BJ01`）通过「最长前缀匹配」继承物种级标注（`Acetilactobacillus jinshanensis`）的表型标签；每个菌株保留为独立训练样本，不做任何合并。
+- **原物种级行为不变**：`bacterials` 布局仍走精确匹配，样本数、样本 ID、标签与改动前完全一致。
+- **可裁剪的规模控制**：脚本提供 `max_strains`（按行名排序取前 N 个菌株）与 `max_traits`（表型 topN）两个旋钮，默认先小批量校准再放量；读取阶段即完成截断，避免为不需要的样本做 CSV 解析。
+- **脚本全量适配新 API**：`pfam_profile` → `pfam.embedding(matrix)` → `phenotype.problem(traits, annotations, matrix, embedding)` → `train.phenotype_models(...)`，并保留 IPC 多进程训练与 DebugAudit 报告。
 
 ## 使用与验证
 
-- 调用方式与 R# API 完全不变（`pfam.embedding(dir)` / `phenotype.problem(...)` / `train.phenotype_models(...)`），无需修改任何 R 脚本。
-- 交付前用控制台用例验证：前缀目录名能匹配到标注表、`SupportVector.id` 保留原始目录名；并跑全量套件（7 个套件）确认没有回归。
+- 只改脚本中的一个变量即可在 `bacterials` 与 `bacterial_strains` 之间切换，其余步骤完全一致。
+- 交付前用控制台用例验证「菌株行 × 物种标注」的装配结果（样本数、标签、ID），并跑全量 7 个测试套件确认无回归；最后用 R# 以 `max_traits = 4`、`max_strains = 200` 实跑一次校准，再给出全量参数。
+
 
 ## 技术栈
 
-- 语言与运行时：VB.NET / .NET 10（现有 `metaTraits.vbproj`，`TargetFramework=net10.0`）
-- 依赖：无新增。仅使用既有 `System.Text.StringBuilder`、`System.IO`（`PfamEmbedding.vb` 已 `Imports System.Text`）
-- 测试：现有控制台测试工程（`test\test.vbproj`）+ `DebugAudit` 报告
-- 构建配置：`Rsharp_app_release` + `Platform=x64`
+- 语言与运行时：VB.NET / .NET 10（`metaTraits.vbproj`，`TargetFramework=net10.0`）
+- 数据载体：`Microsoft.VisualBasic.Core` 的 `ProfileMatrix`（CSR 稀疏「样本 × 术语」计数矩阵）、`Glob`（`GlobFiles` / `GlobTopFiles` 两种扫描模式）
+- R# 脚本：`annotationKit` 的 `metaTraits` 模块 + `devkit` 的 `DebugAudit`
+- 构建配置：`Rsharp_app_release` + `Platform=x64`（必须解决方案级构建才会刷新 `G:\GCModeller\assembly\net10.0`）
 
 ## 实现方案
 
 ### 总体策略
 
-只在「名称规范化」这一层做加法，不动数据流：
+把「行名 → 标签桶」的解析抽成一个独立步骤，其余数据流不动：
 
-1. 在 `PfamEmbedding` 里新增一个纯函数 `StripNumericPrefix`，剥离上游添加的数字序列号前缀；
-2. 新增 `NormalizeGenomeName`（= `NormalizeSpeciesName(StripNumericPrefix(name))`），语义是「基因组标识（目录名）→ 匹配键」；
-3. 把 `TraitProblemBuilder.Build` 中 `counts` 键的规范化从 `NormalizeSpeciesName` 换成 `NormalizeGenomeName`；标注侧的 `NormalizeSpeciesName(anno.taxon_name)` 保持不变；
-4. 顺带让 `PhenotypeDatasetBuilder.LoadSetsFromDirectory` 复用 `PfamEmbedding.ResolvePfamFile` 的候选文件名探测，修复上游换成 `pfam_annotation.csv` 时静默得到空集合的缺口。
-
-这样 `counts` 的键（原始目录名）、`SupportVector.id`、预测输出行名全部保持原样，只有比较用的哈希键变化。
+1. `TraitProblemBuilder.Build(annotations, counts As ProfileMatrix, traits, embedding)` 里，`labels` 仍以**物种规范化键**为键；注释循环去掉「`Not genomes.ContainsKey(taxonKey)` 就丢弃」的提前过滤（这正是菌株模式下物种标注被全部丢弃的原因），只保留 `taxonKey.Length > 0` 与标签有效性校验。
+2. 装配行时用一个解析函数把「行键」映射到标签桶：先精确命中，失败则按 `key.Substring(0, n)` 从长到短探测 `labels`，取第一个命中（即最长前缀）。
+3. `PfamEmbedding.LoadCounts` 增加 `maxGenomes`：在 `ResolvePfamFiles` 之后、`ParseParallel` / `ParseSequential` 之前，按行名 `Ordinal` 排序取前 N 个，保证「先截断再解析」。
+4. 重写训练脚本，改用 `pfam_profile` 产出矩阵的新链路。
 
 ### 关键技术决策与权衡
 
-**决策一：新增 `NormalizeGenomeName` 而不是直接改 `NormalizeSpeciesName`。**
+**决策一：最长前缀匹配代替「物种名包含判断」。**
+菌株名形如 `<物种名> <菌株编号>`，且 `expand_pfam_to_strains.R` 会做 Windows 文件名净化（`:`→`_`、`,`→`_`），因此不能用原始字符串比较，只能用规范化后的键做前缀判断（`NormalizeGenomeName` 已去掉所有非字母数字字符）。
 
-`NormalizeSpeciesName` 同时作用于「目录名」和「标注表 taxon_name」两侧。若在前者内部剥数字，标注侧也会被剥——虽然真实物种名不会以数字开头，但这会让函数语义变模糊，且未来若有人传入带数字的合法标识（如菌株编号）会产生误伤。用独立的 `NormalizeGenomeName` 明确表达「这是目录名侧特有的容错」，标注侧保持严格。代价是多一个公开方法，收益是语义清晰、可单独测试。
+**决策二：用「按长度递减的哈希探测」而不是遍历全部物种键。**
+朴素做法是 O(行数 × 物种数) 的 `StartsWith` 扫描（26k × 2.6k ≈ 6800 万次），太慢。改为对行键做 `n` 从 `min(len-1, maxSpeciesKeyLength)` 递减到 1 的 `labels.TryGetValue(key.Substring(0, n))`：每行最多约 60 次 O(1) 哈希探测，全部行合计约 150 万次，且 `bacterials` 布局在精确命中分支就直接返回，**零额外开销**。
 
-**决策二：前缀识别采用「数字 + 可选分隔符 + 字母」的判定，并保留原串作为兜底。**
+**决策三：标签桶的键空间与基因组键空间分离。**
+现在 `genomes`（行键 → 原始行名）与 `labels`（物种键 → 标签字典）都参与同一套比较，改动后两者仍然独立：`genomes` 只用于去重与拿原始行名，`labels` 只用于按前缀检索。这样 `SupportVector.id` 仍然是原始行名（菌株名/目录名），可追溯性不变。
 
-剥离条件：
+**决策四：`maxGenomes` 放在解析之前。**
+26k 个 csv 全量解析需要数分钟；校准阶段只需要前 200 个。先排序再截断，可让 `max_strains` 真正起到「快速试跑」的作用，而不是跑完再丢。
 
-- 必须从字符串开头就是数字；
-- 数字之后允许任意个分隔符（`_`、`-`、`.`、空白）；
-- 剥离后剩余部分必须以字母开头；
-- 若数字与字母之间**没有**分隔符，则要求紧跟的是大写字母（对应 `0920Lactobacillus` 这种写法），避免把 `2fold`、`3utr` 这类小写紧贴的普通标识误判。
-
-不满足条件时返回原串（含纯数字目录、空串），因此对既有数据零影响。
-
-**决策三：不改 `LoadCounts` 的键，也不改预测路径。**
-
-`LoadCounts` 的键是原始目录名，直接构成 `SupportVector.id` 和预测结果的行名；这两处需要保留上游序号以便回溯（已与用户确认）。因此只在比较时规范化，落盘/输出侧不动。风险是「同一物种、不同序号」的两个目录会被去重成一条样本——这与现有去重规则一致，不引入新行为。
-
-**决策四：`PhenotypeDatasetBuilder` 的候选文件名改为复用 `ResolvePfamFile`。**
-
-该模块只在 `RealDataTrainingTest` 中被间接使用，但它是「目录 → 训练集」的另一条入口，硬编码 `Pfam.csv` 会让上游改用 `pfam_annotation.csv` 时静默得到空集合、且没有任何日志。把 `PfamEmbedding.ResolvePfamFile` 从 `Private Shared` 提升为 `Public Shared` 后复用，实现 DRY，同时让这条路径与主路径行为一致。
+**决策五：脚本不再传 `filename`。**
+`ResolvePfamFiles` 的候选链（显式 filename → `pfam_annotation.csv` → `Pfam.csv` → `pfam.csv` → `GlobTopFiles("*.csv")`）已能覆盖两种布局；显式传 `filename` 反而会让 `bacterials` 走 `GlobFiles` 而 `bacterial_strains` 落空。脚本把它降级为可选覆盖项（默认 `Nothing`）。
 
 ### 性能与复杂度
 
-- `StripNumericPrefix` / `NormalizeGenomeName` 都是 O(名字长度) 的单次线性扫描，仅在装配训练集时对「基因组数 × 1」次调用（1195 次量级），相对后续 O(samples × dims) 的矩阵展开可忽略。
-- 不引入额外分配：`SanitizeFileName` 已在别处使用 `StringBuilder`，这里沿用同样写法；`StripNumericPrefix` 只做 `Substring`。
-- 内存与并发行为不变：`Build` 仍是单线程装配，无共享状态。
+- 装配阶段：`genomes` 构建 O(行数)；标签桶构建 O(注释行数)；行装配 O(行数 × 平均键长) 次哈希探测。相对后续 `embedding.Embed(hits)` 的 O(样本 × 词表维度) 可忽略。
+- 内存：`ProfileMatrix` 为 CSR（非零元 8 字节），26k × 数千非零元仍在百 MB 量级；装配出的 `SupportVector` 每行一个稠密 `Dictionary` 向量，是主要开销，`max_strains` 是唯一有效闸门。
+- 训练：2652 表型 × 26k 样本的 IPC 全量训练属于小时级任务，脚本默认先小批量校准。
 
 ### 架构设计
 
-改动集中在「数据装配层」的名称解析，属于工具方法扩展，不改变现有分层：
-
 ```mermaid
-graph LR
-    A["PfamEmbedding.LoadCounts(dir)"] -->|"键 = 原始目录名<br/>0920_Lactobacillus_jensenii"| B["TraitProblemBuilder.Build"]
-    A2["TraitAnnotation.ParseTable<br/>taxon_name = Lactobacillus jensenii"] --> B
-    B --> C["NormalizeGenomeName(目录名)"]
-    B --> D["NormalizeSpeciesName(标注名)"]
-    C --> E["匹配键 = lactobacillusjensenii"]
-    D --> E
-    E --> F["genomes(key) = 原始目录名"]
-    F --> G["SupportVector.id = 原始目录名"]
+graph TD
+    A["pfam_profile(dir, maxGenomes)"] --> B["PfamEmbedding.LoadCounts"]
+    B --> C["ResolvePfamFiles: Glob 自动识别两种布局"]
+    C -->|"子目录 + pfam_annotation.csv"| D["bacterials: 行名 = 物种目录名"]
+    C -->|"顶层 *.csv"| E["bacterial_strains: 行名 = 菌株文件名"]
+    D --> F["截断 maxGenomes 后并行解析为 ProfileMatrix"]
+    E --> F
+    F --> G["pfam.embedding(matrix, minGenomes)"]
+    G --> H["phenotype.problem(traits, annotations, matrix, embedding)"]
+    H --> I["TraitProblemBuilder.Build"]
+    I --> J["labels: 物种键 → 标签"]
+    I --> K["genomes: 行键 → 原始行名"]
+    J --> L{"行键精确命中?"}
+    L -->|是| M["取该物种标签"]
+    L -->|否| N["按长度递减探测最长前缀物种"]
+    N --> M
+    M --> O["SupportVector{ id = 原始行名, labels }"]
+    O --> P["train.phenotype_models(dir, ipc = TRUE)"]
 ```
 
 ### 目录结构
@@ -118,65 +115,69 @@ graph LR
 ```
 GCModeller/src/GCModeller/analysis/metaTraits/
 ├── Traitar/
-│   ├── PfamEmbedding.vb                    # [MODIFY] 新增 StripNumericPrefix / NormalizeGenomeName；ResolvePfamFile 提升为 Public
+│   ├── PfamEmbedding.vb                     # [MODIFY] LoadCounts 新增 maxGenomes（排序后、解析前截断），XML 注释补充扁平文件布局说明
 │   └── Modules/
-│       ├── TraitProblemBuilder.vb          # [MODIFY] counts 键改用 NormalizeGenomeName（标注侧不变）
-│       └── PhenotypeDatasetBuilder.vb      # [MODIFY] LoadSetsFromDirectory 复用 ResolvePfamFile 的候选文件名探测
+│       └── TraitProblemBuilder.vb           # [MODIFY] Build(annotations, counts As ProfileMatrix, ...)：去掉物种键的提前丢弃；行装配改为「精确 + 最长前缀」解析
 └── test/
-    ├── EnsembleTrainingTest.vb             # [MODIFY] 新增 species-name 子用例：前缀剥离规则 + Build 装配集成断言
-    └── StreamingPipelineTest.vb            # [MODIFY] 基因组目录名加数字前缀，覆盖「目录 → LoadCounts → Build」全链路
+    └── EnsembleTrainingTest.vb              # [MODIFY] 新增 strain-level 子用例：3 个菌株行 + 1 个物种标注 → 3 个独立样本、标签一致、id 为菌株名；并断言 bacterials 精确匹配行为不变
+
+GCModeller/src/workbench/R#/annotationKit/
+└── metaTraits.vb                            # [MODIFY] pfam_profile 增加 Optional maxGenomes As Integer = 0 并透传
+
+K:\cultral_medium\
+└── metaTraits_train_bacterials.R            # [REWRITE] 新 API 链路 + 两种布局切换 + max_traits / max_strains + DebugAudit 报告
 ```
 
 ### 关键代码结构
 
-新增的公开方法与语义（仅签名与职责，实现细节按上述规则落地）：
+行键 → 标签桶的解析规则（`TraitProblemBuilder` 私有辅助，签名示意）：
 
 ```
-' PfamEmbedding.vb
-
-''' 剥离上游流程添加的数字序列号前缀：
-''' "0920_Lactobacillus_jensenii" -> "Lactobacillus_jensenii"
-''' 不满足「数字 + 可选分隔符 + 字母」条件时原样返回（含纯数字、无前缀）
-Public Shared Function StripNumericPrefix(name As String) As String
-
-''' 基因组目录名 -> 匹配键（= NormalizeSpeciesName(StripNumericPrefix(name))）
-''' 仅用于训练集的物种匹配，不改变样本 ID
-Public Shared Function NormalizeGenomeName(name As String) As String
-
-' 由 Private 改为 Public（供 PhenotypeDatasetBuilder 复用）
-Public Shared Function ResolvePfamFile(genomeDir As String, Optional filename As String = Nothing) As String
+''' 把基因组行键解析为标注表里的物种键：
+''' 先精确命中（bacterials / 带数字前缀的目录名），
+''' 失败则按长度递减探测「是行键前缀」的最长物种键（bacterial_strains 的菌株行）。
+Private Shared Function resolveLabelKey(labels As IDictionary(Of String, Dictionary(Of String, String)),
+                                        rowKey As String,
+                                        maxKeyLength As Integer) As String
 ```
 
-## 实现要点（执行细节）
+脚本主干（`metaTraits_train_bacterials.R`）：
 
-- **只改一处调用点**：`TraitProblemBuilder.vb:145` 的 `NormalizeSpeciesName(genome.Key)` 改为 `NormalizeGenomeName(genome.Key)`；第 172 行的 `NormalizeSpeciesName(anno.taxon_name)` 保持不动。改动面最小，回归风险最低。
-- **`ResolvePfamFile` 可见性变更**：`PfamEmbedding.vb` 中该方法当前是 `Private Shared`，改为 `Public Shared`；`pfamFileCandidates` 保持 `Private`，外部只通过该方法探测，避免候选列表被外部耦合。
-- **`PhenotypeDatasetBuilder.LoadSetsFromDirectory`**：把 `Path.Combine(folder, "Pfam.csv")` + `File.Exists` 换成 `PfamEmbedding.ResolvePfamFile(folder, Nothing)`，`Nothing` 时返回空则跳过。键仍是 `Path.GetFileName(folder)`（原始目录名），因为下游 `Build` 会做规范化。
-- **VB 语法陷阱**（本项目已踩过，必须规避）：
-- 局部变量名不得与同名属性冲突（VB 大小写不敏感）；
-- 对象初始化器 `With { ... }` 花括号内不能写整行注释（会报 `BC30201`）；
-- 静态调用若被同名局部变量遮蔽，需要写全名（如 `System.Buffer.BlockCopy`）。
-- **日志**：`LoadCounts` 已有 `$"load pfam annotation: {genomeDir.BaseName}".debug` 的逐目录日志（`PfamEmbedding.vb:283`），不新增日志，避免全量 1195 个目录刷屏；匹配失败的统计仍由 `Build` 现有的「跳过」逻辑承担。
-- **向后兼容**：`StripNumericPrefix` 对无前缀输入返回原串，`NormalizeGenomeName` 在无前缀时与 `NormalizeSpeciesName` 完全等价，因此不带前缀的既有数据集（`K:\cultral_medium\pfam`、`K:\cultral_medium\bacterials`）行为不变。
-- **不动的范围**：`LoadCounts`、`PfamEmbedding.Embed` / `EmbedProteins`、`PhenotypePredictor`、`make_predicts` / `phenotype_result`、`ModelLoader`（文件名净化）、IPC 调度器全部保持现状。
+```r
+let pfam_dir = here("bacterials");          # 或 here("bacterial_strains")
+let max_strains = 200;                       # 0 = 全部
+let max_traits = 4;                          # 0 = 全部
+
+let matrix = metaTraits::pfam_profile(pfam_dir, maxGenomes = max_strains);
+let embedding = metaTraits::pfam.embedding(matrix, minGenomes = 10);
+let dataset = trait_info |> phenotype.problem(traits, matrix, embedding);
+let svm = train.phenotype_models(dataset, dir = repo, topN = max_traits,
+                                 nrfold = 5, compact = TRUE, ipc = TRUE,
+                                 threads = 24, verbose = TRUE);
+```
+
+## 实现要点
+
+- **不要动 `Embed` / `CountDomains` / `EnumerateDomains` / `PfamString` 类型**：用户已把菌株 csv 的表头对齐为 `Pfam-string` / `Domain.Ids`，解析路径保持不变。
+- **精确匹配优先**：`bacterials` 布局的 `rowKey` 与 `speciesKey` 完全相等，必须先走 `TryGetValue` 精确分支，避免被某个更长的物种键误吞。
+- **`maxKeyLength` 预计算**：在构建 `labels` 时同步记录物种键的最大长度，行装配时用它封顶 `Substring` 循环上界，避免无意义的探测。
+- **去掉提前丢弃**：注释循环里的 `Not genomes.ContainsKey(taxonKey)` 必须移除（否则菌株模式下所有物种标注在第一步就被扔掉）；改为只保留 `taxonKey.Length > 0`，是否命中推迟到行装配阶段判定。
+- **空行保护**：`hits.Count = 0` 的跳过逻辑保留（没有 Pfam 命中的菌株不参与训练）。
+- **VB 语法陷阱**：局部变量名不得与属性同名（VB 大小写不敏感）；对象初始化器 `With { ... }` 花括号内不能写整行注释（`BC30201`）。
+- **R# 脚本陷阱**：`file.exists` 对目录返回 FALSE、`list.files` 返回 0，断言请用 `readLines` / `strsplit` / `DebugAudit::test`；`train.phenotype_models(ipc = TRUE)` 且 `dir` 必填。
+- **日志与可观测**：脚本在 `pfam_profile` 之后打印矩阵规模（`print(matrix)` 走 `ProfileMatrix.ToString()`）、在 `phenotype.problem` 之后打印 `dataset`（`TraitTrainingSet.ToString()` 含样本数/表型数/词表维度），并用 `DebugAudit::mark` 记录 `max_strains` / `max_traits` / 样本数，便于对照两种布局的装配结果。
+- **不动的范围**：`PhenotypePredictor`、`make_predicts`、`ModelLoader`（文件名净化）、IPC 调度器、`PfamEmbedding.NormalizeGenomeName` / `StripNumericPrefix` 全部保持现状。
 
 ## 验证方式
 
-1. 构建：`dotnet build "G:\GCModeller\src\GCModeller.slnx" -c Rsharp_app_release -p:Platform=x64`（必须走解决方案级构建，`G:\GCModeller\assembly\net10.0` 才会刷新），再构建测试工程 `test\test.vbproj`。
-2. `dotnet test.dll --only=synthetic`：验证新增的 `species-name` 子用例（前缀剥离规则矩阵 + `TraitProblemBuilder.Build` 用带前缀的 counts 键装配出正确的样本数，且 `SupportVector.id` 为原始目录名）。
-3. `dotnet test.dll`：全量 7 个套件必须全绿（基线是 7/7 PASS），确认 `StreamingPipelineTest` 改造后仍然通过。
-4. R# 端到端（可选回归）：`cd G:\GCModeller\src\R-sharp\App\net10.0` 后 `& ".\R#.exe" "G:\GCModeller\test\metaTraits_ipc_test.R" --attach "G:\GCModeller" --debug=none`，确认 `pfam.embedding` / `phenotype.problem` / `train.phenotype_models` 链路未受影响。
+1. 构建解决方案与测试工程，`dotnet test.dll --only=synthetic` 验证新增 `strain-level` 用例。
+2. `dotnet test.dll` 全量 7 个套件必须保持全绿（基线 7/7 PASS）。
+3. R# 校准运行：`max_traits = 4`、`max_strains = 200`、`bacterial_strains` 目录，确认样本数 > 0、表型能被装配、IPC 子进程启动、`index.json` 写出；再用同一脚本切到 `bacterials` 跑一次，确认物种级行为不变。
+4. 校准通过后再给出全量参数（`max_traits = 0`、`max_strains = 0`）的运行说明。
 
-## Agent Extensions
 
 ### Skill
 
 - **lsp-code-analysis**
-- Purpose: 在修改 `PfamEmbedding.NormalizeSpeciesName` / `ResolvePfamFile` 的调用契约（新增 `NormalizeGenomeName`、把 `ResolvePfamFile` 由 Private 提升为 Public）之前与之后，用语义级引用查找确认 `TraitProblemBuilder`、`PhenotypeDatasetBuilder`、`test\` 与 R# workbench 里的全部调用点，避免遗漏或误改标注侧的名称规范化。
-- Expected outcome: 得到 `NormalizeSpeciesName` / `ResolvePfamFile` / `LoadSetsFromDirectory` 的完整引用清单，确认只有 `TraitProblemBuilder` 的两处匹配调用与 `RealDataTrainingTest` 一条装配路径受影响，改动后解决方案一次编译通过、全量套件保持 7/7 PASS。
-
-### SubAgent
-
-- **code-explorer**
-- Purpose: 在实现前快速核对测试工程中 `StreamingPipelineTest` 生成基因组目录名的具体代码路径（第 73-110 行区间）与 `EnsembleTrainingTest` 可插入新用例的位置，确认改造点不会破坏既有断言。
-- Expected outcome: 明确需要修改的行区间与断言依赖，避免改坏 `streaming` 套件既有检查项。
+  - Purpose: 在改动 `ProfileMatrix` 版 `Build` 的装配逻辑、以及 `LoadCounts` / `pfam_profile` 增加 `maxGenomes` 参数时，用语义级引用查找确认全部调用点（`metaTraits.vb` 的 R# 导出、`test\` 下的训练用例、`PhenotypePredictor` / `make_predicts` 等），避免遗漏调用方导致编译断裂或参数语义不一致。
+  - Expected outcome: 得到 `TraitProblemBuilder.Build`、`PfamEmbedding.LoadCounts`、`pfam_profile` 的完整引用清单；若 LSP 对 VB 无 provider 则回退到 `search_content`，同样产出可核对的清单，并保证解决方案一次编译通过。

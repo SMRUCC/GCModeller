@@ -260,8 +260,11 @@ Module metaTraitsTool
     ''' <param name="filename"></param>
     ''' <returns></returns>
     <ExportAPI("pfam_profile")>
-    Public Function pfamProfile(dir As String, Optional filename As String = Nothing, Optional threads As Integer = 0) As ProfileMatrix
-        Dim counts As ProfileMatrix = PfamEmbedding.LoadCounts(dir, filename, threads)
+    Public Function pfamProfile(dir As String,
+                                Optional filename As String = Nothing,
+                                Optional threads As Integer = 0,
+                                Optional maxGenomes As Integer = 0) As ProfileMatrix
+        Dim counts As ProfileMatrix = PfamEmbedding.LoadCounts(dir, filename, threads, maxGenomes)
         Return counts
     End Function
 

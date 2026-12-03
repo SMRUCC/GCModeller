@@ -241,15 +241,25 @@ Namespace Traitar
         ''' </para>
         ''' </remarks>
         ''' <param name="dir">
-        ''' 每一个子目录是一个微生物基因组，目录名即基因组名
+        ''' 基因组 Pfam 注释所在的根目录：既可以是一级子目录各放一份注释文件
+        ''' （``bacterials`` 布局），也可以是根目录下直接平铺多个 csv
+        ''' （``bacterial_strains`` 布局，文件名即菌株名）
         ''' </param>
         ''' <param name="filename">
-        ''' 该基因组目录下的 Pfam 注释文件名。留空时自动探测
-        ''' （优先 ``pfam_annotation.csv``，其次 ``Pfam.csv``）
+        ''' 注释文件名。留空时自动探测
+        ''' （优先 ``pfam_annotation.csv``、``Pfam.csv``、``pfam.csv``，
+        ''' 最后回退到根目录下的 ``*.csv`` 平铺布局）
+        ''' </param>
+        ''' <param name="threads">解析并发度，小于等于 0 时自动取 CPU 核数</param>
+        ''' <param name="maxGenomes">
+        ''' 只解析按名字排序之后的前 N 个基因组；小于等于 0 表示不限制。
+        ''' 用于在上万份样本（如 26196 个菌株）上做小批量校准，
+        ''' 截断发生在**解析之前**，因此不会白读被裁掉的注释表。
         ''' </param>
         Public Shared Function LoadCounts(dir As String,
                                           Optional filename As String = Nothing,
-                                          Optional threads As Integer = 0) As ProfileMatrix
+                                          Optional threads As Integer = 0,
+                                          Optional maxGenomes As Integer = 0) As ProfileMatrix
 
             Dim result As New ProfileMatrix
 
@@ -263,6 +273,20 @@ Namespace Traitar
 
             If genomes Is Nothing Then
                 Return result
+            End If
+
+            If maxGenomes > 0 AndAlso genomes.Count > maxGenomes Then
+                ' 按行名排序之后再截断：保证多次运行、不同并发度下取到的样本完全一致
+                Dim selected As New Dictionary(Of String, String)(StringComparer.Ordinal)
+
+                For Each name As String In genomes.Keys _
+                    .OrderBy(Function(n) n, StringComparer.Ordinal) _
+                    .Take(maxGenomes)
+
+                    selected(name) = genomes(name)
+                Next
+
+                genomes = selected
             End If
 
             ' CSV 解析（反射 + 字符串拆分）是纯 CPU 操作，按基因组并行可以把

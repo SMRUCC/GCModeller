@@ -61,6 +61,15 @@ Namespace Traitar.Modules
     Public Module TraitProblemBuilder
 
         ''' <summary>
+        ''' 通过前缀回退匹配物种键时，允许接受的最短物种键长度。
+        ''' </summary>
+        ''' <remarks>
+        ''' 物种学名规范化之后（只保留小写字母与数字）通常远长于此值；
+        ''' 设置下界是为了避免过短的键把不相关的样本「吸」过去。
+        ''' </remarks>
+        Public Const MIN_SPECIES_KEY_LENGTH As Integer = 6
+
+        ''' <summary>
         ''' 从一组基因组的 Pfam 注释之中构建嵌入配置（词表 + 编码方式）
         ''' </summary>
         ''' <param name="pfams">基因组名 -> 该基因组的蛋白质组 Pfam 注释</param>
@@ -164,6 +173,9 @@ Namespace Traitar.Modules
                 traitTypes(trait.trait_name) = trait.GetDataType()
             Next
 
+            ' 注意：这里不再要求「该物种在 genomes 之中存在同名行」。
+            ' 菌株级样本的行名是「物种名 + 菌株编号」，需要在装配样本行的时候
+            ' 用前缀匹配把它归属到物种上（见 resolveTaxonKey）。
             For Each anno As TraitAnnotation In annotations
                 If anno Is Nothing OrElse anno.trait_name Is Nothing Then
                     Continue For
@@ -174,8 +186,7 @@ Namespace Traitar.Modules
 
                 Dim taxonKey As String = PfamEmbedding.NormalizeSpeciesName(anno.taxon_name)
 
-                If taxonKey.Length = 0 OrElse Not genomes.ContainsKey(taxonKey) Then
-                    ' 该物种没有对应的蛋白质组 Pfam 数据，无法作为训练样本
+                If taxonKey.Length = 0 Then
                     Continue For
                 End If
 
@@ -199,11 +210,13 @@ Namespace Traitar.Modules
 
             ' 只保留同时具备 Pfam 特征与至少一个表型标签的基因组
             Dim vectors As New List(Of SupportVector)
+            ' 前缀匹配的搜索上界：标注键的最大长度（避免对每一行都从全长开始试）
+            Dim maxTaxonKey As Integer = If(labels.Count = 0, 0, labels.Keys.Max(Function(k) k.Length))
 
             For Each genome As KeyValuePair(Of String, String) In genomes
-                Dim profile As Dictionary(Of String, String) = Nothing
+                Dim taxonKey As String = resolveTaxonKey(labels, genome.Key, maxTaxonKey)
 
-                If Not labels.TryGetValue(genome.Key, profile) Then
+                If taxonKey Is Nothing Then
                     Continue For
                 End If
 
@@ -220,7 +233,7 @@ Namespace Traitar.Modules
                 vectors.Add(New SupportVector With {
                     .id = genome.Value,
                     .Properties = embedding.Embed(hits),
-                    .labels = profile
+                    .labels = labels(taxonKey)
                 })
             Next
 
@@ -234,6 +247,50 @@ Namespace Traitar.Modules
                 .problems = table,
                 .traits = traitList
             }
+        End Function
+
+        ''' <summary>
+        ''' 把基因组行名（物种名或菌株名）解析为表型标注表里的物种键。
+        ''' </summary>
+        ''' <remarks>
+        ''' <para>
+        ''' 先做精确匹配；失败时按「最长前缀」回退。菌株级样本的行名是
+        ''' 「物种名 + 菌株编号」，规范化之后物种键正好是行名的前缀，例如
+        ''' ``acetilactobacillusjinshanensisbj01`` →
+        ''' ``acetilactobacillusjinshanensis``。
+        ''' </para>
+        ''' <para>
+        ''' 从最长的候选开始向下试探，因此天然优先选区最具体的物种键；
+        ''' 只接受长度不小于 <see cref="MIN_SPECIES_KEY_LENGTH"/> 的前缀。
+        ''' 每个菌株仍然是独立样本，不合并。
+        ''' </para>
+        ''' </remarks>
+        ''' <param name="labels">物种键 -> 该物种的表型标签</param>
+        ''' <param name="genomeKey">已经规范化的基因组行名</param>
+        ''' <param name="maxKeyLength">标注键的最大长度（用于收窄搜索上界）</param>
+        ''' <returns>命中的物种键；无法归属时返回 <c>Nothing</c></returns>
+        Private Function resolveTaxonKey(labels As IDictionary(Of String, Dictionary(Of String, String)),
+                                         genomeKey As String,
+                                         maxKeyLength As Integer) As String
+            If String.IsNullOrEmpty(genomeKey) OrElse labels.Count = 0 Then
+                Return Nothing
+            End If
+
+            Dim [stop] As Integer = Math.Min(genomeKey.Length, maxKeyLength)
+
+            If [stop] < MIN_SPECIES_KEY_LENGTH Then
+                Return Nothing
+            End If
+
+            For len As Integer = [stop] To MIN_SPECIES_KEY_LENGTH Step -1
+                Dim candidate As String = genomeKey.Substring(0, len)
+
+                If labels.ContainsKey(candidate) Then
+                    Return candidate
+                End If
+            Next
+
+            Return Nothing
         End Function
 
     End Module
