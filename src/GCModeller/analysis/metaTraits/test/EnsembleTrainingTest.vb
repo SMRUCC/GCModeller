@@ -2,7 +2,9 @@
 ' EnsembleTrainingTest.vb
 '
 ' 合成数据自测：二分类 / 三分类 / 回归三个表型，覆盖集成训练、加权、
-' 预测字段语义、持久化往返、并行/串行一致性与 SVM 兼容视图。
+' 预测字段语义、持久化往返、并行/串行一致性与 SVM 兼容视图；
+' 另外验证权重估计的训练量（留出法 vs 交叉验证）、基学习器规模自适应、
+' IPC 并行度规划与模型诊断拷贝的裁剪。
 ' ============================================================================
 
 Imports System
@@ -12,6 +14,7 @@ Imports System.IO
 Imports System.Linq
 Imports Microsoft.VisualBasic.ApplicationServices.Debugging
 Imports Microsoft.VisualBasic.ComponentModel.DataSourceModel
+Imports Microsoft.VisualBasic.MachineLearning.Bootstrapping.Ensemble
 Imports Microsoft.VisualBasic.MachineLearning.SVM.StorageProcedure
 Imports SMRUCC.genomics.Analysis.metaTraits
 Imports SMRUCC.genomics.Analysis.metaTraits.Traitar
@@ -36,6 +39,10 @@ Friend Module EnsembleTrainingTest
         Call RunSafe("svm", Sub() TestSvmCompat(dataset))
         Call RunSafe("species-name", Sub() TestSpeciesNameMatching())
         Call RunSafe("strain-sampling", Sub() TestStrainSampling())
+        Call RunSafe("weighting-mode", Sub() TestWeightingMode())
+        Call RunSafe("learner-scaling", Sub() TestLearnerScaling())
+        Call RunSafe("ipc-planner", Sub() TestIpcPlanner())
+        Call RunSafe("diagnostics-trim", Sub() TestDiagnosticsTrim())
 
         Dim delta As Integer = Assert.Failures - before
 
@@ -488,6 +495,297 @@ Friend Module EnsembleTrainingTest
         ' 不抽样（perSpecies <= 0）时返回空集合，调用方据此跳过过滤
         Call Assert.AreEqual(0, PfamEmbedding.SamplePerSpecies(names, 0, 1234).Count, "perSpecies = 0 表示不抽样")
     End Sub
+
+    ''' <summary>
+    ''' 权重估计的训练量：留出法每个学习器只训练一次，交叉验证是「学习器 × 折」，
+    ''' 小样本则无条件退回交叉验证。
+    ''' </summary>
+    Private Sub TestWeightingMode()
+        Call Assert.AreEqual(EnsembleWeightMode.CrossValidation,
+                             EnsembleWeighting.ResolveMode(100, EnsembleWeightMode.HoldOut),
+                             "样本不足 200 时退回交叉验证")
+        Call Assert.AreEqual(EnsembleWeightMode.HoldOut,
+                             EnsembleWeighting.ResolveMode(200, EnsembleWeightMode.HoldOut),
+                             "样本达到 200 时使用留出法")
+        Call Assert.AreEqual(EnsembleWeightMode.CrossValidation,
+                             EnsembleWeighting.ResolveMode(1000, EnsembleWeightMode.CrossValidation),
+                             "显式指定交叉验证时不被改写")
+
+        Dim random As New Random(20261205)
+        Dim n As Integer = 300
+        Dim d As Integer = 5
+        Dim x As Double()() = New Double(n - 1)() {}
+        Dim y As Integer() = New Integer(n - 1) {}
+
+        For i As Integer = 0 To n - 1
+            Dim row As Double() = New Double(d - 1) {}
+
+            For j As Integer = 0 To d - 1
+                row(j) = random.NextDouble()
+            Next
+
+            y(i) = i Mod 2
+
+            If y(i) = 1 Then
+                row(0) += 2.0R
+            End If
+
+            x(i) = row
+        Next
+
+        Dim classes As Double() = {0.0R, 1.0R}
+        Dim learners As IClassifierLearner() = {New CountingClassifierLearner(), New CountingClassifierLearner()}
+
+        Call CountingClassifierLearner.Reset()
+        Call EnsembleWeighting.EstimateClassifierWeights(learners, x, y, classes, 5, 42, 1, EnsembleWeightMode.HoldOut)
+        Call DebugAudit.Mark("weighting:holdout-fits", CountingClassifierLearner.Fits.ToString())
+        Call Assert.AreEqual(2, CountingClassifierLearner.Fits,
+                             $"留出法下每个基学习器只训练一次（2 个学习器 → 2 次，实际 {CountingClassifierLearner.Fits}）")
+
+        Call CountingClassifierLearner.Reset()
+        Call EnsembleWeighting.EstimateClassifierWeights(learners, x, y, classes, 3, 42, 1, EnsembleWeightMode.CrossValidation)
+        Call DebugAudit.Mark("weighting:cv-fits", CountingClassifierLearner.Fits.ToString())
+        Call Assert.AreEqual(6, CountingClassifierLearner.Fits,
+                             $"3 折交叉验证下 2 个学习器训练 6 次（实际 {CountingClassifierLearner.Fits}）")
+
+        ' 100 行 < MinHoldOutSamples：即使要求留出法也只训练「学习器 × 折」
+        Call CountingClassifierLearner.Reset()
+        Call EnsembleWeighting.EstimateClassifierWeights(
+            New IClassifierLearner() {New CountingClassifierLearner()},
+            x.Take(100).ToArray(), y.Take(100).ToArray(), classes, 3, 42, 1, EnsembleWeightMode.HoldOut)
+        Call Assert.AreEqual(3, CountingClassifierLearner.Fits,
+                             $"小样本自动退回 3 折交叉验证（实际 {CountingClassifierLearner.Fits}）")
+
+        ' 回归路径同样只训练 M 次，且 R² 只在测试子集上计算
+        Dim yValue As Double() = x.Select(Function(row) row(0) * 2.0R + row(1)).ToArray()
+        Dim regressors As IRegressorLearner() = {New CountingRegressorLearner(), New CountingRegressorLearner()}
+
+        Call CountingRegressorLearner.Reset()
+        Call EnsembleWeighting.EstimateRegressorWeights(regressors, x, yValue, 5, 42, 1, EnsembleWeightMode.HoldOut)
+        Call DebugAudit.Mark("weighting:holdout-regressor-fits", CountingRegressorLearner.Fits.ToString())
+        Call Assert.AreEqual(2, CountingRegressorLearner.Fits,
+                             $"回归留出法下每个基学习器只训练一次（实际 {CountingRegressorLearner.Fits}）")
+    End Sub
+
+    ''' <summary>随机森林树数与 XGBoost 轮数随样本数自适应收缩</summary>
+    Private Sub TestLearnerScaling()
+        Dim rfLarge As RandomForestRegressorLearner = Nothing
+        Dim xgbLarge As XGBoostRegressorLearner = Nothing
+
+        For Each spec As EnsembleLearnerSpec In EnsembleLearnerFactory.CreateRegressors(6000, False, 26089)
+            Select Case spec.Algorithm
+                Case EnsembleAlgorithm.RandomForest
+                    rfLarge = DirectCast(DirectCast(spec.Regressor, ThrottledRegressorLearner).Inner,
+                                         RandomForestRegressorLearner)
+                Case EnsembleAlgorithm.XGBoost
+                    xgbLarge = DirectCast(DirectCast(spec.Regressor, ThrottledRegressorLearner).Inner,
+                                          XGBoostRegressorLearner)
+            End Select
+        Next
+
+        Call Assert.Test(rfLarge IsNot Nothing, "回归基学习器包含随机森林")
+        Call Assert.Test(xgbLarge IsNot Nothing, "回归基学习器包含 XGBoost")
+        Call Assert.AreEqual(50, rfLarge.TreeCount, "2.6 万样本时随机森林收缩到 50 棵树")
+        Call Assert.AreEqual(15, xgbLarge.Rounds, "2.6 万样本时 XGBoost 收缩到 15 轮")
+
+        Dim rfSmall As RandomForestRegressorLearner = Nothing
+        Dim xgbSmall As XGBoostRegressorLearner = Nothing
+
+        For Each spec As EnsembleLearnerSpec In EnsembleLearnerFactory.CreateRegressors(6000, False, 2000)
+            Select Case spec.Algorithm
+                Case EnsembleAlgorithm.RandomForest
+                    rfSmall = DirectCast(DirectCast(spec.Regressor, ThrottledRegressorLearner).Inner,
+                                         RandomForestRegressorLearner)
+                Case EnsembleAlgorithm.XGBoost
+                    xgbSmall = DirectCast(DirectCast(spec.Regressor, ThrottledRegressorLearner).Inner,
+                                          XGBoostRegressorLearner)
+            End Select
+        Next
+
+        Call Assert.AreEqual(100, rfSmall.TreeCount, "2000 样本以内保持 100 棵树")
+        Call Assert.AreEqual(30, xgbSmall.Rounds, "2000 样本以内保持 30 轮")
+        Call DebugAudit.Mark("scaling:26089", $"trees={rfLarge.TreeCount}, rounds={xgbLarge.Rounds}")
+        Call DebugAudit.Mark("scaling:2000", $"trees={rfSmall.TreeCount}, rounds={xgbSmall.Rounds}")
+
+        ' 分类侧的 XGBoost 同样按样本数收缩
+        Dim classRounds As Integer = 0
+
+        For Each spec As EnsembleLearnerSpec In EnsembleLearnerFactory.CreateClassifiers(2, 6000, False, 26089)
+            If spec.Algorithm = EnsembleAlgorithm.XGBoost Then
+                classRounds = DirectCast(DirectCast(spec.Classifier, ThrottledClassifierLearner).Inner,
+                                         XGBoostClassifierLearner).Rounds
+            End If
+        Next
+
+        Call Assert.AreEqual(15, classRounds, "分类侧的 XGBoost 在 2.6 万样本时同样收缩到 15 轮")
+    End Sub
+
+    ''' <summary>IPC 并行度规划：进程数 × inner 必须落在核数与内存预算之内</summary>
+    Private Sub TestIpcPlanner()
+        Dim processes As Integer = 0
+        Dim inner As Integer = 0
+
+        Call TrainingParallelism.PlanIpc(32, 1024.0R * 1024.0R, 2000, 500, 8, 1000, processes, inner)
+        Call DebugAudit.Mark("ipc:plan-default", $"processes={processes}, inner={inner}")
+        Call Assert.AreEqual(8, processes, "进程数取调用方指定的值")
+        Call Assert.AreEqual(4, inner, $"inner = 核数 \ 进程数 = 32 \ 8（实际 {inner}）")
+        Call Assert.Test(processes * inner <= 32, "总并发不超过核数")
+
+        ' 预算只够一个串行进程
+        Dim perTrait As Double = TrainingParallelism.EstimatePerTraitMB(2000, 500, 1)
+
+        Call TrainingParallelism.PlanIpc(32, perTrait * 1.05R, 2000, 500, 8, 1000, processes, inner)
+        Call Assert.AreEqual(1, processes, "预算只够一个进程时进程数降为 1")
+        Call Assert.AreEqual(1, inner, "预算只够一个串行进程时 inner = 1")
+
+        ' 表型数少于核数：剩余槽位变成 inner
+        Call TrainingParallelism.PlanIpc(32, 1024.0R * 1024.0R, 2000, 500, 8, 4, processes, inner)
+        Call Assert.AreEqual(4, processes, "表型数限制进程数")
+        Call Assert.AreEqual(8, inner, $"剩余槽位变成 inner（32 \ 4，实际 {inner}）")
+
+        ' 超大表型的 inner 有硬上限
+        Call TrainingParallelism.PlanIpc(64, 4096.0R * 1024.0R, 26089, 5630, 8, 1000, processes, inner)
+        Call Assert.AreEqual(2, inner, $"超大表型（>4000 万格）的 inner 上限为 2（实际 {inner}）")
+        Call Assert.AreEqual(8, processes, "超大表型仍保留调用方指定的进程数")
+    End Sub
+
+    ''' <summary>训练后裁剪 Logistic / MLR 模型里的逐样本误差拷贝，且预测结果不变</summary>
+    Private Sub TestDiagnosticsTrim()
+        Dim random As New Random(20261205)
+        Dim n As Integer = 60
+        Dim d As Integer = 8
+        Dim x As Double()() = New Double(n - 1)() {}
+        Dim y As Integer() = New Integer(n - 1) {}
+        Dim yValue As Double() = New Double(n - 1) {}
+
+        For i As Integer = 0 To n - 1
+            Dim row As Double() = New Double(d - 1) {}
+
+            For j As Integer = 0 To d - 1
+                row(j) = random.NextDouble()
+            Next
+
+            y(i) = i Mod 2
+            yValue(i) = row(0) * 2.0R + If(y(i) = 1, 1.0R, 0.0R)
+
+            If y(i) = 1 Then
+                row(0) += 1.0R
+            End If
+
+            x(i) = row
+        Next
+
+        Dim logistic As LogisticClassifier = DirectCast(
+            New LogisticClassifierLearner With {.Iterations = 200}.Fit(x, y, {0.0R, 1.0R}),
+            LogisticClassifier)
+
+        Call Assert.Test(logistic.FittedModel.ErrorTest IsNot Nothing, "训练后先保留逐样本误差记录")
+
+        Dim before As Double() = logistic.PredictProbability(x(0))
+
+        Call ModelCompaction.DetachDiagnostics(logistic)
+
+        Call Assert.Test(logistic.FittedModel.ErrorTest Is Nothing, "裁剪之后不再持有逐样本误差记录")
+
+        Dim after As Double() = logistic.PredictProbability(x(0))
+
+        Call Assert.AreEqual(before.Length, after.Length, "裁剪前后概率维度一致")
+
+        For i As Integer = 0 To after.Length - 1
+            Call Assert.Test(Math.Abs(before(i) - after(i)) < 0.000000001R,
+                             $"裁剪前后概率 [{i}] 不变（{before(i)} vs {after(i)}）")
+        Next
+
+        ' MLR 适配器同样处理（这里样本数大于特征数，不会触发秩亏）
+        Dim mlr As MlrRegressor = DirectCast(New MlrRegressorLearner().Fit(x, yValue), MlrRegressor)
+        Dim mlrBefore As Double = mlr.Predict(x(0))
+
+        Call ModelCompaction.DetachDiagnostics(mlr)
+
+        Call Assert.Test(mlr.FittedModel.ErrorTest Is Nothing, "MLR 裁剪之后不再持有逐样本误差记录")
+        Call Assert.Test(Math.Abs(mlr.Predict(x(0)) - mlrBefore) < 0.000000001R, "裁剪之后 MLR 预测不变")
+    End Sub
+
+    ''' <summary>只统计 Fit 次数、预测恒定概率的分类学习器</summary>
+    Friend NotInheritable Class CountingClassifierLearner : Implements IClassifierLearner
+
+        ''' <summary>累计的 Fit 调用次数</summary>
+        Public Shared Fits As Integer
+
+        Public Shared Sub Reset()
+            Fits = 0
+        End Sub
+
+        Public ReadOnly Property Name As String Implements IClassifierLearner.Name
+            Get
+                Return "counting"
+            End Get
+        End Property
+
+        Public Function Fit(x As Double()(), yIndex As Integer(), classes As Double()) As IClassifier Implements IClassifierLearner.Fit
+            Fits += 1
+            Return New ConstantClassifier(classes)
+        End Function
+
+    End Class
+
+    ''' <summary>对所有样本返回同一组概率的分类器</summary>
+    Friend NotInheritable Class ConstantClassifier : Implements IClassifier
+
+        Private ReadOnly labels As Double()
+
+        Public Sub New(classes As Double())
+            labels = classes
+        End Sub
+
+        Public ReadOnly Property Classes As Double() Implements IClassifier.Classes
+            Get
+                Return labels
+            End Get
+        End Property
+
+        Public Function PredictProbability(x As Double()) As Double() Implements IClassifier.PredictProbability
+            Dim probability As Double() = New Double(labels.Length - 1) {}
+
+            For i As Integer = 0 To probability.Length - 1
+                probability(i) = 1.0R / labels.Length
+            Next
+
+            Return probability
+        End Function
+
+    End Class
+
+    ''' <summary>只统计 Fit 次数、预测恒为 0 的回归学习器</summary>
+    Friend NotInheritable Class CountingRegressorLearner : Implements IRegressorLearner
+
+        Public Shared Fits As Integer
+
+        Public Shared Sub Reset()
+            Fits = 0
+        End Sub
+
+        Public ReadOnly Property Name As String Implements IRegressorLearner.Name
+            Get
+                Return "counting"
+            End Get
+        End Property
+
+        Public Function Fit(x As Double()(), y As Double()) As IRegressor Implements IRegressorLearner.Fit
+            Fits += 1
+            Return New ConstantRegressor()
+        End Function
+
+    End Class
+
+    ''' <summary>恒定返回 0 的回归器</summary>
+    Friend NotInheritable Class ConstantRegressor : Implements IRegressor
+
+        Public Function Predict(x As Double()) As Double Implements IRegressor.Predict
+            Return 0.0R
+        End Function
+
+    End Class
 
     Private Function BuildSyntheticDataset() As TraitTrainingSet
         Dim random As New Random(2026)

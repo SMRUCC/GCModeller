@@ -1,10 +1,15 @@
 ' ============================================================================
 ' EnsembleWeighting.vb
 '
-' 用 K 折交叉验证分别评估每个基学习器，再把评估指标归一化为投票权重：
+' 评估每个基学习器的表现，再把评估指标归一化为投票权重：
 '   分类 -> 准确率
 '   回归 -> R²（负值截断为 0）
 ' 全部指标都小于等于 0 时退化为等权，避免除零。
+'
+' 评估方式（见 EnsembleWeightMode）：
+'   HoldOut（默认）     单次 80/20 留出，每个学习器只训练一次；总训练量 M
+'   CrossValidation     K 折交叉验证，每个学习器训练 F 次；总训练量 M×F
+' 样本数少于 MinHoldOutSamples 时一律退回交叉验证。
 ' ============================================================================
 
 Imports System
@@ -24,25 +29,70 @@ Namespace Traitar.Modules
 
     End Class
 
+    ''' <summary>
+    ''' 权重估计方式
+    ''' </summary>
+    Public Enum EnsembleWeightMode
+
+        ''' <summary>
+        ''' 单次 80/20 留出法（默认）：每个基学习器只训练一次，
+        ''' 在留出的 20% 样本上打分。总训练量从 <c>M×F</c> 降到 <c>M</c>。
+        ''' </summary>
+        HoldOut = 0
+
+        ''' <summary>
+        ''' K 折交叉验证：每个基学习器训练 <c>F</c> 次，指标更稳但耗时是留出法的 F 倍。
+        ''' </summary>
+        CrossValidation = 1
+
+    End Enum
+
     ''' <summary>集成学习基模型的交叉验证加权</summary>
     Public Module EnsembleWeighting
 
         ''' <summary>
-        ''' 用分层 K 折交叉验证估计每个分类基学习器的准确率，并归一化为权重。
+        ''' 留出法把数据切成几份；取第 0 份（1/N）作为测试集。
+        ''' </summary>
+        Public Const HoldOutPartitions As Integer = 5
+
+        ''' <summary>
+        ''' 低于这个样本数时强制退回 K 折交叉验证。
+        ''' </summary>
+        ''' <remarks>
+        ''' 20% 留出在 n=100 时只有 20 个样本，二分类每类可能只剩几个，
+        ''' 指标噪声会完全主导权重；此时多折交叉验证更可靠。
+        ''' </remarks>
+        Public Const MinHoldOutSamples As Integer = 200
+
+        ''' <summary>
+        ''' 决定实际使用的权重估计方式：小样本一律走交叉验证。
+        ''' </summary>
+        Public Function ResolveMode(n As Integer, requested As EnsembleWeightMode) As EnsembleWeightMode
+            If n < MinHoldOutSamples Then
+                Return EnsembleWeightMode.CrossValidation
+            End If
+
+            Return requested
+        End Function
+
+        ''' <summary>
+        ''' 估计每个分类基学习器的准确率，并归一化为权重。
         ''' </summary>
         ''' <param name="learners">分类基学习器</param>
         ''' <param name="x">0-based 稠密特征矩阵</param>
         ''' <param name="yIndex">0-based 类别索引</param>
         ''' <param name="classes">类别标签值（0..K-1）</param>
-        ''' <param name="folds">期望折数，内部会按样本数自适应</param>
+        ''' <param name="folds">交叉验证模式下的期望折数，内部会按样本数自适应</param>
         ''' <param name="seed">随机种子</param>
+        ''' <param name="mode">评估方式；小样本（n &lt; <see cref="MinHoldOutSamples"/>）自动退回交叉验证</param>
         Public Function EstimateClassifierWeights(learners As IClassifierLearner(),
                                                   x As Double()(),
                                                   yIndex As Integer(),
                                                   classes As Double(),
                                                   folds As Integer,
                                                   Optional seed As Integer = 42,
-                                                  Optional degree As Integer = 1) As EnsembleWeightResult
+                                                  Optional degree As Integer = 1,
+                                                  Optional mode As EnsembleWeightMode = EnsembleWeightMode.HoldOut) As EnsembleWeightResult
 
             Dim scores As Double() = New Double(learners.Length - 1) {}
 
@@ -51,8 +101,20 @@ Namespace Traitar.Modules
             End If
 
             Dim n As Integer = x.Length
-            Dim foldCount As Integer = Math.Max(2, Math.Min(Math.Max(folds, 2), Math.Max(2, n \ 2)))
-            Dim testFolds As Integer()() = EnsembleCV.StratifiedKFold(yIndex, foldCount, seed)
+            Dim testFolds As Integer()()
+
+            If ResolveMode(n, mode) = EnsembleWeightMode.HoldOut Then
+                ' 单次留出：按类别分层切 5 份，只保留第 0 份作为测试集
+                Dim split As Integer()() = EnsembleCV.StratifiedKFold(yIndex, HoldOutPartitions, seed)
+
+                testFolds = New Integer()() {split(0)}
+            Else
+                Dim cvFolds As Integer = Math.Max(2, Math.Min(Math.Max(folds, 2), Math.Max(2, n \ 2)))
+
+                testFolds = EnsembleCV.StratifiedKFold(yIndex, cvFolds, seed)
+            End If
+
+            Dim foldCount As Integer = testFolds.Length
             Dim jobCount As Integer = learners.Length * foldCount
             Dim jobLearner As Integer() = New Integer(jobCount - 1) {}
             Dim jobFold As Integer() = New Integer(jobCount - 1) {}
@@ -68,8 +130,9 @@ Namespace Traitar.Modules
                 Next
             Next
 
-            ' 以「学习器 × 折」为最小任务粒度：单个学习器的 5 折之间互不依赖，
-            ' 并行粒度足够细才能把 20 个任务铺满多核（按学习器并行只有 4 个任务）
+            ' 以「学习器 × 测试集」为最小任务粒度：任务之间互不依赖，
+            ' 并行粒度足够细才能把任务铺满多核。留出法下每个学习器只有 1 个任务，
+            ' 交叉验证下为 F 个任务。
             Call ParallelJobs(jobCount, degree,
                 Sub(j)
                     Dim l As Integer = jobLearner(j)
@@ -127,19 +190,21 @@ Namespace Traitar.Modules
         End Function
 
         ''' <summary>
-        ''' 用 K 折交叉验证估计每个回归基学习器的 R²，并归一化为权重。
+        ''' 估计每个回归基学习器的 R²，并归一化为权重。
         ''' </summary>
         ''' <param name="learners">回归基学习器</param>
         ''' <param name="x">0-based 稠密特征矩阵</param>
         ''' <param name="y">连续目标值</param>
-        ''' <param name="folds">期望折数，内部会按样本数自适应</param>
+        ''' <param name="folds">交叉验证模式下的期望折数，内部会按样本数自适应</param>
         ''' <param name="seed">随机种子</param>
+        ''' <param name="mode">评估方式；小样本（n &lt; <see cref="MinHoldOutSamples"/>）自动退回交叉验证</param>
         Public Function EstimateRegressorWeights(learners As IRegressorLearner(),
                                                  x As Double()(),
                                                  y As Double(),
                                                  folds As Integer,
                                                  Optional seed As Integer = 42,
-                                                 Optional degree As Integer = 1) As EnsembleWeightResult
+                                                 Optional degree As Integer = 1,
+                                                 Optional mode As EnsembleWeightMode = EnsembleWeightMode.HoldOut) As EnsembleWeightResult
 
             Dim scores As Double() = New Double(learners.Length - 1) {}
 
@@ -148,10 +213,26 @@ Namespace Traitar.Modules
             End If
 
             Dim n As Integer = x.Length
-            Dim foldCount As Integer = Math.Max(2, Math.Min(Math.Max(folds, 2), Math.Max(2, n \ 2)))
-            Dim testFolds As Integer()() = EnsembleCV.KFold(n, foldCount, seed)
-            Dim mean As Double = y.Average()
-            Dim sst As Double = y.Sum(Function(v) (v - mean) ^ 2)
+            Dim holdOut As Boolean = ResolveMode(n, mode) = EnsembleWeightMode.HoldOut
+            Dim testFolds As Integer()()
+
+            If holdOut Then
+                ' 单次留出：均匀切 5 份，只保留第 0 份作为测试集
+                Dim split As Integer()() = EnsembleCV.KFold(n, HoldOutPartitions, seed)
+
+                testFolds = New Integer()() {split(0)}
+            Else
+                Dim cvFolds As Integer = Math.Max(2, Math.Min(Math.Max(folds, 2), Math.Max(2, n \ 2)))
+
+                testFolds = EnsembleCV.KFold(n, cvFolds, seed)
+            End If
+
+            Dim foldCount As Integer = testFolds.Length
+
+            ' R² 的 SST 必须与被打分的样本集一致：留出法只在测试子集上计算
+            Dim scoreIndex As Integer() = If(holdOut, testFolds(0), Enumerable.Range(0, n).ToArray())
+            Dim mean As Double = scoreIndex.Average(Function(i) y(i))
+            Dim sst As Double = scoreIndex.Sum(Function(i) (y(i) - mean) ^ 2)
             Dim jobCount As Integer = learners.Length * foldCount
             Dim jobLearner As Integer() = New Integer(jobCount - 1) {}
             Dim jobFold As Integer() = New Integer(jobCount - 1) {}

@@ -193,13 +193,30 @@ Namespace Traitar.Modules.Ipc
                 Call Directory.CreateDirectory(repository)
             End If
 
-            Dim processCount As Integer = ResolveProcessCount(dataset, traits.Length, trainer.IpcProcessCount, trainer.MemoryBudgetMB)
-            Dim innerDegree As Integer = Math.Max(1, Environment.ProcessorCount \ processCount)
+            Dim cores As Integer = Math.Max(1, Environment.ProcessorCount)
+            Dim samples As Integer = dataset.SampleCount()
+            Dim dims As Integer = dataset.embedding.GetDimensionCount()
+            Dim processCount As Integer = 0
+            Dim innerDegree As Integer = 1
+
+            ' 进程数与单进程内部并行度必须一起规划：每个并发 Fit 都会自带一份
+            ' 中间副本（XGBoost 约 16B/格、Ridge 的 d×d），先定进程数再取
+            ' 「核数 \ 进程数」会把峰值悄悄乘以核数
+            Call TrainingParallelism.PlanIpc(cores, trainer.MemoryBudgetMB, samples, dims,
+                                             trainer.IpcProcessCount, traits.Length,
+                                             processCount, innerDegree)
+
+            If traits.Length > 0 Then
+                processCount = Math.Min(processCount, traits.Length)
+            End If
+
+            processCount = Math.Max(1, processCount)
 
             If trainer.Verbose Then
                 Call Console.WriteLine($"[phenotype/ipc] {traits.Length} traits, processes={processCount} " &
-                                      $"(inner={innerDegree}, cpu={Environment.ProcessorCount}), " &
-                                      $"{dataset.SampleCount()} samples, {dataset.embedding.GetDimensionCount()} dims")
+                                      $"(inner={innerDegree}, cpu={cores}), " &
+                                      $"{samples} samples, {dims} dims, " &
+                                      $"per-trait={TrainingParallelism.EstimatePerTraitMB(samples, dims, innerDegree):F0}MB")
                 Call Console.WriteLine($"[phenotype/ipc] batch runtime: '{batchPath}', repository: '{repository}'")
             End If
 

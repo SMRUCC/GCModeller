@@ -31,6 +31,35 @@ Namespace Traitar.Modules
         Public Const TRAIT_OVERHEAD_MB As Double = 40.0R
 
         ''' <summary>
+        ''' SVM 每个非零维的实际成本。libsvm 的 <c>Node</c> 是**引用类型对象**
+        ''' （<c>MachineLearning\SVM\Node.vb</c>），每个非零维一个堆对象，
+        ''' 除索引与数值外还要付对象头与对齐开销。
+        ''' </summary>
+        Public Const SVM_NODE_BYTES As Double = 32.0R
+
+        ''' <summary>Pfam 丰度中非零维的比例，用于把稠密矩阵折算成稀疏节点数</summary>
+        Public Const SPARSE_RATIO As Double = 0.25R
+
+        ''' <summary>
+        ''' XGBoost 每个矩阵单元的总开销：逐行 <c>ToSingle</c> 一份 4B、
+        ''' <c>ToTrainingSet</c> 的 <c>origin_feature</c> 再一份 4B、
+        ''' <c>ColumnBlock</c> 的 Values/RowIds 约 8B。
+        ''' </summary>
+        Public Const XGB_BYTES_PER_CELL As Double = 16.0R
+
+        ''' <summary>
+        ''' 大对象堆碎片系数。大数组（&gt;85KB）只在 Full GC 时压缩，长时间训练时
+        ''' 实际工作集会明显高于存活量。
+        ''' </summary>
+        Public Const LOH_FRAGMENTATION As Double = 1.5R
+
+        ''' <summary>超过这个「样本 × 维度」规模时，单进程内部并行度限制在 2 以内</summary>
+        Public Const LargeTraitCells As Long = 40000000L
+
+        ''' <summary>大表型允许的最大单进程内部并行度</summary>
+        Public Const MaxInnerDegreeLargeTrait As Integer = 2
+
+        ''' <summary>
         ''' 解析实际可用的并行度。
         ''' </summary>
         ''' <param name="requested">调用方指定的并行度；小于等于 0 表示自动</param>
@@ -62,16 +91,106 @@ Namespace Traitar.Modules
         ''' </summary>
         ''' <param name="samples">该表型的样本数量</param>
         ''' <param name="dims">特征维度数量</param>
+        ''' <param name="inner">
+        ''' 表型内部的并行度（并发的基学习器 / 测试集任务数）。每一项都会自带
+        ''' 一份自己的中间副本，因此峰值随它线性增长。
+        ''' </param>
         ''' <remarks>
-        ''' 主要构成：稠密特征矩阵（8B/格）+ 稀疏节点 problem（约 16B/非零格，
-        ''' 非零比例按 1/3 估算）+ libsvm 核缓存。
+        ''' 构成（每一项都对应实际的实现位置）：
+        ''' <list type="bullet">
+        ''' <item>稠密特征矩阵 x：8B/格，全流程共享；</item>
+        ''' <item>SVM/SVR：稀疏 Node 数组（引用类型，约 32B/非零）+ 100MB 核缓存；</item>
+        ''' <item>XGBoost：16B/格（ToSingle 行 + origin_feature + ColumnBlock）；</item>
+        ''' <item>Ridge：一份 n×d 的标准化副本 + 求解期约 4 份 d×d 矩阵；</item>
+        ''' <item>Logistic / MLR：模型里的 ErrorTest 诊断拷贝，8B/格。</item>
+        ''' </list>
+        ''' 并发项取最大值而不是求和：它们分属不同的基学习器，同一时刻只有一个在跑。
         ''' </remarks>
-        Public Function EstimatePerTraitMB(samples As Integer, dims As Integer) As Double
-            Dim denseMB As Double = samples * dims * 8.0R / (1024.0R * 1024.0R)
-            Dim sparseMB As Double = denseMB * 2.0R / 3.0R
+        Public Function EstimatePerTraitMB(samples As Integer, dims As Integer,
+                                           Optional inner As Integer = 1) As Double
+            If samples <= 0 OrElse dims <= 0 Then
+                Return Math.Max(1.0R, TRAIT_OVERHEAD_MB)
+            End If
 
-            Return Math.Max(1.0R, denseMB + sparseMB + SVM_CACHE_MB + TRAIT_OVERHEAD_MB)
+            Dim cellMB As Double = 1024.0R * 1024.0R
+            Dim cells As Double = samples * CDbl(dims)
+            Dim denseMB As Double = cells * 8.0R / cellMB
+            Dim svmMB As Double = cells * SPARSE_RATIO * SVM_NODE_BYTES / cellMB + SVM_CACHE_MB
+            Dim xgbMB As Double = cells * XGB_BYTES_PER_CELL / cellMB
+            Dim ridgeMB As Double = denseMB + 4.0R * CDbl(dims) * dims * 8.0R / cellMB
+            Dim diagnosticMB As Double = denseMB
+            Dim perLane As Double = Math.Max(Math.Max(svmMB, xgbMB), ridgeMB) + diagnosticMB
+
+            inner = Math.Max(1, inner)
+
+            Return Math.Max(1.0R, denseMB + inner * perLane * LOH_FRAGMENTATION + TRAIT_OVERHEAD_MB)
         End Function
+
+        ''' <summary>
+        ''' 联合规划 IPC 的「进程数 × 单进程内部并行度」。
+        ''' </summary>
+        ''' <param name="cores">可用 CPU 逻辑核数</param>
+        ''' <param name="budgetMB">训练可用的内存预算（MB）；小于等于 0 时按物理内存比例估算</param>
+        ''' <param name="samples">样本数量</param>
+        ''' <param name="dims">特征维度数量</param>
+        ''' <param name="want">调用方期望的进程数；小于等于 0 表示按核数</param>
+        ''' <param name="traitCount">本次参与训练的表型数量；小于等于 0 表示不限制</param>
+        ''' <param name="processes">输出的并发进程数</param>
+        ''' <param name="inner">输出的单进程内部并行度</param>
+        ''' <remarks>
+        ''' <para>
+        ''' 顺序是「先定进程数、再按内存夹 inner」，而不是先按 <c>核数 \ 进程数</c> 取 inner
+        ''' 再乘进峰值：后者会让单进程峰值悄悄乘以核数，正是全量训练时单进程吃掉
+        ''' 几十 GB 的来源。
+        ''' </para>
+        ''' <para>
+        ''' 进程数取 <c>min(want, 核数, 表型数)</c>（表型数少于核数时剩余槽位留给 inner）；
+        ''' 只有当连 inner=1 都超出内存预算时才减少进程。inner 从 1 开始递增，
+        ''' 取「进程数 × 峰值估算」仍落在预算内的最大值，因此单进程峰值随 inner 单调可控。
+        ''' </para>
+        ''' </remarks>
+        Public Sub PlanIpc(cores As Integer, budgetMB As Double,
+                           samples As Integer, dims As Integer, want As Integer, traitCount As Integer,
+                           ByRef processes As Integer, ByRef inner As Integer)
+
+            cores = Math.Max(1, cores)
+
+            Dim wanted As Integer = If(want > 0, Math.Min(want, cores), cores)
+
+            If traitCount > 0 Then
+                wanted = Math.Min(wanted, Math.Max(1, traitCount))
+            End If
+
+            Dim budget As Double = If(budgetMB > 0, budgetMB, TotalMemoryMB() * DEFAULT_MEMORY_RATIO)
+            Dim count As Integer = Math.Max(1, wanted)
+
+            ' 连「单进程串行」都放不下时才减少进程数
+            If budget > 0 Then
+                While count > 1 AndAlso count * EstimatePerTraitMB(samples, dims, 1) > budget
+                    count -= 1
+                End While
+            End If
+
+            Dim maxInner As Integer = Math.Max(1, cores \ count)
+            Dim lanes As Integer = 1
+
+            For candidate As Integer = 1 To maxInner
+                If budget > 0 AndAlso count * EstimatePerTraitMB(samples, dims, candidate) > budget Then
+                    Exit For
+                End If
+
+                lanes = candidate
+            Next
+
+            ' 超大表型（例如 2.6 万样本 × 1.3 万维）即使内存允许也不放开内层并行，
+            ' 把单进程峰值钉在可预测的范围内
+            If samples * CDbl(dims) >= LargeTraitCells Then
+                lanes = Math.Min(lanes, MaxInnerDegreeLargeTrait)
+            End If
+
+            processes = Math.Max(1, count)
+            inner = Math.Max(1, lanes)
+        End Sub
 
         ''' <summary>进程可见的物理内存（MB）</summary>
         Public Function TotalMemoryMB() As Double

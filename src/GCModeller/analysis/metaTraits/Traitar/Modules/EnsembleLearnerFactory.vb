@@ -68,14 +68,48 @@ Namespace Traitar.Modules
     Public Module EnsembleLearnerFactory
 
         ''' <summary>
+        ''' 规模基准：样本数不超过这个值时保持原有的树数与 boosting 轮数。
+        ''' </summary>
+        ''' <remarks>
+        ''' 随机森林与 XGBoost 的单次训练成本都近似 <c>规模 × 样本数 × 维度</c>，
+        ''' 全量数据（2.6 万样本）时按原参数要跑几分钟，而它们还要参与权重估计与
+        ''' 最终训练。超过基准规模之后让规模与样本数成反比，把成本压回常数级。
+        ''' </remarks>
+        Private Const ScalingBaseline As Integer = 4000
+        ''' <summary>随机森林树数的下界</summary>
+        Private Const MinTrees As Integer = 50
+        ''' <summary>XGBoost 轮数的下界</summary>
+        Private Const MinRounds As Integer = 15
+
+        ''' <summary>按样本数收缩随机森林的树数（树数 × 样本数大致恒定）</summary>
+        Private Function ScaleTrees(base As Integer, samples As Integer) As Integer
+            If samples <= ScalingBaseline Then
+                Return base
+            End If
+
+            Return Math.Min(base, Math.Max(MinTrees, base * ScalingBaseline \ samples))
+        End Function
+
+        ''' <summary>按样本数收缩 XGBoost 的 boosting 轮数</summary>
+        Private Function ScaleRounds(base As Integer, samples As Integer) As Integer
+            If samples <= ScalingBaseline Then
+                Return base
+            End If
+
+            Return Math.Min(base, Math.Max(MinRounds, base * ScalingBaseline \ samples))
+        End Function
+
+        ''' <summary>
         ''' 分类基学习器组合。
         ''' </summary>
         ''' <param name="classCount">类别数量；等于 2 时追加逻辑回归与 XGBoost</param>
         ''' <param name="dims">特征维度，用于推导 SVM 的默认 gamma</param>
         ''' <param name="compact">精简模式：降低 XGBoost 轮数，便于小样本快速评估</param>
+        ''' <param name="samples">本次训练的样本数，用于按规模收缩 XGBoost 轮数</param>
         Public Function CreateClassifiers(classCount As Integer,
                                           Optional dims As Integer = 0,
-                                          Optional compact As Boolean = False) As EnsembleLearnerSpec()
+                                          Optional compact As Boolean = False,
+                                          Optional samples As Integer = 0) As EnsembleLearnerSpec()
 
             Dim list As New List(Of EnsembleLearnerSpec)()
             ' SVM 已改为「不做 RangeTransform 缩放」（详见 ScaledSvmLearners.vb 文件头），
@@ -106,7 +140,7 @@ Namespace Traitar.Modules
             })
 
             If classCount = 2 Then
-                Dim rounds As Integer = If(compact, 10, 30)
+                Dim rounds As Integer = ScaleRounds(If(compact, 10, 30), samples)
                 Dim iterations As Integer = If(compact, 500, 2000)
 
                 Call list.Add(New EnsembleLearnerSpec With {
@@ -159,8 +193,8 @@ Namespace Traitar.Modules
 
             Dim list As New List(Of EnsembleLearnerSpec)()
             Dim gamma As Double = If(dims > 0, ScaledSvmHelper.UnscaledGammaFactor / dims, 0.5R)
-            Dim trees As Integer = If(compact, 30, 100)
-            Dim rounds As Integer = If(compact, 10, 30)
+            Dim trees As Integer = ScaleTrees(If(compact, 30, 100), samples)
+            Dim rounds As Integer = ScaleRounds(If(compact, 10, 30), samples)
 
             Call list.Add(New EnsembleLearnerSpec With {
                 .Algorithm = EnsembleAlgorithm.RandomForest,

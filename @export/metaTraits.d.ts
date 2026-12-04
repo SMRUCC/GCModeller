@@ -252,10 +252,15 @@ declare namespace metaTraits {
         *  对于IPC并行，在Linux docker容器中会使用/dev/shm共享内存来传递数据，但是docker容器默认的shm大小仅为64MB，可能会导致内存不足的错误而无法启动IPC并行。可以通过在运行docker时添加参数--shm-size=32g来增加共享内存大小。
         * 
         * + default value Is ``true``.
+        * @param weight_mode 集成权重的估计方式：``holdout``（默认）为单次 80/20 留出，每个基学习器只训练一次；
+        *  ``cv`` 为 K 折交叉验证（训练量是留出法的 F 倍，``nrfold`` 生效）。
+        *  样本数少于 200 时无论该参数为何都会退回交叉验证。
+        * 
+        * + default value Is ``'holdout'``.
         * @param env 
         * + default value Is ``null``.
       */
-      function phenotype_models(dataset: object, kernel?: string, nrfold?: object, tune?: string, verbose?: boolean, estimator?: string, dir?: string, threads?: object, filter?: string, topN?: object, compact?: boolean, inner_degree?: object, ipc?: boolean, env?: object): object;
+      function phenotype_models(dataset: object, kernel?: string, nrfold?: object, tune?: string, verbose?: boolean, estimator?: string, dir?: string, threads?: object, filter?: string, topN?: object, compact?: boolean, inner_degree?: object, ipc?: boolean, weight_mode?: string, env?: object): object;
    }
    module tune {
       /**

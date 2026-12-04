@@ -390,6 +390,11 @@ Module metaTraitsTool
     ''' 
     ''' 对于IPC并行，在Linux docker容器中会使用/dev/shm共享内存来传递数据，但是docker容器默认的shm大小仅为64MB，可能会导致内存不足的错误而无法启动IPC并行。可以通过在运行docker时添加参数--shm-size=32g来增加共享内存大小。
     ''' </param>
+    ''' <param name="weight_mode">
+    ''' 集成权重的估计方式：``holdout``（默认）为单次 80/20 留出，每个基学习器只训练一次；
+    ''' ``cv`` 为 K 折交叉验证（训练量是留出法的 F 倍，``nrfold`` 生效）。
+    ''' 样本数少于 200 时无论该参数为何都会退回交叉验证。
+    ''' </param>
     <ExportAPI("train.phenotype_models")>
     <RApiReturn(GetType(ModelLoader))>
     Public Function train_phenotype_models(dataset As TraitTrainingSet,
@@ -405,6 +410,7 @@ Module metaTraitsTool
                                            Optional compact As Boolean = False,
                                            Optional inner_degree As Integer = 0,
                                            Optional ipc As Boolean = True,
+                                           Optional weight_mode As String = "holdout",
                                            Optional env As Environment = Nothing) As Object
 
         If dataset Is Nothing Then
@@ -435,10 +441,20 @@ Module metaTraitsTool
                 "specify ``dir = <model repository>``, or use ``ipc = FALSE`` to train the models in memory.", env)
         End If
 
+        Dim weighting As EnsembleWeightMode
+
+        Select Case If(weight_mode, "").Trim.ToLower
+            Case "cv", "crossvalidation", "cross-validation", "kfold", "k-fold"
+                weighting = EnsembleWeightMode.CrossValidation
+            Case Else
+                weighting = EnsembleWeightMode.HoldOut
+        End Select
+
         Dim trainer As New PhenotypeEnsembleTrainer With {
             .Verbose = verbose,
             .Folds = nrfold,
             .AutoWeight = True,
+            .Weighting = weighting,
             .Parallel = True,
             .MaxDegreeOfParallelism = threads,
             .TraitFilter = filter,

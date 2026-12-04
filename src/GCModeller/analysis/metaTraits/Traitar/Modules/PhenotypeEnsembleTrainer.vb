@@ -3,7 +3,8 @@
 '
 ' 每个表型训练一个 Voting 集成模型：
 '   1. 按数据类型与类别数量选择基学习器（见 EnsembleLearnerFactory）；
-'   2. 用 K 折交叉验证估计各基学习器的指标并归一化为投票权重；
+'   2. 估计各基学习器的指标并归一化为投票权重（默认单次 80/20 留出法，
+'      小样本自动退回 K 折交叉验证，见 EnsembleWeighting）；
 '   3. 表型之间可并行、单表型内基学习器也可并行（默认只开表型维，避免线程超订）；
 '   4. 单个基学习器失败只记录状态，不中断整个集成模型的训练。
 ' ============================================================================
@@ -71,7 +72,21 @@ Namespace Traitar.Modules
         ''' </summary>
         Public Property ParallelLearners As Boolean = False
         ''' <summary>交叉验证折数（内部会按样本数自适应）</summary>
+        ''' <remarks>
+        ''' 留出法（<see cref="Weighting"/> 为 <c>HoldOut</c>）下这个值不再参与，
+        ''' 测试集固定为 <see cref="EnsembleWeighting.HoldOutPartitions"/> 等分中的一份。
+        ''' </remarks>
         Public Property Folds As Integer = 5
+        ''' <summary>
+        ''' 权重估计方式。默认 <see cref="EnsembleWeightMode.HoldOut"/>：
+        ''' 每个基学习器只训练一次（总训练量 M），而交叉验证是 M×F。
+        ''' </summary>
+        ''' <remarks>
+        ''' 全量训练时这项决定了 5/6 的训练量：交叉验证要为「学习器 × 折」各训练一次，
+        ''' XGBoost / 随机森林这类 O(轮数 × 样本 × 维度) 的学习器会因此变成瓶颈。
+        ''' 样本数少于 <see cref="EnsembleWeighting.MinHoldOutSamples"/> 时自动退回交叉验证。
+        ''' </remarks>
+        Public Property Weighting As EnsembleWeightMode = EnsembleWeightMode.HoldOut
         ''' <summary>交叉验证随机种子</summary>
         Public Property Seed As Integer = 42
         ''' <summary>是否按交叉验证指标自动加权</summary>
@@ -167,6 +182,42 @@ Namespace Traitar.Modules
         End Function
 
         ''' <summary>
+        ''' 按真实峰值把「并发外层表型数 × 内层并行度」夹回内存预算之内。
+        ''' </summary>
+        ''' <remarks>
+        ''' <see cref="TrainingParallelism.Plan"/> 只按 CPU 核数分配外层/内层，
+        ''' 而峰值内存随内层并行度线性增长（每个并发 Fit 自带一份中间副本）。
+        ''' 这里先尝试保留计划值，超预算时把内层降回 1，再按预算收敛外层。
+        ''' </remarks>
+        Private Sub ClampByMemory(dataset As TraitTrainingSet,
+                                  ByRef outer As Integer, ByRef innerDegree As Integer)
+
+            If dataset Is Nothing OrElse dataset.embedding Is Nothing Then
+                Return
+            End If
+
+            Dim samples As Integer = dataset.SampleCount()
+            Dim dims As Integer = dataset.embedding.GetDimensionCount()
+            Dim budget As Double = If(MemoryBudgetMB > 0, MemoryBudgetMB,
+                                      TrainingParallelism.TotalMemoryMB() * TrainingParallelism.DEFAULT_MEMORY_RATIO)
+
+            If budget <= 0 OrElse samples <= 0 OrElse dims <= 0 Then
+                Return
+            End If
+
+            Dim lanes As Integer = Math.Max(1, outer)
+            Dim perTrait As Double = TrainingParallelism.EstimatePerTraitMB(samples, dims, Math.Max(1, innerDegree))
+
+            If perTrait * lanes <= budget Then
+                Return
+            End If
+
+            innerDegree = 1
+            perTrait = TrainingParallelism.EstimatePerTraitMB(samples, dims, 1)
+            outer = Math.Max(1, Math.Min(lanes, CInt(Math.Floor(budget / Math.Max(1.0R, perTrait)))))
+        End Sub
+
+        ''' <summary>
         ''' 训练全部表型，返回「表型名 -&gt; 模型」字典。
         ''' </summary>
         ''' <remarks>
@@ -186,6 +237,7 @@ Namespace Traitar.Modules
             Dim innerDegree As Integer = Nothing
 
             Call TrainingParallelism.Plan(total, traits.Length, effective, innerDegree, TargetInnerDegree)
+            Call ClampByMemory(dataset, effective, innerDegree)
 
             If Parallel AndAlso traits.Length > 1 Then
                 Dim options As New System.Threading.Tasks.ParallelOptions With {.MaxDegreeOfParallelism = effective}
@@ -238,6 +290,7 @@ Namespace Traitar.Modules
             Dim innerDegree As Integer = Nothing
 
             Call TrainingParallelism.Plan(total, traits.Length, effective, innerDegree, TargetInnerDegree)
+            Call ClampByMemory(dataset, effective, innerDegree)
 
             If Verbose Then
                 Console.WriteLine($"[phenotype] training {traits.Length} traits, threads={total} " &
@@ -342,6 +395,7 @@ Namespace Traitar.Modules
             Dim innerDegree As Integer = Nothing
 
             Call TrainingParallelism.Plan(total, traits.Length, effective, innerDegree, TargetInnerDegree)
+            Call ClampByMemory(dataset, effective, innerDegree)
 
             If Verbose Then
                 Console.WriteLine($"[phenotype] training {traits.Length} traits, threads={total} " &
@@ -691,11 +745,16 @@ Namespace Traitar.Modules
                 .Range(0, classLabels.Length) _
                 .Select(Function(i) CDbl(i)) _
                 .ToArray()
-            Dim specs As EnsembleLearnerSpec() = EnsembleLearnerFactory.CreateClassifiers(classLabels.Length, dims, Compact)
+            Dim specs As EnsembleLearnerSpec() = EnsembleLearnerFactory.CreateClassifiers(classLabels.Length, dims, Compact, x.Length)
             Dim learners As IClassifierLearner() = specs.Select(Function(s) s.Classifier).ToArray()
+
+            If Verbose Then
+                Call LogWeighting(learners.Length, x.Length)
+            End If
+
             Dim weight As EnsembleWeightResult = ResolveWeights(
                 learners.Length,
-                Function() EnsembleWeighting.EstimateClassifierWeights(learners, x, yIndex, classes, Folds, Seed, innerDegree))
+                Function() EnsembleWeighting.EstimateClassifierWeights(learners, x, yIndex, classes, Folds, Seed, innerDegree, Weighting))
             Dim trained As New List(Of IClassifier)()
             Dim used As New List(Of EnsembleLearnerSpec)()
             Dim scores As New List(Of Double)()
@@ -708,6 +767,8 @@ Namespace Traitar.Modules
                 If fittedModels(i) Is Nothing Then
                     Continue For
                 End If
+
+                Call ModelCompaction.DetachDiagnostics(fittedModels(i))
 
                 trained.Add(fittedModels(i))
                 used.Add(specs(i))
@@ -763,7 +824,12 @@ Namespace Traitar.Modules
 
             Dim specs As EnsembleLearnerSpec() = EnsembleLearnerFactory.CreateRegressors(dims, Compact, labels.Length)
             Dim learners As IRegressorLearner() = specs.Select(Function(s) s.Regressor).ToArray()
-            Dim weight As EnsembleWeightResult = ResolveWeights(learners.Length, Function() EnsembleWeighting.EstimateRegressorWeights(learners, x, y, Folds, Seed, innerDegree))
+
+            If Verbose Then
+                Call LogWeighting(learners.Length, x.Length)
+            End If
+
+            Dim weight As EnsembleWeightResult = ResolveWeights(learners.Length, Function() EnsembleWeighting.EstimateRegressorWeights(learners, x, y, Folds, Seed, innerDegree, Weighting))
             Dim trained As New List(Of IRegressor)()
             Dim used As New List(Of EnsembleLearnerSpec)()
             Dim scores As New List(Of Double)()
@@ -774,6 +840,8 @@ Namespace Traitar.Modules
                     ' 单个基学习器失败（例如 MLR 秩亏）只剔除该成员
                     Continue For
                 End If
+
+                Call ModelCompaction.DetachDiagnostics(fittedModels(i))
 
                 trained.Add(fittedModels(i))
                 used.Add(specs(i))
@@ -880,6 +948,18 @@ Namespace Traitar.Modules
 
             Return fitted
         End Function
+
+        ''' <summary>
+        ''' 输出本次表型实际使用的权重估计方式（小样本会自动退回交叉验证）。
+        ''' </summary>
+        Private Sub LogWeighting(learners As Integer, samples As Integer)
+            Dim effective As EnsembleWeightMode = EnsembleWeighting.ResolveMode(samples, Weighting)
+            Dim label As String = If(effective = EnsembleWeightMode.HoldOut,
+                                     $"{100 \ EnsembleWeighting.HoldOutPartitions}% hold-out",
+                                     $"cv ({Folds}-fold)")
+
+            Call Console.WriteLine($"  [ensemble] weighting={label}, learners={learners}, n={samples}")
+        End Sub
 
         ''' <summary>
         ''' 手动权重优先；否则按自动加权；两者都关闭时退回等权。
