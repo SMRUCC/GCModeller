@@ -1,0 +1,225 @@
+﻿<?xml version="1.0"?>
+<doc>
+<assembly>
+<name>
+SMRUCC.genomics.GCModeller.ModellingEngine.BootstrapLoader
+</name>
+</assembly>
+<members>
+<member name="T:SMRUCC.genomics.GCModeller.ModellingEngine.BootstrapLoader.ModelLoader.BioMoleculeDegradation">
+ <summary>
+ 构建出生物大分子的降解过程
+ </summary>
+</member>
+<member name="T:SMRUCC.genomics.GCModeller.ModellingEngine.BootstrapLoader.ModelLoader.CentralDogmaFluxLoader">
+ <summary>
+ 先构建一般性的中心法则过程
+ 在这里面包含所有类型的RNA转录
+ 以及蛋白序列的翻译
+ </summary>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.BootstrapLoader.ModelLoader.CentralDogmaFluxLoader.componentRNA">
+ <summary>
+ tRNA+rRNA+mics RNA
+ </summary>
+ <returns></returns>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.BootstrapLoader.ModelLoader.CentralDogmaFluxLoader.tRNAProcess(SMRUCC.genomics.GCModeller.ModellingEngine.Model.Cellular.Process.CentralDogma)">
+ <summary>
+ tRNA charge process
+ </summary>
+ <returns></returns>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.BootstrapLoader.ModelLoader.CentralDogmaFluxLoader.ribosomeAssembly(System.Collections.Generic.Dictionary{System.String,Microsoft.VisualBasic.Language.List{System.String}})">
+ <summary>
+ is a reversiable process
+ </summary>
+ <returns></returns>
+ <remarks>
+ https://stack.xieguigang.me/2025/modelling-virtualcell-translation-event/
+ </remarks>
+</member>
+<member name="T:SMRUCC.genomics.GCModeller.ModellingEngine.BootstrapLoader.ModelLoader.TranscriptionEvents">
+ <summary>
+ https://stack.xieguigang.me/2025/modelling-virtualcell-transcription-event/
+ </summary>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.BootstrapLoader.ModelLoader.TranscriptionEvents.terminateDisassembled(SMRUCC.genomics.GCModeller.ModellingEngine.Model.Cellular.Process.CentralDogma,SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Variable,SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Variable)">
+ <summary>
+ phase 3
+ </summary>
+ <param name="cd"></param>
+ <param name="RPo"></param>
+ <param name="RPo_RNA"></param>
+ <returns></returns>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.BootstrapLoader.ModelLoader.TranscriptionEvents.RNAElongation(SMRUCC.genomics.GCModeller.ModellingEngine.Model.Cellular.Process.CentralDogma,SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Variable,SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Variable,System.String,System.Collections.Generic.Dictionary{System.String,SMRUCC.genomics.GCModeller.ModellingEngine.Model.Cellular.Vector.RNAComposition})">
+ <summary>
+ phase 2
+ </summary>
+ <param name="cd"></param>
+ <param name="RPo"></param>
+ <param name="RPo_RNA"></param>
+ <param name="PPi"></param>
+ <param name="matrix"></param>
+ <returns></returns>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.BootstrapLoader.ModelLoader.TranscriptionEvents.RPoGenerator(SMRUCC.genomics.GCModeller.ModellingEngine.Model.Cellular.Process.CentralDogma,SMRUCC.genomics.GCModeller.ModellingEngine.Model.Cellular.Process.Regulation[],SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Variable,SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Variable,SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Variable)">
+ <summary>
+ phase 1
+ </summary>
+ <param name="cd"></param>
+ <param name="regulations"></param>
+ <param name="RNAp"></param>
+ <param name="DNAp"></param>
+ <param name="RPo"></param>
+ <returns></returns>
+</member>
+<member name="T:SMRUCC.genomics.GCModeller.ModellingEngine.BootstrapLoader.ModelLoader.FluxLoader">
+ <summary>
+ Helper module for convert the cellular module as the dynamics channels
+ </summary>
+</member>
+<member name="T:SMRUCC.genomics.GCModeller.ModellingEngine.BootstrapLoader.ModelLoader.Loader">
+ <summary>
+ Module loader
+ </summary>
+</member>
+<member name="F:SMRUCC.genomics.GCModeller.ModellingEngine.BootstrapLoader.ModelLoader.Loader.define">
+ <summary>
+ some necessary constant mapping of the id name
+ </summary>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.BootstrapLoader.ModelLoader.Loader.massTable">
+ <summary>
+ This mass table object is generated automatically 
+ </summary>
+ <returns></returns>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.BootstrapLoader.ModelLoader.Loader.CreateEnvironment(SMRUCC.genomics.GCModeller.ModellingEngine.Model.Cellular.CellularModule)">
+ <summary>
+ Convert the virtual cell model as computational network model
+ </summary>
+ <param name="cell"></param>
+ <returns></returns>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.BootstrapLoader.ModelLoader.Loader.create(SMRUCC.genomics.GCModeller.ModellingEngine.Model.Cellular.CellularModule)">
+ <summary>
+ Create the flux network in the target cellular module
+ </summary>
+ <param name="cell"></param>
+ <returns></returns>
+</member>
+<member name="F:SMRUCC.genomics.GCModeller.ModellingEngine.BootstrapLoader.ModelLoader.MassLoader.proteinComplex">
+ <summary>
+ link mapping from protein to protein complex
+ </summary>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.BootstrapLoader.ModelLoader.MassLoader.doMassLoadingOn(SMRUCC.genomics.GCModeller.ModellingEngine.Model.Cellular.CellularModule)">
+ <summary>
+ Create mass table from the virtual cell model
+ </summary>
+ <param name="cell"></param>
+</member>
+<member name="T:SMRUCC.genomics.GCModeller.ModellingEngine.BootstrapLoader.ModelLoader.MetabolismNetworkLoader">
+ <summary>
+ 构建代谢网络
+ </summary>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.BootstrapLoader.ModelLoader.MetabolismNetworkLoader.CreateFlux">
+ <summary>
+ create reaction flux data
+ </summary>
+ <returns></returns>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.BootstrapLoader.ModelLoader.ProteinComplexGenerator.GetComplexSet">
+ <summary>
+ get a set of the protein complex that defined inside this cell model
+ </summary>
+ <returns></returns>
+</member>
+<member name="T:SMRUCC.genomics.GCModeller.ModellingEngine.BootstrapLoader.ModelLoader.ProteinMatureFluxLoader">
+ <summary>
+ 构建酶成熟的过程
+ </summary>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.BootstrapLoader.Extensions.variables(SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.MassTable,SMRUCC.genomics.GCModeller.ModellingEngine.Model.Cellular.Molecule.Protein,System.String,Microsoft.VisualBasic.ComponentModel.Collection.Index{System.String})">
+ <summary>
+ Populate all the <paramref name="complex"/> related components.
+ </summary>
+ <param name="massTable"></param>
+ <param name="complex"></param>
+ <returns></returns>
+</member>
+<member name="T:SMRUCC.genomics.GCModeller.ModellingEngine.BootstrapLoader.Engine.NamespaceDoc">
+ <summary>
+ 在反应容器<see cref="T:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Vessel"/>核心部件的基础之上所构建的虚拟细胞计算引擎模块
+ </summary>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.BootstrapLoader.Engine.DebuggerView.#ctor(SMRUCC.genomics.GCModeller.ModellingEngine.BootstrapLoader.Engine.Engine,System.String[])">
+ <summary>
+ 
+ </summary>
+ <param name="engine"></param>
+ <param name="cellular_id">
+ the intracellular compartment id
+ </param>
+</member>
+<member name="T:SMRUCC.genomics.GCModeller.ModellingEngine.BootstrapLoader.Engine.Engine">
+ <summary>
+ The GCModeller VirtualCell dynamics engine module
+ </summary>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.BootstrapLoader.Engine.Engine.dynamics">
+ <summary>
+ The argument of the cellular flux dynamics
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.BootstrapLoader.Engine.Engine.initials">
+ <summary>
+ The compound map definition and the initial status
+ </summary>
+ <returns></returns>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.BootstrapLoader.Engine.Engine.AttachBiologicalStorage(SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Engine.IOmicsDataAdapter)">
+ <summary>
+ Attach the biological data storage driver
+ </summary>
+ <param name="driver"></param>
+ <returns></returns>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.BootstrapLoader.Engine.Engine.SetCopyNumbers(System.Int32)">
+ <summary>
+ set all genes its copy number to a given value
+ </summary>
+ <param name="copyNum"></param>
+ <returns></returns>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.BootstrapLoader.Engine.Engine.SetCopyNumbers(System.Collections.Generic.Dictionary{System.String,System.Int32})">
+ <summary>
+ set gene copy numbers
+ </summary>
+ <param name="copyNum">a tuple list of [gene_id => copyNumber]</param>
+ <returns></returns>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.BootstrapLoader.Engine.Engine.MakeKnockout(System.Collections.Generic.IEnumerable{System.String})">
+ <summary>
+ should be call after the model was loaded, via function <see cref="M:SMRUCC.genomics.GCModeller.ModellingEngine.BootstrapLoader.Engine.Engine.SetModel(SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.MassTable,System.Collections.Generic.IEnumerable{SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Channel})"/> or 
+ <see cref="M:SMRUCC.genomics.GCModeller.ModellingEngine.BootstrapLoader.Engine.Engine.LoadModel(SMRUCC.genomics.GCModeller.ModellingEngine.Model.Cellular.CellularModule,SMRUCC.genomics.GCModeller.ModellingEngine.BootstrapLoader.ModelLoader.Loader@,System.Boolean)"/>
+ </summary>
+ <param name="knockouts"></param>
+ <returns></returns>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.BootstrapLoader.Engine.Engine.Reset">
+ <summary>
+ Reset the reactor engine. (Do reset of the biological mass contents)
+ </summary>
+</member>
+<member name="T:SMRUCC.genomics.GCModeller.ModellingEngine.BootstrapLoader.SyntheticMicrobialNetwork">
+ <summary>
+ Synthetic microbial community (SynComs)
+ </summary>
+</member>
+</members>
+</doc>

@@ -1,0 +1,2705 @@
+﻿<?xml version="1.0"?>
+<doc>
+<assembly>
+<name>
+Microsoft.VisualBasic.Math.ODEsSolver
+</name>
+</assembly>
+<members>
+<member name="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.Data.NamespaceDoc">
+ <summary>
+ Data models of the dynamic system definitions.
+ </summary>
+</member>
+<member name="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.Data.ODESolution">
+ <summary>
+ ODEs output, this object can populates the <see cref="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.Data.ODESolution.y"/> 
+ variables values through its enumerator interface.
+ (常微分方程求解结果，同时也是所有求解器 —— 内建求解器与外部插件求解器 —— 的统一输出模型)
+ </summary>
+ <remarks>
+ 除了原来的 ``x`` / ``y`` / ``y0`` / ``params`` 之外，这个类型还提供了与具体求解器无关的
+ 通用访问接口（<see cref="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.Data.ODESolution.Count"/>、<see cref="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.Data.ODESolution.Item(System.Int32)"/>、<see cref="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.Data.ODESolution.GetComponent(System.Int32)"/>、
+ <see cref="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.Data.ODESolution.ToCSV"/>），因此像 ``Sundials.CVODE`` 这类只知道「N 维状态向量」的求解器也可以直接
+ 使用它来输出结果，而不需要为每个求解器维护一套独立的结果类型。
+ 
+ 注意：<see cref="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.Data.ODESolution.y"/> 是按键排序的字典（``SortedDictionary(Of String, T)``），
+ 所以列顺序必须通过 <see cref="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.Data.ODESolution.columnNames"/> 显式指定，不能依赖 <see cref="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.Data.ODESolution.y"/> 的枚举顺序。
+ </remarks>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.Data.ODESolution.x">
+ <summary>
+ The sampling time points of the integration result.(积分结果的采样时间点)
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.Data.ODESolution.y">
+ <summary>
+ The result series of each state variable, the key is the variable name.
+ (各个状态变量的结果序列，键为变量名称)
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.Data.ODESolution.y0">
+ <summary>
+ 方程组的初始值，积分结果会受到初始值的极大的影响
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.Data.ODESolution.columnNames">
+ <summary>
+ The column order of <see cref="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.Data.ODESolution.y"/>: the index of this array is the state variable
+ index, when this value is not presented the key order of <see cref="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.Data.ODESolution.y"/> will be used.
+ (列顺序，按状态变量序号排列；未指定的时候使用 y 的键顺序)
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.Data.ODESolution.info">
+ <summary>
+ The solver specific diagnostics, e.g. the integration steps, the right-hand side
+ evaluations of the external solvers. (求解器诊断信息)
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.Data.ODESolution.Columns">
+ <summary>
+ The result series which are ordered by <see cref="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.Data.ODESolution.columnNames"/>.
+ (按列顺序排列的结果序列)
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.Data.ODESolution.Count">
+ <summary>
+ The number of the sampling points of the integration result.(采样点个数)
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.Data.ODESolution.Item(System.Int32)">
+ <summary>
+ Get the state vector of the sampling point at the given index, the components are
+ ordered by <see cref="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.Data.ODESolution.columnNames"/>.
+ (获取指定采样点的状态向量，分量的顺序与 columnNames 一致)
+ </summary>
+ <param name="index">The index of the sampling point.</param>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.Data.ODESolution.GetComponent(System.Int32)">
+ <summary>
+ Get the time series of the given state variable component, the component index is
+ the position in <see cref="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.Data.ODESolution.columnNames"/>.
+ (获取指定状态变量分量的时间序列)
+ </summary>
+ <param name="componentIndex"></param>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.Data.ODESolution.ToCSV">
+ <summary>
+ Export the integration result into the csv text which is compatible with the legacy
+ ``ODESolution.ToCSV``: the header is ``Time`` followed by the column names, and all
+ of the values are formatted by ``G10``.
+ (导出为 csv 文本，格式与旧的 ODESolution.ToCSV 保持一致)
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.Data.ODESolution.dx">
+ <summary>
+ 得到进行积分的步进值，采样点不足的时候返回零
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.Data.ODESolution.Resolution">
+ <summary>
+ 获取得到积分计算的分辨率的数值，采样点不足的时候返回零
+ </summary>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.Data.ODESolution.GetY0">
+ <summary>
+ Using the first value of <see cref="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.Data.ODESolution.y"/> as ``y0``
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.Data.ODESolution.HaveNaN">
+ <summary>
+ Is there NAN value in the function value <see cref="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.Data.ODESolution.y"/> ???
+ </summary>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.Data.ODESolution.Join">
+ <summary>
+ Merge <see cref="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.Data.ODESolution.y0"/> into <see cref="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.Data.ODESolution.params"/>
+ </summary>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.Data.ODESolution.AsTable">
+ <summary>
+ Cast the integration result into a <see cref="T:Microsoft.VisualBasic.Data.NumericTable"/>: each row is a
+ sampling time point and each feature column is a state variable.
+ (将积分结果转换为数值表：每一行是一个时间采样点，每一列是一个状态变量)
+ </summary>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.Data.ODESolution.FromColumns(System.Double[],System.Double[][],System.String[])">
+ <summary>
+ Create the integration result from the raw time points and the result columns, this
+ factory makes the object usable by the solvers which are not aware of the variable
+ names (e.g. the external CVODE solver).
+ (由时间点与结果列构造结果对象，供不掌握变量名称的外部求解器使用)
+ </summary>
+ <param name="times">The ``n + 1`` sampling time points.</param>
+ <param name="columns">The result column of each state variable.</param>
+ <param name="names">
+ The variable names, when this value is not presented the name will be generated as
+ ``y0``, ``y1``, ...
+ </param>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.Data.ODESolution.FromPoints(System.Collections.Generic.IEnumerable{System.Double},System.Collections.Generic.IEnumerable{Microsoft.VisualBasic.Math.LinearAlgebra.Vector},System.String[])">
+ <summary>
+ Create the integration result from the sampling time points and the state vectors.
+ (由采样时间点与状态向量序列构造结果对象)
+ </summary>
+ <param name="times"></param>
+ <param name="states"></param>
+ <param name="names"></param>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.Data.StreamExtension.Merge(System.Collections.Generic.IEnumerable{Microsoft.VisualBasic.Math.Calculus.Dynamics.Data.ODESolution},System.Func{System.Collections.Generic.IEnumerable{System.Double},System.Double})">
+ <summary>
+ 
+ </summary>
+ <param name="source">这些对象的X的尺度和范围必须都是一致的</param>
+ <param name="method">Default is <see cref="M:System.Linq.Enumerable.Average(System.Collections.Generic.IEnumerable{System.Decimal})"/>.(默认是平均值)</param>
+ <returns></returns>
+</member>
+<member name="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.Data.ValueVector">
+ <summary>
+ A cursor over a reference data set: the <see cref="T:Microsoft.VisualBasic.Language.i32"/> base type provides the
+ position pointer, and each variable can be accessed by its name.
+ (带位置游标的参考数据向量)
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.Data.ValueVector.cached">
+ <summary>
+ The resolved column cache, the dictionary lookup and the string conversion of the
+ variable name will be skipped after the first access of a given variable.
+ </summary>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.Data.ValueVector.Y">
+ <summary>
+ The reference data of each variable.
+ </summary>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.Data.ValueVector.GetColumn(System.String)">
+ <summary>
+ Get the reference data column of the given variable.
+ </summary>
+ <param name="name"></param>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.Data.ValueVector.op_Addition(Microsoft.VisualBasic.Math.Calculus.Dynamics.Data.ValueVector,System.Int32)">
+ <summary>
+ Move pointer value
+ </summary>
+ <param name="v"></param>
+ <param name="n%"></param>
+ <returns></returns>
+</member>
+<member name="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.ExplicitFixedStepSolver">
+ <summary>
+ The base class of the explicit fixed step size integrators of the <see cref="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs"/>
+ dynamics system.(方程组显式固定步长积分器的基类)
+ </summary>
+ <remarks>
+ 所有的显式求解器共享同一条执行流程：
+ 
+ 1. 按 ``n + 1`` 个等距采样点创建输出网格；
+ 2. 逐步调用子类实现的 <see cref="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ExplicitFixedStepSolver.StepCore(System.Double,System.Double,System.Int32)"/>；
+ 3. 每一个积分步都检查 NaN/Inf，出现发散的时候抛出带有时间点信息的异常；
+ 4. 积分结束后把最终状态同步到各个 ``var`` 状态变量之上。
+ 
+ 求值与缓冲全部复用 <see cref="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.SolverBuffers"/> 的预分配内存，因此每一个积分步
+ 都不会产生托管堆分配。
+ </remarks>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ExplicitFixedStepSolver.#ctor(Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs)">
+ <summary>
+ Create the fixed step size solver of the given ODEs system.
+ </summary>
+ <param name="system"></param>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.ExplicitFixedStepSolver.XValues">
+ <summary>
+ The ``n + 1`` sampling time points of the last integration result.
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.ExplicitFixedStepSolver.YValues">
+ <summary>
+ The result column of each state variable of the last integration result.
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.ExplicitFixedStepSolver.NumberOfEvaluations">
+ <summary>
+ The number of the right-hand side function evaluations of the last integration.
+ (最近一次积分的右端函数求值次数)
+ </summary>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ExplicitFixedStepSolver.Evaluate(System.Double,Microsoft.VisualBasic.Math.LinearAlgebra.Vector,Microsoft.VisualBasic.Math.LinearAlgebra.Vector)">
+ <summary>
+ Evaluate the right-hand side function of the given stage.
+ </summary>
+ <param name="t"></param>
+ <param name="y"></param>
+ <param name="k"></param>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ExplicitFixedStepSolver.CountEvaluations(System.Int32)">
+ <summary>
+ Increase the counter of the right-hand side evaluations, it is required by the
+ solvers which are not going through <see cref="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ExplicitFixedStepSolver.Evaluate(System.Double,Microsoft.VisualBasic.Math.LinearAlgebra.Vector,Microsoft.VisualBasic.Math.LinearAlgebra.Vector)"/> (the symplectic solvers).
+ </summary>
+ <param name="count"></param>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ExplicitFixedStepSolver.Solve(System.Double[],System.Int32,System.Double,System.Double)">
+ <summary>
+ Solve the ODEs system by the current method.
+ </summary>
+ <param name="y0">The y initial value.(初值)</param>
+ <param name="n">The number of the integration steps.(积分步数)</param>
+ <param name="a">The lower bound of the integration range.(积分下界)</param>
+ <param name="b">The upper bound of the integration range.(积分上界)</param>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ExplicitFixedStepSolver.StepCore(System.Double,System.Double,System.Int32)">
+ <summary>
+ Perform one integration step: the implementation should update the state buffer
+ <see cref="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.SolverBuffers.y"/> and append the result into the output grid.
+ (执行一个积分步：更新状态缓冲并把结果写入输出网格)
+ </summary>
+ <param name="t">The time at the begin of the step.</param>
+ <param name="h">The step size.</param>
+ <param name="index">The index of the current step, it starts from 1.</param>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ExplicitFixedStepSolver.CheckFinite(System.Double[],System.Double)">
+ <summary>
+ Throw an informative exception when the integration is diverged.
+ </summary>
+ <param name="y"></param>
+ <param name="t"></param>
+</member>
+<member name="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.EulerSolver">
+ <summary>
+ The forward Euler method, 1st order.(前向欧拉法，一阶精度)
+ </summary>
+ <remarks>
+ ``y_{n+1} = y_n + h · f(t_n, y_n)``，每一个积分步只需要 1 次函数求值，但是它的
+ 数值稳定性区间很小，通常只用于教学演示或者对精度要求很低的快速原型。
+ </remarks>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.EulerSolver.#ctor(Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs)">
+ <summary>
+ Create the forward Euler solver of the given ODEs system.
+ </summary>
+ <param name="system"></param>
+</member>
+<member name="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.RungeKutta2">
+ <summary>
+ The improved Euler (Heun) method, 2nd order.(改进欧拉法，二阶精度)
+ </summary>
+ <remarks>
+ ``k1 = f(t_n, y_n)``、``k2 = f(t_n + h, y_n + h·k1)``、
+ ``y_{n+1} = y_n + h/2 · (k1 + k2)``，每一个积分步需要 2 次函数求值。
+ </remarks>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.RungeKutta2.#ctor(Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs)">
+ <summary>
+ Create the 2nd order Runge-Kutta solver of the given ODEs system.
+ </summary>
+ <param name="system"></param>
+</member>
+<member name="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.GillSolver">
+ <summary>
+ The 4-stage 4th order Gill method.(四阶 Gill 方法)
+ </summary>
+ <remarks>
+ Gill 方法是经典四阶 Runge-Kutta 的一个变体，它的系数经过特殊选择以减少舍入误差
+ 的累积，适合长时程积分：
+ 
+ ```
+ k1 = f(t, y)
+ k2 = f(t + h/2, y + h/2·k1)
+ k3 = f(t + h/2, y + h[((√2−1)/2)·k1 + ((2−√2)/2)·k2])
+ k4 = f(t + h,   y + h[−(√2/2)·k2 + (1 + √2/2)·k3])
+ y_{n+1} = y + h/6·[k1 + 2(2−√2)·k2 + 2(2+√2)·k3 + k4]
+ ```
+ </remarks>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.GillSolver.#ctor(Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs)">
+ <summary>
+ Create the 4th order Gill solver of the given ODEs system.
+ </summary>
+ <param name="system"></param>
+</member>
+<member name="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.AdamsBashforthMoulton4">
+ <summary>
+ The 4th order Adams-Bashforth-Moulton predictor-corrector method.(四阶阿当姆斯预测-校正法)
+ </summary>
+ <remarks>
+ 多步法：前 3 步使用四阶 Runge-Kutta 起步并保存导数历史，之后每一个积分步只需要
+ 2 次函数求值：
+ 
+ ```
+ 预测(AB4)：y* = y_n + h/24·(55f_n − 59f_{n−1} + 37f_{n−2} − 9f_{n−3})
+ 校正(AM4)：y_{n+1} = y_n + h/24·(9f(t_{n+1}, y*) + 19f_n − 5f_{n−1} + f_{n−2})
+ ```
+ 
+ 与四阶 Runge-Kutta 相比，它在光滑问题上的吞吐量更高（求值次数减半），但是不稳定
+ 区间与精度都会被历史误差所影响，不适合刚性或者解变化剧烈的问题。
+ </remarks>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.AdamsBashforthMoulton4.#ctor(Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs)">
+ <summary>
+ Create the ABM4 solver of the given ODEs system.
+ </summary>
+ <param name="system"></param>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.AdamsBashforthMoulton4.StartupSteps">
+ <summary>
+ The number of the Runge-Kutta startup steps of the multistep method.(起步步数)
+ </summary>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.AdamsBashforthMoulton4.ShiftHistory">
+ <summary>
+ Shift the derivative history: ``f_{n-3} ← f_{n-2} ← f_{n-1} ← f_n``.
+ </summary>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.AdamsBashforthMoulton4.StepRungeKutta4(System.Double,System.Double)">
+ <summary>
+ One classical 4th order Runge-Kutta step, it is used for the startup of the
+ multistep method.
+ </summary>
+ <param name="t"></param>
+ <param name="h"></param>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.GenericODEs.df">
+ <summary>
+ df(dx As <see cref="T:System.Double"/>, ByRef dy As <see cref="T:Microsoft.VisualBasic.Math.LinearAlgebra.Vector"/>)
+ </summary>
+ <returns></returns>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.GenericODEs.initialValues">
+ <summary>
+ The initial values of the state variables which is captured at the construction
+ time, so that each integration will start from the same state.
+ (构造时捕获的初值快照，保证多次求解都从同一个起点开始)
+ </summary>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.GenericODEs.#ctor(Microsoft.VisualBasic.Math.Calculus.Dynamics.var[],System.Action{System.Double,System.Double[],System.Double[]})">
+ <summary>
+ Create a ODEs system with the array based derivative evaluator, the state variables
+ will not be synchronized during the integration, so this constructor provides the
+ best performance for the high frequency simulation.
+ (使用数组式导数求值器构造方程组模型，积分过程中不再同步 var 变量，性能最佳)
+ </summary>
+ <param name="vars">The state variable definitions, it also provides the ``y0`` values.</param>
+ <param name="derivative">
+ The derivative evaluator ``derivative(t, y, dy)``, the ``dy`` buffer will be
+ cleared before the evaluation, so only the assigned components are non-zero.
+ </param>
+</member>
+<member name="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.GridWriter">
+ <summary>
+ The uniform output sampling grid of the ODEs integration: ``n + 1`` time points over
+ ``[a, b]`` (both boundaries are included) and the result columns of each state variable.
+ (等间距的输出采样网格与各个状态变量的结果列)
+ </summary>
+ <remarks>
+ 所有求解器都通过这个类型写出结果，从而保证：
+ 
+ 1. 结果序列与时间序列严格对齐，``Points(0) = a``、``Points(n) = b``；
+ 2. 自适应/变步长/隐式细分的求解器也可以通过 <see cref="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.GridWriter.WriteSpan(System.Double,System.Double[],System.Double[],System.Double,System.Double[],System.Double[])"/> 把内部步长上
+    的计算结果用三次 Hermite 插值重采样到等距网格之上。
+ </remarks>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.GridWriter.Points">
+ <summary>
+ The ``n + 1`` uniform sampling time points.(n + 1 个等间距采样点)
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.GridWriter.Columns">
+ <summary>
+ The result column of each state variable, the length of each column is ``n + 1``.
+ (各个状态变量的结果列)
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.GridWriter.Size">
+ <summary>
+ The number of the state variables.(状态变量的个数)
+ </summary>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.GridWriter.#ctor(System.Double,System.Double,System.Int32,System.Int32)">
+ <summary>
+ Create the output grid of the integration range ``[a, b]`` which contains ``n + 1``
+ sampling points.
+ </summary>
+ <param name="a"></param>
+ <param name="b"></param>
+ <param name="n"></param>
+ <param name="size">The number of the state variables.</param>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.GridWriter.Count">
+ <summary>
+ The total number of the sampling points, it equals to ``n + 1``.
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.GridWriter.Cursor">
+ <summary>
+ The index of the next sampling point which is not filled yet.
+ (下一个尚未填充的采样点位置)
+ </summary>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.GridWriter.WriteInitial(System.Double[])">
+ <summary>
+ Write the given initial state into the first sampling point and move the cursor to
+ the second sampling point.
+ </summary>
+ <param name="y"></param>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.GridWriter.Write(System.Int32,System.Double[])">
+ <summary>
+ Write the given state into the sampling point at the given position.
+ </summary>
+ <param name="position"></param>
+ <param name="y"></param>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.GridWriter.WriteNext(System.Double[])">
+ <summary>
+ Write the given state into the next unfilled sampling point and advance the cursor.
+ </summary>
+ <param name="y"></param>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.GridWriter.WriteSpan(System.Double,System.Double[],System.Double[],System.Double,System.Double[],System.Double[])">
+ <summary>
+ Fill all of the sampling points which are located inside the step ``(t0, t1]`` by
+ using the cubic Hermite interpolation of the step, the sampling points which are
+ out of the step will not be touched.
+ (用三次 Hermite 插值填充落在该步区间内部的所有采样点)
+ </summary>
+ <param name="t0">The begin time of the step.</param>
+ <param name="y0">The state at the begin of the step.</param>
+ <param name="k0">The derivative at the begin of the step.</param>
+ <param name="t1">The end time of the step.</param>
+ <param name="y1">The state at the end of the step.</param>
+ <param name="k1">The derivative at the end of the step.</param>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.GridWriter.Flush(System.Double[])">
+ <summary>
+ Fill the remaining sampling points by the given state, it is a fallback of the
+ floating point error of the last step.
+ </summary>
+ <param name="y"></param>
+</member>
+<member name="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.ImplicitForm">
+ <summary>
+ The residual forms of the Newton based implicit methods.(基于 Newton 迭代的隐式方法的残差形式)
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.ImplicitForm.BackwardEuler">
+ <summary>
+ ``y_{n+1} − y_n − h·f(t_{n+1}, y_{n+1}) = 0``
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.ImplicitForm.Trapezoidal">
+ <summary>
+ ``y_{n+1} − y_n − h/2·(f(t_n, y_n) + f(t_{n+1}, y_{n+1})) = 0``
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.ImplicitForm.BDF2">
+ <summary>
+ ``3/2·y_{n+1} − 2·y_n + 1/2·y_{n−1} − h·f(t_{n+1}, y_{n+1}) = 0``
+ </summary>
+</member>
+<member name="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.ImplicitSolverBase">
+ <summary>
+ The base class of the implicit (stiff) integrators of the <see cref="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs"/> dynamics system.
+ (方程组隐式(刚性)积分器的基类)
+ </summary>
+ <remarks>
+ 基类负责：
+ 
+ 1. 输出网格与 ``n + 1`` 个采样点；
+ 2. ``y_n`` / ``y_{n−1}`` / ``f(t_n, y_n)`` 的历史维护（BDF2 与梯形法需要）；
+ 3. 修正 Newton 迭代（每个积分步分解一次迭代矩阵 ``W``，默认不重复分解）；
+ 4. Newton 失败时对当前步做内部二分细分，细分使用一阶的隐式 Euler 以保证收敛；
+ 5. 发散检查与最终状态同步。
+ 
+ Jacobian 默认由中心差商给出，若模型提供了 <see cref="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.Jacobian"/>（或者在
+ <see cref="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverOptions.Jacobian"/> 之中指定），则直接使用解析 Jacobian。
+ </remarks>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ImplicitSolverBase.#ctor(Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs,Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverOptions)">
+ <summary>
+ Create the implicit solver of the given ODEs system.
+ </summary>
+ <param name="system"></param>
+ <param name="options"></param>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.ImplicitSolverBase.XValues">
+ <summary>
+ The ``n + 1`` sampling time points of the last integration result.
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.ImplicitSolverBase.YValues">
+ <summary>
+ The result column of each state variable of the last integration result.
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.ImplicitSolverBase.NumberOfEvaluations">
+ <summary>
+ The number of the right-hand side function evaluations of the last integration.
+ (最近一次积分的右端函数求值次数)
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.ImplicitSolverBase.NumberOfJacobianEvaluations">
+ <summary>
+ The number of the Jacobian evaluations of the last integration.
+ (最近一次积分的 Jacobian 求值次数)
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.ImplicitSolverBase.NumberOfNewtonFailures">
+ <summary>
+ The number of the Newton iterations which is failed to converge.
+ (Newton 迭代未收敛的次数，包含触发步长细分的次数)
+ </summary>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ImplicitSolverBase.Evaluate(System.Double,Microsoft.VisualBasic.Math.LinearAlgebra.Vector,Microsoft.VisualBasic.Math.LinearAlgebra.Vector)">
+ <summary>
+ Evaluate the right-hand side function of the given state.
+ </summary>
+ <param name="t"></param>
+ <param name="y"></param>
+ <param name="k"></param>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ImplicitSolverBase.EvaluateJacobian(System.Double,System.Double[],System.Double[0:,0:])">
+ <summary>
+ Evaluate the Jacobian matrix at the given state.
+ </summary>
+ <param name="t"></param>
+ <param name="y"></param>
+ <param name="j"></param>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ImplicitSolverBase.Solve(System.Double[],System.Int32,System.Double,System.Double)">
+ <summary>
+ Solve the ODEs system by the current implicit method.
+ </summary>
+ <param name="y0">The y initial value.(初值)</param>
+ <param name="n">The number of the integration steps.(积分步数)</param>
+ <param name="a">The lower bound of the integration range.(积分下界)</param>
+ <param name="b">The upper bound of the integration range.(积分上界)</param>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ImplicitSolverBase.StepCore(System.Double,System.Double,System.Double)">
+ <summary>
+ Perform one implicit step from ``tPrev`` to ``tNext``, the result should be written
+ into <see cref="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.SolverBuffers.y"/> and ``True`` should be returned when the
+ nonlinear solver is converged.
+ (执行一个隐式积分步，收敛的时候把结果写入状态缓冲并返回 True)
+ </summary>
+ <param name="tPrev"></param>
+ <param name="tNext"></param>
+ <param name="h"></param>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.ImplicitSolverBase.CurrentStepIndex">
+ <summary>
+ The index of the current integration step, it starts from 1.
+ (当前积分步的序号，从 1 开始)
+ </summary>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ImplicitSolverBase.NewtonStep(Microsoft.VisualBasic.Math.Calculus.Dynamics.ImplicitForm,System.Double,System.Double,System.Double[],System.Double[])">
+ <summary>
+ The Newton solve of one implicit step for the given residual form.
+ (对指定的残差形式执行一次 Newton 求解)
+ </summary>
+ <param name="form"></param>
+ <param name="t">The time at the end of the step.</param>
+ <param name="h"></param>
+ <param name="yStart">The state at the begin of the step.</param>
+ <param name="yOut">The output state buffer.</param>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ImplicitSolverBase.Residual(Microsoft.VisualBasic.Math.Calculus.Dynamics.ImplicitForm,System.Double[],System.Double[],System.Double,System.Double[])">
+ <summary>
+ The residual of the given implicit form:
+ 
+ - 后向 Euler：``G = y − y_n − h·f(t, y)``
+ - 梯形法：``G = y − y_n − h/2·(f_n + f(t, y))``
+ - BDF2：``G = 3/2·y − 2·y_n + 1/2·y_{n−1} − h·f(t, y)``
+ </summary>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ImplicitSolverBase.DiagonalOf(Microsoft.VisualBasic.Math.Calculus.Dynamics.ImplicitForm)">
+ <summary>
+ The diagonal coefficient of the iteration matrix ``W = diagonal·I − h·factor·J``.
+ </summary>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ImplicitSolverBase.JacobianFactorOf(Microsoft.VisualBasic.Math.Calculus.Dynamics.ImplicitForm)">
+ <summary>
+ The Jacobian coefficient of the iteration matrix ``W = diagonal·I − h·factor·J``.
+ </summary>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ImplicitSolverBase.Subdivide(System.Double,System.Double,System.Double)">
+ <summary>
+ Subdivide the failed step internally by the implicit Euler method, the output grid
+ is not affected because the end time of the step is unchanged.
+ (用隐式 Euler 对失败的积分步做内部二分细分，输出网格保持不变)
+ </summary>
+ <param name="tPrev"></param>
+ <param name="tNext"></param>
+ <param name="h"></param>
+</member>
+<member name="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.BackwardEulerSolver">
+ <summary>
+ The implicit backward Euler method (BDF1), 1st order and L-stable.(隐式后向欧拉法)
+ </summary>
+ <remarks>
+ 每一个积分步求解 ``y_{n+1} − y_n − h·f(t_{n+1}, y_{n+1}) = 0``，迭代矩阵为 ``I − h·J``。
+ 它是一阶方法，但是具有最好的稳定性（L-稳定），适合强刚性问题。
+ </remarks>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.BackwardEulerSolver.#ctor(Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs,Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverOptions)">
+ <summary>
+ Create the backward Euler solver of the given ODEs system.
+ </summary>
+ <param name="system"></param>
+ <param name="options"></param>
+</member>
+<member name="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.TrapezoidalSolver">
+ <summary>
+ The implicit trapezoidal rule (Crank-Nicolson), 2nd order and A-stable.(隐式梯形法)
+ </summary>
+ <remarks>
+ 每一个积分步求解 ``y_{n+1} − y_n − h/2·(f_n + f(t_{n+1}, y_{n+1})) = 0``，
+ 迭代矩阵为 ``I − h/2·J``。它没有数值阻尼，因此对刚性问题可能会出现振荡。
+ </remarks>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.TrapezoidalSolver.#ctor(Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs,Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverOptions)">
+ <summary>
+ Create the trapezoidal solver of the given ODEs system.
+ </summary>
+ <param name="system"></param>
+ <param name="options"></param>
+</member>
+<member name="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.Bdf2Solver">
+ <summary>
+ The 2nd order backward differentiation formula (BDF2).(二阶后向微分公式)
+ </summary>
+ <remarks>
+ 每一个积分步求解 ``3/2·y_{n+1} − 2·y_n + 1/2·y_{n−1} − h·f(t_{n+1}, y_{n+1}) = 0``，
+ 迭代矩阵为 ``3/2·I − h·J``。第一个积分步取 ``y_{-1} = y_0``，等价于用后向 Euler 起步
+ （一阶精度），之后的每一个积分步都是二阶精度。
+ </remarks>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.Bdf2Solver.#ctor(Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs,Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverOptions)">
+ <summary>
+ Create the BDF2 solver of the given ODEs system.
+ </summary>
+ <param name="system"></param>
+ <param name="options"></param>
+</member>
+<member name="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.RosenbrockRos2Solver">
+ <summary>
+ The 2-stage 2nd order L-stable Rosenbrock method (ROS2), it is a linearly implicit
+ method which requires only one LU decomposition per step and no Newton iteration.
+ (二阶线性隐式 Rosenbrock 方法：每个积分步只需要一次 LU 分解，无需 Newton 迭代)
+ </summary>
+ <remarks>
+ 系数取 ``γ = 1 + 1/√2``、``a21 = 2 − √2``、``c21 = −3``、``b1 = b2 = 1/2``，可以验证：
+ 
+ ```
+ (1) 相容性：b1 + b2 = 1
+ (2) 二阶条件：b2·(a21 + c21) = 1/2 − γ
+ (3) L-稳定性：R(∞) = 1 − 1/γ + (1/2 − γ)/γ² = 0
+ ```
+ 
+ 因此该方法的稳定性函数在 ``z → −∞`` 的时候趋于零，非常适合刚性问题的求解。
+ </remarks>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.RosenbrockRos2Solver.Gamma">
+ <summary>
+ ``γ = 1 + 1/√2``
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.RosenbrockRos2Solver.A21">
+ <summary>
+ ``a21 = 2 − √2 = 1/γ``
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.RosenbrockRos2Solver.C21">
+ <summary>
+ ``c21 = −3``
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.RosenbrockRos2Solver.B1">
+ <summary>
+ ``b1 = b2 = 1/2``
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.RosenbrockRos2Solver.B2">
+ <summary>
+ ``b1 = b2 = 1/2``
+ </summary>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.RosenbrockRos2Solver.#ctor(Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs,Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverOptions)">
+ <summary>
+ Create the ROS2 solver of the given ODEs system.
+ </summary>
+ <param name="system"></param>
+ <param name="options"></param>
+</member>
+<member name="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.JacobianEvaluator">
+ <summary>
+ Evaluate the Jacobian matrix ``J = ∂f/∂y`` of the ODEs system: when the analytic
+ Jacobian is not provided by the model, the central finite difference will be used.
+ (方程组 Jacobian 矩阵的求值：优先使用用户提供的解析 Jacobian，否则使用中心差商)
+ </summary>
+ <remarks>
+ 中心差商的步长取 ``δ_j = ε^(1/3) · max(1, |y_j|)``（``ε`` 为双精度机器精度），
+ 这个步长同时兼顾了截断误差 ``δ²`` 与舍入误差 ``ε/δ``，是中心差分的标准选择。
+ 
+ 所有的求值缓冲都在构造的时候预分配完成，因此每一次 Jacobian 求值除了
+ ``2 × (2N)`` 次右端函数调用之外没有任何内存分配。
+ </remarks>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.JacobianEvaluator.RelativeStep">
+ <summary>
+ ``ε^(1/3)`` of the double precision: 6.0554544523933395E-06
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.JacobianEvaluator.Size">
+ <summary>
+ The number of the state variables.(状态变量的个数)
+ </summary>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.JacobianEvaluator.#ctor(Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs,System.Action{System.Double,System.Double[],System.Double[0:,0:]})">
+ <summary>
+ Create the Jacobian evaluator of the given ODEs system.
+ </summary>
+ <param name="system"></param>
+ <param name="jacobian">
+ The optional analytic Jacobian which is provided by the solver options, it has a
+ higher priority than the <see cref="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.Jacobian"/> delegate of the model.
+ </param>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.JacobianEvaluator.Evaluate(System.Double,System.Double[],System.Double[0:,0:])">
+ <summary>
+ Fill the Jacobian matrix at the given time and state.
+ </summary>
+ <param name="t">The evaluation time.</param>
+ <param name="y">The state vector.</param>
+ <param name="j">The ``N × N`` Jacobian output buffer.</param>
+</member>
+<member name="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.DenseLu">
+ <summary>
+ A pre-allocated dense LU decomposition with partial pivoting, it is used by the implicit
+ integrators for solving the linear system ``W Δ = −G`` of the Newton iterations.
+ (隐式求解器的 Newton 迭代所使用的预分配稠密 LU 分解)
+ </summary>
+ <remarks>
+ 分解与回代全部在原位缓冲上进行，除了构造的时候分配的 ``N × N`` 矩阵之外不会产生
+ 任何额外的内存分配；状态变量的个数 ``N`` 在生物动力学模型之中通常不超过 50，
+ 因此稠密 LU 完全足够。
+ 
+ 使用方式：
+ 
+ ```vbnet
+ If lu.Factor(iterationMatrix) Then
+     Call lu.Solve(rhs, delta)   ' delta = W⁻¹ rhs
+ End If
+ ```
+ </remarks>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.DenseLu.Size">
+ <summary>
+ The dimension of the linear system.(线性系统的维度)
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.DenseLu.lu">
+ <summary>
+ The in-place LU factors of the last factorized matrix.(最近一次分解的 LU 因子)
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.DenseLu.pivot">
+ <summary>
+ The row permutation which is produced by the partial pivoting.(部分主元选择产生的行置换)
+ </summary>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.DenseLu.#ctor(System.Int32)">
+ <summary>
+ Create the LU workspace of a ``size × size`` linear system.
+ </summary>
+ <param name="size"></param>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.DenseLu.Factor(System.Double[0:,0:])">
+ <summary>
+ Factor the given matrix into the internal <see cref="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.DenseLu.lu"/> buffer by the partial
+ pivoting Gaussian elimination.
+ </summary>
+ <param name="a">The square matrix which will not be modified.</param>
+ <returns>
+ ``False`` when the matrix is singular (or numerically singular), the caller should
+ reduce the step size in that case.
+ </returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.DenseLu.Solve(System.Double[],System.Double[])">
+ <summary>
+ Solve ``A x = b`` with the factorized matrix.
+ </summary>
+ <param name="rhs">The right hand side vector, it will not be modified.</param>
+ <param name="x">The solution buffer, it should not be the same buffer as <paramref name="rhs"/>.</param>
+</member>
+<member name="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.NamespaceDoc">
+ <summary>
+ Dynamic system models integrated by the ODE solvers.
+ </summary>
+</member>
+<member name="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs">
+ <summary>
+ Solving ODEs in R language, as example for test this class:
+ 
+ ```R
+ func &lt;- function(t, x, parms) {
+    with(as.list(c(parms, x)), {
+    
+       dP &lt;- a * P      - b * C * P
+       dC &lt;- b * P * C  - c * C
+      
+       list(c(dP, dC))
+    })
+ }
+
+ y0    &lt;- c(P = 2, C = 1)
+ parms &lt;- c(a = 0.1, b = 0.1, c = 0.1)
+ out   &lt;- ode(y = y0, times = 0:100, func, parms = parms)
+ 
+ head(out)
+ plot(out)
+ ```
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.parameterFields">
+ <summary>
+ The reflection cache of the parameter fields of each ODEs model type, the
+ <see cref="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.Parameters"/> property is evaluated in every <see cref="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.Solve(System.Int32,System.Double,System.Double,Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverMethod,System.Boolean,Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverOptions)"/> call,
+ so the expensive reflection metadata should be cached by the model type.
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.variableFields">
+ <summary>
+ The reflection cache of the state variable fields of each ODEs model type.
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.parameterNames">
+ <summary>
+ The parameter names cache which is required by the Monte Carlo fitting.
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.variableNames">
+ <summary>
+ The state variable names cache.
+ </summary>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.Size">
+ <summary>
+ The number of the state variables in current ODEs system.(当前方程组的状态变量个数)
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.CurrentStep">
+ <summary>
+ The index of the current integration step which is maintained by the solver, it
+ starts from zero at the initial state.
+ (当前积分步的序号，由求解器维护，初始状态的序号为0)
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.GetVar(System.String)">
+ <summary>
+ get variable by given unique name
+ </summary>
+ <param name="name"></param>
+ <returns></returns>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.Parameters">
+ <summary>
+ 返回的值包括<see cref="T:System.Double"/>类型的Field或者<see cref="M:Microsoft.VisualBasic.NumericFormatHelper.Float(System.Int32)"/>类型的field
+ </summary>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.GetParameterFields(System.Type)">
+ <summary>
+ Get the parameter fields of the given ODEs model type: the <see cref="T:System.Double"/>
+ typed fields and the <see cref="T:Microsoft.VisualBasic.Language.f64"/> typed fields, but the <see cref="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.var"/>
+ typed state variables are excluded.
+ </summary>
+ <param name="model"></param>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.GetVariableFields(System.Type)">
+ <summary>
+ Get the state variable fields of the given ODEs model type.
+ </summary>
+ <param name="model"></param>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.y0">
+ <summary>
+ 初值
+ </summary>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.GetY0(System.Boolean)">
+ <summary>
+ Get the initial values of the state variables, the value array is indexed by
+ the <see cref="P:Microsoft.VisualBasic.Language.Value`1.Index(System.Object)"/> of each state variable.
+ </summary>
+ <param name="incept">是否是为蒙特卡洛实验设计的？</param>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.TimePopulator(System.Int32,System.Double,System.Double)">
+ <summary>
+ Populates the data of <see cref="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.Data.ODESolution.x"/>
+ </summary>
+ <param name="n%"></param>
+ <param name="a#"></param>
+ <param name="b#"></param>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.Solve(System.Int32,System.Double,System.Double,System.Boolean)">
+ <summary>
+ 
+ </summary>
+ <param name="n">A larger value of this parameter, will makes your result more precise.</param>
+ <param name="a"></param>
+ <param name="b"></param>
+ <param name="incept"></param>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.SolveAdaptive(System.Int32,System.Double,System.Double,System.Double,System.Double,System.Double,System.Boolean,System.Int32)">
+ <summary>
+ Solve the ODEs system by using the adaptive step size Dormand-Prince 5(4) method.
+ (使用自适应步长的 Dormand-Prince 5(4) 方法求解方程组)
+ </summary>
+ <param name="n">The number of the points on the output grid minus one.</param>
+ <param name="a">The lower bound of the integration range.</param>
+ <param name="b">The upper bound of the integration range.</param>
+ <param name="atol">The absolute error tolerance of each state variable.</param>
+ <param name="rtol">The relative error tolerance of each state variable.</param>
+ <param name="initialStep">The initial step size, zero means auto select.</param>
+ <param name="incept"></param>
+ <param name="maxSteps">The maximal number of the integration steps.</param>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.Solve(System.Int32,System.Double,System.Double,Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverMethod,System.Boolean,Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverOptions)">
+ <summary>
+ Solve the ODEs system by the specified integration method, all of the methods will
+ produce the same output shape as <see cref="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.Solve(System.Int32,System.Double,System.Double,Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverMethod,System.Boolean,Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverOptions)"/>: ``n + 1`` sampling points which
+ include both boundaries of the integration range.
+ (使用指定的积分方法求解方程组，所有方法都输出与 Solve 相同形状的结果)
+ </summary>
+ <param name="n">The number of the integration steps.(积分步数)</param>
+ <param name="a">The lower bound of the integration range.(积分下界)</param>
+ <param name="b">The upper bound of the integration range.(积分上界)</param>
+ <param name="method">The integration algorithm.(积分算法)</param>
+ <param name="incept">是否是为蒙特卡洛实验设计的？</param>
+ <param name="options">The optional solver settings.(可选的求解器设置)</param>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.Solve(System.Int32,System.Double,System.Double,System.String,System.Boolean,Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverOptions)">
+ <summary>
+ Solve the ODEs system by the external (plugin) solver which is registered with the
+ given name, for example ``cvode.bdf``. The built-in methods can also be invoked by
+ their enumeration name, e.g. ``"RK4"``.
+ (使用以指定名称注册的外部求解器求解方程组；内建方法也可以用枚举名调用)
+ </summary>
+ <param name="n">The number of the integration steps.(积分步数)</param>
+ <param name="a">The lower bound of the integration range.(积分下界)</param>
+ <param name="b">The upper bound of the integration range.(积分上界)</param>
+ <param name="methodName">The registration name of the solver.(求解器的注册名称)</param>
+ <param name="incept">是否是为蒙特卡洛实验设计的？</param>
+ <param name="options">The optional solver settings.(可选的求解器设置)</param>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.SolveByProvider(Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverMethod,System.Double[],System.Int32,System.Double,System.Double,Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverOptions)">
+ <summary>
+ Resolve the external solver provider from the given enumeration value and run it.
+ </summary>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.SolveByProvider(Microsoft.VisualBasic.Math.Calculus.Dynamics.IODEsolverProvider,System.Double[],System.Int32,System.Double,System.Double,Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverOptions)">
+ <summary>
+ Run the external solver provider and convert its result into the standard
+ <see cref="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.Data.ODESolution"/> of the ODEs framework: the result shape, the values and the
+ state variable synchronization are all validated here.
+ (执行外部求解器，并把结果校验、状态同步之后转换为框架标准的结果对象)
+ </summary>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.NotRegisteredMessage(System.String)">
+ <summary>
+ The error message of the unregistered ODEs solver.
+ </summary>
+ <param name="name"></param>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.SolveEuler(System.Int32,System.Double,System.Double,System.Boolean)">
+ <summary>
+ Solve the ODEs system by the forward Euler method, 1st order.
+ </summary>
+ <param name="n"></param>
+ <param name="a"></param>
+ <param name="b"></param>
+ <param name="incept"></param>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.SolveRK2(System.Int32,System.Double,System.Double,System.Boolean)">
+ <summary>
+ Solve the ODEs system by the 2nd order Runge-Kutta (Heun) method.
+ </summary>
+ <param name="n"></param>
+ <param name="a"></param>
+ <param name="b"></param>
+ <param name="incept"></param>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.SolveGill(System.Int32,System.Double,System.Double,System.Boolean)">
+ <summary>
+ Solve the ODEs system by the 4th order Gill method.
+ </summary>
+ <param name="n"></param>
+ <param name="a"></param>
+ <param name="b"></param>
+ <param name="incept"></param>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.SolveABM4(System.Int32,System.Double,System.Double,System.Boolean)">
+ <summary>
+ Solve the ODEs system by the 4th order Adams-Bashforth-Moulton method.
+ </summary>
+ <param name="n"></param>
+ <param name="a"></param>
+ <param name="b"></param>
+ <param name="incept"></param>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.SolveBackwardEuler(System.Int32,System.Double,System.Double,System.Boolean,Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverOptions)">
+ <summary>
+ Solve the stiff ODEs system by the implicit backward Euler method (BDF1).
+ </summary>
+ <param name="n"></param>
+ <param name="a"></param>
+ <param name="b"></param>
+ <param name="incept"></param>
+ <param name="options"></param>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.SolveTrapezoidal(System.Int32,System.Double,System.Double,System.Boolean,Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverOptions)">
+ <summary>
+ Solve the stiff ODEs system by the implicit trapezoidal rule (Crank-Nicolson).
+ </summary>
+ <param name="n"></param>
+ <param name="a"></param>
+ <param name="b"></param>
+ <param name="incept"></param>
+ <param name="options"></param>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.SolveBDF2(System.Int32,System.Double,System.Double,System.Boolean,Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverOptions)">
+ <summary>
+ Solve the stiff ODEs system by the 2nd order backward differentiation formula.
+ </summary>
+ <param name="n"></param>
+ <param name="a"></param>
+ <param name="b"></param>
+ <param name="incept"></param>
+ <param name="options"></param>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.SolveRosenbrockROS2(System.Int32,System.Double,System.Double,System.Boolean,Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverOptions)">
+ <summary>
+ Solve the stiff ODEs system by the 2nd order linearly implicit Rosenbrock method.
+ </summary>
+ <param name="n"></param>
+ <param name="a"></param>
+ <param name="b"></param>
+ <param name="incept"></param>
+ <param name="options"></param>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.SolveRK23(System.Int32,System.Double,System.Double,System.Boolean,Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverOptions)">
+ <summary>
+ Solve the ODEs system by the adaptive step size Bogacki-Shampine 3(2) method.
+ </summary>
+ <param name="n"></param>
+ <param name="a"></param>
+ <param name="b"></param>
+ <param name="incept"></param>
+ <param name="options"></param>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.SolveRK45(System.Int32,System.Double,System.Double,System.Boolean,Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverOptions)">
+ <summary>
+ Solve the ODEs system by the adaptive step size Dormand-Prince 5(4) method.
+ </summary>
+ <param name="n"></param>
+ <param name="a"></param>
+ <param name="b"></param>
+ <param name="incept"></param>
+ <param name="options"></param>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.SolveVerlet(System.Int32,System.Double,System.Double,System.Boolean)">
+ <summary>
+ Solve the Hamiltonian system by the 2nd order Stormer-Verlet symplectic method.
+ </summary>
+ <param name="n"></param>
+ <param name="a"></param>
+ <param name="b"></param>
+ <param name="incept"></param>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.SolveYoshida4(System.Int32,System.Double,System.Double,System.Boolean)">
+ <summary>
+ Solve the Hamiltonian system by the 4th order Yoshida composition of the
+ Stormer-Verlet method.
+ </summary>
+ <param name="n"></param>
+ <param name="a"></param>
+ <param name="b"></param>
+ <param name="incept"></param>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.CreateY0Map(System.Double[])">
+ <summary>
+ Create the ``name -> value`` table of the initial values of the state variables.
+ </summary>
+ <param name="y0"></param>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.CreateOutput(Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs,System.Collections.Generic.Dictionary{System.String,System.Double},System.Double[],System.Double[][])">
+ <summary>
+ Create the output model from the pre-allocated integration result columns.
+ </summary>
+ <param name="system"></param>
+ <param name="y0"></param>
+ <param name="x"></param>
+ <param name="y">The result columns of each state variable.</param>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.CreateOutput(Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs,System.Collections.Generic.Dictionary{System.String,System.Double},System.Double[],Microsoft.VisualBasic.Language.List{System.Double}[])">
+ <summary>
+ Create the output model from the integration result which is stored in the
+ <see cref="T:Microsoft.VisualBasic.Language.List`1"/> format.
+ </summary>
+ <param name="system"></param>
+ <param name="y0"></param>
+ <param name="x"></param>
+ <param name="y"></param>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.func(System.Double,Microsoft.VisualBasic.Math.LinearAlgebra.Vector@)">
+ <summary>
+ 在这里计算具体的微分方程组
+ </summary>
+ <param name="dx"></param>
+ <param name="dy"></param>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.FastDerivative">
+ <summary>
+ The optional array based derivative evaluator: when this delegate is presented,
+ the solver will invoke it directly with the raw state array and the raw derivative
+ buffer, so that the per-stage synchronization of the <see cref="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.var"/> state
+ variables will be skipped. (可选的数组式直通导数求值器)
+ </summary>
+ <remarks>
+ 使用这个入口可以完全绕过 <see cref="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.var"/> 包装与反射带来的开销，适合 Lorenz 仿真、
+ 蒙特卡洛/遗传算法参数拟合这类需要成千上万次求解的高频场景：
+ 
+ ```vbnet
+ model.FastDerivative = Sub(t, y, dy)
+                            dy(0) = sigma * (y(1) - y(0))
+                            dy(1) = y(0) * (rho - y(2)) - y(1)
+                            dy(2) = y(0) * y(1) - beta * y(2)
+                        End Sub
+ ```
+ 
+ 注意：使用这个入口的时候，求解过程中不会更新各个 <see cref="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.var"/> 变量的数值。
+ </remarks>
+ <returns></returns>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.derivativeState">
+ <summary>
+ The reused <see cref="T:Microsoft.VisualBasic.Math.LinearAlgebra.Vector"/> wrappers of the <see cref="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.Derivatives(System.Double,System.Double[],System.Double[])"/>
+ API, they are allocated at the first access only.
+ </summary>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.Jacobian">
+ <summary>
+ The optional analytic Jacobian ``J = ∂f/∂y`` of the ODEs system, when this delegate
+ is not presented the implicit integrators will use the central finite difference.
+ (可选的解析 Jacobian；未提供的时候隐式求解器使用中心差商)
+ </summary>
+ <remarks>
+ 对于状态变量维度较大、或者需要高频调用隐式求解器的模型，提供解析 Jacobian 可以
+ 显著降低每一次隐式积分步的开销（中心差商需要 ``2N`` 次右端函数求值）：
+ 
+ ```vbnet
+ model.Jacobian = Sub(t, y, j)
+                      ' j(i, k) = ∂f_i / ∂y_k
+                      j(0, 0) = -0.5
+                  End Sub
+ ```
+ </remarks>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.ODEs(System.Double,Microsoft.VisualBasic.Math.LinearAlgebra.Vector,Microsoft.VisualBasic.Math.LinearAlgebra.Vector@)">
+ <summary>
+ Evaluate the right-hand side function of the ODEs system: the state variables
+ are synchronized from the state vector first, then the user overrided
+ <see cref="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.func(System.Double,Microsoft.VisualBasic.Math.LinearAlgebra.Vector@)"/> will be invoked for computing the derivatives.
+ (方程组的右端函数求值：先从状态向量同步各个变量的数值，再调用用户重写的 func 计算导数)
+ </summary>
+ <param name="dx">The current integration time.</param>
+ <param name="y">The state vector.</param>
+ <param name="k">The derivative vector buffer, it will be cleared before the evaluation.</param>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.SyncState(System.Double[])">
+ <summary>
+ Synchronize the ``var`` state variables from the given state vector.
+ (将状态向量的数值同步到各个状态变量对象之上)
+ </summary>
+ <param name="values"></param>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.Derivatives(System.Double,Microsoft.VisualBasic.Math.LinearAlgebra.Vector,Microsoft.VisualBasic.Math.LinearAlgebra.Vector)">
+ <summary>
+ Evaluate the derivatives of the ODEs system at the given time and state, this is
+ a diagnostic API which is useful for the finite difference Jacobian and the
+ external custom integrators. (在给定的时间与状态下计算方程组的导数值)
+ </summary>
+ <param name="t">The evaluation time.</param>
+ <param name="y">The state vector.</param>
+ <param name="dy">The derivative output buffer.</param>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.Derivatives(System.Double,System.Double[],System.Double[])">
+ <summary>
+ Evaluate the derivatives of the ODEs system with the raw <see cref="T:System.Double"/>
+ array buffers.
+ </summary>
+ <param name="t"></param>
+ <param name="y"></param>
+ <param name="dy"></param>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.GetParameters(System.Type)">
+ <summary>
+ Get function parameters name collection
+ </summary>
+ <param name="model"></param>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.GetVariables(System.Type)">
+ <summary>
+ Get Y names
+ </summary>
+ <param name="model"></param>
+ <returns></returns>
+</member>
+<member name="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverMethod">
+ <summary>
+ The available integration algorithms of the <see cref="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs"/> dynamics system.
+ (常微分方程组可用的积分算法)
+ </summary>
+ <remarks>
+ | 方法 | 阶数 | 类型 | 适用 |
+ |---|---|---|---|
+ | <see cref="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverMethod.Euler"/> | 1 | 显式固定步长 | 教学 / 快速原型 |
+ | <see cref="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverMethod.RK2"/> | 2 | 显式固定步长 | 一般用途 |
+ | <see cref="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverMethod.Gill"/> | 4 | 显式固定步长 | 长时程积分(舍入误差累积较小) |
+ | <see cref="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverMethod.RK4"/> | 4 | 显式固定步长 | **默认推荐** |
+ | <see cref="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverMethod.ABM4"/> | 4 | 显式多步预测-校正 | 光滑非刚性问题的批量仿真 |
+ | <see cref="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverMethod.BackwardEuler"/> | 1 | 隐式(L-稳定) | 强刚性问题 |
+ | <see cref="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverMethod.Trapezoidal"/> | 2 | 隐式(A-稳定) | 一般刚性问题 |
+ | <see cref="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverMethod.BDF2"/> | 2 | 隐式 | 刚性问题 |
+ | <see cref="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverMethod.RosenbrockROS2"/> | 2 | 线性隐式(L-稳定) | 刚性问题(无需 Newton 迭代) |
+ | <see cref="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverMethod.RK23"/> | 3(2) | 自适应显式 | 粗略/低频仿真 |
+ | <see cref="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverMethod.RK45"/> | 5(4) | 自适应显式 | 高精度通用 |
+ | <see cref="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverMethod.Verlet"/> | 2 | 辛几何 | 哈密顿系统(位置/动量可分裂) |
+ | <see cref="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverMethod.Yoshida4"/> | 4 | 辛几何 | 哈密顿系统(高精度能量守恒) |
+ </remarks>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverMethod.Euler">
+ <summary>
+ Forward Euler method, 1st order.(前向欧拉法)
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverMethod.RK2">
+ <summary>
+ The improved Euler (Heun) method, 2nd order.(改进欧拉法)
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverMethod.Gill">
+ <summary>
+ The 4-stage 4th order Gill method, it has a smaller round-off accumulation than RK4.
+ (四阶 Gill 方法，舍入误差累积较小)
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverMethod.RK4">
+ <summary>
+ The classical 4-stage 4th order Runge-Kutta method.(经典四阶龙格库塔法)
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverMethod.ABM4">
+ <summary>
+ The 4th order Adams-Bashforth-Moulton predictor-corrector method.(四阶阿当姆斯预测-校正法)
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverMethod.BackwardEuler">
+ <summary>
+ The implicit backward Euler method (BDF1), L-stable.(隐式后向欧拉法)
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverMethod.Trapezoidal">
+ <summary>
+ The implicit trapezoidal rule (Crank-Nicolson), A-stable.(隐式梯形法)
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverMethod.BDF2">
+ <summary>
+ The 2nd order backward differentiation formula, it is suitable for the stiff problems.
+ (二阶后向微分公式)
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverMethod.RosenbrockROS2">
+ <summary>
+ The 2-stage 2nd order L-stable Rosenbrock method (linearly implicit).(二阶线性隐式方法)
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverMethod.RK23">
+ <summary>
+ The Bogacki-Shampine 3(2) adaptive step size method.(自适应 RK23 方法)
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverMethod.RK45">
+ <summary>
+ The Dormand-Prince 5(4) adaptive step size method.(自适应 RK45 方法)
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverMethod.Verlet">
+ <summary>
+ The 2nd order Stormer-Verlet symplectic method.(二阶辛几何算法)
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverMethod.Yoshida4">
+ <summary>
+ The 4th order Yoshida composition of the Stormer-Verlet method.(四阶吉田分解)
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverMethod.CVODE_Adams">
+ <summary>
+ The Adams (non-stiff) integrator of the managed ``Sundials.CVODE`` package, it is an
+ external solver which should be registered by ``SolverExtensions.Register()`` first.
+ (托管版 CVODE 的 Adams 方法，需要先调用 SolverExtensions.Register() 注册)
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverMethod.CVODE_BDF">
+ <summary>
+ The BDF (stiff) integrator of the managed ``Sundials.CVODE`` package, it is an
+ external solver which should be registered by ``SolverExtensions.Register()`` first.
+ (托管版 CVODE 的 BDF 方法，需要先调用 SolverExtensions.Register() 注册)
+ </summary>
+</member>
+<member name="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverOptions">
+ <summary>
+ The optional settings of the <see cref="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs"/> integrators.(方程组求解器的可选设置)
+ </summary>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverOptions.Atol">
+ <summary>
+ The absolute error tolerance of the adaptive solvers.(自适应求解器的绝对误差容限)
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverOptions.Rtol">
+ <summary>
+ The relative error tolerance of the adaptive solvers.(自适应求解器的相对误差容限)
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverOptions.InitialStep">
+ <summary>
+ The initial step size of the adaptive solvers, zero means auto select.
+ (自适应求解器的初始步长，零表示自动选择)
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverOptions.MaxSteps">
+ <summary>
+ The maximal number of the integration steps of the adaptive solvers.
+ (自适应求解器的最大积分步数)
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverOptions.NewtonTolerance">
+ <summary>
+ The convergence tolerance of the Newton iterations of the implicit solvers.
+ (隐式求解器 Newton 迭代的收敛容限)
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverOptions.MaxNewtonIterations">
+ <summary>
+ The maximal number of the Newton iterations of each integration step.
+ (每一个积分步允许的最大 Newton 迭代次数)
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverOptions.RefactorEachIteration">
+ <summary>
+ Should the iteration matrix be refactorized at each Newton iteration? When this
+ option is disabled, the modified Newton method will be used.
+ (是否在每一次 Newton 迭代都重新分解迭代矩阵)
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverOptions.MaxStepSubdivisions">
+ <summary>
+ The maximal number of the internal subdivisions when a Newton iteration is failed
+ on the current step.(Newton 迭代失败的时候，当前积分步允许的最大内部细分次数)
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverOptions.Jacobian">
+ <summary>
+ The analytic Jacobian of the ODEs system, when this delegate is not presented the
+ central finite difference will be used.
+ (可选的解析 Jacobian，未提供的时候使用中心差商)
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverOptions.PositionIndices">
+ <summary>
+ The state index of the positions ``q`` of the symplectic integrators, when this
+ value is not presented the first half of the state vector will be used.
+ (辛几何积分器的位置量索引)
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverOptions.MomentumIndices">
+ <summary>
+ The state index of the momenta ``p`` of the symplectic integrators, when this
+ value is not presented the second half of the state vector will be used.
+ (辛几何积分器的动量索引)
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverOptions.ProviderOptions">
+ <summary>
+ The solver specific options which is passed to the external (plugin) solver as-is,
+ for example the ``CVODEOptions`` instance of the ``Sundials.CVODE`` package.
+ (透传给外部求解器的专有配置对象)
+ </summary>
+ <remarks>
+ ```vbnet
+ Dim options As New ODESolverOptions With {
+     .Atol = 1.0E-10,
+     .ProviderOptions = New CVODEOptions With {.MaxOrder = 5}
+ }
+ ```
+ </remarks>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverOptions.Clone">
+ <summary>
+ Create a copy of the current options.
+ </summary>
+ <returns></returns>
+</member>
+<member name="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.IODEsolverProvider">
+ <summary>
+ The contract of the external (plugin) ODEs solvers: an implementation lives in another
+ assembly (for example the managed ``Sundials.CVODE`` package) and registers itself into
+ the <see cref="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverRegistry"/>, so that it can be invoked from
+ <see cref="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.Solve(System.Int32,System.Double,System.Double,Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverMethod,System.Boolean,Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverOptions)"/>
+ just like the built-in integrators.
+ (外部(插件)求解器的契约：实现在其他程序集之中，通过注册表注入到 ODEs 的分发体系)
+ </summary>
+ <remarks>
+ 插件只需要实现「给定时间区间与输出网格，返回积分结果」这一件事，而且：
+ 
+ 1. 结果统一使用 <see cref="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.Data.ODESolution"/> 输出（``x`` 为 ``n + 1`` 个采样点，列顺序与状态变量序号一致）；
+ 2. 结果形状、数值有限性以及状态变量同步都由 ODE 框架统一校验与处理，插件不需要
+    （也无法）访问 ``Size`` / ``SyncState`` 这些内部成员。
+ </remarks>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.IODEsolverProvider.Name">
+ <summary>
+ The registration name of the solver, for example ``cvode.bdf``.
+ (求解器的注册名)
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.IODEsolverProvider.Description">
+ <summary>
+ The description which is used in the log and the exception message.
+ (描述信息，用于日志与异常信息)
+ </summary>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.IODEsolverProvider.Solve(Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs,System.Double[],System.Int32,System.Double,System.Double,Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverOptions)">
+ <summary>
+ Solve the ODEs system over the integration range ``[a, b]``.
+ </summary>
+ <param name="model">The ODEs system which provides the right-hand side function.</param>
+ <param name="y0">The initial state of the integration.</param>
+ <param name="n">The number of the integration steps, the result should contain ``n + 1`` sampling points.</param>
+ <param name="a">The lower bound of the integration range.</param>
+ <param name="b">The upper bound of the integration range.</param>
+ <param name="options">The solver settings, the ``ProviderOptions`` field carries the solver specific options.</param>
+ <returns>
+ The integration result: ``x`` contains ``n + 1`` sampling points which include both
+ boundaries, and the result columns are ordered by the state variable index.
+ </returns>
+</member>
+<member name="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverRegistry">
+ <summary>
+ The thread safe registry of the external ODEs solvers, it maps both the registration name
+ (string) and the <see cref="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverMethod"/> enumeration value to the provider.
+ (外部求解器的注册表：字符串名称与枚举值双向映射到求解器实现)
+ </summary>
+ <remarks>
+ 使用方式（以托管版 CVODE 为例）：
+ 
+ ```vbnet
+ Call Microsoft.VisualBasic.Math.Sundials.CVODE.SolverExtensions.Register()
+ 
+ Dim r1 = model.Solve(1000, 0, 5, ODESolverMethod.CVODE_BDF)
+ Dim r2 = model.Solve(1000, 0, 5, "cvode.adams")
+ ```
+ </remarks>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverRegistry.Register(System.String,Microsoft.VisualBasic.Math.Calculus.Dynamics.IODEsolverProvider,System.Boolean)">
+ <summary>
+ Register a solver with the given name.
+ </summary>
+ <param name="name">The registration name, e.g. ``cvode.bdf``.</param>
+ <param name="provider">The solver implementation.</param>
+ <param name="replace">Should the existed registration be overridden?</param>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverRegistry.Register(Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverMethod,Microsoft.VisualBasic.Math.Calculus.Dynamics.IODEsolverProvider,System.Boolean)">
+ <summary>
+ Register a solver with the given <see cref="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverMethod"/> enumeration value, the
+ enumeration name will be registered as the string name at the same time.
+ </summary>
+ <param name="method"></param>
+ <param name="provider"></param>
+ <param name="replace"></param>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverRegistry.TryGet(System.String,Microsoft.VisualBasic.Math.Calculus.Dynamics.IODEsolverProvider@)">
+ <summary>
+ Try to get the solver which is registered with the given name.
+ </summary>
+ <param name="name"></param>
+ <param name="provider"></param>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverRegistry.TryGet(Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverMethod,Microsoft.VisualBasic.Math.Calculus.Dynamics.IODEsolverProvider@)">
+ <summary>
+ Try to get the solver which is registered with the given enumeration value.
+ </summary>
+ <param name="method"></param>
+ <param name="provider"></param>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverRegistry.IsRegistered(System.String)">
+ <summary>
+ Is the solver which has the given name is registered?
+ </summary>
+ <param name="name"></param>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverRegistry.IsRegistered(Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverMethod)">
+ <summary>
+ Is the given enumeration value is registered?
+ </summary>
+ <param name="method"></param>
+ <returns></returns>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverRegistry.RegisteredNames">
+ <summary>
+ The snapshot of the registered solver names, it is used by the error message and the
+ user interface which lists all of the available solvers.
+ (已注册的求解器名称快照)
+ </summary>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverRegistry.Unregister(System.String)">
+ <summary>
+ Remove the registration of the given name.
+ </summary>
+ <param name="name"></param>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverRegistry.Unregister(Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverMethod)">
+ <summary>
+ Remove the registration of the given enumeration value.
+ </summary>
+ <param name="method"></param>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverRegistry.Clear">
+ <summary>
+ Remove all of the registrations, this method is designed for the unit test only.
+ (清空注册表，仅供测试使用)
+ </summary>
+</member>
+<member name="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.RefODEs">
+ <summary>
+ ``dy`` reference to the exists values.
+ </summary>
+ <remarks>
+ 参考数据的定位使用了求解器维护的 <see cref="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.CurrentStep"/>，因此与积分方法的
+ 阶段个数(4 阶段 RK4 或者 7 阶段 RK45)完全解耦，也不会在最后一步越界。
+ </remarks>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.RefODEs.RefValues">
+ <summary>
+ The reference data cursor, its position is the index of the current integration step.
+ </summary>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.RefODEs.func(System.Double,Microsoft.VisualBasic.Math.LinearAlgebra.Vector@)">
+ <summary>
+ 每一次阶段求值都会调用这个函数，参考数据的游标位置由求解器给出的当前步索引决定
+ </summary>
+ <param name="dx"></param>
+ <param name="dy"></param>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.RefODEs.func(System.Double,Microsoft.VisualBasic.Math.LinearAlgebra.Vector@,Microsoft.VisualBasic.Math.Calculus.Dynamics.Data.ValueVector)">
+ <summary>
+ Compute the derivatives with the reference data of the current integration step.
+ </summary>
+ <param name="dx"></param>
+ <param name="dy"></param>
+ <param name="Y"></param>
+</member>
+<member name="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.RungeKutta23">
+ <summary>
+ The adaptive step size Bogacki-Shampine 3(2) solver for the <see cref="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs"/>
+ dynamics system.(自适应步长的 Bogacki-Shampine 3(2) 求解器)
+ </summary>
+ <remarks>
+ 3(2) 嵌入式方法对：使用 3 阶解向前推进，用 2 阶解估计局部截断误差。它具有 FSAL
+ 性质（第 4 个阶段的导数就是下一步的第 1 个阶段），因此每一个积分步只需要 3 次新的
+ 函数求值 —— 相比 RK45 的 6 次求值减少一半，适合对精度要求不高、或者需要大量重复
+ 仿真的场景。
+ 
+ 变步长的结果通过三次 Hermite 插值重采样到与 <see cref="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.Solve(System.Int32,System.Double,System.Double,Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverMethod,System.Boolean,Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverOptions)"/> 完全相同的
+ ``n + 1`` 个等距采样点之上。
+ </remarks>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.RungeKutta23.#ctor(Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs)">
+ <summary>
+ Create the adaptive RK23 solver of the given ODEs system.
+ </summary>
+ <param name="system"></param>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.RungeKutta23.XValues">
+ <summary>
+ The ``n + 1`` sampling time points of the last integration result.
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.RungeKutta23.YValues">
+ <summary>
+ The result column of each state variable of the last integration result.
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.RungeKutta23.NumberOfSteps">
+ <summary>
+ The number of the integration steps which are actually performed by the adaptive
+ step size controller.(自适应步长控制器实际执行的积分步数)
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.RungeKutta23.NumberOfEvaluations">
+ <summary>
+ The number of the right-hand side function evaluations.(右端函数的求值次数)
+ </summary>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.RungeKutta23.Evaluate(System.Double,Microsoft.VisualBasic.Math.LinearAlgebra.Vector,System.Int32)">
+ <summary>
+ Evaluate the right-hand side function of the given stage.
+ </summary>
+ <param name="t"></param>
+ <param name="y"></param>
+ <param name="stage"></param>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.RungeKutta23.Solve(System.Double[],System.Int32,System.Double,System.Double,System.Double,System.Double,System.Double,System.Int32)">
+ <summary>
+ Solve the ODEs system with the adaptive step size control.
+ </summary>
+ <param name="y0">The y initial value.(初值)</param>
+ <param name="n">The number of the points on the output grid minus one.</param>
+ <param name="a">The lower bound of the integration range.</param>
+ <param name="b">The upper bound of the integration range.</param>
+ <param name="atol">The absolute error tolerance of each state variable.</param>
+ <param name="rtol">The relative error tolerance of each state variable.</param>
+ <param name="initialStep">The initial step size, zero means auto select.</param>
+ <param name="maxSteps">The maximal number of the integration steps.</param>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.RungeKutta23.StepFactor(System.Double)">
+ <summary>
+ The step size change factor of the 3(2) pair: ``0.9 * err^(-1/3)``, clamped into
+ ``[0.2, 5]``.
+ </summary>
+ <param name="err"></param>
+ <returns></returns>
+</member>
+<member name="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.RungeKutta4">
+ <summary>
+ The classical 4th order Runge-Kutta solver for the <see cref="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.RungeKutta4.ODEs"/> dynamics system.
+ (用于求解 ODE 方程组的经典四阶龙格库塔法求解器)
+ </summary>
+ <remarks>
+ 求解过程使用预分配的工作缓冲，每一个积分步都不会产生任何托管堆分配；结果序列
+ 的时间采样点与计算结果严格一一对应，并且同时包含积分区间的两个端点。
+ </remarks>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.RungeKutta4.XValues">
+ <summary>
+ The sampling time points of the last integration result, it contains ``n + 1``
+ points which includes both boundaries of the integration range.
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.RungeKutta4.YValues">
+ <summary>
+ The integration result columns of each state variable of the last integration result.
+ </summary>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.RungeKutta4.rungeKutta(System.Double,System.Double,System.Int32)">
+ <summary>
+ Runge-Kutta 4th order integration step, the ``y(n+1)`` value will be
+ written into the internal working buffer directly.
+ </summary>
+ <param name="dxn">The x initial value.(x初值)</param>
+ <param name="dh">Steps delta.(步长)</param>
+ <param name="index">The position of the current step in the output columns.</param>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.RungeKutta4.GetResult(System.Double[]@,Microsoft.VisualBasic.Language.List{System.Double}[]@)">
+ <summary>
+ Get the integration result in the <see cref="T:Microsoft.VisualBasic.Language.List`1"/> format.
+ </summary>
+ <param name="x"></param>
+ <param name="y"></param>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.RungeKutta4.Solve(System.Double[],System.Int32,System.Double,System.Double)">
+ <summary>
+ Solve the ODEs system.
+ </summary>
+ <param name="y0">The y initial value.(初值y(n))</param>
+ <param name="n">A larger value of this parameter, will makes your result more precise.</param>
+ <param name="a"></param>
+ <param name="b"></param>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.RungeKutta4.solverIteration(System.Double[],System.Int32,System.Double,System.Double)">
+ <summary>
+ The step by step integration iterator, the first yielded value is the index of the
+ initial state ``i = 0``, then the step index ``1`` to ``n`` will be yielded.
+ </summary>
+ <param name="y0">The y initial value.(初值y(n))</param>
+ <param name="n">The number of the integration steps.</param>
+ <param name="a">The lower bound of the integration range.</param>
+ <param name="b">The upper bound of the integration range.</param>
+</member>
+<member name="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.RungeKutta45">
+ <summary>
+ The adaptive step size Dormand-Prince 5(4) solver for the <see cref="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.RungeKutta45.ODEs"/> dynamics system.
+ (用于求解 ODE 方程组的自适应步长 Dormand-Prince 5(4) 求解器)
+ </summary>
+ <remarks>
+ 求解器使用 7 个阶段的 Dormand-Prince 5(4) 嵌入式方法对，通过「5 阶解与 4 阶解之差」
+ 来估计局部截断误差并自动调整步长；由于具有 FSAL 性质，每一个积分步只需要 6 次函数
+ 求值。自适应的变步长结果会通过三次 Hermite 插值重采样到等间距的输出网格之上，因此
+ 返回的结果与 <see cref="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.Solve(System.Int32,System.Double,System.Double,Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverMethod,System.Boolean,Microsoft.VisualBasic.Math.Calculus.Dynamics.ODESolverOptions)"/> 完全同构。
+ </remarks>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.RungeKutta45.XValues">
+ <summary>
+ The sampling time points of the last integration result, it contains ``n + 1``
+ points which includes both boundaries of the integration range.
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.RungeKutta45.YValues">
+ <summary>
+ The integration result columns of each state variable of the last integration result.
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.RungeKutta45.NumberOfSteps">
+ <summary>
+ The number of the integration steps which are actually performed by the adaptive
+ step size controller.(自适应步长控制器实际执行的积分步数)
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.RungeKutta45.NumberOfEvaluations">
+ <summary>
+ The number of the right-hand side function evaluations.(右端函数的求值次数)
+ </summary>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.RungeKutta45.Evaluate(System.Double,Microsoft.VisualBasic.Math.LinearAlgebra.Vector,System.Int32)">
+ <summary>
+ Evaluate the right-hand side function of the given stage.
+ </summary>
+ <param name="t"></param>
+ <param name="y"></param>
+ <param name="stage"></param>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.RungeKutta45.Solve(System.Double[],System.Int32,System.Double,System.Double,System.Double,System.Double,System.Double,System.Int32)">
+ <summary>
+ Solve the ODEs system with the adaptive step size control.
+ </summary>
+ <param name="y0">The y initial value.(初值y(n))</param>
+ <param name="n">The number of the points on the output grid minus one.</param>
+ <param name="a">The lower bound of the integration range.</param>
+ <param name="b">The upper bound of the integration range.</param>
+ <param name="atol">The absolute error tolerance of each state variable.</param>
+ <param name="rtol">The relative error tolerance of each state variable.</param>
+ <param name="initialStep">The initial step size, zero means auto select.</param>
+ <param name="maxSteps">The maximal number of the integration steps.</param>
+ <returns></returns>
+</member>
+<member name="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.SolverBuffers">
+ <summary>
+ Pre-allocated working buffers for the ODEs integration kernels.
+ 
+ (ODE 方程组积分内核所使用的预分配工作缓冲)
+ </summary>
+ <remarks>
+ 全部缓冲都在求解器构造的时候一次性分配完成，因此 RK4 / RK45 的每一个积分步
+ 都不会再产生任何托管堆分配。原实现每一个阶段都要通过 <see cref="T:Microsoft.VisualBasic.Math.LinearAlgebra.Vector"/> 的
+ 算术运算符计算出若干个临时向量(每个步骤约 14 个 <see cref="T:System.Double"/> 数组)，
+ 在蒙特卡洛参数拟合这种需要成千上万次求解的场景下会成为主要的性能瓶颈。
+ </remarks>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.SolverBuffers.Size">
+ <summary>
+ The number of the state variables in the ODEs system.(状态变量的个数)
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.SolverBuffers.y">
+ <summary>
+ The current state vector ``y``.(当前的状态向量)
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.SolverBuffers.tmp">
+ <summary>
+ Scratch buffer for the stage combination ``y + scale * k``.(阶段组合的临时缓冲)
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.SolverBuffers.ynext">
+ <summary>
+ The candidate state of the next step which is produced by the adaptive solver.
+ (自适应求解器所计算出来的下一步状态)
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.SolverBuffers.k">
+ <summary>
+ The derivative buffers ``k1`` to ``k7`` of the Runge-Kutta stages.(各个阶段的导数缓冲)
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.SolverBuffers.vy">
+ <summary>
+ The <see cref="T:Microsoft.VisualBasic.Math.LinearAlgebra.Vector"/> wrapper of <see cref="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.SolverBuffers.y"/>, this wrapper is required by
+ the <see cref="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.ODEs(System.Double,Microsoft.VisualBasic.Math.LinearAlgebra.Vector,Microsoft.VisualBasic.Math.LinearAlgebra.Vector@)"/> stage evaluator.(状态向量的 Vector 包装，供用户函数访问)
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.SolverBuffers.vtmp">
+ <summary>
+ The <see cref="T:Microsoft.VisualBasic.Math.LinearAlgebra.Vector"/> wrapper of <see cref="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.SolverBuffers.tmp"/>.
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.SolverBuffers.vynext">
+ <summary>
+ The <see cref="T:Microsoft.VisualBasic.Math.LinearAlgebra.Vector"/> wrapper of <see cref="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.SolverBuffers.ynext"/>.
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.SolverBuffers.vk">
+ <summary>
+ The <see cref="T:Microsoft.VisualBasic.Math.LinearAlgebra.Vector"/> wrapper of <see cref="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.SolverBuffers.k"/>.
+ </summary>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.SolverBuffers.#ctor(System.Int32)">
+ <summary>
+ Create the working buffers for a ODEs system which contains the given number of
+ state variables.
+ </summary>
+ <param name="size"></param>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.SolverBuffers.SetState(System.Double[])">
+ <summary>
+ Copy the values of the <paramref name="source"/> buffer into the current state vector.
+ </summary>
+ <param name="source"></param>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.SolverBuffers.EnsureHistory(System.Int32)">
+ <summary>
+ Get the derivative/state history buffers of the multistep solvers, the buffers are
+ allocated at the first access only.(多步法所需的历史缓冲，惰性分配)
+ </summary>
+ <param name="count"></param>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.SolverBuffers.EnsurePrevious">
+ <summary>
+ Get the buffer of the previous state ``y_{n-1}``, it is required by BDF2.
+ (BDF2 所需要的上一步状态缓冲)
+ </summary>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.SolverBuffers.EnsureImplicit">
+ <summary>
+ Get the working workspace of the implicit solvers: the Jacobian matrix, the LU
+ factors, the Newton correction and the state/derivative history.
+ (隐式求解器的工作区：Jacobian、LU、Newton 修正量与状态/导数历史)
+ </summary>
+ <returns></returns>
+</member>
+<member name="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.ImplicitWorkspace">
+ <summary>
+ The pre-allocated working workspace of the implicit integrators.
+ (隐式积分器的预分配工作区)
+ </summary>
+ <remarks>
+ 只有在构造隐式求解器的时候才会分配这些缓冲（``O(N²)`` 的 Jacobian 与 LU），
+ 因此 RK4/RK45 等显式求解器的内存占用与分配行为保持不变。
+ </remarks>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.ImplicitWorkspace.Size">
+ <summary>
+ The number of the state variables.(状态变量的个数)
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.ImplicitWorkspace.jacobian">
+ <summary>
+ The Jacobian matrix ``J = ∂f/∂y``.(Jacobian 矩阵)
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.ImplicitWorkspace.matrix">
+ <summary>
+ The iteration matrix ``W`` of the implicit methods.(隐式方法的迭代矩阵)
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.ImplicitWorkspace.lu">
+ <summary>
+ The LU decomposition of the iteration matrix ``W``.(迭代矩阵的 LU 分解)
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.ImplicitWorkspace.rhs">
+ <summary>
+ The right hand side buffer ``-G(y)`` of the Newton iteration.(Newton 迭代的右端向量)
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.ImplicitWorkspace.delta">
+ <summary>
+ The Newton correction ``Δ``.(Newton 修正量)
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.ImplicitWorkspace.yStage">
+ <summary>
+ The candidate state of the current Newton iterate.(当前 Newton 迭代的状态)
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.ImplicitWorkspace.yPrev">
+ <summary>
+ The state of the previous step ``y_n``.(上一步的状态)
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.ImplicitWorkspace.yPrevPrev">
+ <summary>
+ The state of the step before the previous step ``y_{n-1}``, it is required by BDF2.
+ (上上步的状态，BDF2 需要)
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.ImplicitWorkspace.fPrev">
+ <summary>
+ The derivative at the previous step ``f(t_n, y_n)``.(上一步的导数)
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.ImplicitWorkspace.fCurrent">
+ <summary>
+ The derivative at the current Newton iterate ``f(t_{n+1}, y)``.(当前迭代状态的导数)
+ </summary>
+</member>
+<member name="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.SolverKernels">
+ <summary>
+ The fused, zero allocation arithmetic kernels of the ODEs integration.
+ (ODE 方程组的融合算术内核，全部为原位运算，没有任何内存分配)
+ </summary>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.SolverKernels.Combine(System.Double[],System.Double[],System.Double,System.Double[])">
+ <summary>
+ ``dst = y + scale * k``, all of the parameters are working on the pre-allocated buffers.
+ </summary>
+ <param name="dst"></param>
+ <param name="y"></param>
+ <param name="scale"></param>
+ <param name="k"></param>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.SolverKernels.Combine2(System.Double[],System.Double[],System.Double,System.Double,System.Double[],System.Double,System.Double[])">
+ <summary>
+ ``dst = y + h * (w1 * k1 + w2 * k2)``
+ </summary>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.SolverKernels.Combine3(System.Double[],System.Double[],System.Double,System.Double,System.Double[],System.Double,System.Double[],System.Double,System.Double[])">
+ <summary>
+ ``dst = y + h * (w1 * k1 + w2 * k2 + w3 * k3)``
+ </summary>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.SolverKernels.Combine4(System.Double[],System.Double[],System.Double,System.Double,System.Double[],System.Double,System.Double[],System.Double,System.Double[],System.Double,System.Double[])">
+ <summary>
+ ``dst = y + h * (w1 * k1 + w2 * k2 + w3 * k3 + w4 * k4)``
+ </summary>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.SolverKernels.Combine5(System.Double[],System.Double[],System.Double,System.Double,System.Double[],System.Double,System.Double[],System.Double,System.Double[],System.Double,System.Double[],System.Double,System.Double[])">
+ <summary>
+ ``dst = y + h * (w1 * k1 + w2 * k2 + w3 * k3 + w4 * k4 + w5 * k5)``
+ </summary>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.SolverKernels.Combine6(System.Double[],System.Double[],System.Double,System.Double,System.Double[],System.Double,System.Double[],System.Double,System.Double[],System.Double,System.Double[],System.Double,System.Double[],System.Double,System.Double[])">
+ <summary>
+ ``dst = y + h * (w1 * k1 + w2 * k2 + w3 * k3 + w4 * k4 + w5 * k5 + w6 * k6)``
+ </summary>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.SolverKernels.Rk4Update(System.Double[],System.Double[],System.Double[],System.Double[],System.Double[],System.Double,System.Double[][],System.Int32)">
+ <summary>
+ The fused update of the classical 4th order Runge-Kutta method:
+ 
+ ```
+ y(i) = y(i) + h/6 * (k1 + 2 * k2 + 2 * k3 + k4)
+ ```
+ 
+ The result values are written into the output columns at the same time, so no
+ extra pass over the state vector is required.(在更新状态向量的同时写入输出列)
+ </summary>
+ <param name="y">The state vector, it will be updated in place.</param>
+ <param name="k1"></param>
+ <param name="k2"></param>
+ <param name="k3"></param>
+ <param name="k4"></param>
+ <param name="h6">``h / 6``</param>
+ <param name="columns">The output columns of each state variable.</param>
+ <param name="index">The position of current step in the output columns.</param>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.SolverKernels.ErrorNorm(System.Double[],System.Double[],System.Double[][],System.Double,System.Double,System.Double)">
+ <summary>
+ The RMS norm of the local truncation error estimate of the Dormand-Prince 5(4)
+ method, the difference between the 5th order solution and the 4th order solution
+ is scaled by ``atol + rtol * max(|y|, |y5|)``.
+ </summary>
+ <param name="y">The state vector at the begin of the step.</param>
+ <param name="y5">The 5th order solution of the step.</param>
+ <param name="k">The 7 derivative buffers of the Dormand-Prince stages.</param>
+ <param name="h">The step size.</param>
+ <param name="atol">Absolute tolerance.</param>
+ <param name="rtol">Relative tolerance.</param>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.SolverKernels.StepFactor(System.Double)">
+ <summary>
+ Compute the step size change factor from the scaled error norm of the Dormand-Prince
+ error estimator: ``0.9 * err^(-1/5)``, clamped into ``[0.2, 5]``.
+ </summary>
+ <param name="err">The RMS norm of the scaled local truncation error.</param>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.SolverKernels.Hermite(System.Double,System.Double,System.Double,System.Double,System.Double,System.Double)">
+ <summary>
+ Cubic Hermite interpolation on the step ``[0, h]``: the function values and the
+ derivatives of both endpoints are used, so the dense output stays consistent
+ with the adaptive integration steps.
+ </summary>
+ <param name="y0"></param>
+ <param name="m0">The derivative at the begin of the step.</param>
+ <param name="y1"></param>
+ <param name="m1">The derivative at the end of the step.</param>
+ <param name="h"></param>
+ <param name="theta">The relative position inside the step, in ``[0, 1]``.</param>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.SolverKernels.AddScaled(System.Double[],System.Double,System.Double[])">
+ <summary>
+ ``dst = dst + scale * x``, in place.(原位累加)
+ </summary>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.SolverKernels.Copy(System.Double[],System.Double[])">
+ <summary>
+ ``dst = src``
+ </summary>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.SolverKernels.Fill(System.Double[],System.Double)">
+ <summary>
+ ``dst(i) = value``
+ </summary>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.SolverKernels.MaxAbs(System.Double[])">
+ <summary>
+ The maximal absolute element of the given vector.(最大绝对元素)
+ </summary>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.SolverKernels.BuildIterationMatrix(System.Double[0:,0:],System.Double[0:,0:],System.Double,System.Double)">
+ <summary>
+ Build the iteration matrix ``W = diagonal * I - factor * J`` of the implicit methods.
+ (构造隐式方法的迭代矩阵)
+ </summary>
+ <param name="w">The ``N × N`` iteration matrix buffer.</param>
+ <param name="j">The ``N × N`` Jacobian matrix.</param>
+ <param name="diagonal">The coefficient of the identity matrix.</param>
+ <param name="factor">The coefficient of the Jacobian matrix.</param>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.SolverKernels.MatVec(System.Double[],System.Double[0:,0:],System.Double[])">
+ <summary>
+ ``dst = J · x``, the dense matrix-vector product which is required by the
+ Rosenbrock methods.
+ </summary>
+ <param name="dst"></param>
+ <param name="j"></param>
+ <param name="x"></param>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.SolverKernels.EnsureFinite(System.Double[],System.Double,System.String)">
+ <summary>
+ Throw an informative exception when the integration is diverged.
+ </summary>
+ <param name="y"></param>
+ <param name="t"></param>
+ <param name="name">The name of the solver.</param>
+</member>
+<member name="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.Dp5Coefficients">
+ <summary>
+ The Butcher tableau of the Dormand-Prince 5(4) pair with the FSAL property.
+ (Dormand-Prince 5(4) 方法(具有 FSAL 性质)的 Butcher 表)
+ </summary>
+ <remarks>
+ ``a7`` 行与 5 阶解的权重 ``b5`` 完全相同，这就是 FSAL 性质的来源：第 7 个阶段
+ 的导数 ``k7 = f(t + h, y5)`` 可以直接作为下一步的 ``k1`` 复用，从而每个积分步
+ 只需要 6 次函数求值。
+ </remarks>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.Dp5Coefficients.ErrorExponent">
+ <summary>
+ The exponent of the local truncation error, ``1 / 5`` for a 5th order method.
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.Dp5Coefficients.Safety">
+ <summary>
+ The safety factor of the step size controller.
+ </summary>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.Dynamics.Dp5Coefficients.MinFactor">
+ <summary>
+ The minimal/maximal step size change factors.
+ </summary>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.SolverIterator.Finished">
+ <summary>
+ Does the integration of current solver iterator is finished?
+ (当前的积分迭代是否已经结束)
+ </summary>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.SolverIterator.Tick">
+ <summary>
+ 这个方法接口主要是应用于模拟器计算
+ </summary>
+</member>
+<member name="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.SymplecticODEs">
+ <summary>
+ The base class of the Hamiltonian systems which can be split into the momentum update
+ ("kick") and the position update ("drift") parts.
+ (可以分解为「动量踢」与「位置漂移」两个部分的哈密顿系统基类)
+ </summary>
+ <remarks>
+ 辛几何积分器要求方程可以写成：
+ 
+ ```
+ dq/dt = G(p)       ' 漂移(drift)
+ dp/dt = F(q)       ' 踢(kick)
+ ```
+ 
+ 因此模型需要显式给出 ``F`` 与 ``G`` 两个部分，而不能从通用的 ``f(t, y)`` 之中自动
+ 推断出来。状态向量的位置分量与动量分量通过 <see cref="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.SymplecticODEs.PositionIndices"/> 与
+ <see cref="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.SymplecticODEs.MomentumIndices"/> 指定，默认取前半为位置 ``q``、后半为动量 ``p``
+ （此时状态维度必须为偶数）。
+ 
+ 该模型的 ``func`` 由 ``Kick`` 与 ``Drift`` 自动组装，因此在辛几何求解器之外，
+ 也可以直接使用 RK4 / RK45 等通用求解器对它进行积分。
+ </remarks>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.SymplecticODEs.#ctor">
+ <summary>
+ Create the symplectic model, the state variables are discovered by the reflection
+ of the ``var`` fields.(从 var 字段之中发现状态变量)
+ </summary>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.SymplecticODEs.#ctor(Microsoft.VisualBasic.Math.Calculus.Dynamics.var[])">
+ <summary>
+ Create the symplectic model from the given state variables.
+ </summary>
+ <param name="vars"></param>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.SymplecticODEs.PositionIndices">
+ <summary>
+ The state index of the positions ``q``, when this value is not presented the first
+ half of the state vector will be used.(位置分量的状态索引)
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.SymplecticODEs.MomentumIndices">
+ <summary>
+ The state index of the momenta ``p``, when this value is not presented the second
+ half of the state vector will be used.(动量分量的状态索引)
+ </summary>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.SymplecticODEs.Kick(System.Double,System.Double[],System.Double[],System.Double[])">
+ <summary>
+ The momentum update ``dp = F(q)``.(动量更新)
+ </summary>
+ <param name="t"></param>
+ <param name="q"></param>
+ <param name="p"></param>
+ <param name="dp"></param>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.SymplecticODEs.Drift(System.Double,System.Double[],System.Double[],System.Double[])">
+ <summary>
+ The position update ``dq = G(p)``.(位置更新，通常就是 ``dq = p``)
+ </summary>
+ <param name="t"></param>
+ <param name="q"></param>
+ <param name="p"></param>
+ <param name="dq"></param>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.SymplecticODEs.Positions">
+ <summary>
+ The resolved position indices of the state vector.(位置分量的索引)
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.SymplecticODEs.Momenta">
+ <summary>
+ The resolved momentum indices of the state vector.(动量分量的索引)
+ </summary>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.SymplecticODEs.EnsureSplit">
+ <summary>
+ Resolve the position/momentum split of the state vector.
+ </summary>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.SymplecticODEs.SplitSize">
+ <summary>
+ The number of the position (and momentum) components of the split state vector.
+ (位置/动量分量的个数)
+ </summary>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.SymplecticODEs.ComputeKick(System.Double,System.Double[],System.Double[])">
+ <summary>
+ Compute the momentum derivative ``F(q)`` at the given state vector.
+ </summary>
+ <param name="t"></param>
+ <param name="y"></param>
+ <param name="dp"></param>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.SymplecticODEs.ComputeDrift(System.Double,System.Double[],System.Double[])">
+ <summary>
+ Compute the position derivative ``G(p)`` at the given state vector.
+ </summary>
+ <param name="t"></param>
+ <param name="y"></param>
+ <param name="dq"></param>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.SymplecticODEs.LoadSplitedState(System.Double[])">
+ <summary>
+ Copy the position/momentum components of the given state vector into the internal
+ split buffers.
+ </summary>
+ <param name="y"></param>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.SymplecticODEs.ComputeDerivative(System.Double,System.Double[],System.Double[])">
+ <summary>
+ Assemble the derivatives from the ``Kick`` and ``Drift`` parts.
+ </summary>
+ <param name="t"></param>
+ <param name="y"></param>
+ <param name="dy"></param>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.SymplecticODEs.func(System.Double,Microsoft.VisualBasic.Math.LinearAlgebra.Vector@)">
+ <summary>
+ The generic right-hand side function: it is a fallback for the case when the array
+ based <see cref="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs.FastDerivative"/> path is disabled.
+ </summary>
+ <param name="dx"></param>
+ <param name="dy"></param>
+</member>
+<member name="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.SymplecticSolverBase">
+ <summary>
+ The base class of the symplectic (energy preserving) integrators.
+ (辛几何积分器的基类)
+ </summary>
+ <remarks>
+ 辛几何积分器只适用于可以分解为「漂移 ``dq/dt = G(p)``」与「踢 ``dp/dt = F(q)``」的
+ 哈密顿系统，因此它要求模型继承 <see cref="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.SymplecticODEs"/>；否则会在构造的时候
+ 抛出 <see cref="T:System.InvalidOperationException"/>。
+ 
+ 与显式 Runge-Kutta 方法不同，辛几何方法并不追求单步的高阶精度，而是保证离散映射
+ 的辛结构，从而在长时程积分之中保持能量有界（不出现系统性的能量漂移）。
+ </remarks>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.SymplecticSolverBase.#ctor(Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs)">
+ <summary>
+ Create the symplectic solver of the given Hamiltonian system.
+ </summary>
+ <param name="system"></param>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.SymplecticSolverBase.VerletStep(System.Double,System.Double)">
+ <summary>
+ Perform one Stormer-Verlet step: ``p += h/2·F(q)`` → ``q += h·G(p)`` →
+ ``p += h/2·F(q)``.
+ (执行一个 Verlet 步：踢-漂移-踢)
+ </summary>
+ <param name="t"></param>
+ <param name="h"></param>
+</member>
+<member name="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.StormerVerletSolver">
+ <summary>
+ The 2nd order Stormer-Verlet (leapfrog) symplectic integrator.(二阶辛几何算法)
+ </summary>
+ <remarks>
+ 二阶精度、时间可逆、辛结构保持，特别适合分子动力学与天体力学这类需要长期能量
+ 守恒的仿真。
+ </remarks>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.StormerVerletSolver.#ctor(Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs)">
+ <summary>
+ Create the Stormer-Verlet solver of the given Hamiltonian system.
+ </summary>
+ <param name="system"></param>
+</member>
+<member name="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.Yoshida4Solver">
+ <summary>
+ The 4th order Yoshida composition of the Stormer-Verlet method.(四阶吉田分解)
+ </summary>
+ <remarks>
+ 用三次 Verlet 步（步长系数 ``w1, w0, w1``）组合出四阶精度，同时保持辛结构：
+ 
+ ```
+ w1 = 1 / (2 − 2^(1/3)) ≈ 1.3512071919596578
+ w0 = −2^(1/3) / (2 − 2^(1/3)) ≈ −1.7024143839193153
+ ```
+ 
+ 每一个积分步需要 9 次「踢/漂移」求值，代价约为 Verlet 的 3 倍，但是精度提升到四阶。
+ </remarks>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.Yoshida4Solver.#ctor(Microsoft.VisualBasic.Math.Calculus.Dynamics.ODEs)">
+ <summary>
+ Create the Yoshida 4th order solver of the given Hamiltonian system.
+ </summary>
+ <param name="system"></param>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.Yoshida4Solver.Weight1">
+ <summary>
+ The step size coefficient of the first/last Verlet sub-step.
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.Yoshida4Solver.Weight0">
+ <summary>
+ The step size coefficient of the middle Verlet sub-step.
+ </summary>
+ <returns></returns>
+</member>
+<member name="T:Microsoft.VisualBasic.Math.Calculus.Dynamics.var">
+ <summary>
+ Y variable in the ODE
+ </summary>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.Dynamics.var.Index">
+ <summary>
+ index reference of this variable inside the ODEs system
+ </summary>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Dynamics.var.#ctor(Microsoft.VisualBasic.Math.Calculus.Dynamics.var)">
+ <summary>
+ Value copy
+ </summary>
+ <param name="var"></param>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Extensions.CDF(System.Func{System.Double,System.Double},Microsoft.VisualBasic.ComponentModel.Ranges.Model.DoubleRange,System.Int32,System.Double,System.Double[]@,System.Double[]@)">
+ <summary>
+ Cumulative Distribution Function via solve ODE
+ </summary>
+ <param name="p"></param>
+ <param name="range"></param>
+ <param name="resolution"></param>
+ <param name="p0"></param>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Extensions.Solve(System.Collections.Generic.IEnumerable{Microsoft.VisualBasic.Math.Calculus.Dynamics.NonlinearVar},System.ValueTuple{System.Double,System.Double,System.Double})">
+ <summary>
+ Solve the target ODEs dynamics system by using the RK4 solver.
+ </summary>
+ <param name="system"></param>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.Extensions.Let(System.Linq.Expressions.Expression{System.Func{Microsoft.VisualBasic.Math.Calculus.Dynamics.var[]}})">
+ <summary>
+ Create VisualBasic variables.(使用这个函数来进行初始化是为了在赋值的同时还对新创建的对象赋予名称，方便将结果写入数据集)
+ </summary>
+ <param name="list"></param>
+ <returns></returns>
+</member>
+<member name="T:Microsoft.VisualBasic.Math.Calculus.NamespaceDoc">
+ <summary>
+ The ordinary differential equation (ODE) solver library root: integration algorithms and the
+ dynamic system models.
+ </summary>
+</member>
+<member name="T:Microsoft.VisualBasic.Math.Calculus.ODESolver">
+ <summary>
+ Solving the Ordinary differential equation(ODE) by using the explicit Runge-Kutta
+ family methods (Euler / RK2 / RK4 / Gill) and the adaptive step size Dormand-Prince
+ RK45 method.(使用显式龙格库塔族方法求解常微分方程)
+ </summary>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.ODESolver.RK45(Microsoft.VisualBasic.Math.Calculus.ODE,System.Int32,System.Double,System.Double,System.Double,System.Double,System.Double,System.Int32,System.Int32@,System.Int32@)">
+ <summary>
+ Dormand-Prince 5(4) 自适应步长积分（标量常微分方程）
+ </summary>
+ <remarks>
+ 与 <see cref="M:Microsoft.VisualBasic.Math.Calculus.ODESolver.Eluer(Microsoft.VisualBasic.Math.Calculus.ODE,System.Int32,System.Double,System.Double)"/>、<see cref="M:Microsoft.VisualBasic.Math.Calculus.ODESolver.RK2(Microsoft.VisualBasic.Math.Calculus.ODE,System.Int32,System.Double,System.Double)"/>、<see cref="M:Microsoft.VisualBasic.Math.Calculus.ODESolver.RK4(Microsoft.VisualBasic.Math.Calculus.ODE,System.Int32,System.Double,System.Double)"/>
+ 这些固定步长方法不同，本方法通过「5 阶解与 4 阶解之差」估计局部截断误差，并自动调整
+ 步长，因此可以在解变化剧烈的区间自动加密步长、在解平缓的区间放大步长。由于 Dormand-Prince
+ 方法对具有 FSAL 性质，每一个积分步只需要 6 次函数求值。
+ 
+ 返回值仍然是等间距的输出网格 ``[a, b]`` 上的 ``n + 1`` 个采样点，变步长的结果会通过
+ 三次 Hermite 插值重采样到该网格之上，因此可以直接替换固定步长的 RK4 调用。
+ </remarks>
+ <param name="ode">The ODE model.</param>
+ <param name="n">输出网格的间隔数，结果将会含有 ``n + 1`` 个采样点</param>
+ <param name="a">积分下界</param>
+ <param name="b">积分上界</param>
+ <param name="atol">绝对误差容限</param>
+ <param name="rtol">相对误差容限</param>
+ <param name="initialStep">初始步长，小于等于零的时候自动选择</param>
+ <param name="maxSteps">最大积分步数</param>
+ <param name="numberOfSteps">实际执行的积分步数</param>
+ <param name="numberOfEvaluations">右端函数的求值次数</param>
+ <returns></returns>
+</member>
+<member name="F:Microsoft.VisualBasic.Math.Calculus.ODESolver.sqr2">
+ <summary>
+ 把根号2算出来，不在循环体内反复执行根号2，减少计算负担
+ </summary>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.ODESolver.Gill(Microsoft.VisualBasic.Math.Calculus.ODE,System.Int32,System.Double,System.Double)">
+ <summary>
+ Gill 四阶方法，与经典 RK4 同阶，但是通过特殊选取的系数将浮点舍入误差
+ 的累积降到最低，适合长时程积分。
+ 
+ 标准的 Gill 系数如下：
+ 
+ ```
+ k1 = f(t, y)
+ k2 = f(t + h/2, y + h/2 * k1)
+ k3 = f(t + h/2, y + h * (((sqr2 - 1) / 2) * k1 + ((2 - sqr2) / 2) * k2))
+ k4 = f(t + h,   y + h * (-sqr2 / 2 * k2 + (1 + sqr2 / 2) * k3))
+ y  = y + h/6 * (k1 + (2 - sqr2) * k2 + (2 + sqr2) * k3 + k4)
+ ```
+ </summary>
+ <param name="ode"></param>
+ <param name="N">积分步数，返回的结果将会含有 N + 1 个采样点(包含积分区间两端的端点)</param>
+ <param name="t0"></param>
+ <param name="tt"></param>
+</member>
+<member name="T:Microsoft.VisualBasic.Math.Calculus.ODESolver.df">
+ <summary>
+ df函数指针，微分方程 ``df = f(x,y)``
+ </summary>
+ <param name="x"></param>
+ <param name="y"></param>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.ODESolver.GetDerivative(Microsoft.VisualBasic.Math.Calculus.ODE)">
+ <summary>
+ Get the derivative function pointer from the given <see cref="T:Microsoft.VisualBasic.Math.Calculus.ODE"/> model,
+ throws a descriptive error when the model is not initialized correctly.
+ </summary>
+ <param name="ode"></param>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.ODESolver.Eluer(Microsoft.VisualBasic.Math.Calculus.ODE,System.Int32,System.Double,System.Double)">
+ <summary>
+ 欧拉法解微分方程，分块数量为n, 解的区间为[a,b], 解向量为(x,y),方程初值为(x0,y0)，ODE的结果会从x和y这两个数组指针返回
+ </summary>
+ <param name="ode"></param>
+ <param name="n">
+ 积分步数，返回的结果将会含有 n + 1 个采样点(包含积分区间两端的端点)
+ </param>
+ <param name="a"></param>
+ <param name="b"></param>
+ 
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.ODESolver.RK2(Microsoft.VisualBasic.Math.Calculus.ODE,System.Int32,System.Double,System.Double)">
+ <summary>
+ 二阶龙格库塔法解解微分方程(改进欧拉法/Heun方法)，分块数量为n, 解的区间为[a,b], 解向量为(x,y),方程初值为(x0, y0)
+ </summary>
+ <param name="ode"></param>
+ <param name="n">
+ 积分步数，返回的结果将会含有 n + 1 个采样点(包含积分区间两端的端点)
+ </param>
+ <param name="a"></param>
+ <param name="b"></param>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.ODESolver.Allocate(Microsoft.VisualBasic.Math.Calculus.ODE,System.Int32,System.Double,System.Double)">
+ <summary>
+ 申请ODE积分结果的存储空间，结果向量含有 ``n + 1`` 个采样点，并且已经写入了初值 ``y0``
+ </summary>
+ <param name="ode"></param>
+ <param name="n">积分步数</param>
+ <param name="a"></param>
+ <param name="b"></param>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.ODESolver.RK4(Microsoft.VisualBasic.Math.Calculus.ODE,System.Int32,System.Double,System.Double)">
+ <summary>
+ 四阶龙格库塔法解解微分方程(经典RK4)，分块数量为n, 解的区间为[a,b], 解向量为(x,y),方程初值为(x0, y0)
+ </summary>
+ <param name="ode"></param>
+ <param name="n">
+ 分辨率，越大越好，分辨率过低会出现误差过大的问题，分辨率越高，所需要的计算时间也越长
+ </param>
+ <param name="a"></param>
+ <param name="b"></param>
+ 
+</member>
+<member name="T:Microsoft.VisualBasic.Math.Calculus.ODE">
+ <summary>
+ Ordinary differential equation(ODE).(常微分方程的模型)
+ </summary>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.ODE.ID">
+ <summary>
+ The tag value
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.ODE.df">
+ <summary>
+ Public <see cref="T:System.Delegate"/> Function df(x As <see cref="T:System.Double"/>, y As <see cref="T:System.Double"/>) As <see cref="T:System.Double"/>
+ (从这里传递自定义的函数指针)
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.ODE.y0">
+ <summary>
+ ``x=a``的时候的y初始值
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.ODE.GetValue(System.Double,System.Double)">
+ <summary>
+ 计算函数值
+ </summary>
+ <param name="xi"></param>
+ <param name="yi"></param>
+ <returns></returns>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.ODEOutput.X">
+ <summary>
+ The sampling time points of the integration result, it contains ``n + 1`` points
+ which includes both boundaries of the integration range.
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.ODEOutput.sum">
+ <summary>
+ 最后一个结果值为积分的总和
+ </summary>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.ODEOutput.GetPointsData">
+ <summary>
+ Enumerate the ``(x, y)`` points of the integration result.
+ </summary>
+ <returns></returns>
+</member>
+<member name="T:Microsoft.VisualBasic.Math.Calculus.ODESequence">
+ <summary>
+ A numeric sequence model with exactly ``n + 1`` sampling points, the sampling 
+ grid includes both boundaries of the target range.
+ (带有精确 ``n + 1`` 个采样点的数值序列模型，采样网格包含区间的两个端点)
+ </summary>
+ <remarks>
+ 基类 <see cref="M:Microsoft.VisualBasic.Extensions.Sequence(Microsoft.VisualBasic.ComponentModel.Ranges.Model.IntRange,System.Int32)"/> 的 <see cref="M:Microsoft.VisualBasic.Text.Xml.Models.Sequence.ToArray"/> 采用
+ ``range.Enumerate(n).Take(n)`` 的语义，只会返回 ``[min, max)`` 区间上的 n 个点，
+ 末点永远达不到 ``max``；而常微分方程积分需要「n 步 + 1 个端点」共 n + 1 个采样点，
+ 故这里用精确构造的等距点数组覆盖之，保证 ``ToArray().Last = max``。
+ </remarks>
+</member>
+<member name="P:Microsoft.VisualBasic.Math.Calculus.ODESequence.Points">
+ <summary>
+ The exactly sampling points of current sequence, includes both boundaries.
+ (精确的采样点数组，包含区间两端)
+ </summary>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.ODESequence.#ctor(System.Double,System.Double,System.Int32)">
+ <summary>
+ Create a sequence that contains ``n + 1`` sampling points over the range ``[a, b]``.
+ </summary>
+ <param name="a">The lower bound of the integration range.(积分下界)</param>
+ <param name="b">The upper bound of the integration range.(积分上界)</param>
+ <param name="n">The number of integration steps.(积分步数)</param>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.ODESequence.CreatePoints(System.Double,System.Double,System.Int32)">
+ <summary>
+ Create the sampling points of the ``[a, b]`` range by ``n`` equal steps.
+ </summary>
+ <param name="a"></param>
+ <param name="b"></param>
+ <param name="n"></param>
+ <returns></returns>
+</member>
+<member name="M:Microsoft.VisualBasic.Math.Calculus.ODESequence.ToArray">
+ <summary>
+ Get the sampling points of current sequence, the last point is exactly the
+ upper bound of the range.
+ </summary>
+ <returns></returns>
+</member>
+</members>
+</doc>

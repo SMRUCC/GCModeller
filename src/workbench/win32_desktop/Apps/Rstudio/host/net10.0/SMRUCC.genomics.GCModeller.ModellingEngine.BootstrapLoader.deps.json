@@ -1,0 +1,423 @@
+{
+  "runtimeTarget": {
+    "name": ".NETCoreApp,Version=v10.0",
+    "signature": ""
+  },
+  "compilationOptions": {},
+  "targets": {
+    ".NETCoreApp,Version=v10.0": {
+      "SMRUCC.genomics.GCModeller.ModellingEngine.BootstrapLoader/10.5.9775.36927": {
+        "dependencies": {
+          "Microsoft.VisualBasic.Data.Framework": "10.8.9818.14504",
+          "Microsoft.VisualBasic.Math.Core": "10.8.9818.14504",
+          "Microsoft.VisualBasic.Runtime": "10.8.9818.14504",
+          "SMRUCC.genomics.Core": "10.5.9775.36927",
+          "SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics": "10.5.9775.36927",
+          "SMRUCC.genomics.GCModeller.ModellingEngine.Model": "10.5.9775.36927",
+          "Microsoft.VisualBasic.Data.Framework.Reference": "1.0.9818.14504",
+          "Microsoft.VisualBasic.Math.Core.Reference": "1.0.9818.14504",
+          "Microsoft.VisualBasic.Math.ODEsSolver.Reference": "1.0.9818.14504",
+          "Microsoft.VisualBasic.Runtime.Reference": "5.33.9818.14504",
+          "SMRUCC.genomics.Core.Reference": "1.0.9775.36927",
+          "SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Reference": "1.0.9775.36927",
+          "SMRUCC.genomics.GCModeller.ModellingEngine.Model.Reference": "1.0.9775.36927"
+        },
+        "runtime": {
+          "SMRUCC.genomics.GCModeller.ModellingEngine.BootstrapLoader.dll": {}
+        }
+      },
+      "System.Collections.Immutable/11.0.0": {
+        "runtime": {
+          "lib/net10.0/System.Collections.Immutable.dll": {
+            "assemblyVersion": "11.0.0.0",
+            "fileVersion": "11.0.26.53018",
+            "localPath": "System.Collections.Immutable.dll"
+          }
+        }
+      },
+      "System.Composition/11.0.0": {
+        "dependencies": {
+          "System.Composition.AttributedModel": "11.0.0",
+          "System.Composition.Convention": "11.0.0",
+          "System.Composition.Hosting": "11.0.0",
+          "System.Composition.Runtime": "11.0.0",
+          "System.Composition.TypedParts": "11.0.0"
+        }
+      },
+      "System.Composition.AttributedModel/11.0.0": {
+        "runtime": {
+          "lib/net10.0/System.Composition.AttributedModel.dll": {
+            "assemblyVersion": "11.0.0.0",
+            "fileVersion": "11.0.26.53018",
+            "localPath": "System.Composition.AttributedModel.dll"
+          }
+        }
+      },
+      "System.Composition.Convention/11.0.0": {
+        "dependencies": {
+          "System.Composition.AttributedModel": "11.0.0"
+        },
+        "runtime": {
+          "lib/net10.0/System.Composition.Convention.dll": {
+            "assemblyVersion": "11.0.0.0",
+            "fileVersion": "11.0.26.53018",
+            "localPath": "System.Composition.Convention.dll"
+          }
+        }
+      },
+      "System.Composition.Hosting/11.0.0": {
+        "dependencies": {
+          "System.Composition.Runtime": "11.0.0"
+        },
+        "runtime": {
+          "lib/net10.0/System.Composition.Hosting.dll": {
+            "assemblyVersion": "11.0.0.0",
+            "fileVersion": "11.0.26.53018",
+            "localPath": "System.Composition.Hosting.dll"
+          }
+        }
+      },
+      "System.Composition.Runtime/11.0.0": {
+        "runtime": {
+          "lib/net10.0/System.Composition.Runtime.dll": {
+            "assemblyVersion": "11.0.0.0",
+            "fileVersion": "11.0.26.53018",
+            "localPath": "System.Composition.Runtime.dll"
+          }
+        }
+      },
+      "System.Composition.TypedParts/11.0.0": {
+        "dependencies": {
+          "System.Composition.AttributedModel": "11.0.0",
+          "System.Composition.Hosting": "11.0.0",
+          "System.Composition.Runtime": "11.0.0"
+        },
+        "runtime": {
+          "lib/net10.0/System.Composition.TypedParts.dll": {
+            "assemblyVersion": "11.0.0.0",
+            "fileVersion": "11.0.26.53018",
+            "localPath": "System.Composition.TypedParts.dll"
+          }
+        }
+      },
+      "System.Formats.Nrbf/11.0.0": {
+        "dependencies": {
+          "System.Reflection.Metadata": "11.0.0"
+        },
+        "runtime": {
+          "lib/net10.0/System.Formats.Nrbf.dll": {
+            "assemblyVersion": "11.0.0.0",
+            "fileVersion": "11.0.26.53018",
+            "localPath": "System.Formats.Nrbf.dll"
+          }
+        }
+      },
+      "System.Reflection.Metadata/11.0.0": {
+        "dependencies": {
+          "System.Collections.Immutable": "11.0.0"
+        },
+        "runtime": {
+          "lib/net10.0/System.Reflection.Metadata.dll": {
+            "assemblyVersion": "11.0.0.0",
+            "fileVersion": "11.0.26.53018",
+            "localPath": "System.Reflection.Metadata.dll"
+          }
+        }
+      },
+      "System.Resources.Extensions/11.0.0": {
+        "dependencies": {
+          "System.Formats.Nrbf": "11.0.0"
+        },
+        "runtime": {
+          "lib/net10.0/System.Resources.Extensions.dll": {
+            "assemblyVersion": "11.0.0.0",
+            "fileVersion": "11.0.26.53018",
+            "localPath": "System.Resources.Extensions.dll"
+          }
+        }
+      },
+      "Microsoft.VisualBasic.Data.Framework/10.8.9818.14504": {
+        "dependencies": {
+          "Microsoft.VisualBasic.Runtime": "10.8.9818.14504"
+        },
+        "runtime": {
+          "Microsoft.VisualBasic.Data.Framework.dll": {
+            "fileVersion": "0.0.0.0"
+          }
+        }
+      },
+      "Microsoft.VisualBasic.Math.Core/10.8.9818.14504": {
+        "dependencies": {
+          "Microsoft.VisualBasic.Runtime": "10.8.9818.14504"
+        },
+        "runtime": {
+          "Microsoft.VisualBasic.Math.Core.dll": {
+            "fileVersion": "0.0.0.0"
+          }
+        }
+      },
+      "Microsoft.VisualBasic.Math.ODEsSolver/10.8.9818.14504": {
+        "dependencies": {
+          "Microsoft.VisualBasic.Math.Core": "10.8.9818.14504",
+          "Microsoft.VisualBasic.Runtime": "10.8.9818.14504"
+        },
+        "runtime": {
+          "Microsoft.VisualBasic.Math.ODEsSolver.dll": {
+            "fileVersion": "0.0.0.0"
+          }
+        }
+      },
+      "Microsoft.VisualBasic.Runtime/10.8.9818.14504": {
+        "dependencies": {
+          "System.Composition": "11.0.0",
+          "System.Resources.Extensions": "11.0.0"
+        },
+        "runtime": {
+          "Microsoft.VisualBasic.Runtime.dll": {
+            "fileVersion": "0.0.0.0"
+          }
+        }
+      },
+      "SMRUCC.genomics.Core/10.5.9775.36927": {
+        "dependencies": {
+          "Microsoft.VisualBasic.Data.Framework": "10.8.9818.14504",
+          "Microsoft.VisualBasic.Runtime": "10.8.9818.14504",
+          "System.Resources.Extensions": "11.0.0"
+        },
+        "runtime": {
+          "SMRUCC.genomics.Core.dll": {
+            "fileVersion": "0.0.0.0"
+          }
+        }
+      },
+      "SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics/10.5.9775.36927": {
+        "dependencies": {
+          "Microsoft.VisualBasic.Math.Core": "10.8.9818.14504",
+          "Microsoft.VisualBasic.Math.ODEsSolver": "10.8.9818.14504",
+          "Microsoft.VisualBasic.Runtime": "10.8.9818.14504",
+          "SMRUCC.genomics.Core": "10.5.9775.36927"
+        },
+        "runtime": {
+          "SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.dll": {
+            "fileVersion": "0.0.0.0"
+          }
+        }
+      },
+      "SMRUCC.genomics.GCModeller.ModellingEngine.Model/10.5.9775.36927": {
+        "dependencies": {
+          "Microsoft.VisualBasic.Math.Core": "10.8.9818.14504",
+          "Microsoft.VisualBasic.Runtime": "10.8.9818.14504",
+          "SMRUCC.genomics.Core": "10.5.9775.36927"
+        },
+        "runtime": {
+          "SMRUCC.genomics.GCModeller.ModellingEngine.Model.dll": {
+            "fileVersion": "0.0.0.0"
+          }
+        }
+      },
+      "Microsoft.VisualBasic.Data.Framework.Reference/1.0.9818.14504": {
+        "runtime": {
+          "Microsoft.VisualBasic.Data.Framework.dll": {
+            "assemblyVersion": "1.0.9818.14504",
+            "fileVersion": "1.0.9818.14504"
+          }
+        }
+      },
+      "Microsoft.VisualBasic.Math.Core.Reference/1.0.9818.14504": {
+        "runtime": {
+          "Microsoft.VisualBasic.Math.Core.dll": {
+            "assemblyVersion": "1.0.9818.14504",
+            "fileVersion": "1.0.9818.14504"
+          }
+        }
+      },
+      "Microsoft.VisualBasic.Math.ODEsSolver.Reference/1.0.9818.14504": {
+        "runtime": {
+          "Microsoft.VisualBasic.Math.ODEsSolver.dll": {
+            "assemblyVersion": "1.0.9818.14504",
+            "fileVersion": "1.0.9818.14504"
+          }
+        }
+      },
+      "Microsoft.VisualBasic.Runtime.Reference/5.33.9818.14504": {
+        "runtime": {
+          "Microsoft.VisualBasic.Runtime.dll": {
+            "assemblyVersion": "5.33.9818.14504",
+            "fileVersion": "5.33.9818.14504"
+          }
+        }
+      },
+      "SMRUCC.genomics.Core.Reference/1.0.9775.36927": {
+        "runtime": {
+          "SMRUCC.genomics.Core.dll": {
+            "assemblyVersion": "1.0.9775.36927",
+            "fileVersion": "1.0.9775.36927"
+          }
+        }
+      },
+      "SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Reference/1.0.9775.36927": {
+        "runtime": {
+          "SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.dll": {
+            "assemblyVersion": "1.0.9775.36927",
+            "fileVersion": "1.0.9775.36927"
+          }
+        }
+      },
+      "SMRUCC.genomics.GCModeller.ModellingEngine.Model.Reference/1.0.9775.36927": {
+        "runtime": {
+          "SMRUCC.genomics.GCModeller.ModellingEngine.Model.dll": {
+            "assemblyVersion": "1.0.9775.36927",
+            "fileVersion": "1.0.9775.36927"
+          }
+        }
+      }
+    }
+  },
+  "libraries": {
+    "SMRUCC.genomics.GCModeller.ModellingEngine.BootstrapLoader/10.5.9775.36927": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "System.Collections.Immutable/11.0.0": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-Z3pTTvMGhsThIfPDboJDwBY+yCqfNCpYyL4fcPCNo4rVYhlS7Kmg4nkABanRYRSVDPZ3qiXPdGymBzMDuawPNg==",
+      "path": "system.collections.immutable/11.0.0",
+      "hashPath": "system.collections.immutable.11.0.0.nupkg.sha512"
+    },
+    "System.Composition/11.0.0": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-8mXPqv9vCfuuuQej/X2TjzODbBI0cl6YIfiRtmdNECQACRgX6DX+2yl2udRQe6agRbO9aQ3bnZcs4L3RVg85Qw==",
+      "path": "system.composition/11.0.0",
+      "hashPath": "system.composition.11.0.0.nupkg.sha512"
+    },
+    "System.Composition.AttributedModel/11.0.0": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-1+6X/QEpzGG+yPlog8d2JgIAkB9pbUq6cmeTH4ai6+Q7xDWDmmncXx+0LVRLCy4Rt4YPJeTHJHK31V6NjH2NFA==",
+      "path": "system.composition.attributedmodel/11.0.0",
+      "hashPath": "system.composition.attributedmodel.11.0.0.nupkg.sha512"
+    },
+    "System.Composition.Convention/11.0.0": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-S2YF1ZBKYnO/z6qNZ2xcLqOVVHVmSUnLMXFb+ONaGxbvzwdvqCSgyINBBi8/hgLt+4rOO+sSUT2k7yS32bzV+g==",
+      "path": "system.composition.convention/11.0.0",
+      "hashPath": "system.composition.convention.11.0.0.nupkg.sha512"
+    },
+    "System.Composition.Hosting/11.0.0": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-3mAaVfCal4n80oKu2GU4RayUHrWuNG3J6xRXkr9tDNGyx5Of3Z0gHCQHTeVUGWV2eWZLadrKbcwXSWmI6FnHwQ==",
+      "path": "system.composition.hosting/11.0.0",
+      "hashPath": "system.composition.hosting.11.0.0.nupkg.sha512"
+    },
+    "System.Composition.Runtime/11.0.0": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-InRTWw3qSt13W05uA+ERzq8mEgb7qp7cW1yHJ5/249bdOFArRSoN+fiRKU5TZiC0c4EzsbDZILkE+kllVByvxw==",
+      "path": "system.composition.runtime/11.0.0",
+      "hashPath": "system.composition.runtime.11.0.0.nupkg.sha512"
+    },
+    "System.Composition.TypedParts/11.0.0": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-CgibOd7K+NThvpafNLMRX+lR0QL56Ebyc83zM+mlzT6QgUh5J6z1L9MSk+5aTnUjQSPhRDxNF0ynp8DokLeNqA==",
+      "path": "system.composition.typedparts/11.0.0",
+      "hashPath": "system.composition.typedparts.11.0.0.nupkg.sha512"
+    },
+    "System.Formats.Nrbf/11.0.0": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-y74qN1fv91s5+A3a3or4zpAI93l8HE5hJ9aTZlbH6zq7f3tF19luVZAwgk4UAsZ17WUFWU7MyJKDFzjpY/9h3Q==",
+      "path": "system.formats.nrbf/11.0.0",
+      "hashPath": "system.formats.nrbf.11.0.0.nupkg.sha512"
+    },
+    "System.Reflection.Metadata/11.0.0": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-6mLHh96MZR4PJbNH8dUOjCkYWLR7N4FYseSjqGIgEYj8so3j1CvQTpTjouI2jInKnJYSGYLFHwdQEJtMKWvlQQ==",
+      "path": "system.reflection.metadata/11.0.0",
+      "hashPath": "system.reflection.metadata.11.0.0.nupkg.sha512"
+    },
+    "System.Resources.Extensions/11.0.0": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-lqGMnpPZ/Iikqllh8m9645FTTameoSMAwrtkYR9kz8KMBhBvjXOEUn/hmSdzZ8GJwMgQeUBAiT597N97ka+fkQ==",
+      "path": "system.resources.extensions/11.0.0",
+      "hashPath": "system.resources.extensions.11.0.0.nupkg.sha512"
+    },
+    "Microsoft.VisualBasic.Data.Framework/10.8.9818.14504": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "Microsoft.VisualBasic.Math.Core/10.8.9818.14504": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "Microsoft.VisualBasic.Math.ODEsSolver/10.8.9818.14504": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "Microsoft.VisualBasic.Runtime/10.8.9818.14504": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "SMRUCC.genomics.Core/10.5.9775.36927": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics/10.5.9775.36927": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "SMRUCC.genomics.GCModeller.ModellingEngine.Model/10.5.9775.36927": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "Microsoft.VisualBasic.Data.Framework.Reference/1.0.9818.14504": {
+      "type": "reference",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "Microsoft.VisualBasic.Math.Core.Reference/1.0.9818.14504": {
+      "type": "reference",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "Microsoft.VisualBasic.Math.ODEsSolver.Reference/1.0.9818.14504": {
+      "type": "reference",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "Microsoft.VisualBasic.Runtime.Reference/5.33.9818.14504": {
+      "type": "reference",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "SMRUCC.genomics.Core.Reference/1.0.9775.36927": {
+      "type": "reference",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Reference/1.0.9775.36927": {
+      "type": "reference",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "SMRUCC.genomics.GCModeller.ModellingEngine.Model.Reference/1.0.9775.36927": {
+      "type": "reference",
+      "serviceable": false,
+      "sha512": ""
+    }
+  }
+}

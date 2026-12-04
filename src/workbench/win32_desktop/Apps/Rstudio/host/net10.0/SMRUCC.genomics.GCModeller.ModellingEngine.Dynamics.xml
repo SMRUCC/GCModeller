@@ -1,0 +1,1486 @@
+﻿<?xml version="1.0"?>
+<doc>
+<assembly>
+<name>
+SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics
+</name>
+</assembly>
+<members>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.AminoAcid.A">
+ <summary>
+ L-Alanine
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.AminoAcid.R">
+ <summary>
+ L-Arginine
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.AminoAcid.N">
+ <summary>
+ L-Asparagine
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.AminoAcid.D">
+ <summary>
+ L-Aspartic acid
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.AminoAcid.C">
+ <summary>
+ L-Cysteine
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.AminoAcid.E">
+ <summary>
+ L-Glutamic acid
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.AminoAcid.Q">
+ <summary>
+ L-Glutamine
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.AminoAcid.G">
+ <summary>
+ Glycine
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.AminoAcid.H">
+ <summary>
+ L-Histidine
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.AminoAcid.I">
+ <summary>
+ L-Isoleucine
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.AminoAcid.L">
+ <summary>
+ L-Leucine
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.AminoAcid.K">
+ <summary>
+ L-Lysine
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.AminoAcid.M">
+ <summary>
+ L-Methionine
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.AminoAcid.F">
+ <summary>
+ L-Phenylalanine
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.AminoAcid.P">
+ <summary>
+ L-Proline
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.AminoAcid.S">
+ <summary>
+ L-Serine
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.AminoAcid.T">
+ <summary>
+ L-Threonine
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.AminoAcid.W">
+ <summary>
+ L-Tryptophan
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.AminoAcid.Y">
+ <summary>
+ L-Tyrosine
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.AminoAcid.V">
+ <summary>
+ L-Valine
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.AminoAcid.U">
+ <summary>
+ L-Selenocysteine
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.AminoAcid.O">
+ <summary>
+ L-Pyrrolysine
+ </summary>
+ <returns></returns>
+</member>
+<member name="T:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.CellContext">
+ <summary>
+ define the x0 status of the cell for run the simulation
+ </summary>
+ 
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.CellContext.status">
+ <summary>
+ [molecule => initial context status]
+ </summary>
+ <returns></returns>
+</member>
+<member name="T:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.DbContextMapping">
+ <summary>
+ 不同数据库(MetaCyc / BioCyc / KEGG)的分子实体编号映射。
+ 
+ 模拟引擎内部只使用「语义角色」(water / glucose / ammonium ...)，
+ 由本模块把这些角色翻译成目标数据库之中的化合物编号。
+ </summary>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.DbContextMapping.MetaCyc(System.Collections.Generic.IEnumerable{System.String},System.Double)">
+ <summary>
+ 
+ </summary>
+ <param name="allCompounds"></param>
+ <param name="initMass">NaN for random value</param>
+ <returns></returns>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.DbContextMapping.BioCyc(System.Collections.Generic.IEnumerable{System.String},System.Double)">
+ <summary>
+ BioCyc(EcoCyc)数据库的实体映射。
+ 
+ EcoCyc 与 MetaCyc 的化合物编号同源，因此直接复用 <see cref="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.DbContextMapping.MetaCyc(System.Collections.Generic.IEnumerable{System.String},System.Double)"/> 的定义。
+ </summary>
+ <param name="allCompounds"></param>
+ <param name="initMass">NaN for random value</param>
+ <returns></returns>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.DbContextMapping.KEGG(System.Collections.Generic.IEnumerable{System.String},System.Double)">
+ <summary>
+ Get the KEGG compound <see cref="T:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.Definition"/>
+ </summary>
+ <param name="initMass">
+ NaN for random value
+ </param>
+ <returns></returns>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.DbContextMapping.MetaCycMedium">
+ <summary>
+ 默认的基础培养基配方(MetaCyc 编号，浓度单位 mM)。
+ 
+ 只包含无机盐、碳源、氮源与微量元素，不含维生素与氨基酸 —— 后者由用户通过
+ 培养基 csv 文件补充；模型之中不存在的编号会在初始化的时候被自动过滤掉。
+ </summary>
+ <returns></returns>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.DbContextMapping.KeggMedium">
+ <summary>
+ 默认的基础培养基配方(KEGG 编号，浓度单位 mM)
+ </summary>
+ <returns></returns>
+</member>
+<member name="T:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.Definition">
+ <summary>
+ The definition for the mass environment for run the simulation, use for context mapping across database
+ </summary>
+ <remarks>
+ 因为物质编号可能会来自于不同的数据库，所以会需要使用这个对象将一些关键的物质映射为计算引擎所能够被识别的对象
+ </remarks>
+ 
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.Definition.ATP">
+ <summary>
+ 
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.Definition.Water">
+ <summary>
+ 
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.Definition.NucleicAcid">
+ <summary>
+ nucleotide metabolite id mapping for construct of the RNA molecule in the transcription process.
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.Definition.AminoAcid">
+ <summary>
+ amino acid metabolite id mapping for construct of the polypeptide in translation process
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.Definition.GenericCompounds">
+ <summary>
+ define the id mapping to some general compounds
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.Definition.CultureMediumComponents">
+ <summary>
+ 默认培养基配方。
+ 
+ 一个组分由「角色(role) + 数据库化合物编号(id) + 默认浓度(mM)」构成，
+ 因此同一个配方可以在 MetaCyc / BioCyc / KEGG 之间切换而无需改动调用代码。
+ 模拟程序在未指定培养基文件的时候，会按本表初始化胞外环境，并且只保留
+ 模型之中真实存在的化合物编号。
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.Definition.Ions">
+ <summary>
+ 矿物离子映射：<c>[离子符号 => 化合物编号]</c>
+ 
+ 常用键：K、Na、Mg、Ca、Cl、Fe2、Fe3、Zn、Mn、Cu、Co、Ni、Mo、H、OH
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.Definition.Cofactors">
+ <summary>
+ 氧化还原载体与酶辅因子映射：<c>[辅因子名称 => 化合物编号]</c>
+ 
+ 常用键：NAD、NADH、NADP、NADPH、FAD、FADH2、CO-A、ACETYL-COA、
+ THIAMINE-PP、PYRIDOXAL-P、COBALAMIN
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.Definition.WasteProducts">
+ <summary>
+ 分泌产物 / 废物映射：<c>[产物名称 => 化合物编号]</c>
+ 
+ 常用键：CO2、HCO3、LACTATE、ETHANOL、FORMATE、ACETATE、H2、H2S、NH3
+ </summary>
+ <returns></returns>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.Definition.GetIon(System.String)">
+ <summary>
+ 按离子符号读取化合物编号（不存在时返回 Nothing）
+ </summary>
+ <param name="symbol"></param>
+ <returns></returns>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.Definition.GetCofactor(System.String)">
+ <summary>
+ 按辅因子名称读取化合物编号（不存在时返回 Nothing）
+ </summary>
+ <param name="name"></param>
+ <returns></returns>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.Definition.GetWasteProduct(System.String)">
+ <summary>
+ 按产物名称读取化合物编号（不存在时返回 Nothing）
+ </summary>
+ <param name="name"></param>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.Definition.CultureMedium">
+ <summary>
+ the compartment id of the Culture medium
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.Definition.context">
+ <summary>
+ define of the cell initial status.
+ </summary>
+ <returns>
+ [cell_id => [metabolite => content data]]
+ </returns>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.Definition.LoadIni(System.String)">
+ <summary>
+ 从 ini 文件加载上下文映射定义
+ </summary>
+ <param name="file">
+ ini 文件路径。为空或者文件不存在的时候返回 <c>Nothing</c>，
+ 由调用方决定使用哪一个数据库的内置映射作为回退
+ </param>
+ <returns></returns>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.Definition.SaveIni(System.String)">
+ <summary>
+ Save to ini file
+ </summary>
+ <param name="file"></param>
+ <returns></returns>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.Definition.GetInfinitySource">
+ <summary>
+ 无限来源的物质：这些物质在模拟过程之中不会被消耗殆尽
+ （水、氧气、二氧化碳以及氨/铵）。
+ </summary>
+ <returns></returns>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.Definition.GenericEnumerator">
+ <summary>
+ 枚举定义之中所引用的全部化合物编号（自动去重）
+ </summary>
+ <returns></returns>
+</member>
+<member name="T:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.MediumComponent">
+ <summary>
+ 培养基配方之中的一个组分。
+ 
+ 该对象把「培养基的角色」与「某个数据库之中的化合物编号」以及「默认浓度」绑定在一起，
+ 从而让同一个配方可以跨数据库(MetaCyc / BioCyc / KEGG)复用：
+ 
+ <c>role</c> 是稳定的语义键(例如 glucose / ammonium / phosphate)，
+ <c>id</c> 才是具体数据库之中的编号(例如 GLC / C00031)。
+ </summary>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.MediumComponent.role">
+ <summary>
+ 组分在培养基之中所扮演的角色，例如 ``glucose``、``ammonium``、``phosphate``
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.MediumComponent.id">
+ <summary>
+ 该组分在目标数据库之中的化合物编号
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.MediumComponent.concentration">
+ <summary>
+ 默认浓度(mM)。小于等于 0 的组分不会出现在默认培养基之中
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.NucleicAcid.A">
+ <summary>
+ 
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.NucleicAcid.U">
+ <summary>
+ 
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.NucleicAcid.G">
+ <summary>
+ 
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.NucleicAcid.C">
+ <summary>
+ 
+ </summary>
+ <returns></returns>
+</member>
+<member name="T:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.GeneralCompound">
+ <summary>
+ Role of the general compound
+ </summary>
+</member>
+<member name="T:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.Transmembrane">
+ <summary>
+ 
+ </summary>
+ 
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.Transmembrane.passive">
+ <summary>
+ Defines the compound unique id set as the passive transmembrane in the simulation
+ </summary>
+ <returns>an array of the target compound unique id</returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.Transmembrane.permeability">
+ <summary>
+ 逐物质的被动通透系数(0~1)。
+ 
+ 出现在本表之中的物质即使没有列在 <see cref="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.Transmembrane.passive"/> 之中，也被视为可被动通透；
+ 未出现在本表、同时也没有列出名称的物质默认不可被动通透(返回 0)。
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.Transmembrane.defaultPermeability">
+ <summary>
+ 列在 <see cref="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.Transmembrane.passive"/> 之中但没有显式系数的物质所使用的缺省通透系数
+ </summary>
+ <returns></returns>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.Transmembrane.PermeabilityOf(System.String)">
+ <summary>
+ 某个化合物的被动通透系数：0 表示不可被动通透
+ </summary>
+ <param name="id">化合物的唯一编号</param>
+ <returns></returns>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.Transmembrane.ClampPermeability(System.Double)">
+ <summary>
+ 把通透系数钳制到 [0, 1]，并过滤 NaN
+ </summary>
+ <param name="value"></param>
+ <returns></returns>
+</member>
+<member name="T:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.FluxBaseline">
+ <summary>
+ The baseline value of the flux controls and dynamics
+ </summary>
+ <remarks>
+ adjust the kinetics parameters at here
+ </remarks>
+ 
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.FluxBaseline.transcriptionBaseline">
+ <summary>
+ min rate of the transcription of gene template to RNA
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.FluxBaseline.transcriptionCapacity">
+ <summary>
+ the max capacity of the transcription process
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.FluxBaseline.translationCapacity">
+ <summary>
+ 对于翻译过程，因为需要有核糖体来介导，所以就不设置最低下限了
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.FluxBaseline.tRNAChargeBaseline">
+ <summary>
+ min kinetic rate for tRNA charged with amino acid
+ </summary>
+ <returns></returns>
+</member>
+<member name="T:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.Status">
+ <summary>
+ 细胞状态定义
+ </summary>
+ <remarks>
+ 在这里应该是通过各种代谢物分子之间的浓度相对百分比来定义诸如死亡或者细胞分裂之类的状态？
+ </remarks>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.Status.name">
+ <summary>
+ 状态名称
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.Status.definition">
+ <summary>
+ 当虚拟细胞反应容器<see cref="T:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Vessel"/>中的<see cref="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Vessel.MassEnvironment"/>浓度
+ 百分比接近于这个向量的百分比的时候就认为<see cref="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions.Status.name"/>状态或者细胞活动事件发生了
+ </summary>
+ <returns></returns>
+</member>
+<member name="T:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.EnvirClone">
+ <summary>
+ Clone helper for <see cref="T:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Vessel"/>
+ </summary>
+</member>
+<member name="T:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Boundary">
+ <summary>
+ the reaction flux dynamics bounds range
+ </summary>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Boundary.reverse">
+ <summary>
+ 反向的上限为零的售后表示不可逆反应
+ </summary>
+ <returns></returns>
+</member>
+<member name="T:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Channel">
+ <summary>
+ Biological flux object model, the reaction channel.
+ 
+ (反应过程通道)
+ </summary>
+ <remarks>
+ make flux dynamics association between a set of metabolite mass <see cref="T:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Variable"/>.
+ the flux dynamics could be affects via the environment <see cref="T:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Controls"/>. dynamics
+ of the reaction flux was contraint via the <see cref="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Channel.bounds"/> range.
+ </remarks>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Channel.bounds">
+ <summary>
+ 因为细胞微环境内的容量很小，没有办法使整个反应过程以很大的速率来进行
+ 在这里设置反应的正反过程这两个方向上的上下限？
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Channel.direct">
+ <summary>
+ 在衡量了<see cref="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Channel.forward"/>和<see cref="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Channel.reverse"/>的效应大小之后，当前的反应的方向
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Channel.name">
+ <summary>
+ the debug name
+ </summary>
+ <returns></returns>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Channel.CoverLeft(System.Collections.Generic.Dictionary{System.String,System.Double},System.Double)">
+ <summary>
+ 
+ </summary>
+ <param name="shares">事件并行化模拟因子</param>
+ <param name="regulation"></param>
+ <returns></returns>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Channel.CoverRight(System.Collections.Generic.Dictionary{System.String,System.Double},System.Double)">
+ <summary>
+ 
+ </summary>
+ <param name="shares">事件并行化模拟因子</param>
+ <param name="regulation"></param>
+ <returns></returns>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Channel.minimalUnit(System.Collections.Generic.Dictionary{System.String,System.Double},System.Collections.Generic.IEnumerable{SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Variable},System.Double,System.Double)">
+ <summary>
+ 得到当前的物质内容所能够支撑的最小反应单位
+ </summary>
+ <param name="factors"></param>
+ <param name="regulation"></param>
+ <returns></returns>
+</member>
+<member name="T:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Directions">
+ <summary>
+ 反应过程的方向
+ </summary>
+</member>
+<member name="F:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Directions.stop">
+ <summary>
+ 反应过程将不会发生
+ </summary>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Extensions.ToString(SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Channel)">
+ <summary>
+ string debug view
+ </summary>
+ <param name="reaction"></param>
+ <returns></returns>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Extensions.jsonView(SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Channel)">
+ <summary>
+ json string of <see cref="T:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.FluxEdge"/>
+ </summary>
+ <param name="flux"></param>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.FluxEdge.regulation">
+ <summary>
+ regulation or enzyme catalysis
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.FluxEdge.name">
+ <summary>
+ the name of this biological process, used for debug used
+ </summary>
+ <returns></returns>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.FluxEdge.FactorIds">
+ <summary>
+ populate all related factor in current flux model:
+ 
+ left + right + regulation
+ </summary>
+ <returns></returns>
+</member>
+<member name="T:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.AdditiveControls">
+ <summary>
+ 基于累加效应的动力学模型
+ 
+ 这个模型可能比较适用于基因表达过程的简略建模
+ </summary>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.AdditiveControls.coefficient">
+ <summary>
+ 计算出当前的调控效应单位
+ </summary>
+ <returns></returns>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.AdditiveControls.op_Implicit(System.Double)~SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.AdditiveControls">
+ <summary>
+ 这个反应在当前方向上是自然发生的，速率为<see cref="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Controls.baseline"/>
+ </summary>
+ <param name="base"></param>
+ <returns></returns>
+ 
+</member>
+<member name="T:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Controls">
+ <summary>
+ 对反应过程的某一个方向的控制效应
+ </summary>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Controls.coefficient">
+ <summary>
+ the regulation coefficient factor based on various related regulation factors
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Controls.baseline">
+ <summary>
+ 没有任何调控的时候的基准反应单位，因为有些过程是不需要调控以及催化的
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Controls.inhibition">
+ <summary>
+ 如果抑制的总量大于激活的总量，那么这个调控的反应过程将不会进行
+ </summary>
+ <returns></returns>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Controls.op_Explicit(SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Controls)~System.Double">
+ <summary>
+ Convert the control model as coefficient factor number
+ </summary>
+ <param name="ctl"></param>
+ <returns></returns>
+</member>
+<member name="T:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.KineticsControls">
+ <summary>
+ 主要是应用于酶促动力学反应过程的计算
+ </summary>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.KineticsControls.coefficient">
+ <summary>
+ 计算出当前的调控效应单位
+ </summary>
+ <returns></returns>
+</member>
+<member name="F:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.KineticsControls.lambda">
+ <summary>
+ lambda function
+ </summary>
+</member>
+<member name="F:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.KineticsControls.pars">
+ <summary>
+ debug view of the kinetics function parameters
+ </summary>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.KineticsControls.parameters">
+ <summary>
+ get kinetics parameter mass reference names
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.KineticsOverlapsControls.parameters">
+ <summary>
+ get kinetics parameter mass reference names
+ </summary>
+ <returns></returns>
+</member>
+<member name="T:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.ProfileControls">
+ <summary>
+ 主要是应用于温度和ph值对蛋白变性过程的影响的动力学建模
+ </summary>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.CompartTable.Keys">
+ <summary>
+ get a collection of the cellular compartment id
+ </summary>
+ <returns></returns>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.CompartTable.variable(System.String,System.String,System.Double)">
+ <summary>
+ Create a mass factor link to the current mass environment
+ </summary>
+ <param name="mass"></param>
+ <param name="coefficient"></param>
+ <returns></returns>
+</member>
+<member name="T:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Factor">
+ <summary>
+ A mass factor(molecule entity) insdie the simulator runtime environment
+ </summary>
+ <remarks>
+ 一个变量因子，这个对象主要是用于存储值
+ </remarks>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Factor.ID">
+ <summary>
+ the unique reference id of current molecule
+ </summary>
+ <returns></returns>
+ <remarks>
+ this unique instance id usually be in format like: ``id@compart_id``
+ </remarks>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Factor.role">
+ <summary>
+ 分子角色
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Factor.name">
+ <summary>
+ the molecule entity name, just used for debug view
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Factor.cellular_compartment">
+ <summary>
+ the cellular compartment id reference of this molecule entity
+ </summary>
+ <returns></returns>
+</member>
+<member name="F:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Factor.m_mass">
+ <summary>
+ this mass factor value
+ </summary>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Factor.#ctor(SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Factor)">
+ <summary>
+ make value copy of the mass factor model
+ </summary>
+ <param name="copy"></param>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Factor.#ctor(System.String,SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.MassRoles,System.String)">
+ <summary>
+ create a new mass factor inside the runtime environment with value assigned ZERO.
+ </summary>
+ <param name="id$"></param>
+ <param name="role"></param>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Factor.reset(System.Double)">
+ <summary>
+ reset the mass value to a given <paramref name="value"/> number.
+ </summary>
+ <param name="value"></param>
+</member>
+<member name="T:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.MassDynamics">
+ <summary>
+ Convert <see cref="T:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Channel"/> matrix to mass equations
+ </summary>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.MassDynamics.Name">
+ <summary>
+ <see cref="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Factor.ID"/>
+ </summary>
+ <returns></returns>
+</member>
+<member name="F:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.MassDynamics.factors">
+ <summary>
+ 这个因子向量是相对于反应过程从左到右而言的
+ </summary>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.MassDynamics.PopulateDynamics(SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Vessel,System.Double)">
+ <summary>
+ create dynamics equation for RK4 ODEs solver
+ </summary>
+ <param name="env"></param>
+ <returns></returns>
+</member>
+<member name="T:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.MassRoles">
+ <summary>
+ 物质的角色分类类型
+ </summary>
+</member>
+<member name="F:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.MassRoles.gene">
+ <summary>
+ gene template of the RNA molecules, usually be a constant 1, binding to unchanged.
+ </summary>
+</member>
+<member name="F:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.MassRoles.mRNA">
+ <summary>
+ realtime gene instance molecule, could be translate to protein
+ </summary>
+</member>
+<member name="F:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.MassRoles.tRNA">
+ <summary>
+ realtime gene instance molecule
+ </summary>
+</member>
+<member name="F:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.MassRoles.rRNA">
+ <summary>
+ realtime gene instance molecule,
+ </summary>
+</member>
+<member name="F:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.MassRoles.RNA">
+ <summary>
+ realtime gene instance molecule, other RNA molecules
+ </summary>
+</member>
+<member name="F:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.MassRoles.polypeptide">
+ <summary>
+ realtime gene instance molecule,
+ </summary>
+</member>
+<member name="F:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.MassRoles.protein">
+ <summary>
+ realtime gene instance molecule, 蛋白包括单体蛋白或者复合物蛋白
+ </summary>
+</member>
+<member name="F:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.MassRoles.compound">
+ <summary>
+ metabolite instance molecule object. 小分子化合物
+ </summary>
+</member>
+<member name="F:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.MassRoles.status">
+ <summary>
+ mapping to the cell status view: <see cref="T:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.StatusMapFactor"/>
+ </summary>
+</member>
+<member name="T:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.MassTable">
+ <summary>
+ the cellular mass environment 
+ </summary>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.MassTable.GetMassValues">
+ <summary>
+ make a snapshot of current mass environment
+ </summary>
+ <returns></returns>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.MassTable.SetDefaultCompartmentId(System.String)">
+ <summary>
+ set current mass environment its <see cref="F:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.MassTable.defaultCompartment"/> label as given input <paramref name="id"/>.
+ </summary>
+ <param name="id"></param>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.MassTable.Delete(System.String)">
+ <summary>
+ delete metabolites from all compartment
+ </summary>
+ <param name="key"></param>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.MassTable.GetRole(SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.MassRoles)">
+ <summary>
+ filter all molecules with a specific <see cref="T:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.MassRoles"/> filter condition.
+ </summary>
+ <param name="role"></param>
+ <returns></returns>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.MassTable.variables(System.Collections.Generic.IEnumerable{SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Variable},System.Double,System.String)">
+ <summary>
+ refresh and make copy of the mass factor data to the simulator core links
+ </summary>
+ <param name="compounds"></param>
+ <param name="factor"></param>
+ <param name="compart_id"></param>
+ <returns></returns>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.MassTable.variables(System.Collections.Generic.IEnumerable{SMRUCC.genomics.ComponentModel.EquaionModel.DefaultTypes.CompoundSpecieReference},Microsoft.VisualBasic.ComponentModel.Collection.Index{System.String})">
+ <summary>
+ create molecule variable in the flux model
+ </summary>
+ <param name="compounds"></param>
+ <param name="templates"></param>
+ <returns></returns>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.MassTable.variable(System.String,System.String,System.Double)">
+ <summary>
+ Create a mass factor link to the current mass environment
+ </summary>
+ <param name="mass"></param>
+ <param name="coefficient"></param>
+ <returns></returns>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.MassTable.Exists(System.String,System.String)">
+ <summary>
+ check whether the specific mass entity exists inside the current mass environment
+ </summary>
+ <param name="mass_id"></param>
+ <param name="compart_id"></param>
+ <returns></returns>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.MassTable.GetByKey(System.Collections.Generic.IEnumerable{System.String},System.String)">
+ <summary>
+ 
+ </summary>
+ <param name="keys">a collection of the molecule mass id</param>
+ <param name="compart_id"></param>
+ <returns></returns>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.MassTable.addNew(System.String,SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.MassRoles,System.String)">
+ <summary>
+ 这个函数会先判断目标对象是否存在，只会添加不存在的对象
+ </summary>
+ <param name="entity"></param>
+ <returns>
+ this function returns the entity id back
+ </returns>
+ <remarks>
+ 假若目标对象已经存在，则不会进行任何操作，直接返回已经存在的对象id
+ </remarks>
+</member>
+<member name="T:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.StatusMapFactor">
+ <summary>
+ 用于估算细胞内的某些状态的只读的状态视图，例如使用总蛋白质量来估算细胞的生长状态，（ATP，NADH/NADPH）的总量来估算细胞内的能量与代谢活跃度
+ </summary>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.StatusMapFactor.mass">
+ <summary>
+ 定义这个视图的质量组成
+ </summary>
+ <returns></returns>
+</member>
+<member name="T:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Variable">
+ <summary>
+ 针对描述某一个生物学功能的参数变量
+ </summary>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Variable.mass">
+ <summary>
+ 对反应容器之中的某一种物质的引用
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Variable.coefficient">
+ <summary>
+ 在反应过程之中的变异系数，每完成一个单位的反应过程，当前的<see cref="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Variable.mass"/>
+ 将会丢失或者增加这个系数相对应的数量的含量
+ 
+ 这个参数应该是一个大于零的数
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Variable.isTemplate">
+ <summary>
+ 当前的这种物质因子在目标反应通道之中是否为模板物质？对于模板物质而言，其容量是不会被消耗掉的
+ 例如，转录过程或者翻译过程，基因对象或者mRNA对象为模板物质，其不会像小分子反应一样作为底物被消耗掉
+ </summary>
+ <returns></returns>
+</member>
+<member name="T:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.NamespaceDoc">
+ <summary>
+ 这个命名空间下的东西构成了一个通用的生物化学反应模拟器
+ 并不是特指虚拟细胞计算引擎
+ </summary>
+</member>
+<member name="T:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Vessel">
+ <summary>
+ 一个反应容器，也是一个微环境，这在这个反应容器之中包含有所有的反应过程
+ 
+ (这是一个通用的生物化学反应过程模拟器，是整个虚拟细胞计算引擎的核心部件)
+ </summary>
+ <remarks>
+ a container of a set of the reaction <see cref="T:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Channel"/> and mass <see cref="T:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Factor"/>.
+ </remarks>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Vessel.Channels">
+ <summary>
+ 当前的这个微环境之中的所有的反应过程列表，在这个集合之中包括有：
+ 
+ 1. 代谢过程
+ 2. 转录过程
+ 3. 翻译过程
+ 4. 跨膜转运过程
+ </summary>
+ <returns></returns>
+ <remarks>
+ 虚拟细胞中的生命活动过程事件网络
+ 
+ 相当于常微分方程系统之中的一个y方程?
+ </remarks>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Vessel.MassEnvironment">
+ <summary>
+ 当前的这个微环境之中的所有的物质列表，会包括代谢物，氨基酸，RNA等物质信息
+ </summary>
+ <returns></returns>
+</member>
+<member name="F:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Vessel.shareFactors">
+ <summary>
+ 因为在现实中这些反应过程是同时发生的，所以在这里使用这个共享因子来模拟并行事件
+ </summary>
+</member>
+<member name="F:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Vessel.m_dynamics">
+ <summary>
+ Dynamics wrapper to the RK4 odes solver
+ </summary>
+</member>
+<member name="F:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Vessel.parallel_odes">
+ <summary>
+ parallel odes solver
+ </summary>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Vessel.load(System.Collections.Generic.IEnumerable{SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Factor})">
+ <summary>
+ set mass factors to the container runtime
+ </summary>
+ <param name="massEnvir"></param>
+ <returns></returns>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Vessel.load(System.Collections.Generic.IEnumerable{SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Channel})">
+ <summary>
+ set flux network for the cellular kinetics simulation
+ </summary>
+ <param name="flux"></param>
+ <returns></returns>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Vessel.ContainerIterator(System.Int32,System.Int32)">
+ <summary>
+ 当前的这个微环境的迭代器
+ </summary>
+ <param name="maxTime">最大的模拟时间长度</param>
+ <param name="resolution">时间分辨率，这个值应该是大于<paramref name="maxTime"/>参数的一个值</param>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Vessel.fp_dfdx_sequence(System.Double,Microsoft.VisualBasic.Math.LinearAlgebra.Vector@)">
+ <summary>
+ debug mode, run ODEs in sequential
+ </summary>
+ <param name="dx"></param>
+ <param name="dy"></param>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Vessel.fp_dfdx_parallel(System.Double,Microsoft.VisualBasic.Math.LinearAlgebra.Vector@)">
+ <summary>
+ product mode, run ODEs in parallel
+ </summary>
+ <param name="dx"></param>
+ <param name="dy"></param>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Vessel.Reset(System.Collections.Generic.Dictionary{System.String,System.Double})">
+ <summary>
+ 重置反应环境模拟器之中的内容
+ </summary>
+ <param name="massInit"></param>
+ <returns></returns>
+</member>
+<member name="T:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnvironmentState">
+ <summary>
+ 环境状态向量 X - 包含所有影响酶活性的环境因素
+ </summary>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnvironmentState.Validate">
+ <summary>
+ 验证环境参数的有效性
+ </summary>
+</member>
+<member name="T:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnzymeCharacteristics">
+ <summary>
+ 酶的物理化学特征参数
+ </summary>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnzymeCharacteristics.T_ref">
+ <summary>
+ 参考温度 (K)
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnzymeCharacteristics.T_opt">
+ <summary>
+ 最适温度 (K)
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnzymeCharacteristics.Ea">
+ <summary>
+ kcat 活化能 (J/mol)
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnzymeCharacteristics.DeltaH_bind">
+ <summary>
+ Km 结合焓 (J/mol)
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnzymeCharacteristics.T_melt">
+ <summary>
+ 酶熔化温度 (K)
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnzymeCharacteristics.k_denat">
+ <summary>
+ 失活陡峭度系数
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnzymeCharacteristics.pH_opt">
+ <summary>
+ 最适 pH
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnzymeCharacteristics.pKa1">
+ <summary>
+ 催化残基质子解离常数
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnzymeCharacteristics.pKa2">
+ <summary>
+ 催化残基去质子解离常数
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnzymeCharacteristics.pH_width">
+ <summary>
+ pH活性曲线宽度
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnzymeCharacteristics.I_opt">
+ <summary>
+ 最适离子强度 (M)
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnzymeCharacteristics.k_ion">
+ <summary>
+ 离子强度影响系数
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnzymeCharacteristics.z_enzyme">
+ <summary>
+ 酶净电荷数
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnzymeCharacteristics.z_substrate">
+ <summary>
+ 底物净电荷数
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnzymeCharacteristics.Ki_sub">
+ <summary>
+ 底物抑制常数 (M)
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnzymeCharacteristics.Ki_prod_comp">
+ <summary>
+ 产物竞争抑制常数 (M)
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnzymeCharacteristics.Ki_prod_uncomp">
+ <summary>
+ 产物非竞争抑制常数 (M)
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnzymeCharacteristics.RequiresCofactor">
+ <summary>
+ 是否需要辅因子
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnzymeCharacteristics.Ka_cofactor">
+ <summary>
+ 辅因子激活常数 (M)
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnzymeCharacteristics.n_cofactor">
+ <summary>
+ 辅因子结合协同性 (Hill系数)
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnzymeCharacteristics.crowding_sensitivity">
+ <summary>
+ 拥挤敏感度 (0~1)
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnzymeCharacteristics.viscosity_sensitivity">
+ <summary>
+ 粘度敏感度 (0~1), 1为纯扩散控制
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnzymeCharacteristics.alpha_temp_pH">
+ <summary>
+ 温度-pH交互作用系数
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnzymeCharacteristics.beta_ion_pH">
+ <summary>
+ 离子强度-pH交互作用系数
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnzymeCharacteristics.tau_temp">
+ <summary>
+ 温度适应时间常数 (秒)
+ </summary>
+ <returns></returns>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnzymeCharacteristics.tau_pH">
+ <summary>
+ pH适应时间常数 (秒)
+ </summary>
+ <returns></returns>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnzymeCharacteristics.Validate">
+ <summary>
+ 验证酶特征参数的有效性
+ </summary>
+</member>
+<member name="T:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.AdvancedEnzymeKineticsCorrection">
+ <summary>
+ Km = Km[0] + E(X)
+ 
+ Km[0]为数据库中记录的常数值
+ E(X)为基于当前溶液环境条件下的修正项
+ </summary>
+ <remarks>
+ E(X) = a × (F_total - 1)
+ 
+ 其中 F_total = F_temp × F_pH × F_ion × F_sub × F_prod
+ 
+ 各分项函数如下：
+ 
+ 温度因子（Arrhenius型）：F_temp = exp[(Ea/R) × (1/T_ref - 1/T)]
+ pH因子（钟形曲线）：F_pH = exp[-(pH - pH_opt)² / (2 × σ_pH²)]
+ 离子强度因子：F_ion = exp[-k_ion × |I - I_opt|]
+ 底物抑制因子：F_sub = (Km_ref + [S]) / (Km_ref + [S] + [S]²/Ki_sub)
+ 产物抑制因子：F_prod = (Km_ref + [S]) / [Km_ref × (1 + [P]/Ki_prod) + [S]]
+ </remarks>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.AdvancedEnzymeKineticsCorrection.CalculateCorrectedKm(System.Double,SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnvironmentState,SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnzymeCharacteristics)">
+ <summary>
+ 计算修正后的 Km 值
+ Km_corrected = Km_ref × F_total
+ </summary>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.AdvancedEnzymeKineticsCorrection.CalculateCorrectedKcat(System.Double,SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnvironmentState,SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnzymeCharacteristics)">
+ <summary>
+ 计算修正后的 kcat 值
+ kcat_corrected = kcat_ref × F_total
+ </summary>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.AdvancedEnzymeKineticsCorrection.CalculateTemperatureFactorKm(System.Double,SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnzymeCharacteristics)">
+ <summary>
+ 温度因子 (Km) - 基于结合焓
+ </summary>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.AdvancedEnzymeKineticsCorrection.CalculateTemperatureFactorKcat(System.Double,SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnzymeCharacteristics)">
+ <summary>
+ 温度因子 (kcat) - Arrhenius方程
+ </summary>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.AdvancedEnzymeKineticsCorrection.CalculateThermalDenaturationFactor(System.Double,SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnzymeCharacteristics)">
+ <summary>
+ 高温失活因子 - Sigmoid函数
+ </summary>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.AdvancedEnzymeKineticsCorrection.CalculatepHFactor(System.Double,SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnzymeCharacteristics)">
+ <summary>
+ pH因子 - 双pKa机理模型
+ </summary>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.AdvancedEnzymeKineticsCorrection.CalculateIonStrengthFactor(System.Double,SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnzymeCharacteristics)">
+ <summary>
+ 离子强度因子 - 考虑电荷效应
+ </summary>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.AdvancedEnzymeKineticsCorrection.CalculateSubstrateInhibitionFactor(System.Double,System.Double,SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnzymeCharacteristics)">
+ <summary>
+ 底物抑制因子
+ </summary>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.AdvancedEnzymeKineticsCorrection.CalculateProductCompetitiveInhibitionFactor(System.Double,SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnzymeCharacteristics)">
+ <summary>
+ 产物竞争抑制因子
+ </summary>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.AdvancedEnzymeKineticsCorrection.CalculateProductNoncompetitiveInhibitionFactor(System.Double,SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnzymeCharacteristics)">
+ <summary>
+ 产物非竞争抑制因子
+ </summary>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.AdvancedEnzymeKineticsCorrection.CalculateCofactorActivationFactor(System.Double,SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnzymeCharacteristics)">
+ <summary>
+ 辅因子激活因子 (Hill方程)
+ </summary>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.AdvancedEnzymeKineticsCorrection.CalculateCrowdingEffect(System.Double)">
+ <summary>
+ 拥挤效应因子
+ </summary>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.AdvancedEnzymeKineticsCorrection.CalculateViscosityEffect(System.Double)">
+ <summary>
+ 粘度效应因子
+ </summary>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.AdvancedEnzymeKineticsCorrection.CalculateTemperaturepHInteraction(System.Double,System.Double,SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnzymeCharacteristics)">
+ <summary>
+ 温度-pH交互作用因子
+ </summary>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.AdvancedEnzymeKineticsCorrection.CalculateDynamicAdaptationEffect(SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnvironmentState,SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnzymeCharacteristics)">
+ <summary>
+ 动态适应效应因子
+ </summary>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.AdvancedEnzymeKineticsCorrection.CalculateChangeRate(System.Collections.Generic.List{System.Double},System.Double)">
+ <summary>
+ 计算变化速率
+ </summary>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.AdvancedEnzymeKineticsCorrection.SafeExp(System.Double)">
+ <summary>
+ 安全的指数计算，防止溢出
+ </summary>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.KineticsFactor.GetValue">
+ <summary>
+ The formulation evaluation.
+ </summary>
+ <returns></returns>
+</member>
+<member name="T:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.KineticsTest">
+ <summary>
+ ============== 辅助工具函数 ==============
+ </summary>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.KineticsTest.SensitivityAnalysis(System.Double,SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnvironmentState,SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnzymeCharacteristics,System.String,System.Double)">
+ <summary>
+ 参数敏感性分析
+ </summary>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.KineticsTest.CloneEnvironment(SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnvironmentState)">
+ <summary>
+ 克隆环境状态
+ </summary>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.KineticsTest.CloneEnzyme(SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnzymeCharacteristics)">
+ <summary>
+ 克隆酶特征
+ </summary>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.KineticsTest.RestoreEnvironment(SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnvironmentState,SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.EnvironmentState)">
+ <summary>
+ 恢复环境状态
+ </summary>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.KineticsTest.GetDefaultEnzymeCharacteristics">
+ <summary>
+ 获取默认酶特征参数
+ </summary>
+</member>
+<member name="M:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.ModularRateLaws.FluxRate(SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.KineticsFactor,SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.KineticsFactor,SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.KineticsFactor,SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.KineticsFactor,SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Kinetics.KineticsFactor)">
+ <summary>
+ Modular rate laws
+ share the form Equation (1). The terms f [Equation (12)], T [Equation (10)],
+ D [Equation 11] and Dreg [Equation (13)] depend on reaction stoichiometry,
+ rate law, allosteric regulation and on the preferred model parameterization.
+ </summary>
+ <param name="u">Enzyme level</param>
+ <param name="f">Complete or partial regulation</param>
+ <param name="T">Stoichiometry 3 parameterizations</param>
+ <param name="D">5 rate laws</param>
+ <param name="Dreg">Specific regulation</param>
+ <returns></returns>
+</member>
+<member name="T:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Engine.SnapshotDriver">
+ <summary>
+ Data storage snapshot driver
+ </summary>
+ <param name="iteration">Iteration number</param>
+ <param name="data">
+ Read snapshot data from the simulator engine
+ </param>
+</member>
+<member name="T:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Engine.IOmicsDataAdapter">
+ <summary>
+ Data storage adapter driver
+ </summary>
+</member>
+<member name="P:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Engine.IOmicsDataAdapter.mass">
+ <summary>
+ The metabolite mass id index list
+ </summary>
+ <returns></returns>
+</member>
+<member name="T:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Engine.FluxEmulator">
+ <summary>
+ a container of <see cref="T:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Core.Vessel"/> as simulation core.
+ </summary>
+</member>
+<member name="F:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Engine.FluxEmulator.core">
+ <summary>
+ The biological flux simulator engine core module
+ </summary>
+</member>
+<member name="T:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Engine.OmicsTuple`1">
+ <summary>
+ A triple of the omics data in general three levels
+ </summary>
+ <typeparam name="T"></typeparam>
+</member>
+<member name="T:SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.NamespaceDoc">
+ <summary>
+ The Virtual Cell Engine from GCModeller
+ </summary>
+ <remarks>
+ Virtual cell technology is an advanced computational modeling technique used to simulate and
+ study the complex behaviors of cells. It involves creating detailed, mathematical models that 
+ represent the various components and processes within a cell. These models can help researchers
+ understand how cells function, how they interact with their environment, and how diseases and 
+ treatments affect them at a molecular level. Here's an overview of virtual cell technology:
+ 
+ ### Key Concepts:
+ 
+ 1. **Multiscale Modeling**: Virtual cell models often incorporate multiple scales, from the atomic
+ and molecular level to the cellular and tissue level. This allows researchers to study how different 
+ levels of biological organization interact.
+ 2. **Integration of Data**: These models integrate data from various sources, including experimental
+ data, genomic information, and biochemical pathways, to create a cohesive representation of cellular 
+ processes.
+ 3. **Biological Complexity**: Virtual cell models aim to capture the complexity of cellular systems, 
+ including the interactions of proteins, DNA, RNA, lipids, and other molecules.
+ 
+ ### Components of Virtual Cell Models:
+ 
+ - **Structural Models**: These models describe the 3D structure of the cell and its components, 
+ often using data from techniques like cryo-electron microscopy and X-ray crystallography.
+ 
+ - **Molecular Dynamics**: This aspect involves simulating the movements and interactions of atoms and molecules within the cell.
+ - **Metabolic Pathways**: Models can represent the biochemical reactions and pathways that occur within a cell, including metabolism, signal transduction, and gene expression.
+ - **Electrophysiology**: For cells that are electrically active, such as neurons and muscle cells, virtual cell models can simulate electrical activity and ion channel dynamics.
+ 
+ ### Applications:
+ 
+ - **Drug Discovery**: Virtual cell models can be used to predict how potential drugs will interact with cellular targets, helping to prioritize compounds for further study and reduce the time and cost of drug development.
+ - **Disease Mechanisms**: By simulating the effects of genetic mutations or environmental factors, researchers can study the development of diseases and identify potential therapeutic targets.
+ - **Toxicology**: These models can predict the toxic effects of chemicals on cells, which is useful for assessing the safety of potential drugs and environmental contaminants.
+ - **Tissue Engineering**: Virtual cell technology can aid in designing and testing artificial tissues and organs by simulating how cells might behave in these constructs.
+ 
+ ### Tools and Software:
+ 
+ - **CellBlender**: An extension to the popular 3D modeling software Blender, focused on cellular simulations.
+ - **Virtual Cell (VCell)**: A software environment developed specifically for modeling and simulation of cell biology.
+ - **GROMACS**: A versatile package to perform molecular dynamics, primarily for biomolecules.
+ - **SBML (Systems Biology Markup Language)**: A standard format for representing models of biochemical reaction networks, which can be used in various simulation software.
+ 
+ ### Challenges:
+ 
+ - **Validation**: Ensuring that the virtual cell models accurately reflect real cellular behavior is a significant challenge, requiring extensive comparison with experimental data.
+ - **Computational Power**: Simulating the complex interactions within a cell requires substantial computational resources.
+ - **Data Integration**: Integrating diverse data types and maintaining model consistency can be difficult.
+ Virtual cell technology is a rapidly evolving field that holds great promise for advancing our understanding of cellular biology and improving human health through applications in medicine and biotechnology.
+ </remarks>
+</member>
+</members>
+</doc>
