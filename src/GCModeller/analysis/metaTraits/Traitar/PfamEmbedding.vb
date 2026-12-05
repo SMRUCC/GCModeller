@@ -741,8 +741,11 @@ Namespace Traitar
         ''' <summary>
         ''' 把词表与编码配置写入 json 文件
         ''' </summary>
+        ''' <remarks>
+        ''' 原子写：训练开始时就会落盘一次，用户可能同时在读仓库，不能暴露半截 json。
+        ''' </remarks>
         Public Sub Save(file As String)
-            Call System.IO.File.WriteAllText(file, Me.GetJson)
+            Call ModelLoader.WriteAtomic(file, Me.GetJson)
         End Sub
 
         ''' <summary>
@@ -750,6 +753,37 @@ Namespace Traitar
         ''' </summary>
         Public Shared Function Load(file As String) As PfamEmbedding
             Return System.IO.File.ReadAllText(file).LoadJSON(Of PfamEmbedding)()
+        End Function
+
+        ''' <summary>
+        ''' 判断两份词表是否描述同一个特征空间（编码方式与维度顺序必须完全一致）。
+        ''' </summary>
+        ''' <remarks>
+        ''' 维度顺序就是特征列号，因此只比较长度不够，必须逐项比较名字。
+        ''' 续训时用这个判断阻止「新旧词表混用」这种会静默产出错误模型的情况。
+        ''' </remarks>
+        Public Function SameVocabulary(other As PfamEmbedding) As Boolean
+            If other Is Nothing Then
+                Return False
+            End If
+            If encoding <> other.encoding Then
+                Return False
+            End If
+
+            Dim mine As String() = If(dimensionNames, New String() {})
+            Dim theirs As String() = If(other.dimensionNames, New String() {})
+
+            If mine.Length <> theirs.Length Then
+                Return False
+            End If
+
+            For i As Integer = 0 To mine.Length - 1
+                If Not String.Equals(mine(i), theirs(i), StringComparison.Ordinal) Then
+                    Return False
+                End If
+            Next
+
+            Return True
         End Function
 
     End Class

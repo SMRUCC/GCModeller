@@ -54,6 +54,36 @@ Namespace Traitar
         End Function
 
         ''' <summary>
+        ''' 原子地写出一个文本文件：先写 <c>path.tmp</c>，再整体替换目标文件。
+        ''' </summary>
+        ''' <remarks>
+        ''' 索引与词表在训练过程中会被反复刷新，而用户可能同时在读仓库
+        ''' （<c>load.trait_models</c>）。直接 <c>WriteAllText</c> 会在覆盖窗口内
+        ''' 暴露半截 JSON，因此统一走「临时文件 + 同目录移动替换」。
+        ''' </remarks>
+        Friend Shared Sub WriteAtomic(path As String, text As String)
+            Dim tmp As String = path & ".tmp"
+
+            Try
+                System.IO.File.WriteAllText(tmp, text)
+                System.IO.File.Move(tmp, path, overwrite:=True)
+            Catch ex As Exception
+                ' 目标文件被占用等极端情况：回退到直接覆盖，不能让训练中断
+                Try
+                    Call System.IO.File.WriteAllText(path, text)
+                Catch
+                    Throw
+                End Try
+                Try
+                    If System.IO.File.Exists(tmp) Then
+                        Call System.IO.File.Delete(tmp)
+                    End If
+                Catch
+                End Try
+            End Try
+        End Sub
+
+        ''' <summary>
         ''' 把表型名转换为安全的 json 文件名
         ''' </summary>
         ''' <remarks>
@@ -210,10 +240,23 @@ Namespace Traitar
         ''' <summary>
         ''' 写出 index.json 与 pfam_vocabulary.json（流式写入的最后一步）。
         ''' </summary>
+        ''' <param name="dir">模型仓库目录</param>
+        ''' <param name="embedding">Pfam 词表与编码配置</param>
+        ''' <param name="index">全部表型记录（整体覆盖）</param>
+        ''' <param name="sampleCount">训练集样本数量</param>
+        ''' <param name="verbose">是否输出日志</param>
+        ''' <param name="writeVocabulary">
+        ''' 是否同时重写词表。增量刷新索引时词表不会变，跳过它可以少一次大文件写入。
+        ''' </param>
+        ''' <param name="createdTime">
+        ''' 仓库首次创建时间；增量刷新时传入旧值，避免每次刷新都把创建时间改成当下。
+        ''' </param>
         Public Shared Sub SaveIndex(dir As String, embedding As PfamEmbedding,
                                     index As IEnumerable(Of PhenotypeModelIndex),
                                     Optional sampleCount As Integer = 0,
-                                    Optional verbose As Boolean = True)
+                                    Optional verbose As Boolean = True,
+                                    Optional writeVocabulary As Boolean = True,
+                                    Optional createdTime As String = Nothing)
 
             If Not System.IO.Directory.Exists(dir) Then
                 Call System.IO.Directory.CreateDirectory(dir)
@@ -221,7 +264,8 @@ Namespace Traitar
 
             Dim records As PhenotypeModelIndex() = If(index Is Nothing, New PhenotypeModelIndex() {}, index.ToArray())
             Dim store As New ModelStoreIndex With {
-                .createdTime = Now.ToString("yyyy-MM-dd HH:mm:ss"),
+                .createdTime = If(String.IsNullOrEmpty(createdTime),
+                                  Now.ToString("yyyy-MM-dd HH:mm:ss"), createdTime),
                 .dimensions = If(embedding Is Nothing, 0, embedding.GetDimensionCount()),
                 .encoding = If(embedding Is Nothing, PfamEncoding.NormalizedCount, embedding.encoding),
                 .minGenomes = If(embedding Is Nothing, 1, embedding.minGenomes),
@@ -229,9 +273,9 @@ Namespace Traitar
                 .models = records
             }
 
-            Call System.IO.File.WriteAllText(System.IO.Path.Combine(dir, INDEX_FILE), store.GetJson)
+            Call WriteAtomic(System.IO.Path.Combine(dir, INDEX_FILE), store.GetJson)
 
-            If embedding IsNot Nothing Then
+            If writeVocabulary AndAlso embedding IsNot Nothing Then
                 Call embedding.Save(System.IO.Path.Combine(dir, VOCABULARY_FILE))
             End If
 
@@ -239,6 +283,65 @@ Namespace Traitar
                 Console.WriteLine($"[ModelLoader] saved {records.Where(Function(m) m.modelFile.Length > 0).Count()} models to '{dir}'")
             End If
         End Sub
+
+        ''' <summary>
+        ''' 读取目录索引；<c>index.json</c> 不存在时返回 <c>Nothing</c>（不抛异常）。
+        ''' </summary>
+        ''' <remarks>
+        ''' 训练中途按表型增量刷新索引时，调用方（续训逻辑）需要区分
+        ''' 「仓库还没有索引」与「索引损坏」，前者是正常的初始状态。
+        ''' </remarks>
+        Public Shared Function LoadIndex(dir As String) As ModelStoreIndex
+            Dim indexFile As String = System.IO.Path.Combine(dir, INDEX_FILE)
+
+            If Not System.IO.File.Exists(indexFile) Then
+                Return Nothing
+            End If
+
+            Return System.IO.File.ReadAllText(indexFile).LoadJSON(Of ModelStoreIndex)()
+        End Function
+
+        ''' <summary>
+        ''' 读取仓库的 Pfam 词表；<c>pfam_vocabulary.json</c> 不存在时返回 <c>Nothing</c>。
+        ''' </summary>
+        Public Shared Function LoadVocabulary(dir As String) As PfamEmbedding
+            Dim vocabularyFile As String = System.IO.Path.Combine(dir, VOCABULARY_FILE)
+
+            If Not System.IO.File.Exists(vocabularyFile) Then
+                Return Nothing
+            End If
+
+            Return PfamEmbedding.Load(vocabularyFile)
+        End Function
+
+        ''' <summary>
+        ''' 判断一条索引记录对应的模型是否真的存在于仓库之中（可用于续训跳过）。
+        ''' </summary>
+        ''' <remarks>
+        ''' 只有 <c>status = trained</c> 且模型文件 / 集成模型包可定位时才返回 <c>True</c>；
+        ''' <c>skipped</c> 记录一律视为未完成，让下一次续训重新尝试。
+        ''' </remarks>
+        Public Shared Function IsRecordAvailable(dir As String, item As PhenotypeModelIndex) As Boolean
+            If item Is Nothing OrElse Not String.Equals(item.status, "trained", StringComparison.OrdinalIgnoreCase) Then
+                Return False
+            End If
+
+            If Not String.IsNullOrEmpty(item.ensembleFile) Then
+                ' 集成模型需要 DTO 清单与 bundle 目录同时存在才可加载
+                If resolveRepoFile(dir, item.ensembleFile) Is Nothing Then
+                    Return False
+                End If
+
+                Return resolveRepoDirectory(
+                    dir, System.IO.Path.GetFileNameWithoutExtension(item.ensembleFile)) IsNot Nothing
+            End If
+
+            If Not String.IsNullOrEmpty(item.modelFile) Then
+                Return resolveRepoFile(dir, item.modelFile) IsNot Nothing
+            End If
+
+            Return False
+        End Function
 
         ''' <summary>
         ''' 从模型仓库目录之中还原表型模型
@@ -254,20 +357,16 @@ Namespace Traitar
                                              Optional lazy As Boolean = False) As ModelLoader
 
             Dim loader As New ModelLoader With {.Directory = dir, .Lazy = lazy}
-            Dim indexFile As String = System.IO.Path.Combine(dir, INDEX_FILE)
-            Dim vocabularyFile As String = System.IO.Path.Combine(dir, VOCABULARY_FILE)
 
-            If System.IO.File.Exists(vocabularyFile) Then
-                loader.Embedding = PfamEmbedding.Load(vocabularyFile)
-            End If
+            loader.Embedding = LoadVocabulary(dir)
 
-            If Not System.IO.File.Exists(indexFile) Then
+            Dim store As ModelStoreIndex = LoadIndex(dir)
+
+            If store Is Nothing Then
+                Dim indexFile As String = System.IO.Path.Combine(dir, INDEX_FILE)
+
                 Throw New FileNotFoundException($"the model index file '{indexFile}' is not exists!", indexFile)
             End If
-
-            Dim store As ModelStoreIndex = System.IO.File _
-                .ReadAllText(indexFile) _
-                .LoadJSON(Of ModelStoreIndex)()
             Dim n As Integer = 0
 
             loader.Index = store.models
@@ -311,7 +410,7 @@ Namespace Traitar
         ''' 为 <c>_</c> 之后（<c>for f in *; do mv "$f" "${f//:/_}"; done</c>），
         ''' 该仓库即可在 Windows 上直接读取，不需要重新训练。
         ''' </remarks>
-        Private Shared Function resolveRepoFile(dir As String, fileName As String) As String
+        Friend Shared Function resolveRepoFile(dir As String, fileName As String) As String
             If String.IsNullOrEmpty(fileName) Then
                 Return Nothing
             End If
@@ -337,7 +436,7 @@ Namespace Traitar
         ''' <remarks>
         ''' 与 <see cref="resolveRepoFile"/> 相同，带净化后名字的兼容探测。
         ''' </remarks>
-        Private Shared Function resolveRepoDirectory(dir As String, name As String) As String
+        Friend Shared Function resolveRepoDirectory(dir As String, name As String) As String
             If String.IsNullOrEmpty(name) Then
                 Return Nothing
             End If

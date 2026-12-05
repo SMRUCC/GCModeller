@@ -237,6 +237,14 @@ Friend Module StreamingPipelineTest
         Dim baseline As Long = GcBytes()
         Dim datasetBytes As Long = GcBytes() - baseline
         Dim writer As New ModelStoreWriter(dir, dataset.embedding, dataset.SampleCount(), verbose:=False)
+
+        ' 训练开始前词表与索引就必须已经落盘：中断之后仓库仍然可加载
+        Call Assert.Test(File.Exists(Path.Combine(dir, ModelLoader.VOCABULARY_FILE)),
+                         "写入器构造时就写出了 pfam_vocabulary.json")
+        Call Assert.Test(File.Exists(Path.Combine(dir, ModelLoader.INDEX_FILE)),
+                         "写入器构造时就写出了 index.json")
+        Call Assert.AreEqual(0, ModelLoader.LoadIndex(dir).models.Length, "初始索引为空")
+
         Dim trainer As New PhenotypeEnsembleTrainer With {
             .Verbose = False,
             .Folds = FOLDS,
@@ -247,10 +255,16 @@ Friend Module StreamingPipelineTest
             .LargeObjectHeapCompactionInterval = 8
         }
         Dim peaks As New List(Of Long)()
+        Dim flushed As New List(Of Integer)()
 
-        ' 每 8 个表型采样一次堆内存：如果模型被累积，采样值会持续上升
+        ' 每 8 个表型采样一次堆内存：如果模型被累积，采样值会持续上升；
+        ' 同时逐个核对磁盘上的索引已经包含刚完成的表型
         Call trainer.TrainEach(dataset, Sub(name, model)
                                                 Call writer.Write(name, model)
+
+                                                Dim store As ModelStoreIndex = ModelLoader.LoadIndex(dir)
+
+                                                Call flushed.Add(If(store Is Nothing, -1, store.models.Length))
 
                                                 If writer.Count Mod 8 = 0 Then
                                                     Call peaks.Add(GcBytes())
@@ -268,6 +282,9 @@ Friend Module StreamingPipelineTest
 
         Call Assert.AreEqual(N_TRAITS, writer.Count, "流式训练写入了全部表型")
         Call Assert.AreEqual(N_TRAITS, loader.Index.Length, "index.json 覆盖全部表型")
+        Call Assert.AreEqual(N_TRAITS, flushed.Count, "每个完成的表型都触发了一次索引刷新")
+        Call Assert.Test(Enumerable.Range(0, N_TRAITS).All(Function(i) flushed(i) = i + 1),
+                         $"磁盘索引逐条递增（实际 {String.Join(",", flushed.Take(5))}...）")
 
         ' 模型累积的话 24 个表型会多出上百 MB；流式写入之后堆增量应当很小
         Call Assert.Test(growth <= STREAM_BUDGET,

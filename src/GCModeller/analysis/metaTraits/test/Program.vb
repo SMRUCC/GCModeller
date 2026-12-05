@@ -57,6 +57,15 @@ Module Program
             End Try
         End If
 
+        ' 增量落盘 / 断点续训
+        If runSuite(only, "resume") Then
+            Try
+                Call ResumeTest.Run()
+            Catch ex As Exception
+                Call Assert.Test(False, $"resume suite threw: {ex.GetType.Name}: {ex.Message}")
+            End Try
+        End If
+
         ' 多核利用率基准（串行 vs 自动并行）
         If runSuite(only, "parallel") Then
             Try

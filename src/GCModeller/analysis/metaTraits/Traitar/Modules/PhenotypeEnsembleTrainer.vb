@@ -104,6 +104,22 @@ Namespace Traitar.Modules
         ''' <summary>精简模式：减少随机森林树数与 XGBoost 轮数，便于小样本快速评估</summary>
         Public Property Compact As Boolean = False
         ''' <summary>
+        ''' 断点续训：为 <c>True</c>（默认）时，仓库里已经训练完成的表型会被跳过，
+        ''' 只训练剩余的；为 <c>False</c> 时忽略已有索引、从头重训并重建索引。
+        ''' </summary>
+        ''' <remarks>
+        ''' <para>
+        ''' 已完成 = <c>status = trained</c> 且模型文件 / 集成模型包确实存在；
+        ''' <c>skipped</c>（样本不足或单表型训练失败）会在下一次续训时重试。
+        ''' </para>
+        ''' <para>
+        ''' 续训要求数据集使用仓库里已经落盘的词表（R 侧用
+        ''' <c>load.pfam_vocabulary(repo)</c> 取词表再装配训练集），
+        ''' 否则会在开始训练之前直接报错，避免新旧特征空间混用。
+        ''' </para>
+        ''' </remarks>
+        Public Property ResumeTraining As Boolean = True
+        ''' <summary>
         ''' 是否使用 IPC 多进程（一表型一 <c>batch</c> 子进程）方式训练。
         ''' </summary>
         ''' <remarks>
@@ -388,8 +404,34 @@ Namespace Traitar.Modules
                 Throw New ArgumentException("the model repository directory can not be empty!", NameOf(repository))
             End If
 
-            Dim traits As PhenotypeTrait() = FilterTraits(dataset)
             Dim watch As Stopwatch = Stopwatch.StartNew()
+
+            ' 仓库写入器必须先建：构造时就会把词表与一份索引落盘，
+            ' 并且把续训时要跳过的表型名单（模型文件确实存在的 trained 记录）读出来
+            Dim writer As New ModelStoreWriter(repository, dataset.embedding, dataset.SampleCount(),
+                                               Verbose, resumeTraining:=ResumeTraining)
+            Dim traits As PhenotypeTrait() = FilterTraits(dataset)
+
+            If ResumeTraining Then
+                Dim completed As HashSet(Of String) = writer.CompletedTraits
+                Dim before As Integer = traits.Length
+
+                traits = traits.Where(Function(t) Not completed.Contains(t.trait_name)).ToArray()
+
+                If Verbose Then
+                    Console.WriteLine($"[phenotype] resume: {before - traits.Length} trait(s) already trained " &
+                                      $"in '{repository}', {traits.Length} remaining")
+                End If
+            End If
+
+            If traits.Length = 0 Then
+                If Verbose Then
+                    Console.WriteLine($"[phenotype] nothing to train: every requested trait is already in '{repository}'")
+                End If
+
+                Return writer.Complete()
+            End If
+
             Dim total As Integer = TotalParallelism(dataset)
             Dim effective As Integer = Nothing
             Dim innerDegree As Integer = Nothing
@@ -433,17 +475,18 @@ Namespace Traitar.Modules
             End If
 
             If ipcMode Then
-                Dim writer As New ModelStoreWriter(repository, dataset.embedding, dataset.SampleCount(), Verbose)
                 Dim ipc As New Ipc.PhenotypeIpcTrainer(Me)
 
                 Call ipc.TrainEach(dataset, traits, repository,
                     Sub(order As Integer, record As PhenotypeModelIndex)
+                        ' order 已经是仓库内的绝对序号（已包含续训偏移）
                         Call writer.SetIndex(order, record)
 
                         If onIndex IsNot Nothing Then
                             Call onIndex(record)
                         End If
-                    End Sub)
+                    End Sub,
+                    indexOffset:=writer.NextIndex)
 
                 Call watch.Stop()
 
@@ -457,7 +500,7 @@ Namespace Traitar.Modules
                     Console.WriteLine($"[phenotype] ipc training is unavailable, fallback to the multi-thread implementation: {fallbackReason}")
                 End If
 
-                Return trainEachPersistThreads(dataset, traits, repository, innerDegree, watch, onIndex)
+                Return trainEachPersistThreads(dataset, traits, writer, innerDegree, watch, onIndex)
             End If
         End Function
 
@@ -467,16 +510,16 @@ Namespace Traitar.Modules
         ''' </summary>
         Private Function trainEachPersistThreads(dataset As TraitTrainingSet,
                                                  traits As PhenotypeTrait(),
-                                                 repository As String,
+                                                 writer As ModelStoreWriter,
                                                  innerDegree As Integer,
                                                  watch As Stopwatch,
                                                  onIndex As Action(Of PhenotypeModelIndex)) As ModelLoader
 
-            Dim writer As New ModelStoreWriter(repository, dataset.embedding, dataset.SampleCount(), Verbose)
             Dim effective As Integer = ResolveParallelism(dataset, traits.Length)
             Dim locker As New Object()
             Dim completed As Integer = 0
             Dim total As Integer = TotalParallelism(dataset)
+            Dim offset As Integer = writer.NextIndex
 
             Dim consume As Action(Of Integer) =
                 Sub(i)
@@ -498,7 +541,7 @@ Namespace Traitar.Modules
                         Dim record As PhenotypeModelIndex
 
                         Try
-                            record = ModelLoader.SaveOne(repository, trait.trait_name, i, model)
+                            record = ModelLoader.SaveOne(writer.Directory, trait.trait_name, offset + i, model)
                         Catch ex As Exception
                             record = New PhenotypeModelIndex With {
                                 .trait_name = trait.trait_name,
@@ -515,7 +558,7 @@ Namespace Traitar.Modules
                             }
                         End Try
 
-                        Call writer.SetIndex(i, record)
+                        Call writer.SetIndex(offset + i, record)
 
                         If onIndex IsNot Nothing Then
                             Call onIndex(record)

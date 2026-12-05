@@ -159,11 +159,16 @@ Namespace Traitar.Modules.Ipc
         ''' <param name="dataset">训练数据集</param>
         ''' <param name="traits">已经过滤/排序好的表型序列</param>
         ''' <param name="repository">模型仓库目录（子进程直接写入）</param>
-        ''' <param name="onIndex">每完成一个表型时被回调（表型序号, 索引记录）</param>
+        ''' <param name="onIndex">每完成一个表型时被回调（绝对序号, 索引记录）</param>
+        ''' <param name="indexOffset">
+        ''' 文件序号的起始偏移（断点续训时接在仓库既有记录之后）。
+        ''' 回调里给出的序号同样是「偏移 + 本轮位置」的绝对序号。
+        ''' </param>
         Public Sub TrainEach(dataset As TraitTrainingSet,
                              traits As PhenotypeTrait(),
                              repository As String,
-                             onIndex As Action(Of Integer, PhenotypeModelIndex))
+                             onIndex As Action(Of Integer, PhenotypeModelIndex),
+                             Optional indexOffset As Integer = 0)
 
             If dataset Is Nothing Then
                 Throw New ArgumentNullException(NameOf(dataset))
@@ -282,8 +287,9 @@ Namespace Traitar.Modules.Ipc
             Dim sparseRows As SparseFeatureRow() = precomputeSparseRows(dataset, trainer.Verbose)
 
             For i As Integer = 0 To traits.Length - 1
-                ' VB 的 For 循环变量在闭包中是共享的，必须每轮新建局部变量再捕获
-                Dim index As Integer = i
+                ' VB 的 For 循环变量在闭包中是共享的，必须每轮新建局部变量再捕获；
+                ' 序号用绝对序号，子进程写出的文件名前缀因此能与续训的旧记录接上
+                Dim index As Integer = indexOffset + i
                 Dim trait As PhenotypeTrait = traits(i)
                 Dim ipctask As Func(Of TraitTaskOutcome) =
                     Function()

@@ -787,7 +787,7 @@ Friend Module EnsembleTrainingTest
 
     End Class
 
-    Private Function BuildSyntheticDataset() As TraitTrainingSet
+    Friend Function BuildSyntheticDataset() As TraitTrainingSet
         Dim random As New Random(2026)
         Dim names As String() = Enumerable.Range(1, DIMS).Select(Function(i) $"PF{i:00000}").ToArray()
         Dim vectors As New List(Of SupportVector)()

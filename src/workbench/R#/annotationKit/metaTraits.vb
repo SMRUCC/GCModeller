@@ -395,6 +395,13 @@ Module metaTraitsTool
     ''' ``cv`` 为 K 折交叉验证（训练量是留出法的 F 倍，``nrfold`` 生效）。
     ''' 样本数少于 200 时无论该参数为何都会退回交叉验证。
     ''' </param>
+    ''' <param name="resume_training">
+    ''' 断点续训（默认 ``TRUE``）：``dir`` 指向的仓库里已经有索引时，
+    ''' 只训练其中尚未完成的表型；``skipped``（样本不足/训练失败）会重试。
+    ''' 续训时训练集必须用 ``load.pfam_vocabulary(repo)`` 的词表装配，否则会报错。
+    ''' 设为 ``FALSE`` 表示忽略已有索引、从头重训并重建索引
+    ''' （旧模型文件会变成不再被索引引用的孤立文件）。
+    ''' </param>
     <ExportAPI("train.phenotype_models")>
     <RApiReturn(GetType(ModelLoader))>
     Public Function train_phenotype_models(dataset As TraitTrainingSet,
@@ -411,6 +418,7 @@ Module metaTraitsTool
                                            Optional inner_degree As Integer = 0,
                                            Optional ipc As Boolean = True,
                                            Optional weight_mode As String = "holdout",
+                                           Optional resume_training As Boolean = True,
                                            Optional env As Environment = Nothing) As Object
 
         If dataset Is Nothing Then
@@ -455,6 +463,7 @@ Module metaTraitsTool
             .Folds = nrfold,
             .AutoWeight = True,
             .Weighting = weighting,
+            .ResumeTraining = resume_training,
             .Parallel = True,
             .MaxDegreeOfParallelism = threads,
             .TraitFilter = filter,
@@ -513,6 +522,34 @@ Module metaTraitsTool
         End If
 
         Return ModelLoader.SaveDirectory(models.Models, models.Embedding, dir, sampleCount, verbose)
+    End Function
+
+    ''' <summary>
+    ''' 读取模型仓库里已经落盘的 Pfam 词表（训练期的特征空间）
+    ''' </summary>
+    ''' <remarks>
+    ''' 断点续训时必须用这份词表装配训练集：新加载的 Pfam 注释按它对齐
+    ''' （缺失维度补 0、词表外的新家族直接丢弃），旧模型才能继续使用。
+    ''' </remarks>
+    ''' <param name="repo">模型仓库目录</param>
+    <ExportAPI("load.pfam_vocabulary")>
+    <RApiReturn(GetType(PfamEmbedding))>
+    Public Function load_pfamVocabulary(repo As String,
+                                        Optional env As Environment = Nothing) As Object
+        If Not Directory.Exists(repo) Then
+            Return RInternal.debug.stop($"the trait model repository '{repo}' is not exists!", env)
+        End If
+
+        Dim vocabulary As PfamEmbedding = ModelLoader.LoadVocabulary(repo)
+
+        If vocabulary Is Nothing Then
+            Return RInternal.debug.stop(
+                $"the model repository '{repo}' has no 'pfam_vocabulary.json': " &
+                "it was probably produced by an older version of the trainer, or the training was " &
+                "interrupted before it started. retrain the repository from scratch.", env)
+        End If
+
+        Return vocabulary
     End Function
 
     ''' <summary>
