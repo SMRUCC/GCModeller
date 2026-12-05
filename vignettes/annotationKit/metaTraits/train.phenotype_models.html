@@ -40,7 +40,8 @@
     <i>compact</i> = <span style='color: blue !important;'>FALSE</span>,
     <i>inner.degree</i> = <span style='color: green;'>0</span>,
     <i>ipc</i> = <span style='color: blue !important;'>TRUE</span>,
-    <i>weight.mode</i> = <span style='color: brown;'><strong>"holdout"</strong></span>);</code></pre>
+    <i>weight.mode</i> = <span style='color: brown;'><strong>"holdout"</strong></span>,
+    <i>resume.training</i> = <span style='color: blue !important;'>TRUE</span>);</code></pre>
         </div>
 
         <h3>Arguments</h3>
@@ -91,6 +92,10 @@
 
 <dt>weight.mode</dt>
 <dd><p>集成权重的估计方式：<code>holdout</code>（默认）为单次 80/20 留出，每个基学习器只训练一次； <code>cv</code> 为 K 折交叉验证（训练量是留出法的 F 倍，<code>nrfold</code> 生效）。 样本数少于 200 时无论该参数为何都会退回交叉验证。. [as string]</p></dd>
+
+
+<dt>resume.training</dt>
+<dd><p>断点续训（默认 <code>TRUE</code>）：<code>dir</code> 指向的仓库里已经有索引时， 只训练其中尚未完成的表型；<code>skipped</code>（样本不足/训练失败）会重试。 续训时训练集必须用 <code>load.pfam_vocabulary(repo)</code> 的词表装配，否则会报错。 设为 <code>FALSE</code> 表示忽略已有索引、从头重训并重建索引 （旧模型文件会变成不再被索引引用的孤立文件）。. [as boolean]</p></dd>
 
         </table>
 

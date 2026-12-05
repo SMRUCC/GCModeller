@@ -23,6 +23,7 @@ toolkit for the microbial phenotype (Traitar) svm models
 + [phenotype.problem](metaTraits/phenotype.problem.1) 装配表型的训练数据集
 + [train.phenotype_models](metaTraits/train.phenotype_models.1) 训练全部表型所对应的 SVM 模型
 + [save.trait_models](metaTraits/save.trait_models.1) 把训练得到的表型模型仓库保存到指定目录
++ [load.pfam_vocabulary](metaTraits/load.pfam_vocabulary.1) 读取模型仓库里已经落盘的 Pfam 词表（训练期的特征空间）
 + [load.trait_models](metaTraits/load.trait_models.1) 从 json 模型仓库目录之中加载全部表型的 SVM 模型
 + [make_predicts](metaTraits/make_predicts.1) 使用表型模型仓库预测基因组的全部表型
 + [phenotype_result](metaTraits/phenotype_result.1) 把预测结果合并上模型的元数据，生成最终的表型预测报告

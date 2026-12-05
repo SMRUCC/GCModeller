@@ -40,6 +40,17 @@ declare namespace metaTraits {
       */
       function meta_traits(file: string, env?: object): object;
       /**
+       * 读取模型仓库里已经落盘的 Pfam 词表（训练期的特征空间）
+       * 
+       * > 断点续训时必须用这份词表装配训练集：新加载的 Pfam 注释按它对齐
+       * >  （缺失维度补 0、词表外的新家族直接丢弃），旧模型才能继续使用。
+       * 
+        * @param repo 模型仓库目录
+        * @param env 
+        * + default value Is ``null``.
+      */
+      function pfam_vocabulary(repo: string, env?: object): object;
+      /**
        * 读取表型定义表，每一种表型对应一个 SVM 模型实例
        * 
        * 
@@ -257,10 +268,17 @@ declare namespace metaTraits {
         *  样本数少于 200 时无论该参数为何都会退回交叉验证。
         * 
         * + default value Is ``'holdout'``.
+        * @param resume_training 断点续训（默认 ``TRUE``）：``dir`` 指向的仓库里已经有索引时，
+        *  只训练其中尚未完成的表型；``skipped``（样本不足/训练失败）会重试。
+        *  续训时训练集必须用 ``load.pfam_vocabulary(repo)`` 的词表装配，否则会报错。
+        *  设为 ``FALSE`` 表示忽略已有索引、从头重训并重建索引
+        *  （旧模型文件会变成不再被索引引用的孤立文件）。
+        * 
+        * + default value Is ``true``.
         * @param env 
         * + default value Is ``null``.
       */
-      function phenotype_models(dataset: object, kernel?: string, nrfold?: object, tune?: string, verbose?: boolean, estimator?: string, dir?: string, threads?: object, filter?: string, topN?: object, compact?: boolean, inner_degree?: object, ipc?: boolean, weight_mode?: string, env?: object): object;
+      function phenotype_models(dataset: object, kernel?: string, nrfold?: object, tune?: string, verbose?: boolean, estimator?: string, dir?: string, threads?: object, filter?: string, topN?: object, compact?: boolean, inner_degree?: object, ipc?: boolean, weight_mode?: string, resume_training?: boolean, env?: object): object;
    }
    module tune {
       /**

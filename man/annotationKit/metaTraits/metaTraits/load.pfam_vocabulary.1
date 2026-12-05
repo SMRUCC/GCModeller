@@ -1,0 +1,28 @@
+.\" man page create by R# package system.
+.TH METATRAITS 2 2000-1月 "load.pfam_vocabulary" "load.pfam_vocabulary"
+.SH NAME
+load.pfam_vocabulary \- 读取模型仓库里已经落盘的 Pfam 词表（训练期的特征空间）
+.SH SYNOPSIS
+\fIload.pfam_vocabulary(\fBrepo\fR as string, 
+[\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+读取模型仓库里已经落盘的 Pfam 词表（训练期的特征空间）
+.PP
+.SH OPTIONS
+.PP
+\fBrepo\fB \fR\- 模型仓库目录. 
+.PP
+.SH DETAILS
+.PP
+断点续训时必须用这份词表装配训练集：新加载的 Pfam 注释按它对齐
+ （缺失维度补 0、词表外的新家族直接丢弃），旧模型才能继续使用。
+.PP
+.SH SEE ALSO
+metaTraits
+.SH FILES
+.PP
+annotationKit.dll
+.PP
+.SH AUTHOR
+Written by \fBxie.guigang@gcmodeller.org\fR
