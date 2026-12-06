@@ -574,8 +574,13 @@ Module metaTraitsTool
     End Function
 
     ''' <summary>
-    ''' 使用表型模型仓库预测基因组的全部表型
+    ''' 使用表型模型仓库预测基因组的全部表型（返回 ReportJSON 报告记录）
     ''' </summary>
+    ''' <remarks>
+    ''' 返回值是下游数据流程统一使用的 <see cref="ReportJSON"/> 类型：
+    ''' 单基因组返回 ReportJSON 数组，批量返回「基因组名 -&gt; ReportJSON 数组」的 list。
+    ''' 报告里的 cvScore / sampleCount / keyFeatures 来自 index.json 的索引记录。
+    ''' </remarks>
     ''' <param name="models">模型仓库</param>
     ''' <param name="pfams">
     ''' 待预测基因组的蛋白质组 Pfam 注释：
@@ -588,7 +593,7 @@ Module metaTraitsTool
     ''' 过滤发生在模型加载之前，因此被排除的表型对应的模型包不会被读盘。
     ''' </param>
     <ExportAPI("make_predicts")>
-    <RApiReturn(GetType(TraitPrediction))>
+    <RApiReturn(GetType(ReportJSON))>
     Public Function make_predicts(models As ModelLoader,
                                   <RRawVectorArgument> pfams As Object,
                                   <RRawVectorArgument> Optional traits As Object = Nothing,
@@ -649,7 +654,7 @@ Module metaTraitsTool
                 Return Nothing
             End If
 
-            Return predictor.PredictGenome(proteome).ToArray
+            Return ToReports(predictor.PredictGenome(proteome), buildIndexLookup(models))
         End If
     End Function
 
@@ -677,22 +682,69 @@ Module metaTraitsTool
 
         counts = Nothing
 
-        Return ToPredictionList(predictor.PredictMany(profiles, traitFilter:=traitFilter))
+        Return ToReportList(predictor.PredictMany(profiles, traitFilter:=traitFilter), predictor.Loader)
     End Function
 
-    ''' <summary>把批量预测结果转换为 R# 的 list</summary>
-    Private Function ToPredictionList(results As Dictionary(Of String, TraitPrediction())) As Object
+    ''' <summary>
+    ''' 把批量预测结果转换为 R# 的 list，每个基因组对应一份 <see cref="ReportJSON"/> 数组。
+    ''' </summary>
+    ''' <remarks>
+    ''' 报告元数据（cvScore / sampleCount / keyFeatures）取自 index.json 的索引记录，
+    ''' 而不是 <see cref="ModelLoader.GetModel"/> —— 后者会在批量预测时
+    ''' 每处理一条预测就重新读一次模型包。
+    ''' </remarks>
+    Private Function ToReportList(results As Dictionary(Of String, TraitPrediction()),
+                                  models As ModelLoader) As Object
         Dim out As New list With {.slots = New Dictionary(Of String, Object)}
 
         If results Is Nothing Then
             Return out
         End If
 
+        Dim lookup As Dictionary(Of String, PhenotypeModelIndex) = buildIndexLookup(models)
+
         For Each genome As KeyValuePair(Of String, TraitPrediction()) In results
-            Call out.add(genome.Key, CObj(genome.Value))
+            Call out.add(genome.Key, CObj(ToReports(genome.Value, lookup)))
         Next
 
         Return out
+    End Function
+
+    ''' <summary>把单条预测结果数组转换为报告数组（元数据来自索引记录）</summary>
+    Private Function ToReports(predictions As IEnumerable(Of TraitPrediction),
+                               lookup As Dictionary(Of String, PhenotypeModelIndex)) As ReportJSON()
+        Dim reports As New List(Of ReportJSON)
+
+        For Each pred As TraitPrediction In predictions
+            If pred Is Nothing Then
+                Call reports.Add(Nothing)
+                Continue For
+            End If
+
+            Dim item As PhenotypeModelIndex = Nothing
+
+            Call lookup.TryGetValue(pred.trait_name, item)
+            Call reports.Add(Export.ToReport(pred, item))
+        Next
+
+        Return reports.ToArray
+    End Function
+
+    ''' <summary>表型名 -&gt; index.json 里的索引记录</summary>
+    Private Function buildIndexLookup(models As ModelLoader) As Dictionary(Of String, PhenotypeModelIndex)
+        Dim lookup As New Dictionary(Of String, PhenotypeModelIndex)(StringComparer.Ordinal)
+
+        If models Is Nothing OrElse models.Index Is Nothing Then
+            Return lookup
+        End If
+
+        For Each item As PhenotypeModelIndex In models.Index
+            If item.trait_name IsNot Nothing Then
+                lookup(item.trait_name) = item
+            End If
+        Next
+
+        Return lookup
     End Function
 
     ''' <summary>
@@ -717,7 +769,7 @@ Module metaTraitsTool
             End If
         Next
 
-        Return ToPredictionList(predictor.PredictMany(profiles, traitFilter:=traitFilter))
+        Return ToReportList(predictor.PredictMany(profiles, traitFilter:=traitFilter), predictor.Loader)
     End Function
 
     ''' <summary>
@@ -736,6 +788,14 @@ Module metaTraitsTool
                                      <RRawVectorArgument> Optional dataset As Object = Nothing,
                                      Optional topN As Integer = 20,
                                      Optional env As Environment = Nothing) As Object
+
+        ' make_predicts 现在直接返回 ReportJSON：这里原样返回（幂等），
+        ' 让 `make_predicts(...) |> phenotype_result(models = ...)` 的旧写法继续可用
+        Dim reports As ReportJSON() = TryCast(predicts, ReportJSON())
+
+        If reports IsNot Nothing Then
+            Return reports
+        End If
 
         Dim predictions As TraitPrediction() = env.NullableVector(Of TraitPrediction)(predicts)
 

@@ -10,7 +10,7 @@
 #   tables\mag_phenotypes_wide.csv   每行一个 MAG，列 = 全部 trained 表型的预测
 #   tables\mag_phenotypes_long.csv   每行一个 (MAG, 表型)
 #   tables\coverage.csv             MAG 的 Pfam 命中数与 "No robust majority" 比例
-#   per_MAG\<物种名>.json           每个 MAG 的完整 TraitPrediction 数组，
+#   per_MAG\<物种名>.json           每个 MAG 的 ReportJSON 报告数组（下游流程直接消费），
 #                                  文件名使用 taxonomy 里的物种注释名
 #                                  （物种空缺时退化为「属名 MAG_xxx」）
 #   run_report.json                 DebugAudit 审计报告
@@ -114,7 +114,7 @@ for (let t in trained_traits) {
 }
 
 let header_wide = "MAG";
-let header_long = "MAG,domain,phylum,class,order,family,genus,species,trait_name,data_type,unit,group_1,group_2,predict,confidence";
+let header_long = "MAG,domain,phylum,class,order,family,genus,species,trait_name,data_type,unit,category,predict,confidence";
 
 for (let r in rank_cols) {
     header_wide = paste0(header_wide, ",", r);
@@ -137,8 +137,7 @@ for (let mag in mags) {
     let conf_col = df[["confidence"]];
     let dtype_col = df[["data_type"]];
     let unit_col = df[["unit"]];
-    let g1_col = df[["group_1"]];
-    let g2_col = df[["group_2"]];
+    let cat_col = df[["category"]];
     let ti = which(taxonomy_mags == mag);
 
     if (length(ti) != 1) {
@@ -195,8 +194,7 @@ for (let mag in mags) {
         line = paste0(line, ",", display_traits[k]);
         line = paste0(line, ",", dtype_col[slot]);
         line = paste0(line, ",", unit_col[slot]);
-        line = paste0(line, ",", g1_col[slot]);
-        line = paste0(line, ",", g2_col[slot]);
+        line = paste0(line, ",", cat_col[slot]);
         line = paste0(line, ",", pv);
         line = paste0(line, ",", conf_col[slot]);
 
