@@ -6,6 +6,7 @@
 ' 子模型投票委员会」，直接逐表型调用各自模型的 Prediction.Predict 即可。
 ' ============================================================================
 
+Imports Microsoft.VisualBasic.ApplicationServices.Terminal.ProgressBar.Tqdm
 Imports SMRUCC.genomics.ProteinModel
 
 Namespace Traitar.Modules
@@ -176,11 +177,15 @@ Namespace Traitar.Modules
                 slots(traits(i)) = i
             Next
 
+            Dim bar As ProgressBar = Nothing
+
             ' 模型外层：按名字逐个读取（懒加载模式用完即弃），同一时刻内存里只有一个模型。
             ' 未训练成功的表型同样产出结果（status = skipped），
             ' 否则下游按「模型数量」对齐时会读到空槽位
-            For Each trait_name As String In traits
+            For Each trait_name As String In TqdmWrapper.Wrap(traits, bar:=bar)
                 Dim model As Models.PhenotypeModel = Loader.GetModel(trait_name)
+
+                Call bar.SetLabel(trait_name)
 
                 If model Is Nothing OrElse model.Trait Is Nothing Then
                     Continue For
@@ -210,9 +215,7 @@ Namespace Traitar.Modules
         ''' <summary>
         ''' 只预测某一种指定的表型
         ''' </summary>
-        Public Function PredictTrait(trait_name As String,
-                                     profile As IDictionary(Of String, Double)) As TraitPrediction
-
+        Public Function PredictTrait(trait_name As String, profile As IDictionary(Of String, Double)) As TraitPrediction
             Dim model As Models.PhenotypeModel = Loader.GetModel(trait_name)
 
             If model Is Nothing Then

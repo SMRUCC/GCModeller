@@ -225,6 +225,7 @@ for (let mag in mags) {
     coverage_lines = c(coverage_lines, cov);
 
     writeLines(jsonlite::toJSON(one), con = file.path(mag_out_dir, paste0(label, ".json")));
+    write.csv(as.data.frame(one), file = file.path(mag_out_dir, paste0(label, ".csv")), row.names = TRUE);
 }
 
 print(wide_lines[2]);
