@@ -27,7 +27,8 @@
         <h3>Usage</h3>
 
         <div style="width: 100%; padding-left: 3%; color: black;">
-            <pre><code class='language-R' style="color: black; font-weight:normal;"><strong>make_predicts</strong>(<i>models</i>, <i>pfams</i>);</code></pre>
+            <pre><code class='language-R' style="color: black; font-weight:normal;"><strong>make_predicts</strong>(<i>models</i>, <i>pfams</i>,
+    <i>traits</i> = <span style='color: blue !important;'>NULL</span>);</code></pre>
         </div>
 
         <h3>Arguments</h3>
@@ -40,6 +41,10 @@
 
 <dt>pfams</dt>
 <dd><p>待预测基因组的蛋白质组 Pfam 注释： 传入单个基因组的 PfamString 向量时返回该基因组的预测结果； 传入 list（R# 函数 <code>read.pfam_proteomes</code> 的输出）或者目录路径时， 返回以基因组名为键的预测结果列表</p></dd>
+
+
+<dt>traits</dt>
+<dd><p>只预测这些表型（按名字精确匹配）；为空时预测模型仓库里的全部表型。 过滤发生在模型加载之前，因此被排除的表型对应的模型包不会被读盘。</p></dd>
 
         </table>
 

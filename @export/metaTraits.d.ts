@@ -94,10 +94,14 @@ declare namespace metaTraits {
      *  传入单个基因组的 PfamString 向量时返回该基因组的预测结果；
      *  传入 list（R# 函数 ``read.pfam_proteomes`` 的输出）或者目录路径时，
      *  返回以基因组名为键的预测结果列表
+     * @param traits 只预测这些表型（按名字精确匹配）；为空时预测模型仓库里的全部表型。
+     *  过滤发生在模型加载之前，因此被排除的表型对应的模型包不会被读盘。
+     * 
+     * + default value Is ``null``.
      * @param env 
      * + default value Is ``null``.
    */
-   function make_predicts(models: object, pfams: any, env?: object): object;
+   function make_predicts(models: object, pfams: any, traits?: any, env?: object): object;
    module pfam {
       /**
        * 构建 Pfam 结构域的嵌入配置（词表 + 编码方式）
