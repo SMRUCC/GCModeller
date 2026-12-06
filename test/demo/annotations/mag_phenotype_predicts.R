@@ -126,29 +126,48 @@ for (let mag in mags) {
     if (length(trait_col) != 35) {
         DebugAudit::check(FALSE, paste0(mag, " returns ", length(trait_col), " traits instead of 35"));
     }
+
+    # 预测数组的顺序是 index.json 里的训练顺序，不是 cell_traits 的顺序：
+    # 用 match 把每一列按 cell_traits 重新对齐，宽表的表头才是对的
+    let idx = match(cell_traits, trait_col);
+
+    if (length(which(idx == -1)) != 0) {
+        stop(paste0("[FAIL] some requested traits are missing in ", mag));
+    }
     if (length(reference_traits) == 0) {
         reference_traits = trait_col;
     }
 
     let tid = ti[1];
     let taxo = paste0(taxonomy[["domain"]][tid], ",", taxonomy[["phylum"]][tid]);
-    taxo = paste0(taxo, ",", taxonomy[["class"]][tid], ",", taxonomy[["order"]][tid]);
-    taxo = paste0(taxo, ",", taxonomy[["family"]][tid], ",", taxonomy[["genus"]][tid]);
+    taxo = paste0(taxo, ",", taxonomy[["class"]][tid]);
+    taxo = paste0(taxo, ",", taxonomy[["order"]][tid]);
+    taxo = paste0(taxo, ",", taxonomy[["family"]][tid]);
+    taxo = paste0(taxo, ",", taxonomy[["genus"]][tid]);
     taxo = paste0(taxo, ",", taxonomy[["species"]][tid]);
 
     let wide = paste0(mag, ",", taxo);
     let no_robust = 0;
 
-    for (let k in seq(1, length(trait_col))) {
-        wide = paste0(wide, ",", pred_col[k]);
+    for (let k in seq(1, length(cell_traits))) {
+        let slot = idx[k];
 
-        long_lines = c(
-            long_lines,
-            paste0(mag, ",", taxo, ",", trait_col[k], ",", dtype_col[k], ",", unit_col[k],
-                   ",", g1_col[k], ",", g2_col[k], ",", pred_col[k], ",", conf_col[k])
-        );
+        wide = paste0(wide, ",", pred_col[slot]);
 
-        if (pred_col[k] == "No robust majority") {
+        # R# 的 paste0 会把同一个字面量参数当成重名参数（Key: "," 冲突），
+        # 所以这里一行一个分隔符，不要在一次调用里重复写 ","
+        let line = paste0(mag, ",", taxo);
+        line = paste0(line, ",", cell_traits[k]);
+        line = paste0(line, ",", dtype_col[slot]);
+        line = paste0(line, ",", unit_col[slot]);
+        line = paste0(line, ",", g1_col[slot]);
+        line = paste0(line, ",", g2_col[slot]);
+        line = paste0(line, ",", pred_col[slot]);
+        line = paste0(line, ",", conf_col[slot]);
+
+        long_lines = c(long_lines, line);
+
+        if (pred_col[slot] == "No robust majority") {
             no_robust = no_robust + 1;
         }
     }
@@ -157,8 +176,12 @@ for (let mag in mags) {
 
     let n_pfams = nrow(pfam_counts[[mag]]);
     let ratio = round(no_robust / length(trait_col), 4);
+    let cov = paste0(mag, ",", n_pfams);
 
-    coverage_lines = c(coverage_lines, paste0(mag, ",", n_pfams, ",", no_robust, ",", ratio));
+    cov = paste0(cov, ",", no_robust);
+    cov = paste0(cov, ",", ratio);
+
+    coverage_lines = c(coverage_lines, cov);
 
     writeLines(jsonlite::toJSON(one), con = file.path(mag_out_dir, paste0(mag, ".json")));
 }
@@ -176,10 +199,10 @@ DebugAudit::mark("rows:long", length(long_lines) - 1);
 DebugAudit::check(length(wide_lines) - 1 == 215, "wide table has 215 data rows");
 DebugAudit::check(length(long_lines) - 1 == 215 * 35, "long table has 215 x 35 data rows");
 DebugAudit::check(length(reference_traits) == 35, "reference trait order has 35 traits");
-DebugAudit::check(length(setdiff(reference_traits, cell_traits)) == 0,
-                  "every predicted trait is a requested cell phenotype");
-DebugAudit::check(length(setdiff(cell_traits, reference_traits)) == 0,
+DebugAudit::check(length(which(match(cell_traits, reference_traits) == -1)) == 0,
                   "every requested cell phenotype is predicted");
+DebugAudit::check(length(which(match(reference_traits, cell_traits) == -1)) == 0,
+                  "every predicted trait is a requested cell phenotype");
 
 DebugAudit::save_report(file.path(out_dir, "run_report.json"));
 
