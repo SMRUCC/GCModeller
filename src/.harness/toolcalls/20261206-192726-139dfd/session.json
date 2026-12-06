@@ -1,0 +1,50 @@
+{
+  "sessionId": "20261206-192726-139dfd",
+  "workspace": "G:\\GCModeller\\src",
+  "securityPolicy": "Readonly",
+  "logFolder": "G:\\GCModeller\\src\\.harness\\toolcalls\\20261206-192726-139dfd",
+  "startedUtc": "2026-12-06T11:27:26.4010885+00:00",
+  "closedUtc": "2026-12-06T11:37:35.5026441+00:00",
+  "durationMs": 609093.16,
+  "machine": "XIEGUIGANG-PC",
+  "user": "Administrator",
+  "osVersion": "Microsoft Windows NT 10.0.20348.0",
+  "processId": 11040,
+  "clrVersion": "10.0.15",
+  "totalCalls": 45,
+  "totalToolDurationMs": 934.789,
+  "callsByStatus": {
+    "ok": 43,
+    "error": 2
+  },
+  "callsByTool": {
+    "ls": 5,
+    "read": 33,
+    "glob": 1,
+    "grep": 6
+  },
+  "errors": [
+    {
+      "seq": 12,
+      "tool": "read",
+      "status": "error",
+      "message": "Error: File not found: G:\\GCModeller\\src\\runtime\\sciBASIC#\\Data_science\\DataMining\\DataMining\\AprioriRules\\Algorithm\\AprioriEngine.vb"
+    },
+    {
+      "seq": 17,
+      "tool": "read",
+      "status": "error",
+      "message": "Error: File not found: G:\\GCModeller\\src\\runtime\\sciBASIC#\\Data_science\\DataMining\\DataMining\\AprioriRules\\Algorithm\\RuleMiner.vb"
+    }
+  ],
+  "registeredTools": 9,
+  "permissionEvents": 0,
+  "llmLogFolder": "G:\\GCModeller\\src\\.harness\\llm-sessions\\20261206-192726-139dfd",
+  "persistent": true,
+  "files": {
+    "toolCalls": "G:\\GCModeller\\src\\.harness\\toolcalls\\20261206-192726-139dfd\\tool-calls.json",
+    "tools": "G:\\GCModeller\\src\\.harness\\toolcalls\\20261206-192726-139dfd\\tools.json",
+    "permissions": "G:\\GCModeller\\src\\.harness\\toolcalls\\20261206-192726-139dfd\\permissions.json",
+    "payloads": "G:\\GCModeller\\src\\.harness\\toolcalls\\20261206-192726-139dfd\\payloads"
+  }
+}

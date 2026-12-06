@@ -120,9 +120,15 @@ Namespace Traitar.Modules
         ''' </remarks>
         ''' <param name="profiles">基因组名 -> Pfam 归一化丰度向量</param>
         ''' <param name="parallel">是否按基因组并行预测</param>
+        ''' <param name="traitFilter">
+        ''' 只预测这些表型（按名字精确匹配）；为 <c>Nothing</c> 或空集合时预测全部。
+        ''' 被过滤掉的表型不会被 <see cref="ModelLoader.GetModel"/> 读取，
+        ''' 因此模型包数量从「全部表型」降到「筛选后的表型数」。
+        ''' </param>
         ''' <returns>基因组名 -> 该基因组的全部表型预测结果（顺序与模型索引一致）</returns>
         Public Function PredictMany(profiles As IDictionary(Of String, IDictionary(Of String, Double)),
-                                    Optional parallel As Boolean = True) As Dictionary(Of String, TraitPrediction())
+                                    Optional parallel As Boolean = True,
+                                    Optional traitFilter As String() = Nothing) As Dictionary(Of String, TraitPrediction())
 
             Dim output As New Dictionary(Of String, TraitPrediction())(StringComparer.Ordinal)
 
@@ -151,6 +157,14 @@ Namespace Traitar.Modules
             End If
 
             Dim traits As String() = Loader.ModelNames()
+
+            If traitFilter IsNot Nothing AndAlso traitFilter.Length > 0 Then
+                ' 只保留指定的表型：后面按名字逐个 GetModel，未选中的模型包不会被读盘
+                Dim wanted As New HashSet(Of String)(traitFilter, StringComparer.Ordinal)
+
+                traits = traits.Where(Function(name) wanted.Contains(name)).ToArray()
+            End If
+
             Dim slots As New Dictionary(Of String, Integer)(StringComparer.Ordinal)
             Dim results As TraitPrediction()() = New TraitPrediction(names.Length - 1)() {}
 
@@ -162,21 +176,18 @@ Namespace Traitar.Modules
                 slots(traits(i)) = i
             Next
 
-            ' 模型外层：迭代器每产出一个模型才读入内存，用完即弃
-            For Each model As Models.PhenotypeModel In Loader.IterateModels()
+            ' 模型外层：按名字逐个读取（懒加载模式用完即弃），同一时刻内存里只有一个模型。
+            ' 未训练成功的表型同样产出结果（status = skipped），
+            ' 否则下游按「模型数量」对齐时会读到空槽位
+            For Each trait_name As String In traits
+                Dim model As Models.PhenotypeModel = Loader.GetModel(trait_name)
+
                 If model Is Nothing OrElse model.Trait Is Nothing Then
                     Continue For
                 End If
 
-                Dim trait_name As String = model.Trait.trait_name
-                Dim slot As Integer = -1
+                Dim slot As Integer = slots(trait_name)
 
-                If trait_name Is Nothing OrElse Not slots.TryGetValue(trait_name, slot) Then
-                    Continue For
-                End If
-
-                ' 未训练成功的表型同样产出结果（status = skipped），
-                ' 否则下游按「模型数量」对齐时会读到空槽位
                 If parallel AndAlso names.Length > 1 Then
                     Call System.Threading.Tasks.Parallel.For(0, names.Length,
                         Sub(i)

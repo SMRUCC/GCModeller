@@ -583,10 +583,15 @@ Module metaTraitsTool
     ''' 传入 list（R# 函数 ``read.pfam_proteomes`` 的输出）或者目录路径时，
     ''' 返回以基因组名为键的预测结果列表
     ''' </param>
+    ''' <param name="traits">
+    ''' 只预测这些表型（按名字精确匹配）；为空时预测模型仓库里的全部表型。
+    ''' 过滤发生在模型加载之前，因此被排除的表型对应的模型包不会被读盘。
+    ''' </param>
     <ExportAPI("make_predicts")>
     <RApiReturn(GetType(TraitPrediction))>
     Public Function make_predicts(models As ModelLoader,
                                   <RRawVectorArgument> pfams As Object,
+                                  <RRawVectorArgument> Optional traits As Object = Nothing,
                                   Optional env As Environment = Nothing) As Object
 
         If models Is Nothing Then
@@ -596,6 +601,16 @@ Module metaTraitsTool
             Return RInternal.debug.stop("the pfam embedding of the given model repository is missing!", env)
         End If
 
+        Dim traitFilter As String() = Nothing
+
+        If traits IsNot Nothing Then
+            traitFilter = CLRVector.asCharacter(traits)
+
+            If traitFilter.Length = 0 Then
+                traitFilter = Nothing
+            End If
+        End If
+
         Dim predictor As New PhenotypePredictor(models)
         Dim pfamDir As String = Nothing
 
@@ -603,13 +618,13 @@ Module metaTraitsTool
             If REnv.isVector(Of String)(pfams) Then
                 pfamDir = CLRVector.asScalarCharacter(pfams)
             ElseIf TypeOf pfams Is ProfileMatrix Then
-                Return predictAllFromCounts(predictor, DirectCast(pfams, ProfileMatrix))
+                Return predictAllFromCounts(predictor, DirectCast(pfams, ProfileMatrix), traitFilter)
             End If
         End If
 
         If Not String.IsNullOrEmpty(pfamDir) Then
             ' make prediction for a set of the genome from a matrix of pfam counts, the matrix is loaded from a directory
-            Return predictAllFromCounts(predictor, pfamDir)
+            Return predictAllFromCounts(predictor, pfamDir, traitFilter)
         ElseIf TypeOf pfams Is list Then
             Dim slots As list = DirectCast(pfams, list)
             Dim sets As New Dictionary(Of String, PfamString())
@@ -625,7 +640,7 @@ Module metaTraitsTool
                 sets(name) = proteome
             Next
 
-            Return predictAll(predictor, sets)
+            Return predictAll(predictor, sets, traitFilter)
         Else
             ' preidct for a single genome
             Dim proteome As PfamString() = env.NullableVector(Of PfamString)(pfams)
@@ -642,15 +657,17 @@ Module metaTraitsTool
     ''' 目录输入路径：Pfam 注释按「计数」流式读取，再逐基因组嵌入为丰度向量，
     ''' 全程不需要保留任何蛋白质组对象。
     ''' </summary>
-    Private Function predictAllFromCounts(predictor As PhenotypePredictor, dir As String) As Object
-        Return predictAllFromCounts(predictor, counts:=PfamEmbedding.LoadCounts(dir))
+    Private Function predictAllFromCounts(predictor As PhenotypePredictor, dir As String,
+                                          Optional traitFilter As String() = Nothing) As Object
+        Return predictAllFromCounts(predictor, counts:=PfamEmbedding.LoadCounts(dir), traitFilter:=traitFilter)
     End Function
 
     ''' <summary>
     ''' 目录输入路径：Pfam 注释按「计数」流式读取，再逐基因组嵌入为丰度向量，
     ''' 全程不需要保留任何蛋白质组对象。
     ''' </summary>
-    Private Function predictAllFromCounts(predictor As PhenotypePredictor, counts As ProfileMatrix) As Object
+    Private Function predictAllFromCounts(predictor As PhenotypePredictor, counts As ProfileMatrix,
+                                          Optional traitFilter As String() = Nothing) As Object
         Dim embedding As PfamEmbedding = predictor.Loader.Embedding
         Dim profiles As New Dictionary(Of String, IDictionary(Of String, Double))
 
@@ -660,7 +677,7 @@ Module metaTraitsTool
 
         counts = Nothing
 
-        Return ToPredictionList(predictor.PredictMany(profiles))
+        Return ToPredictionList(predictor.PredictMany(profiles, traitFilter:=traitFilter))
     End Function
 
     ''' <summary>把批量预测结果转换为 R# 的 list</summary>
@@ -683,7 +700,8 @@ Module metaTraitsTool
     ''' 蛋白质组对象），再由 <see cref="PhenotypePredictor.PredictMany"/> 以
     ''' 「模型外层、基因组内层」的方式完成预测，任一时刻内存中只有一个模型。
     ''' </summary>
-    Private Function predictAll(predictor As PhenotypePredictor, sets As Dictionary(Of String, PfamString())) As Object
+    Private Function predictAll(predictor As PhenotypePredictor, sets As Dictionary(Of String, PfamString()),
+                                Optional traitFilter As String() = Nothing) As Object
         Dim embedding As PfamEmbedding = predictor.Loader.Embedding
         Dim profiles As New Dictionary(Of String, IDictionary(Of String, Double))
         Dim genomeNames As String() = sets.Keys.ToArray
@@ -699,7 +717,7 @@ Module metaTraitsTool
             End If
         Next
 
-        Return ToPredictionList(predictor.PredictMany(profiles))
+        Return ToPredictionList(predictor.PredictMany(profiles, traitFilter:=traitFilter))
     End Function
 
     ''' <summary>
