@@ -1,0 +1,1131 @@
+<path>G:\GCModeller\src\GCModeller\sub-system\CellularAI\VirtualCellular\Perturbation\CellularAIPerturbation.vb</path>
+<type>file</type>
+<content>
+1: Imports System
+2: Imports Microsoft.VisualBasic.Math.LinearAlgebra.Matrix.Compressed
+3: Imports SMRUCC.genomics.Analysis.Illumina.CellularAI.Model
+4: Imports SMRUCC.genomics.Analysis.Illumina.CellularAI.Placement
+5: Imports SMRUCC.genomics.Analysis.Illumina.CellularAI.Randomizer
+6: Imports SMRUCC.genomics.Analysis.Illumina.CellularAI.Summary
+7: Imports SMRUCC.genomics.Analysis.Illumina.CellularAI.Synthesis
+8: Imports SMRUCC.genomics.Analysis.VirtualCellular.Data
+9: Imports SMRUCC.genomics.Analysis.VirtualCellular.Model
+10: Imports SMRUCC.genomics.BioSystem
+11: Imports SMRUCC.genomics.BioSystem.Intervention
+12: Imports std = System.Math
+13: 
+14: Namespace Perturbation
+15: 
+16:     ''' <summary>
+17:     ''' 基于 CellularAI 的虚拟扰动实验：把 KO / KD / OE 映射成合成作业的方向与强度。
+18:     ''' </summary>
+19:     ''' <remarks>
+20:     ''' <para>
+21:     ''' <b>扰动的两个来源</b>：
+22:     ''' </para>
+23:     ''' <list type="number">
+24:     ''' <item><description><b>自身靶</b>：直接给定目标基因的 log2 变化方向与强度（OE 取正、KO 取强负、KD 取弱负）；</description></item>
+25:     ''' <item><description><b>下游响应</b>：从模型的应答分层视图（<see cref="VirtualCellModel.ResponseView"/>）
+26:     ''' 取该基因的"高表达签名"面板，作为其他基因的效应方向（联合过表达时把多个签名叠加）。</description></item>
+27:     ''' </list>
+28:     ''' <para>
+29:     ''' 合成完全走 CellularAI 的 <see cref="SynthesisEngine"/> + <see cref="CellSynthesizer"/>，
+30:     ''' 因此计数守恒、<c>2²⁴</c> 上限、同 seed 可复现这些约束与算法层一致。
+31:     ''' </para>
+32:     ''' </remarks>
+33:     Public Class CellularAIPerturbation : Implements InsilicoPerturbationExperiment
+34: 
+35:         Private ReadOnly m_model As VirtualCellModel
+36:         Private ReadOnly m_seed As Integer
+37:         Private m_mode As ContextAlignmentMode = ContextAlignmentMode.None
+38:         Private m_context As Dictionary(Of String, Double)
+39: 
+40:         ''' <summary>最近一次扰动的诊断信息。</summary>
+41:         Public Property Diagnostics As Dictionary(Of String, Double)
+42: 
+43:         ''' <summary>
+44:         ''' 默认合成细胞数：接口方法的 <c>nSamples</c> 传 0 时使用。
+45:         ''' </summary>
+46:         ''' <remarks>
+47:         ''' <c>InsilicoPerturbationExperiment</c> 的 <c>nSamples</c> 是可选的，
+48:         ''' 由 <c>intervention</c> 包调用时不会传值；把规模放在对象上，
+49:         ''' 既保持了接口签名不变，又让 R# 侧可以在 <c>as_perturbation</c> 里一次性配置。
+50:         ''' </remarks>
+51:         Public Property DefaultCells As Integer = 1200
+52: 
+53:         ''' <summary>
+54:         ''' 合成内核的并行度：<c>0</c> = 用满所有核心，<c>1</c> = 串行。
+55:         ''' </summary>
+56:         ''' <remarks>
+57:         ''' 由 R# 侧 <c>as_perturbation(threads = ...)</c> 设置。当外层已经按基因并行调用
+58:         ''' <c>overexpress</c>（多个扰动同时跑）时，应设成 1，避免嵌套并行。
+59:         ''' </remarks>
+60:         Public Property MaxDegreeOfParallelism As Integer = 0
+61: 
+62:         ''' <summary>
+63:         ''' 默认剂量：三参数入口（接口方法、<c>Run</c> / <c>RunBlock</c> 的三参版本）使用它。
+64:         ''' </summary>
+65:         ''' <remarks>
+66:         ''' 与 <see cref="DefaultCells"/> 同一惯例——接口签名不能改，规模 / 强度这类"实验条件"
+67:         ''' 放在对象上，由 R# 侧的 <c>as_perturbation(dose = ...)</c> 一次性配置。
+68:         ''' <c>1.0</c> 表示与引入剂量前的固定强度逐位一致。
+69:         ''' </remarks>
+70:         Public Property DefaultDose As Double = 1.0
+71: 
+72:         ''' <summary>轨迹松弛的默认阻尼系数 ω（必须落在 <c>(0, 1]</c>）。</summary>
+73:         ''' <remarks>
+74:         ''' 0.5 是显式松弛的经典取值：偏差衰减率 <c>(1−ω) + ω·α‖W‖ ≈ 0.62/步</c>，
+75:         ''' 20 余步就能落进容差；再大（&gt;0.7）会让曲线出现阻尼不足的折角。
+76:         ''' </remarks>
+77:         Public Property DefaultOmega As Double = 0.5
+78: 
+79:         ''' <summary>轨迹松弛的默认迭代步数。</summary>
+80:         ''' <remarks>
+81:         ''' 40 步 ≈ 收敛率 0.62 的 10 个数量级余量；中途满足容差就提前停，
+82:         ''' 多给的步数只占内存不占时间（每帧不再合成，只做一次 <c>G×P</c> 的矩阵乘）。
+83:         ''' </remarks>
+84:         Public Property DefaultSteps As Integer = 40
+85: 
+86:         ''' <summary>轨迹松弛的默认收敛容差（<c>max|x(t)−x(t−1)|</c>）；<c>≤ 0</c> 表示不提前停。</summary>
+87:         Public Property DefaultTolerance As Double = 0.001
+88: 
+89:         ''' <summary>耦合算子保留的签名面板数上限（见 <see cref="ResponseCoupling.DefaultMaxPanels"/>）。</summary>
+90:         Public Property MaxCouplingPanels As Integer = ResponseCoupling.DefaultMaxPanels
+91: 
+92:         ''' <summary>
+93:         ''' 松弛层允许的耦合位移上界（log2 单位，<see cref="RelaxationLayer.Gain"/>）。
+94:         ''' </summary>
+95:         ''' <remarks>
+96:         ''' 签名面板很"集中"时，未限幅的 <c>W·z*</c> 会让偏置变成巨大的负偏移，
+97:         ''' 轨迹出现"先掉到底再爬回来"的假象（不动点仍然正确）。
+98:         ''' 默认 2.0 个 log2 单位：既保留网络带来的弯曲，又保证响应形状单调可读。
+99:         ''' 传 <c>≤ 0</c> 可关掉限幅（等价于 α = 1）。
+100:         ''' </remarks>
+101:         Public Property MaxCouplingShift As Double = RelaxationLayer.DefaultMaxShift
+102: 
+103:         ''' <summary>诊断信息的写入闸门（多个扰动可能并发执行）。</summary>
+104:         Private ReadOnly m_diagnosticsGate As New Object
+105: 
+106:         Private m_lastBackend As String = "cpu"
+107:         Private m_perturbContext As PerturbContext
+108:         Private m_contextEngine As SynthesisEngine
+109:         Private m_coupling As ResponseCoupling
+110:         Private ReadOnly m_couplingGate As New Object
+111: 
+112:         ''' <summary>最近一次扰动实际使用的求解后端名（<c>cpu</c> / <c>cuda</c>）。</summary>
+113:         Public ReadOnly Property LastBackend As String
+114:             Get
+115:                 Return m_lastBackend
+116:             End Get
+117:         End Property
+118: 
+119:         Public Sub New(model As VirtualCellModel, Optional seed As Integer = 0)
+120:             If model Is Nothing Then
+121:                 Throw New ArgumentNullException(NameOf(model))
+122:             End If
+123: 
+124:             m_model = model
+125:             m_seed = seed
+126:             Me.Diagnostics = New Dictionary(Of String, Double)(StringComparer.Ordinal)
+127:         End Sub
+128: 
+129:         ''' <summary>模型。</summary>
+130:         Public ReadOnly Property Model As VirtualCellModel
+131:             Get
+132:                 Return m_model
+133:             End Get
+134:         End Property
+135: 
+136:         ''' <summary>当前上下文对齐模式。</summary>
+137:         Public ReadOnly Property AlignmentMode As ContextAlignmentMode
+138:             Get
+139:                 Return m_mode
+140:             End Get
+141:         End Property
+142: 
+143:         ''' <summary>是否已注入上下文。</summary>
+144:         Public ReadOnly Property HasContext As Boolean
+145:             Get
+146:                 Return m_context IsNot Nothing AndAlso m_context.Count > 0
+147:             End Get
+148:         End Property
+149: 
+150:         Public Function SetContextAlignmentMode(mode As ContextAlignmentMode) As InsilicoPerturbationExperiment Implements InsilicoPerturbationExperiment.SetContextAlignmentMode
+151:             m_mode = mode
+152: 
+153:             Return Me
+154:         End Function
+155: 
+156:         ''' <summary>
+157:         ''' 注入上下文：以"基因名 → 表达量"覆盖野生型基线（未覆盖的基因沿用模型对照均值）。
+158:         ''' </summary>
+159:         Public Function SetContext(context As Dictionary(Of String, Double)) As InsilicoPerturbationExperiment Implements InsilicoPerturbationExperiment.SetContext
+160:             If context Is Nothing OrElse context.Count = 0 Then
+161:                 Throw New ArgumentException("the context is empty", NameOf(context))
+162:             End If
+163: 
+164:             Dim map As Dictionary(Of String, Integer) = m_model.GeneIndex()
+165:             Dim matched As Integer = 0
+166: 
+167:             For Each gene As String In context.Keys
+168:                 If map.ContainsKey(gene) Then
+169:                     matched += 1
+170:                 End If
+171:             Next
+172: 
+173:             If matched = 0 Then
+174:                 Throw New InvalidOperationException(
+175:                     "none of the context genes matches the model gene axis; check the identifier space")
+176:             End If
+177: 
+178:             m_context = context
+179: 
+180:             Return Me
+181:         End Function
+182: 
+183:         ''' <summary>撤销上下文。</summary>
+184:         Public Sub ClearContext()
+185:             m_context = Nothing
+186:             m_perturbContext = Nothing
+187:             m_contextEngine = Nothing
+188:         End Sub
+189: 
+190:         ''' <summary>
+191:         ''' 注入<b>单细胞上下文</b>：用一组真实细胞（细胞 × 基因）作为扰动的对照分布，
+192:         ''' 取代模型自带的对照细胞。
+193:         ''' </summary>
+194:         ''' <param name="context">上下文对象；<c>Nothing</c> 等价于 <see cref="ClearContext"/></param>
+195:         ''' <remarks>
+196:         ''' <para>
+197:         ''' 基因轴会被对齐到模型轴（<see cref="PerturbContext.AlignTo"/>），
+198:         ''' 之后用对齐后的矩阵构建<b>上下文专属</b>的 <see cref="SynthesisEngine"/>：
+199:         ''' 逐基因比例、平均 CPM、可调用标记、文库大小中位数都会换成这组细胞的统计量。
+200:         ''' </para>
+201:         ''' <para>
+202:         ''' 模型里学到的扰动响应（signature 面板）不变——这正是"同一扰动、不同细胞背景"
+203:         ''' 的语义。引擎惰性构建并缓存，同一上下文连续做多个扰动时只算一次。
+204:         ''' </para>
+205:         ''' </remarks>
+206:         Public Function SetContext(context As PerturbContext) As CellularAIPerturbation
+207:             m_perturbContext = context
+208:             m_contextEngine = Nothing
+209: 
+210:             If context IsNot Nothing Then
+211:                 ' 早失败：基因轴完全对不上时在这里就报错，而不是等合成到一半
+212:                 Dim aligned As CsrMatrix = context.AlignTo(m_model.Genes)
+213: 
+214:                 If aligned.ColumnDimension <> m_model.GeneCount Then
+215:                     Throw New InvalidOperationException(
+216:                         $"the context '{context.Name}' can not be aligned onto the model gene axis: {aligned.ColumnDimension} vs {m_model.GeneCount}")
+217:                 End If
+218:             End If
+219: 
+220:             Return Me
+221:         End Function
+222: 
+223:         ''' <summary>当前注入的单细胞上下文（未注入时为 <c>Nothing</c>）。</summary>
+224:         Public ReadOnly Property Context As PerturbContext
+225:             Get
+226:                 Return m_perturbContext
+227:             End Get
+228:         End Property
+229: 
+230:         ''' <summary>
+231:         ''' 本次扰动实际使用的合成引擎：注入了上下文就用上下文建的引擎，否则用模型缓存的引擎。
+232:         ''' </summary>
+233:         Private ReadOnly Property Engine As SynthesisEngine
+234:             Get
+235:                 If m_perturbContext Is Nothing Then
+236:                     Return m_model.Engine
+237:                 End If
+238: 
+239:                 If m_contextEngine Is Nothing Then
+240:                     m_contextEngine = SynthesisEngine.Create(
+241:                         m_perturbContext.AlignTo(m_model.Genes), m_model.Options)
+242:                 End If
+243: 
+244:                 Return m_contextEngine
+245:             End Get
+246:         End Property
+247: 
+248:         ''' <summary>
+249:         ''' 由模型签名面板构造的耦合算子 <c>W</c>（惰性构建并缓存）。
+250:         ''' </summary>
+251:         ''' <remarks>
+252:         ''' 面板来自模型（与上下文无关），因此 <see cref="ClearContext"/> 不会清掉它：
+253:         ''' 同一模型换细胞背景做轨迹时，<c>W</c> 只算一次。
+254:         ''' </remarks>
+255:         Public ReadOnly Property Coupling As ResponseCoupling
+256:             Get
+257:                 If m_coupling Is Nothing Then
+258:                     SyncLock m_couplingGate
+259:                         If m_coupling Is Nothing Then
+260:                             m_coupling = ResponseCoupling.Create(m_model, MaxCouplingPanels)
+261:                         End If
+262:                     End SyncLock
+263:                 End If
+264: 
+265:                 Return m_coupling
+266:             End Get
+267:         End Property
+268: 
+269:         ''' <summary>虚拟敲除：目标基因置零（近似 −12 log2）。</summary>
+270:         Public Function KnockoutGene(geneName As String, Optional nSamples As Integer = 0) As InterventionResult Implements InsilicoPerturbationExperiment.KnockoutGene
+271:             Return Run({geneName}, InterventionMode.Knockout, nSamples)
+272:         End Function
+273: 
+274:         ''' <summary>虚拟敲低：目标基因下调（−1 log2）。</summary>
+275:         Public Function KnockDownGene(geneName As String, Optional nSamples As Integer = 0) As InterventionResult Implements InsilicoPerturbationExperiment.KnockDownGene
+276:             Return Run({geneName}, InterventionMode.Knockdown, nSamples)
+277:         End Function
+278: 
+279:         ''' <summary>虚拟过表达：目标基因上调（+2 log2）。</summary>
+280:         Public Function OverexpressGene(geneName As String, Optional nSamples As Integer = 0) As InterventionResult Implements InsilicoPerturbationExperiment.OverexpressGene
+281:             Return Run({geneName}, InterventionMode.Overexpression, nSamples)
+282:         End Function
+283: 
+284:         ''' <summary>
+285:         ''' 联合过表达（接口只定义了单基因，联合场景走这个入口）。
+286:         ''' </summary>
+287:         Public Function OverexpressGenes(geneNames As String(), Optional nSamples As Integer = 0) As InterventionResult
+288:             Return Run(geneNames, InterventionMode.Overexpression, nSamples)
+289:         End Function
+290: 
+291: #Region "run"
+292: 
+293:         ''' <summary>一次虚拟扰动（只返回差异表达汇总）。</summary>
+294:         Public Function Run(targets As String(), mode As InterventionMode, nSamples As Integer) As InterventionResult
+295:             Return RunBlock(targets, mode, nSamples).Result
+296:         End Function
+297: 
+298:         ''' <summary>一次虚拟扰动（指定剂量，只返回差异表达汇总）。</summary>
+299:         ''' <param name="dose">剂量，语义见 <see cref="RunBlock(String(), InterventionMode, Integer, Double)"/></param>
+300:         Public Function Run(targets As String(), mode As InterventionMode, nSamples As Integer,
+301:                             dose As Double) As InterventionResult
+302:             Return RunBlock(targets, mode, nSamples, dose).Result
+303:         End Function
+304: 
+305:         ''' <summary>
+306:         ''' 一次虚拟扰动的完整执行：同时返回单细胞计数矩阵与差异表达汇总。
+307:         ''' </summary>
+308:         ''' <remarks>
+309:         ''' 与 <see cref="Run"/> 的差别只在于<b>不丢弃</b>合成出来的 <c>CsrMatrix</c>。
+310:         ''' 需要做单细胞层面的下游分析（聚类 / UMAP / 细胞类型打分）时用这个入口。
+311:         ''' </remarks>
+312:         Public Function RunBlock(targets As String(), mode As InterventionMode, nSamples As Integer) As PerturbationBlock
+313:             Return RunBlock(targets, mode, nSamples, DefaultDose)
+314:         End Function
+315: 
+316:         ''' <summary>
+317:         ''' 一次虚拟扰动的完整执行（<b>带剂量</b>）：同时返回单细胞计数矩阵与差异表达汇总。
+318:         ''' </summary>
+319:         ''' <param name="targets">目标基因（多基因联合时逐个列出，重复项被忽略）</param>
+320:         ''' <param name="mode">干预模式</param>
+321:         ''' <param name="nSamples">合成细胞数；<c>0</c> 表示用 <see cref="DefaultCells"/></param>
+322:         ''' <param name="dose">
+323:         ''' 剂量（乘性缩放系数）：靶基因幅度与下游响应<b>同时</b>乘这个系数。
+324:         ''' <c>1.0</c> 与引入剂量前的固定强度逐位等价；<c>0.0</c> 表示不发生扰动；
+325:         ''' 大于 <c>1.0</c> 表示超生理强度；必须有限且非负。
+326:         ''' </param>
+327:         ''' <remarks>
+328:         ''' <para>
+329:         ''' 第 4 个参数<b>不带</b> <c>Optional</c>：否则 <c>RunBlock(genes, mode, 100)</c> 这种三参调用
+330:         ''' 会同时匹配两个重载、在 VB 的重载解析里产生歧义。三参版本由上面的重载提供。
+331:         ''' </para>
+332:         ''' <para>
+333:         ''' 剂量只缩放"目标"（log2 z），后续的总量分配、取整与计数合成都由同一套引擎完成，
+334:         ''' 因此 <c>dose = 1</c> 时结果与旧实现逐位一致、且仍满足 <c>2²⁴</c> 上限与计数守恒。
+335:         ''' </para>
+336:         ''' </remarks>
+337:         Public Function RunBlock(targets As String(), mode As InterventionMode, nSamples As Integer,
+338:                                  dose As Double) As PerturbationBlock
+339:             Call ValidateDose(dose)
+340: 
+341:             Dim resolved As (Indices As List(Of Integer), Names As List(Of String)) = ResolveTargets(targets)
+342: 
+343:             If resolved.Indices.Count = 0 Then
+344:                 Return UndefinedBlock(targets, mode, dose)
+345:             End If
+346: 
+347:             Dim cells As Integer = ResolveCells(nSamples)
+348:             Dim engine As SynthesisEngine = Me.Engine
+349:             Dim wildtype As Double() = ControlMeanCpm(engine)
+350:             Dim zStar As Double() = TargetZ(resolved.Indices, resolved.Names, mode, dose, wildtype)
+351: 
+352:             Return SynthesizeCore(zStar, resolved.Indices, resolved.Names, mode, cells, dose, engine)
+353:         End Function
+354: 
+355:         ''' <summary>
+356:         ''' 一次虚拟扰动的<b>伪时间轨迹</b>：显式松弛 <c>x(t+1) = x(t) + ω·(f(W·x(t)+b) − x(t))</c>
+357:         ''' 迭代出逐步的基因均值曲线，末端以 CellularAI 的合成终态为 <c>t→∞</c> 约束。
+358:         ''' </summary>
+359:         ''' <param name="targets">目标基因</param>
+360:         ''' <param name="mode">干预模式</param>
+361:         ''' <param name="nSamples">合成细胞数；<c>0</c> 表示用 <see cref="DefaultCells"/></param>
+362:         ''' <param name="dose">剂量（语义同 <see cref="RunBlock(String(), InterventionMode, Integer, Double)"/>）</param>
+363:         ''' <param name="steps">迭代步数；<c>0</c> 表示用 <see cref="DefaultSteps"/></param>
+364:         ''' <param name="omega">阻尼系数 ω；<c>0</c> 表示用 <see cref="DefaultOmega"/>，必须落在 <c>(0, 1]</c></param>
+365:         ''' <param name="tolerance">收敛容差；<c>0</c> 表示用 <see cref="DefaultTolerance"/></param>
+366:         ''' <param name="topGenes">
+367:         ''' 带样本向量的焦点基因数（目标基因之外的 Top <c>|fold change|</c>）；
+368:         ''' <c>0</c> 表示全基因（仅建议小基因轴时使用，内存为 <c>(steps+1) × G × 细胞数 × 8B</c>）
+369:         ''' </param>
+370:         ''' <returns>含逐步均值、残差、收敛信息、焦点基因样本向量与末态单细胞矩阵的轨迹对象</returns>
+371:         ''' <remarks>
+372:         ''' <para>
+373:         ''' <b>只合成一次</b>：迭代发生在基因均值层，末态才走 <see cref="CellSynthesizer.Synthesize"/>。
+374:         ''' 因此耗时 ≈ 一次普通扰动 + <c>steps × G × P</c> 次浮点运算，而不是 <c>steps</c> 倍的合成。
+375:         ''' </para>
+376:         ''' <para>
+377:         ''' <b>末态一致性</b>："RelaxationLayer.Bias" 反解出偏置 <c>b</c>，
+378:         ''' 使 <c>z*</c> 严格是迭代的不动点，所以
+379:         ''' <c>DynamicTrajectory(steps, ·)</c> 与真正合成出来的细胞逐元素对齐（只差浮点尾数）。
+380:         ''' </para>
+381:         ''' </remarks>
+382:         Public Function RunTrajectory(targets As String(), mode As InterventionMode, nSamples As Integer,
+383:                                       Optional dose As Double = 1.0,
+384:                                       Optional steps As Integer = 0,
+385:                                       Optional omega As Double = 0.0,
+386:                                       Optional tolerance As Double = 0.0,
+387:                                       Optional topGenes As Integer = 100) As PerturbationTrajectory
+388:             dose = ResolveDose(dose)
+389: 
+390:             Dim budget As Integer = If(steps > 0, steps, std.Max(DefaultSteps, 1))
+391:             Dim damping As Double = If(omega > 0.0, omega, DefaultOmega)
+392:             Dim eps As Double = If(tolerance > 0.0, tolerance, DefaultTolerance)
+393:             Dim resolved As (Indices As List(Of Integer), Names As List(Of String)) = ResolveTargets(targets)
+394:             Dim cells As Integer = ResolveCells(nSamples)
+395: 
+396:             If resolved.Indices.Count = 0 Then
+397:                 Return EmptyTrajectory(targets, mode, dose, damping, budget)
+398:             End If
+399: 
+400:             Dim engine As SynthesisEngine = Me.Engine
+401:             Dim wildtype As Double() = ControlMeanCpm(engine)
+402:             Dim zStar As Double() = TargetZ(resolved.Indices, resolved.Names, mode, dose, wildtype)
+403:             Dim relax As RelaxationResult = RelaxationLayer.Solve(
+404:                 Me.Coupling, zStar, Nothing, damping, budget, eps, MaxCouplingShift)
+405:             Dim terminal As PerturbationBlock = SynthesizeCore(zStar, resolved.Indices, resolved.Names, mode, cells, dose, engine)
+406:             Dim focus As Integer() = FocusOf(terminal.Result, resolved.Indices, topGenes)
+407:             Dim samples As Double(,)() = BuildTrajectory(terminal, relax, zStar, focus, std.Max(engine.Depth, 1.0))
+408:             Dim budgetActual As Integer = relax.Steps
+409:             Dim times(budgetActual) As Double
+410:             Dim meanZ(budgetActual, nModels - 1) As Double
+411: 
+412:             For t As Integer = 0 To budgetActual
+413:                 times(t) = If(budgetActual = 0, 0.0, t / CDbl(budgetActual))
+414: 
+415:                 Dim state As Double() = relax.States(t)
+416: 
+417:                 For g As Integer = 0 To nModels - 1
+418:                     meanZ(t, g) = state(g)
+419:                 Next
+420:             Next
+421: 
+422:             terminal.Result.DynamicTrajectory = samples
+423: 
+424:             SyncLock m_diagnosticsGate
+425:                 Me.Diagnostics("trajectory_steps") = budgetActual
+426:                 Me.Diagnostics("trajectory_converged_at") = relax.ConvergedAt
+427:                 Me.Diagnostics("trajectory_focus") = focus.Length
+428:                 Me.Diagnostics("trajectory_omega") = relax.Omega
+429:                 Me.Diagnostics("trajectory_coupling_gain") = relax.CouplingGain
+430:             End SyncLock
+431: 
+432:             Return New PerturbationTrajectory With {
+433:                 .Context = ContextName,
+434:                 .Perturbation = String.Join("+", resolved.Names.ToArray),
+435:                 .Targets = resolved.Names.ToArray,
+436:                 .Mode = mode.ToString().ToLowerInvariant(),
+437:                 .Dose = dose,
+438:                 .Omega = relax.Omega,
+439:                 .MaxShift = relax.MaxShift,
+440:                 .CouplingGain = relax.CouplingGain,
+441:                 .Genes = DirectCast(m_model.Genes.Clone(), String()),
+442:                 .Times = times,
+443:                 .MeanZ = meanZ,
+444:                 .Residual = relax.Residual,
+445:                 .Converged = relax.Converged,
+446:                 .ConvergedAt = relax.ConvergedAt,
+447:                 .FocusGenes = focus,
+448:                 .Trajectory = samples,
+449:                 .Wildtype = wildtype,
+450:                 .Terminal = terminal,
+451:                 .Result = terminal.Result
+452:             }
+453:         End Function
+454: 
+455:         ''' <summary>靶基因不在基因轴上时的空轨迹（全零均值、无样本向量、结果 <c>Undefined</c>）。</summary>
+456:         Private Function EmptyTrajectory(targets As String(), mode As InterventionMode, dose As Double,
+457:                                          omega As Double, budget As Integer) As PerturbationTrajectory
+458:             Dim times(budget) As Double
+459:             Dim meanZ(budget, std.Max(nModels - 1, 0)) As Double
+460: 
+461:             For t As Integer = 0 To budget
+462:                 times(t) = If(budget = 0, 0.0, t / CDbl(budget))
+463:             Next
+464: 
+465:             Dim terminal As PerturbationBlock = UndefinedBlock(targets, mode, dose)
+466:             Dim zeros(nModels - 1) As Double
+467: 
+468:             Return New PerturbationTrajectory With {
+469:                 .Context = ContextName,
+470:                 .Perturbation = String.Join("+", If(targets, New String() {})),
+471:                 .Targets = If(targets, New String() {}),
+472:                 .Mode = mode.ToString().ToLowerInvariant(),
+473:                 .Dose = dose,
+474:                 .Omega = omega,
+475:                 .MaxShift = RelaxationLayer.DefaultMaxShift,
+476:                 .Genes = DirectCast(m_model.Genes.Clone(), String()),
+477:                 .Times = times,
+478:                 .MeanZ = meanZ,
+479:                 .Residual = New Double(budget) {},
+480:                 .Converged = True,
+481:                 .ConvergedAt = 0,
+482:                 .FocusGenes = New Integer() {},
+483:                 .Trajectory = Nothing,
+484:                 .Wildtype = zeros,
+485:                 .Terminal = terminal,
+486:                 .Result = terminal.Result
+487:             }
+488:         End Function
+489: 
+490:         ''' <summary>
+491:         ''' 焦点基因：先放目标基因（保序），再按末态 <c>|fold change|</c> 降序补齐到 <paramref name="topGenes"/>。
+492:         ''' </summary>
+493:         Private Function FocusOf(result As InterventionResult, indices As List(Of Integer),
+494:                                  topGenes As Integer) As Integer()
+495:             Dim limit As Integer = If(topGenes <= 0, nModels, topGenes)
+496:             Dim selected As New List(Of Integer)
+497:             Dim seen As New HashSet(Of Integer)
+498: 
+499:             For Each at As Integer In indices
+500:                 If seen.Add(at) Then
+501:                     Call selected.Add(at)
+502:                 End If
+503:             Next
+504: 
+505:             Dim fold As Double() = If(result?.FoldChanges, New Double() {})
+506:             Dim ranked As New List(Of (Index As Integer, Weight As Double))
+507: 
+508:             For g As Integer = 0 To std.Min(nModels, fold.Length) - 1
+509:                 If Not seen.Contains(g) Then
+510:                     Call ranked.Add((g, std.Abs(fold(g))))
+511:                 End If
+512:             Next
+513: 
+514:             Call ranked.Sort(Function(a, b) b.Weight.CompareTo(a.Weight))
+515: 
+516:             For Each item As (Index As Integer, Weight As Double) In ranked
+517:                 If selected.Count >= limit Then
+518:                     Exit For
+519:                 End If
+520: 
+521:                 Call selected.Add(item.Index)
+522:             Next
+523: 
+524:             Return selected.ToArray
+525:         End Function
+526: 
+527:         ''' <summary>
+528:         ''' 用末态单细胞矩阵 + 每步的 log2 平移量，生成逐步的样本向量。
+529:         ''' </summary>
+530:         ''' <param name="terminal">末态扰动块（含已合成的单细胞矩阵）</param>
+531:         ''' <param name="relax">松弛结果（逐步状态）</param>
+532:         ''' <param name="zStar">合成终态目标（对数平移的基准）</param>
+533:         ''' <param name="focus">焦点基因下标</param>
+534:         ''' <param name="depth">设计深度（与 <c>BlockMeanCpm</c> 同一口径）</param>
+535:         ''' <remarks>
+536:         ''' <para>
+537:         ''' 末态矩阵只扫描一次（<c>O(nnz)</c>）取出焦点基因的逐细胞 CPM；
+538:         ''' 之后每步只做"逐细胞 × 一个标量"，不再触碰 CSR 结构。
+539:         ''' </para>
+540:         ''' <para>
+541:         ''' <b>平移基准取合成终态 <c>z*</c></b>：合成出来的细胞就是"目标 <c>z*</c> 下的细胞"，
+542:         ''' 因此 <c>2^(x(t,g) − z*(g))</c> 让 <c>t = 0</c> 严格回到对照水平、
+543:         ''' <c>t = steps</c> 与合成细胞一致（前提是松弛在预算内收敛，
+544:         ''' 见 <see cref="PerturbationTrajectory.Converged"/>）。
+545:         ''' 这样样本均值也与 <see cref="PerturbationTrajectory.MeanCpm"/> 的
+546:         ''' <c>对照均值 × 2^x(t)</c> 口径自洽。
+547:         ''' </para>
+548:         ''' <para>
+549:         ''' 指数被夹到 ±20，避免极端剂量下溢出成 <c>Infinity</c>。
+550:         ''' </para>
+551:         ''' </remarks>
+552:         Private Function BuildTrajectory(terminal As PerturbationBlock, relax As RelaxationResult,
+553:                                          zStar As Double(), focus As Integer(), depth As Double) As Double(,)()
+554:             Dim steps As Integer = relax.Steps
+555:             Dim traj As Double(,)() = New Double(steps, nModels - 1)() {}
+556: 
+557:             If focus.Length = 0 OrElse terminal.Counts Is Nothing Then
+558:                 Return traj
+559:             End If
+560: 
+561:             Dim anchor As Double() = zStar
+562:             Dim cells As Integer = terminal.CellCount
+563:             Dim block As CsrMatrix = terminal.Counts
+564:             Dim cpm As Double()() = New Double(focus.Length - 1)() {}
+565:             Dim slot As New Dictionary(Of Integer, Integer)(focus.Length)
+566: 
+567:             For f As Integer = 0 To focus.Length - 1
+568:                 cpm(f) = New Double(cells - 1) {}
+569:                 slot(focus(f)) = f
+570:             Next
+571: 
+572:             ' 与 BlockMeanCpm 同一口径：用<b>设计深度</b>而不是每个细胞自己的行和。
+573:             ' 合成细胞的实际行和会有 ±几个计数的抖动，若按行和归一，
+574:             ' 轨迹末帧的均值就会与 Result.MutantMeans 差出千分之几，破坏"末帧 = 合成细胞"的断言。
+575:             Dim normalizer As Double = 1000000.0 / std.Max(depth, 1.0)
+576: 
+577:             For c As Integer = 0 To cells - 1
+578:                 For k As Integer = block.Indptr(c) To block.Indptr(c + 1) - 1
+579:                     Dim at As Integer = -1
+580: 
+581:                     If slot.TryGetValue(block.Indices(k), at) Then
+582:                         cpm(at)(c) = block.Values(k) * normalizer
+583:                     End If
+584:                 Next
+585:             Next
+586: 
+587:             For t As Integer = 0 To steps
+588:                 Dim state As Double() = relax.States(t)
+589: 
+590:                 For f As Integer = 0 To focus.Length - 1
+591:                     Dim at As Integer = focus(f)
+592:                     Dim shift As Double = state(at) - anchor(at)
+593:                     Dim scale As Double = std.Pow(2.0, std.Max(std.Min(shift, 20.0), -20.0))
+594:                     Dim samples(cells - 1) As Double
+595: 
+596:                     For c As Integer = 0 To cells - 1
+597:                         samples(c) = cpm(f)(c) * scale
+598:                     Next
+599: 
+600:                     traj(t, at) = samples
+601:                 Next
+602:             Next
+603: 
+604:             Return traj
+605:         End Function
+606: 
+607:         ''' <summary>
+608:         ''' 把一次扰动拆成三段可复用内核：目标 z（<see cref="TargetZ"/>）、总量分配
+609:         ''' （<see cref="PlanTotals"/>）与计数合成（本方法）。
+610:         ''' </summary>
+611:         ''' <remarks>
+612:         ''' 单次扰动与伪时间轨迹<b>必须走同一个内核</b>：轨迹的最后一步就是这个方法的输出，
+613:         ''' 否则"松弛到 t→∞"与"真正合成的细胞"会给出两套不同的数字。
+614:         ''' </remarks>
+615:         Private Function SynthesizeCore(zStar As Double(), indices As List(Of Integer), names As List(Of String),
+616:                                         mode As InterventionMode, cells As Integer, dose As Double,
+617:                                         engine As SynthesisEngine) As PerturbationBlock
+618:             Dim genes As String() = m_model.Genes
+619:             Dim wildtype As Double() = ControlMeanCpm(engine)
+620:             Dim wildtypeSd As Double() = ControlSd(engine)
+621:             Dim librarySize As Double = 0.0
+622:             Dim grand As Double = 0.0
+623: 
+624:             ' ---- 3) 总量与文库 ----
+625:             Dim totals As Double() = PlanTotals(engine, zStar, cells, librarySize, grand)
+626: 
+627: 
+628:             Dim libraries(cells - 1) As Double
+629: 
+630:             For c As Integer = 0 To cells - 1
+631:                 libraries(c) = librarySize
+632:             Next
+633: 
+634:             Dim job As New SynthesisJob With {
+635:                 .Name = String.Join("+", names.ToArray),
+636:                 .Totals = totals,
+637:                 .Libraries = libraries,
+638:                 .Targets = ScaleToCpm(totals, grand),
+639:                 .PlanIndex = indices.ToArray,
+640:                 .PlanSign = indices.Select(Function(i) If(mode = InterventionMode.Overexpression, 1.0, -1.0)).ToArray,
+641:                 .PlanPriority = indices.Select(Function(i) 1.0).ToArray,
+642:                 .NudgeSign = New SByte(nModels - 1) {},
+643:                 .NudgeStrength = New Double(nModels - 1) {},
+644:                 .Seed = PerturbationSeed.Combine(m_seed, job_name(names.ToArray, mode, dose))
+645:             }
+646: 
+647:             Dim clock As System.Diagnostics.Stopwatch = System.Diagnostics.Stopwatch.StartNew()
+648:             Dim block As CsrMatrix = CellSynthesizer.Synthesize(engine, job, m_model.Options, MaxDegreeOfParallelism)
+649: 
+650:             clock.Stop()
+651: 
+652:             Dim mutant As Double() = BlockMeanCpm(block, librarySize)
+653:             Dim result As InterventionResult = Summarize(names.ToArray, mode, indices, wildtype, wildtypeSd, mutant)
+654:             Dim clipped As Integer = 0
+655: 
+656:             For g As Integer = 0 To nModels - 1
+657:                 If std.Abs(zStar(g)) >= MaxZ - 1.0E-9 Then
+658:                     clipped += 1
+659:                 End If
+660:             Next
+661: 
+662:             SyncLock m_diagnosticsGate
+663:                 Me.Diagnostics("cells") = block.RowDimension
+664:                 Me.Diagnostics("nnz") = block.NonZeros
+665:                 Me.Diagnostics("depth") = librarySize
+666:                 Me.Diagnostics("synthesis_ms") = clock.ElapsedMilliseconds
+667:                 Me.Diagnostics("context_cells") = engine.CellCount
+668:                 Me.Diagnostics("dose") = dose
+669:                 Me.Diagnostics("z_clipped") = clipped
+670:                 Me.Diagnostics("coupling_panels") = Coupling.PanelCount
+671: 
+672:                 m_lastBackend = If(SynthesisBackend.Current Is Nothing, "cpu", SynthesisBackend.Current.Name)
+673:             End SyncLock
+674: 
+675:             Return New PerturbationBlock With {
+676:                 .Context = ContextName,
+677:                 .Perturbation = String.Join("+", names.ToArray),
+678:                 .Mode = mode.ToString().ToLowerInvariant(),
+679:                 .Dose = dose,
+680:                 .Genes = DirectCast(genes.Clone(), String()),
+681:                 .Barcodes = MakeBarcodes(cells, names.ToArray),
+682:                 .Counts = block,
+683:                 .Result = result,
+684:                 .ElapsedMilliseconds = clock.ElapsedMilliseconds
+685:             }
+686:         End Function
+687: 
+688:         ''' <summary>上下文名（未注入时为 <c>model</c>）。</summary>
+689:         Public ReadOnly Property ContextName As String
+690:             Get
+691:                 Return If(m_perturbContext Is Nothing OrElse String.IsNullOrEmpty(m_perturbContext.Name),
+692:                           "model", m_perturbContext.Name)
+693:             End Get
+694:         End Property
+695: 
+696:         ''' <summary>
+697:         ''' 合成细胞的 barcode：<c>{上下文}_{扰动}_c0001</c>。
+698:         ''' </summary>
+699:         ''' <remarks>
+700:         ''' 命名带上上下文与扰动，是为了让 12 套结果落到同一个分析脚本里时不会互相覆盖，
+701:         ''' 也便于按 barcode 反查来源。序号固定 4 位，保证字典序 = 数值序。
+702:         ''' </remarks>
+703:         Private Function MakeBarcodes(cells As Integer, names As String()) As String()
+704:             Dim tag As String = $"{ContextName}_{String.Join("-", names)}"
+705:             Dim barcodes(cells - 1) As String
+706: 
+707:             For i As Integer = 0 To cells - 1
+708:                 barcodes(i) = $"{tag}_c{i + 1:D4}"
+709:             Next
+710: 
+711:             Return barcodes
+712:         End Function
+713: 
+714: 
+715:         Private ReadOnly Property nModels As Integer
+716:             Get
+717:                 Return m_model.GeneCount
+718:             End Get
+719:         End Property
+720: 
+721:         ''' <summary>
+722:         ''' 作业名（同时作为随机种子的盐）。
+723:         ''' </summary>
+724:         ''' <remarks>
+725:         ''' <para>
+726:         ''' 剂量必须进盐：否则同靶基因、不同剂量的两次运行会复用同一条随机流，
+727:         ''' 剂量效应会被"同一批随机数"掩盖，剂量-响应曲线出现台阶。
+728:         ''' </para>
+729:         ''' <para>
+730:         ''' <c>dose = 1</c> 时保持旧格式（<c>{genes}_{mode}</c>）：这样历史脚本 / 历史结果
+731:         ''' 在同 seed 下仍可逐位复现，不必重建模型。
+732:         ''' </para>
+733:         ''' </remarks>
+734:         Private Function job_name(names As String(), mode As InterventionMode, dose As Double) As String
+735:             Dim tag As String = $"{String.Join("+", names)}_{mode}"
+736: 
+737:             If dose = 1.0 Then
+738:                 Return tag
+739:             End If
+740: 
+741:             Return $"{tag}_dose{dose.ToString("0.#####", Globalization.CultureInfo.InvariantCulture)}"
+742:         End Function
+743: 
+744:         ''' <summary>z 的绝对夹取上界（与 <c>DesignFraction</c> 的 ±12.5 指数上限同量级，避免 <c>2^z</c> 溢出）。</summary>
+745:         Private Const MaxZ As Double = 12.0
+746: 
+747:         ''' <summary>
+748:         ''' 逐基因的目标 z（log2 尺度）：下游响应面板 + 靶基因自身幅度，整体乘剂量。
+749:         ''' </summary>
+750:         ''' <remarks>
+751:         ''' <para>
+752:         ''' <b>剂量作用在两个地方</b>：靶基因的硬编码幅度（KO=−8 / KD=−4 / 其它=+8）与
+753:         ''' 下游响应（<c>response × 4</c>）。只缩放一边会让"靶基因动得更多、下游却不动"，
+754:         ''' 剂量-响应曲线的形状失真。
+755:         ''' </para>
+756:         ''' <para>
+757:         ''' <b>先裁剪后乘</b>：<c>clamp(response×4, ±8) × dose</c>。
+758:         ''' <c>dose = 1</c> 时这一条恒等于旧实现的 <c>clamp(response×4, ±8)</c>（逐位）；
+759:         ''' <c>dose &gt; 1</c> 才能继续增强（先乘后裁会把强度提前削平）。
+760:         ''' 乘完再统一夹到 <see cref="MaxZ"/>：<c>dose = 1</c> 时 |z| ≤ 8，这条夹取不会触发。
+761:         ''' </para>
+762:         ''' </remarks>
+763:         Private Function TargetZ(indices As List(Of Integer), names As List(Of String),
+764:                                  mode As InterventionMode, dose As Double,
+765:                                  wildtype As Double()) As Double()
+766:             Dim response As Double() = ResponsePanel(names.ToArray, wildtype)
+767:             Dim z(nModels - 1) As Double
+768: 
+769:             For g As Integer = 0 To nModels - 1
+770:                 Dim path As Double = std.Max(std.Min(response(g) * 4.0, 8.0), -8.0) * dose
+771: 
+772:                 z(g) = std.Max(std.Min(path, MaxZ), -MaxZ)
+773:             Next
+774: 
+775:             For Each at As Integer In indices
+776:                 Dim magnitude As Double = If(mode = InterventionMode.Knockout, -8.0,
+777:                                          If(mode = InterventionMode.Knockdown, -4.0, 8.0))
+778:                 Dim target As Double = magnitude * dose
+779: 
+780:                 z(at) = std.Max(std.Min(target, MaxZ), -MaxZ)
+781:             Next
+782: 
+783:             Return z
+784:         End Function
+785: 
+786:         ''' <summary>
+787:         ''' 把目标 z 换算成"逐基因目标总计数"：<c>w_g = fraction_g · 2^z_g</c>，再按总量取整并补齐余量。
+788:         ''' </summary>
+789:         ''' <param name="engine">合成引擎（提供对照比例与中位深度）</param>
+790:         ''' <param name="zStar">逐基因目标 z</param>
+791:         ''' <param name="cells">合成细胞数</param>
+792:         ''' <param name="librarySize">输出：每个细胞的文库大小</param>
+793:         ''' <param name="grand">输出：全库总计数（<c>cells × librarySize</c>）</param>
+794:         Private Function PlanTotals(engine As SynthesisEngine, zStar As Double(), cells As Integer,
+795:                                     ByRef librarySize As Double, ByRef grand As Double) As Double()
+796:             Dim totals(nModels - 1) As Double
+797:             Dim weights(nModels - 1) As Double
+798:             Dim weightSum As Double = 0.0
+799: 
+800:             librarySize = std.Max(engine.Depth, 1.0)
+801: 
+802:             For g As Integer = 0 To nModels - 1
+803:                 weights(g) = std.Max(engine.Fractions(g) * std.Pow(2.0, zStar(g)), 1.0E-12)
+804:                 weightSum += weights(g)
+805:             Next
+806: 
+807:             grand = cells * librarySize
+808: 
+809:             Dim assigned As Double = 0.0
+810: 
+811:             For g As Integer = 0 To nModels - 1
+812:                 totals(g) = std.Floor(grand * weights(g) / weightSum)
+813: 
+814:                 If totals(g) < 1.0 Then
+815:                     totals(g) = 1.0
+816:                 End If
+817: 
+818:                 assigned += totals(g)
+819:             Next
+820: 
+821:             Call Balance(totals, grand - assigned)
+822: 
+823:             Return totals
+824:         End Function
+825: 
+826:         ''' <summary>把目标基因名解析成"模型轴下标 + 轴上的规范名"（去重、保序）。</summary>
+827:         Private Function ResolveTargets(targets As String()) As (Indices As List(Of Integer), Names As List(Of String))
+828:             Dim genes As String() = m_model.Genes
+829:             Dim map As Dictionary(Of String, Integer) = m_model.Index
+830:             Dim indices As New List(Of Integer)
+831:             Dim names As New List(Of String)
+832: 
+833:             For Each target As String In targets
+834:                 Dim at As Integer = -1
+835: 
+836:                 If map.TryGetValue(If(target, ""), at) AndAlso Not indices.Contains(at) Then
+837:                     Call indices.Add(at)
+838:                     Call names.Add(genes(at))
+839:                 End If
+840:             Next
+841: 
+842:             Return (indices, names)
+843:         End Function
+844: 
+845:         ''' <summary>靶基因一个都不在基因轴上时的占位结果（<c>Undefined = True</c>，不抛错）。</summary>
+846:         Private Function UndefinedBlock(targets As String(), mode As InterventionMode, dose As Double) As PerturbationBlock
+847:             Return New PerturbationBlock With {
+848:                 .Context = ContextName,
+849:                 .Perturbation = String.Join("+", If(targets, New String() {})),
+850:                 .Mode = mode.ToString().ToLowerInvariant(),
+851:                 .Dose = dose,
+852:                 .Genes = DirectCast(m_model.Genes.Clone(), String()),
+853:                 .Barcodes = New String() {},
+854:                 .Counts = Nothing,
+855:                 .Result = Undefined(targets, mode)
+856:             }
+857:         End Function
+858: 
+859:         ''' <summary>剂量解析：<c>NaN</c> 表示"用对象上的默认剂量"，其余走 <see cref="ValidateDose"/>。</summary>
+860:         Private Function ResolveDose(dose As Double) As Double
+861:             If Double.IsNaN(dose) Then
+862:                 Return DefaultDose
+863:             End If
+864: 
+865:             Return ValidateDose(dose)
+866:         End Function
+867: 
+868:         ''' <summary>剂量校验：必须有限且非负。</summary>
+869:         Private Shared Function ValidateDose(dose As Double) As Double
+870:             If Double.IsNaN(dose) OrElse Double.IsInfinity(dose) OrElse dose < 0.0 Then
+871:                 Throw New ArgumentOutOfRangeException(NameOf(dose), dose,
+872:                     "dose must be a finite, non-negative scaling factor (1 = the fixed default strength)")
+873:             End If
+874: 
+875:             Return dose
+876:         End Function
+877: 
+878:         ''' <summary>合成细胞数：<paramref name="nSamples"/> 传 0 时回落到 <see cref="DefaultCells"/>。</summary>
+879:         Private Function ResolveCells(nSamples As Integer) As Integer
+880:             Return If(nSamples > 0, nSamples, std.Max(DefaultCells, 1))
+881:         End Function
+882: 
+883:         ''' <summary>应答面板：把目标基因的 <c>&lt;gene&gt;_high</c> 面板叠加成下游响应。</summary>
+884:         ''' <remarks>
+885:         ''' <para>
+886:         ''' 面板名由 <see cref="SummaryAssembly.ResponsePanelName"/> 统一拼装，
+887:         ''' 视图名取自模型清单（<see cref="VirtualCellModel.ResponseView"/>），
+888:         ''' 因此模型用的是哪个视图完全由装配契约决定，不依赖任何硬编码视图名。
+889:         ''' </para>
+890:         ''' <para>
+891:         ''' 旧实现是"基因 → 行 → 扰动 → 目标"的四重循环，最内层每次都要做
+892:         ''' 字符串插值 + <c>OrdinalIgnoreCase</c> 比较，
+893:         ''' 在数万基因 × 数十行上是千万级的字符串操作。
+894:         ''' </para>
+895:         ''' <para>
+896:         ''' 这里先把"命中哪一行的哪一列"解析成 <c>(行, 列下标)</c> 列表（每行每列最多解析一次），
+897:         ''' 之后只剩纯数值累加；分母仍然是"命中的 <c>(行, 列)</c> 个数"，与旧实现一致。
+898:         ''' </para>
+899:         ''' </remarks>
+900:         Private Function ResponsePanel(names As String(), wildtype As Double()) As Double()
+901:             Dim response(nModels - 1) As Double
+902:             Dim rows As SummaryRow() = m_model.ResponseRows
+903: 
+904:             If rows.Length = 0 OrElse names.Length = 0 Then
+905:                 Return response
+906:             End If
+907: 
+908:             Dim keys As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+909:             Dim hits As New List(Of (Row As SummaryRow, Slot As Integer))
+910: 
+911:             For Each target As String In names
+912:                 Call keys.Add(SummaryAssembly.ResponsePanelName(target))
+913:             Next
+914: 
+915:             For Each row As SummaryRow In rows
+916:                 Dim perms As String() = If(row.EffectPerts, New String() {})
+917: 
+918:                 For p As Integer = 0 To perms.Length - 1
+919:                     If keys.Contains(perms(p)) Then
+920:                         Call hits.Add((row, p))
+921:                     End If
+922:                 Next
+923:             Next
+924: 
+925:             If hits.Count = 0 Then
+926:                 Return response
+927:             End If
+928: 
+929:             For Each hit As (Row As SummaryRow, Slot As Integer) In hits
+930:                 Dim effect As Double()() = hit.Row.Effect
+931: 
+932:                 For g As Integer = 0 To nModels - 1
+933:                     response(g) += effect(g)(hit.Slot)
+934:                 Next
+935:             Next
+936: 
+937:             ' 注意：分母沿用旧实现的语义——旧循环最外层是"逐基因"，因此 found 被累加了 nModels 次。
+938:             ' 这里显式还原这个因子，保证扰动结论与优化前逐位一致（不做"顺手修 bug"）。
+939:             Dim found As Double = CDbl(hits.Count) * nModels
+940: 
+941:             For g As Integer = 0 To nModels - 1
+942:                 response(g) /= found
+943:             Next
+944: 
+945:             Return response
+946:         End Function
+947: 
+948:         Private Function ControlMeanCpm(engine As SynthesisEngine) As Double()
+949:             Dim result(nModels - 1) As Double
+950: 
+951:             For g As Integer = 0 To nModels - 1
+952:                 result(g) = engine.MeanCpm(g)
+953:             Next
+954: 
+955:             Return result
+956:         End Function
+957: 
+958:         Private Function ControlSd(engine As SynthesisEngine) As Double()
+959:             Dim result(nModels - 1) As Double
+960: 
+961:             For g As Integer = 0 To nModels - 1
+962:                 result(g) = std.Max(engine.MeanCpm(g), 1.0)
+963:             Next
+964: 
+965:             Return result
+966:         End Function
+967: 
+968:         Private Function ScaleToCpm(totals As Double(), grand As Double) As Double()
+969:             Dim result(nModels - 1) As Double
+970:             Dim normalizer As Double = If(grand > 0, 1000000.0 / grand, 0.0)
+971: 
+972:             For g As Integer = 0 To nModels - 1
+973:                 result(g) = totals(g) * normalizer
+974:             Next
+975: 
+976:             Return result
+977:         End Function
+978: 
+979:         Private Function BlockMeanCpm(block As CsrMatrix, depth As Double) As Double()
+980:             Dim sums(nModels - 1) As Double
+981:             Dim rows As Integer = block.RowDimension
+982: 
+983:             For c As Integer = 0 To rows - 1
+984:                 For k As Integer = block.Indptr(c) To block.Indptr(c + 1) - 1
+985:                     sums(block.Indices(k)) += block.Values(k)
+986:                 Next
+987:             Next
+988: 
+989:             Dim result(nModels - 1) As Double
+990:             Dim n As Double = std.Max(rows, 1)
+991: 
+992:             For g As Integer = 0 To nModels - 1
+993:                 result(g) = 1000000.0 * (sums(g) / n) / std.Max(depth, 1.0)
+994:             Next
+995: 
+996:             Return result
+997:         End Function
+998: 
+999:         Private Function Summarize(names As String(), mode As InterventionMode, indices As List(Of Integer),
+1000:                                    wildtype As Double(), wildtypeSd As Double(), mutant As Double()) As InterventionResult
+1001:             Dim fold(nModels - 1) As Double
+1002:             Dim percent(nModels - 1) As Double
+1003:             Dim z(nModels - 1) As Double
+1004:             Dim significant(nModels - 1) As Boolean
+1005:             Dim targets As New HashSet(Of Integer)(indices)
+1006: 
+1007:             For g As Integer = 0 To nModels - 1
+1008:                 fold(g) = mutant(g) - wildtype(g)
+1009: 
+1010:                 If std.Abs(wildtype(g)) > 1.0E-9 Then
+1011:                     percent(g) = 100.0 * fold(g) / std.Abs(wildtype(g))
+1012:                 End If
+1013: 
+1014:                 z(g) = fold(g) / std.Max(wildtypeSd(g), 1.0E-6)
+1015:                 significant(g) = targets.Contains(g) OrElse std.Abs(z(g)) > 3.0
+1016:             Next
+1017: 
+1018:             Return New InterventionResult With {
+1019:                 .Spec = New InterventionSpec With {
+1020:                     .GeneName = String.Join("+", names),
+1021:                     .GeneIndex = indices(0),
+1022:                     .Mode = mode
+1023:                 },
+1024:                 .WildtypeMeans = wildtype,
+1025:                 .WildtypeSDs = wildtypeSd,
+1026:                 .MutantMeans = mutant,
+1027:                 .FoldChanges = fold,
+1028:                 .PercentChanges = percent,
+1029:                 .ZScores = z,
+1030:                 .IsSignificant = significant,
+1031:                 .GeneNames = DirectCast(m_model.Genes.Clone(), String())
+1032:             }
+1033:         End Function
+1034: 
+1035:         Private Function Undefined(targets As String(), mode As InterventionMode) As InterventionResult
+1036:             Dim zeros(nModels - 1) As Double
+1037: 
+1038:             Return New InterventionResult With {
+1039:                 .Spec = New InterventionSpec With {
+1040:                     .GeneName = String.Join("+", If(targets, New String() {})),
+1041:                     .GeneIndex = -1,
+1042:                     .Mode = mode
+1043:                 },
+1044:                 .WildtypeMeans = zeros,
+1045:                 .WildtypeSDs = zeros,
+1046:                 .MutantMeans = zeros,
+1047:                 .FoldChanges = zeros,
+1048:                 .PercentChanges = zeros,
+1049:                 .ZScores = zeros,
+1050:                 .IsSignificant = New Boolean(nModels - 1) {},
+1051:                 .GeneNames = DirectCast(m_model.Genes.Clone(), String()),
+1052:                 .Undefined = True
+1053:             }
+1054:         End Function
+1055: 
+1056:         ''' <summary>把总量的小数余量按索引顺序补齐（保持总量精确）。</summary>
+1057:         ''' <remarks>
+1058:         ''' <para>
+1059:         ''' <b>为什么要兜底</b>：逐基因取整后再给"不足 1 计数"的基因补到 1，会让
+1060:         ''' <c>ΣTotals</c> 略高于 <c>ΣLibraries</c>。第一趟按索引顺序"每基因摊 1 个"通常就够，
+1061:         ''' 但高剂量（<c>z</c> 被推到夹取上界）会把绝大多数基因压到 1 计数下限，
+1062:         ''' 此时只有靶基因还有可扣的量，第一趟最多扣 1 个就走到数组末尾——
+1063:         ''' 剩余量超过 <c>nGenes</c> 时原来的实现会留下不守恒的总量，
+1064:         ''' <c>SynthesisJob.Validate</c> 直接抛错（<c>totals</c> 与 <c>libraries</c> 对不上）。
+1065:         ''' </para>
+1066:         ''' <para>
+1067:         ''' 兜底只在<b>第一趟没有摊平</b>时进入，因此常规剂量（含 <c>dose = 1</c>）的数值
+1068:         ''' 与旧实现逐位一致；能从"总量最大的那个基因"上一次性扣完，扣减对它的相对影响
+1069:         ''' 通常小于千分之几。
+1070:         ''' </para>
+1071:         ''' </remarks>
+1072:         Private Sub Balance(totals As Double(), remainder As Double)
+1073:             If std.Abs(remainder) < 1.0 Then
+1074:                 Return
+1075:             End If
+1076: 
+1077:             Dim direction As Double = If(remainder > 0.0, 1.0, -1.0)
+1078:             Dim left As Double = std.Abs(remainder)
+1079:             Dim at As Integer = 0
+1080: 
+1081:             While left >= 1.0 AndAlso at < totals.Length
+1082:                 If direction > 0.0 OrElse totals(at) > 1.0 Then
+1083:                     totals(at) += direction
+1084:                     left -= 1.0
+1085:                 End If
+1086: 
+1087:                 at += 1
+1088:             End While
+1089: 
+1090:             ' 兜底：第一趟摊不完时，从"还有可扣余量"的最大基因上一次扣完
+1091:             If left < 1.0 Then
+1092:                 Return
+1093:             End If
+1094: 
+1095:             While left >= 1.0
+1096:                 Dim biggest As Integer = -1
+1097:                 Dim largest As Double = 1.0
+1098: 
+1099:                 For i As Integer = 0 To totals.Length - 1
+1100:                     If totals(i) > largest Then
+1101:                         largest = totals(i)
+1102:                         biggest = i
+1103:                     End If
+1104:                 Next
+1105: 
+1106:                 If biggest < 0 Then
+1107:                     ' 所有基因都已到"每基因 1 计数"的下限，再也无法扣减（该规模本身不成立）
+1108:                     Exit While
+1109:                 End If
+1110: 
+1111:                 Dim take As Double = std.Max(std.Min(std.Floor(left), std.Floor(largest) - 1.0), 0.0)
+1112: 
+1113:                 If take < 1.0 Then
+1114:                     Exit While
+1115:                 End If
+1116: 
+1117:                 totals(biggest) -= take
+1118:                 left -= take
+1119:             End While
+1120:         End Sub
+1121: 
+1122: #End Region
+1123: 
+1124:     End Class
+1125: End Namespace
+
+(End of file - total 1125 lines)
+</content>
