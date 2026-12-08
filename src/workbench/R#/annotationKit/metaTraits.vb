@@ -65,6 +65,7 @@ Imports Microsoft.VisualBasic.MIME.application.json
 Imports Microsoft.VisualBasic.Scripting.MetaData
 Imports Microsoft.VisualBasic.Serialization.JSON
 Imports SMRUCC.genomics.Analysis.metaTraits
+Imports SMRUCC.genomics.Analysis.metaTraits.CrossFeed
 Imports SMRUCC.genomics.Analysis.metaTraits.Traitar
 Imports SMRUCC.genomics.Analysis.metaTraits.Traitar.Models
 Imports SMRUCC.genomics.Analysis.metaTraits.Traitar.Modules
@@ -102,13 +103,17 @@ Imports RInternal = SMRUCC.Rsharp.Runtime.Internal
 <RTypeExport("trait_models", GetType(ModelLoader))>
 <RTypeExport("trait_prediction", GetType(TraitPrediction))>
 <RTypeExport("trait_report", GetType(ReportJSON))>
+<RTypeExport("crossfeed_network", GetType(CrossFeedNetwork))>
+<RTypeExport("crossfeed_edge", GetType(CrossFeedEdge))>
 Module metaTraitsTool
 
     Public Sub Main()
         Call RInternal.Object.Converts.makeDataframe.addHandler(GetType(ReportJSON()), AddressOf result_table)
         Call RInternal.Object.Converts.makeDataframe.addHandler(GetType(TraitPrediction()), AddressOf prediction_table)
+        Call RInternal.Object.Converts.makeDataframe.addHandler(GetType(CrossFeedNetwork), AddressOf network_edges)
         Call RInternal.ConsolePrinter.AttachConsoleFormatter(Of ModelLoader)(AddressOf printModelRepo)
         Call RInternal.ConsolePrinter.AttachConsoleFormatter(Of PfamEmbedding)(AddressOf printEmbedding)
+        Call RInternal.ConsolePrinter.AttachConsoleFormatter(Of CrossFeedNetwork)(AddressOf printCrossFeed)
     End Sub
 
     Private Function printModelRepo(models As ModelLoader) As String
@@ -978,4 +983,306 @@ Module metaTraitsTool
             Return Nothing
         End If
     End Function
+
+    ' ------------------------------------------------------------
+    ' 交叉喂养网络（cross-feeding）
+    ' ------------------------------------------------------------
+
+    Private Function printCrossFeed(net As CrossFeedNetwork) As String
+        Return net.ToString
+    End Function
+
+    ''' <summary>
+    ''' 把交叉喂养网络的资源级边表转换为 data.frame
+    ''' </summary>
+    <RGenericOverloads("as.data.frame")>
+    Public Function network_edges(net As CrossFeedNetwork, args As list, env As Environment) As rdataframe
+        Return edgeTable(net)
+    End Function
+
+    Private Function edgeTable(net As CrossFeedNetwork) As rdataframe
+        Dim edges As CrossFeedEdge()
+
+        If net Is Nothing Then
+            edges = New CrossFeedEdge() {}
+        Else
+            edges = net.edges.SafeQuery.ToArray
+        End If
+
+        Dim df As New rdataframe With {
+            .columns = New Dictionary(Of String, Array),
+            .rownames = Nothing
+        }
+
+        Call df.add(NameOf(CrossFeedEdge.producer), From e As CrossFeedEdge In edges Select e.producer)
+        Call df.add(NameOf(CrossFeedEdge.consumer), From e As CrossFeedEdge In edges Select e.consumer)
+        Call df.add(NameOf(CrossFeedEdge.resource), From e As CrossFeedEdge In edges Select e.resource)
+        Call df.add(NameOf(CrossFeedEdge.weight), From e As CrossFeedEdge In edges Select e.weight)
+        Call df.add(NameOf(CrossFeedEdge.specificity), From e As CrossFeedEdge In edges Select e.specificity)
+        Call df.add(NameOf(CrossFeedEdge.producer_confidence), From e As CrossFeedEdge In edges Select e.producer_confidence)
+        Call df.add(NameOf(CrossFeedEdge.consumer_confidence), From e As CrossFeedEdge In edges Select e.consumer_confidence)
+        Call df.add(NameOf(CrossFeedEdge.producer_trait), From e As CrossFeedEdge In edges Select e.producer_trait)
+        Call df.add(NameOf(CrossFeedEdge.consumer_trait), From e As CrossFeedEdge In edges Select e.consumer_trait)
+        Call df.add(NameOf(CrossFeedEdge.is_obligate), From e As CrossFeedEdge In edges Select e.is_obligate)
+
+        Return df
+    End Function
+
+    Private Function linkTable(net As CrossFeedNetwork) As rdataframe
+        Dim links As CrossFeedLink()
+
+        If net Is Nothing Then
+            links = New CrossFeedLink() {}
+        Else
+            links = net.links.SafeQuery.ToArray
+        End If
+
+        Dim df As New rdataframe With {
+            .columns = New Dictionary(Of String, Array),
+            .rownames = Nothing
+        }
+
+        Call df.add(NameOf(CrossFeedLink.producer), From e As CrossFeedLink In links Select e.producer)
+        Call df.add(NameOf(CrossFeedLink.consumer), From e As CrossFeedLink In links Select e.consumer)
+        Call df.add(NameOf(CrossFeedLink.n_resources), From e As CrossFeedLink In links Select e.n_resources)
+        Call df.add(NameOf(CrossFeedLink.total_weight), From e As CrossFeedLink In links Select e.total_weight)
+        Call df.add(NameOf(CrossFeedLink.n_obligate), From e As CrossFeedLink In links Select e.n_obligate)
+        Call df.add(NameOf(CrossFeedLink.resources), From e As CrossFeedLink In links Select e.resources)
+
+        Return df
+    End Function
+
+    Private Function nodeTable(net As CrossFeedNetwork) As rdataframe
+        Dim nodes As CrossFeedNode()
+
+        If net Is Nothing Then
+            nodes = New CrossFeedNode() {}
+        Else
+            nodes = net.nodes.SafeQuery.ToArray
+        End If
+
+        Dim df As New rdataframe With {
+            .columns = New Dictionary(Of String, Array),
+            .rownames = Nothing
+        }
+
+        Call df.add(NameOf(CrossFeedNode.strain), From e As CrossFeedNode In nodes Select e.strain)
+        Call df.add(NameOf(CrossFeedNode.out_degree), From e As CrossFeedNode In nodes Select e.out_degree)
+        Call df.add(NameOf(CrossFeedNode.in_degree), From e As CrossFeedNode In nodes Select e.in_degree)
+        Call df.add(NameOf(CrossFeedNode.degree), From e As CrossFeedNode In nodes Select e.degree)
+        Call df.add(NameOf(CrossFeedNode.out_weight), From e As CrossFeedNode In nodes Select e.out_weight)
+        Call df.add(NameOf(CrossFeedNode.in_weight), From e As CrossFeedNode In nodes Select e.in_weight)
+        Call df.add(NameOf(CrossFeedNode.n_provides), From e As CrossFeedNode In nodes Select e.n_provides)
+        Call df.add(NameOf(CrossFeedNode.n_consumes), From e As CrossFeedNode In nodes Select e.n_consumes)
+
+        Return df
+    End Function
+
+    Private Function resourceTable(net As CrossFeedNetwork) As rdataframe
+        Dim stats As ResourceStatistic()
+
+        If net Is Nothing Then
+            stats = New ResourceStatistic() {}
+        Else
+            stats = net.resources.SafeQuery.ToArray
+        End If
+
+        Dim df As New rdataframe With {
+            .columns = New Dictionary(Of String, Array),
+            .rownames = Nothing
+        }
+
+        Call df.add(NameOf(ResourceStatistic.resource), From e As ResourceStatistic In stats Select e.resource)
+        Call df.add(NameOf(ResourceStatistic.n_providers), From e As ResourceStatistic In stats Select e.n_providers)
+        Call df.add(NameOf(ResourceStatistic.n_consumers), From e As ResourceStatistic In stats Select e.n_consumers)
+        Call df.add(NameOf(ResourceStatistic.prevalence), From e As ResourceStatistic In stats Select e.prevalence)
+        Call df.add(NameOf(ResourceStatistic.specificity), From e As ResourceStatistic In stats Select e.specificity)
+        Call df.add(NameOf(ResourceStatistic.retained), From e As ResourceStatistic In stats Select e.retained)
+
+        Return df
+    End Function
+
+    ''' <summary>
+    ''' 把 R# 端传入的表型报告统一转换为 菌株名 -> ReportJSON 数组 的字典
+    ''' </summary>
+    Private Function loadReports(reports As Object, env As Environment) As Dictionary(Of String, ReportJSON())
+        Dim out As New Dictionary(Of String, ReportJSON())
+
+        If reports Is Nothing Then
+            Return out
+        End If
+
+        If TypeOf reports Is list Then
+            Dim slots As list = DirectCast(reports, list)
+
+            For Each name As String In slots.getNames
+                Dim one As ReportJSON() = env.NullableVector(Of ReportJSON)(slots.getByName(name))
+
+                If one.IsNullOrEmpty Then
+                    Continue For
+                End If
+
+                out(StrainResourceProfile.CleanName(name)) = one
+            Next
+        Else
+            Dim one As ReportJSON() = env.NullableVector(Of ReportJSON)(reports)
+
+            If Not one.IsNullOrEmpty Then
+                out("community") = one
+            End If
+        End If
+
+        Return out
+    End Function
+
+    Private Sub applyCrossFeedRules(rules As CrossFeedRules, [override] As Object, env As Environment)
+        If Not TypeOf [override] Is list Then
+            Return
+        End If
+
+        Dim slots As list = DirectCast([override], list)
+        Dim productMap As Dictionary(Of String, String()) = Nothing
+        Dim roleMap As Dictionary(Of String, String) = Nothing
+
+        For Each name As String In slots.getNames
+            Dim value As Object = slots.getByName(name)
+
+            Select Case name.ToLower
+                Case "products"
+                    If TypeOf value Is list Then
+                        productMap = DirectCast(value, list).asGeneric(Of String())(env)
+                    End If
+                Case "roles"
+                    If TypeOf value Is list Then
+                        roleMap = DirectCast(value, list).as_character
+                    End If
+            End Select
+        Next
+
+        Call rules.Apply(productMap, roleMap)
+    End Sub
+
+    ''' <summary>
+    ''' 基于微生物细胞表型的预测结果组装菌株之间的交叉喂养网络
+    ''' </summary>
+    ''' <param name="reports">
+    ''' 菌株名称到表型预测报告（``load_report`` 的返回值）的映射，
+    ''' 可以是命名 list，也可以是单株菌的 ``ReportJSON`` 数组
+    ''' </param>
+    ''' <param name="minSpecificity">
+    ''' 资源稀有度下限，默认 0.3，即排除在群落中出现率高于 70% 的底物
+    ''' </param>
+    ''' <param name="minConfidence">提供方与消费方的预测置信度下限，默认 0.5</param>
+    ''' <param name="obligateOnly">是否只保留消费方自身不能提供该资源的专性交叉喂养</param>
+    ''' <param name="expandProducts">是否按照水解 / 降解底物的产物表扩展提供方能力</param>
+    ''' <param name="excludeSelf">是否去掉自环</param>
+    ''' <param name="rules">
+    ''' 可选的规则覆盖，是一个 list，支持 ``products``（底物 -> 产物）与
+    ''' ``roles``（表型前缀 -> Provider/Consumer/Both/Ignored）两个 slot
+    ''' </param>
+    ''' <param name="env"></param>
+    <ExportAPI("crossfeed_network")>
+    <RApiReturn(GetType(CrossFeedNetwork))>
+    Public Function crossfeed_network(<RRawVectorArgument> reports As Object,
+                                      Optional minSpecificity As Double = 0.3,
+                                      Optional minConfidence As Double = 0.5,
+                                      Optional obligateOnly As Boolean = True,
+                                      Optional expandProducts As Boolean = True,
+                                      Optional excludeSelf As Boolean = True,
+                                      Optional rules As Object = Nothing,
+                                      Optional env As Environment = Nothing) As Object
+
+        Dim data As Dictionary(Of String, ReportJSON()) = loadReports(reports, env)
+
+        If data.IsNullOrEmpty Then
+            Return RInternal.debug.stop("no phenotype report data could be loaded for the cross-feeding network!", env)
+        End If
+
+        Dim ruleSet As CrossFeedRules = CrossFeedRules.Default.Clone()
+        Call applyCrossFeedRules(ruleSet, rules, env)
+
+        Dim options As New CrossFeedOptions With {
+            .minSpecificity = minSpecificity,
+            .minConfidence = minConfidence,
+            .obligateOnly = obligateOnly,
+            .expandProducts = expandProducts,
+            .excludeSelf = excludeSelf
+        }
+
+        Return CrossFeedBuilder.Build(data, ruleSet, options)
+    End Function
+
+    ''' <summary>
+    ''' 交叉喂养网络的资源级边表（producer -> consumer via resource）
+    ''' </summary>
+    <ExportAPI("crossfeed_edges")>
+    <RApiReturn(GetType(rdataframe))>
+    Public Function crossfeed_edges(net As CrossFeedNetwork, Optional env As Environment = Nothing) As Object
+        If net Is Nothing Then
+            Return RInternal.debug.stop("the given cross-feeding network can not be nothing!", env)
+        End If
+
+        Return edgeTable(net)
+    End Function
+
+    ''' <summary>
+    ''' 交叉喂养网络的菌株对聚合表
+    ''' </summary>
+    <ExportAPI("crossfeed_links")>
+    <RApiReturn(GetType(rdataframe))>
+    Public Function crossfeed_links(net As CrossFeedNetwork, Optional env As Environment = Nothing) As Object
+        If net Is Nothing Then
+            Return RInternal.debug.stop("the given cross-feeding network can not be nothing!", env)
+        End If
+
+        Return linkTable(net)
+    End Function
+
+    ''' <summary>
+    ''' 交叉喂养网络的节点度表
+    ''' </summary>
+    <ExportAPI("crossfeed_nodes")>
+    <RApiReturn(GetType(rdataframe))>
+    Public Function crossfeed_nodes(net As CrossFeedNetwork, Optional env As Environment = Nothing) As Object
+        If net Is Nothing Then
+            Return RInternal.debug.stop("the given cross-feeding network can not be nothing!", env)
+        End If
+
+        Return nodeTable(net)
+    End Function
+
+    ''' <summary>
+    ''' 交叉喂养网络的资源诊断表：说明哪些资源因为过于普遍而被过滤
+    ''' </summary>
+    <ExportAPI("crossfeed_resources")>
+    <RApiReturn(GetType(rdataframe))>
+    Public Function crossfeed_resources(net As CrossFeedNetwork, Optional env As Environment = Nothing) As Object
+        If net Is Nothing Then
+            Return RInternal.debug.stop("the given cross-feeding network can not be nothing!", env)
+        End If
+
+        Return resourceTable(net)
+    End Function
+
+    ''' <summary>
+    ''' 把交叉喂养网络的四张表写入目标目录
+    ''' </summary>
+    ''' <param name="net">交叉喂养网络</param>
+    ''' <param name="dir">输出目录，不存在时会自动创建</param>
+    ''' <param name="env"></param>
+    ''' <returns>输出目录</returns>
+    <ExportAPI("write.crossfeed")>
+    Public Function write_crossfeed(net As CrossFeedNetwork, dir As String,
+                                    Optional env As Environment = Nothing) As Object
+
+        If net Is Nothing Then
+            Return RInternal.debug.stop("the given cross-feeding network can not be nothing!", env)
+        End If
+        If String.IsNullOrWhiteSpace(dir) Then
+            Return RInternal.debug.stop("the output directory for the cross-feeding network can not be empty!", env)
+        End If
+
+        Return net.Save(dir)
+    End Function
+
 End Module

@@ -1,0 +1,21 @@
+﻿{
+  "captures": {
+    "network": "{\"strains\":[\"Acetatifactor acetigignens\",\"Adlercreutzia equolifaciens\",\"Agathobaculum hominis\",\"Agathobaculum sp900544475\",\"Akkermansia massiliensis\",\"Alangreenwoodia sp905206455\",\"Alistipes communis\",\"Alistipes finegoldii\",\"Alistipes onderdonkii\",\"Alistipes putredinis\",\"Alistipes senegalensis\",\"Alistipes shahii\",\"Alistipes_A hominis\",\"Alistipes_A ihumii\",\"Alitiscatomonas aceti\",\"Allocoprococcus comes\",\"Alloscybalousia sp900542735\",\"Anaerobutyricum hallii\",\"Anaerobutyricum soehngenii\",\"Anaerostipes hadrus\",..."
+  },
+  "failureCount": 0,
+  "records": [
+    {
+      "time": "2026-12-08T17:24:20.393",
+      "kind": "Mark",
+      "level": "infom",
+      "expression": null,
+      "message": "network = {\"strains\":[\"Acetatifactor acetigignens\",\"Adlercreutzia equolifaciens\",\"Agathobaculum hominis\",\"Agathobaculum sp900544475\",\"Akkermansia massiliensis\",\"Alangreenwoodia sp905206455\",\"Alistipes communis\",\"Alistipes finegoldii\",\"Alistipes onderdonkii\",\"Alistipes putredinis\",\"Alistipes senegalensis\",\"Alistipes shahii\",\"Alistipes_A hominis\",\"Alistipes_A ihumii\",\"Alitiscatomonas aceti\",\"Allocoprococcus comes\",\"Alloscybalousia sp900542735\",\"Anaerobutyricum hallii\",\"Anaerobutyricum soehngenii\",\"Anaerostipes hadrus\",...",
+      "sourceFile": "G:\\GCModeller\\src\\R-sharp\\studio\\Rsharp_kit\\devkit\\debugAudit.vb",
+      "line": 405,
+      "member": "mark",
+      "threadId": 4,
+      "elapsedMs": 0,
+      "succeeded": true
+    }
+  ]
+}
