@@ -1,7 +1,7 @@
 .\" man page create by R# package system.
 .TH METATRAITS 2 2000-1月 "make_predicts" "make_predicts"
 .SH NAME
-make_predicts \- 使用表型模型仓库预测基因组的全部表型
+make_predicts \- 使用表型模型仓库预测基因组的全部表型（返回 ReportJSON 报告记录）
 .SH SYNOPSIS
 \fImake_predicts(\fBmodels\fR as <generic> ModelLoader, 
 \fBpfams\fR as any, 
@@ -9,7 +9,7 @@ make_predicts \- 使用表型模型仓库预测基因组的全部表型
 [\fB<Environment>\fR]);\fR
 .SH DESCRIPTION
 .PP
-使用表型模型仓库预测基因组的全部表型
+使用表型模型仓库预测基因组的全部表型（返回 ReportJSON 报告记录）
 .PP
 .SH OPTIONS
 .PP
@@ -28,6 +28,12 @@ make_predicts \- 使用表型模型仓库预测基因组的全部表型
  只预测这些表型（按名字精确匹配）；为空时预测模型仓库里的全部表型。
  过滤发生在模型加载之前，因此被排除的表型对应的模型包不会被读盘。
 . 
+.PP
+.SH DETAILS
+.PP
+返回值是下游数据流程统一使用的 [ReportJSON](cref:T:SMRUCC.genomics.Analysis.metaTraits.Traitar.ReportJSON) 类型：
+ 单基因组返回 ReportJSON 数组，批量返回「基因组名 -> ReportJSON 数组」的 list。
+ 报告里的 cvScore / sampleCount / keyFeatures 来自 index.json 的索引记录。
 .PP
 .SH SEE ALSO
 metaTraits

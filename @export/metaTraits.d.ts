@@ -86,8 +86,16 @@ declare namespace metaTraits {
       function trait_models(repo: string, lazy?: boolean, verbose?: boolean, env?: object): object;
    }
    /**
-    * 使用表型模型仓库预测基因组的全部表型
+     * @param strict default value Is ``null``.
+     * @param env default value Is ``null``.
+   */
+   function load_report(file: string, strict?: object, env?: object): object;
+   /**
+    * 使用表型模型仓库预测基因组的全部表型（返回 ReportJSON 报告记录）
     * 
+    * > 返回值是下游数据流程统一使用的 [ReportJSON](cref:T:SMRUCC.genomics.Analysis.metaTraits.Traitar.ReportJSON) 类型：
+    * >  单基因组返回 ReportJSON 数组，批量返回「基因组名 -> ReportJSON 数组」的 list。
+    * >  报告里的 cvScore / sampleCount / keyFeatures 来自 index.json 的索引记录。
     * 
      * @param models 模型仓库
      * @param pfams 待预测基因组的蛋白质组 Pfam 注释：
