@@ -61,6 +61,7 @@ Imports Microsoft.VisualBasic.ComponentModel.DataSourceModel
 Imports Microsoft.VisualBasic.Data.Framework
 Imports Microsoft.VisualBasic.Linq
 Imports Microsoft.VisualBasic.MachineLearning.SVM
+Imports Microsoft.VisualBasic.MIME.application.json
 Imports Microsoft.VisualBasic.Scripting.MetaData
 Imports Microsoft.VisualBasic.Serialization.JSON
 Imports SMRUCC.genomics.Analysis.metaTraits
@@ -795,12 +796,12 @@ Module metaTraitsTool
             Case "txt", "tsv"
                 Return file.LoadCsv(Of ReportJSON)(mute:=True, tsv:=True).ToArray
             Case "json"
-                Return file.LoadJsonFile(Of ReportJSON())
+                Return JsonParser.Open(file).CreateObject(Of ReportJSON())
             Case "jsonl"
                 Dim list As New List(Of ReportJSON)
 
                 For Each line As String In file.IterateAllLines
-                    Call list.Add(line.LoadJSON(Of ReportJSON))
+                    Call list.Add(JsonParser.Parse(line).CreateObject(Of ReportJSON))
                 Next
 
                 Return list.ToArray
