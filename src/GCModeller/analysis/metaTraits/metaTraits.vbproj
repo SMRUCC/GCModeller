@@ -37,4 +37,8 @@
     <ProjectReference Include="..\..\..\runtime\Darwinism\src\computing\Parallel\parallel-netcore5.vbproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="CrossFeed\" />
+  </ItemGroup>
+
 </Project>

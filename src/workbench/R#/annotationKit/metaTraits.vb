@@ -62,6 +62,7 @@ Imports Microsoft.VisualBasic.Data.Framework
 Imports Microsoft.VisualBasic.Linq
 Imports Microsoft.VisualBasic.MachineLearning.SVM
 Imports Microsoft.VisualBasic.Scripting.MetaData
+Imports Microsoft.VisualBasic.Serialization.JSON
 Imports SMRUCC.genomics.Analysis.metaTraits
 Imports SMRUCC.genomics.Analysis.metaTraits.Traitar
 Imports SMRUCC.genomics.Analysis.metaTraits.Traitar.Models
@@ -770,6 +771,49 @@ Module metaTraitsTool
         Next
 
         Return ToReportList(predictor.PredictMany(profiles, traitFilter:=traitFilter), predictor.Loader)
+    End Function
+
+    <ExportAPI("load_report")>
+    <RApiReturn(GetType(ReportJSON))>
+    Public Function loadReport(file As String, Optional strict As Boolean? = Nothing, Optional env As Environment = Nothing) As Object
+        Dim strictOpt As Boolean = env.strictOption(opt:=strict)
+
+        If Not file.FileExists Then
+            Dim err As String = $"the given file '{file}' could not be found!"
+
+            If strictOpt Then
+                Return RInternal.debug.stop(err, env)
+            Else
+                Call err.warning
+                Return Nothing
+            End If
+        End If
+
+        Select Case file.ExtensionSuffix
+            Case "csv"
+                Return file.LoadCsv(Of ReportJSON)(mute:=True).ToArray
+            Case "txt", "tsv"
+                Return file.LoadCsv(Of ReportJSON)(mute:=True, tsv:=True).ToArray
+            Case "json"
+                Return file.LoadJsonFile(Of ReportJSON())
+            Case "jsonl"
+                Dim list As New List(Of ReportJSON)
+
+                For Each line As String In file.IterateAllLines
+                    Call list.Add(line.LoadJSON(Of ReportJSON))
+                Next
+
+                Return list.ToArray
+            Case Else
+                Dim err As String = $"the given file '{file}' is file format could not be recognized for the parser!"
+
+                If strictOpt Then
+                    Return RInternal.debug.stop(err, env)
+                Else
+                    Call err.warning
+                    Return Nothing
+                End If
+        End Select
     End Function
 
     ''' <summary>

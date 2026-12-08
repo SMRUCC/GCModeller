@@ -7,6 +7,9 @@
 
 Namespace Traitar
 
+    ''' <summary>
+    ''' true/false/NA
+    ''' </summary>
     Public Enum PredictionResults
         NA
         [TRUE]

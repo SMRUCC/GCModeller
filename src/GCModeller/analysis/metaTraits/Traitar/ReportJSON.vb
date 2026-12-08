@@ -1,4 +1,5 @@
 ﻿Imports System.Runtime.CompilerServices
+Imports Microsoft.VisualBasic.ComponentModel.DataSourceModel.SchemaMaps
 Imports Trait = SMRUCC.genomics.ComponentModel.Annotation.PhenotypeTrait
 
 ' ============================================================================
@@ -36,8 +37,11 @@ Namespace Traitar
         Public Property confidence As Double
         ''' <summary>决策函数的输出值</summary>
         Public Property score As Double
+
         ''' <summary>每一个类别所获得的决策值</summary>
+        <Collection("votes", "; ")>
         Public Property votes As Double()
+
         ''' <summary>模型的状态：trained / skipped</summary>
         Public Property status As String
         ''' <summary>该模型的交叉验证得分</summary>
