@@ -12,6 +12,8 @@
 *.dll
 *.pdb
 
+src/.harness/
+
 assembly/net10.0/
 test/kcat_report/
 test/kcat_full_report/
