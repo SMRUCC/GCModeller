@@ -1,6 +1,8 @@
 Imports System.IO
 Imports System.Linq
-Imports Embedding.T5
+Imports SMRUCC.genomics.Analysis.Embedding
+Imports SMRUCC.genomics.Analysis.Embedding.T5
+Imports Microsoft.VisualBasic.MachineLearning.Transformer.T5
 Imports Microsoft.VisualBasic.ApplicationServices.Debugging
 Imports Microsoft.VisualBasic.MachineLearning.TensorFlow
 

@@ -1,12 +1,14 @@
 Imports System.IO
 Imports System.Linq
-Imports CataPro.Data
-Imports CataPro.Features
-Imports CataPro.Inference
-Imports CataPro.Training
+Imports SMRUCC.genomics.Analysis.CataPro.Data
+Imports SMRUCC.genomics.Analysis.CataPro.Features
+Imports SMRUCC.genomics.Analysis.CataPro.Inference
+Imports SMRUCC.genomics.Analysis.CataPro.Training
+Imports SMRUCC.genomics.Analysis.Embedding
 Imports Microsoft.VisualBasic.ApplicationServices.Debugging
 Imports Microsoft.VisualBasic.ComponentModel.DataSourceModel.SchemaMaps
 Imports Microsoft.VisualBasic.Data.Framework.Extensions
+Imports Microsoft.VisualBasic.MachineLearning.Features
 
 Namespace CataPro.Test
 
@@ -230,12 +232,12 @@ Namespace CataPro.Test
 
             Dim device As Integer = optionOf(options, "device", 0)
 
-            If Embedding.GpuBackend.TryEnable(device) Then
-                Call DebugAudit.Mark("gpu.backend", "CUDA:" & Embedding.GpuBackend.BackendName)
-                Call Console.WriteLine($"GPU backend: {Embedding.GpuBackend.BackendName}")
+            If GpuBackend.TryEnable(device) Then
+                Call DebugAudit.Mark("gpu.backend", "CUDA:" & GpuBackend.BackendName)
+                Call Console.WriteLine($"GPU backend: {GpuBackend.BackendName}")
             Else
-                Call DebugAudit.Mark("gpu.fallback", Embedding.GpuBackend.LastError)
-                Call Console.WriteLine($"GPU unavailable, using {Embedding.GpuBackend.BackendName}: {Embedding.GpuBackend.LastError}")
+                Call DebugAudit.Mark("gpu.fallback", GpuBackend.LastError)
+                Call Console.WriteLine($"GPU unavailable, using {GpuBackend.BackendName}: {GpuBackend.LastError}")
             End If
         End Sub
 

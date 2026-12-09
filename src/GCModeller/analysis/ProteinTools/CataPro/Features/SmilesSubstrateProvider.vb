@@ -2,12 +2,13 @@ Imports System.IO
 Imports System.Linq
 Imports Microsoft.VisualBasic.MachineLearning.TensorFlow
 Imports Microsoft.VisualBasic.MachineLearning.Transformer
-Imports Microsoft.VisualBasic.MachineLearning.DataStorage.PT
+Imports Microsoft.VisualBasic.MachineLearning.PyTorch.PT
 Imports SMRUCC.genomics.Molecule.SMILES.DeepLearning.Corpus
 Imports SMRUCC.genomics.Molecule.SMILES.DeepLearning.Features
 Imports SMRUCC.genomics.Molecule.SMILES
 Imports SMRUCC.genomics.Molecule.SMILES.Graph
 Imports SMRUCC.genomics.Molecule.SMILES.SmilesSyntax
+Imports Microsoft.VisualBasic.MachineLearning.Features
 
 Namespace Features
 

@@ -1,7 +1,7 @@
 Imports System.IO
 Imports System.Text
-Imports CataPro.Data
-Imports CataPro.Models
+Imports SMRUCC.genomics.Analysis.CataPro.Data
+Imports SMRUCC.genomics.Analysis.CataPro.Models
 Imports Microsoft.VisualBasic.Math.LinearAlgebra.Matrix
 
 Namespace Inference

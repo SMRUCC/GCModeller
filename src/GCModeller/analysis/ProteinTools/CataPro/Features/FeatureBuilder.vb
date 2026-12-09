@@ -1,6 +1,7 @@
 Imports System.IO
-Imports CataPro.Data
+Imports SMRUCC.genomics.Analysis.CataPro.Data
 Imports SMRUCC.genomics.Analysis.HTS.DataFrame
+Imports Microsoft.VisualBasic.MachineLearning.Features
 
 Namespace Features
 

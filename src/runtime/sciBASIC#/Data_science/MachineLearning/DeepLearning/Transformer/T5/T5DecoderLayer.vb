@@ -1,15 +1,18 @@
-Imports Microsoft.VisualBasic.DeepLearning.LLM
+' /********************************************************************************/
+'  Microsoft.VisualBasic.DeepLearning
+'  Data_science\MachineLearning\DeepLearning\Transformer\T5\T5DecoderLayer.vb
+' /********************************************************************************/
+
 Imports Microsoft.VisualBasic.MachineLearning.TensorFlow
-Imports Transformer = Microsoft.VisualBasic.MachineLearning.Transformer
 
-Namespace T5
+Namespace Transformer.T5
 
-    ''' <summary>T5 解码器层：因果自注意力 + 交叉注意力 + 门控 FFN，全部 Pre-Norm。</summary>
+    ''' <summary>T5 解码器层：因果自注意力 + 交叉注意力 + FFN，全部 Pre-Norm。</summary>
     Public Class T5DecoderLayer
 
         Public Property SelfAttention As T5Attention
         Public Property CrossAttention As T5Attention
-        Public Property FeedForward As T5GatedFeedForward
+        Public Property FeedForward As T5FeedForward
         Public ReadOnly Property Norm1 As RmsNorm
         Public ReadOnly Property Norm2 As RmsNorm
         Public ReadOnly Property Norm3 As RmsNorm
@@ -20,13 +23,14 @@ Namespace T5
             SelfAttention = New T5Attention(config.DModel, config.NHeads, config.DKv, True, 1.0, seed)
             SelfAttention.Bias = bias
             CrossAttention = New T5Attention(config.DModel, config.NHeads, config.DKv, False, 1.0, seed + 20)
-            FeedForward = New T5GatedFeedForward(config.DModel, config.Dff, seed + 30)
+            FeedForward = New T5FeedForward(config.DModel, config.Dff, config.FeedForward, seed + 30)
             Norm1 = New RmsNorm(config.DModel, config.Eps)
             Norm2 = New RmsNorm(config.DModel, config.Eps)
             Norm3 = New RmsNorm(config.DModel, config.Eps)
         End Sub
 
         Public Class Cache
+
             Public Property Input As Tensor
             Public Property Norm1 As Tensor
             Public Property Norm1Cache As RmsNorm.Cache
@@ -41,7 +45,8 @@ Namespace T5
             Public Property Norm3 As Tensor
             Public Property Norm3Cache As RmsNorm.Cache
             Public Property FeedForward As Tensor
-            Public Property FeedForwardCache As T5GatedFeedForward.Cache
+            Public Property FeedForwardCache As T5FeedForward.Cache
+
         End Class
 
         Private _lastCache As Cache
@@ -53,19 +58,19 @@ Namespace T5
         End Property
 
         Public Function Forward(x As Tensor, encoderOutput As Tensor,
-                                decoderMask As Boolean(,), encoderMask As Boolean(,)) As Tensor
+                                decoderMask As Boolean(,), encoderMask As Boolean(,),
+                                biasCache As T5RelativePositionBias.Cache) As Tensor
             Dim norm1Out = Norm1.Forward(x)
-            Dim biasCache = Bias.Build(x.Shape(0), x.Shape(1), True)
             Dim selfOut = SelfAttention.ForwardSelf(norm1Out, decoderMask, biasCache)
-            Dim sum1 = Transformer.TensorOpsEx.AddTensors(x, selfOut)
+            Dim sum1 = TensorOpsEx.AddTensors(x, selfOut)
 
             Dim norm2Out = Norm2.Forward(sum1)
             Dim crossOut = CrossAttention.ForwardCross(encoderOutput, norm2Out, decoderMask, encoderMask)
-            Dim sum2 = Transformer.TensorOpsEx.AddTensors(sum1, crossOut)
+            Dim sum2 = TensorOpsEx.AddTensors(sum1, crossOut)
 
             Dim norm3Out = Norm3.Forward(sum2)
             Dim ff = FeedForward.Forward(norm3Out)
-            Dim output = Transformer.TensorOpsEx.AddTensors(sum2, ff)
+            Dim output = TensorOpsEx.AddTensors(sum2, ff)
 
             _lastCache = New Cache With {
                 .Input = x,
@@ -88,24 +93,31 @@ Namespace T5
             Return output
         End Function
 
+        ''' <summary>兼容入口：单独使用该层时自行构建桶号。</summary>
+        Public Function Forward(x As Tensor, encoderOutput As Tensor,
+                                decoderMask As Boolean(,), encoderMask As Boolean(,)) As Tensor
+            Return Forward(x, encoderOutput, decoderMask, encoderMask,
+                           Bias.Build(x.Shape(0), x.Shape(1), True))
+        End Function
+
         Public Function Backward(cache As Cache, dOut As Tensor, ByRef dEncoderOutput As Tensor) As Tensor
             If cache Is Nothing Then cache = _lastCache
             If cache Is Nothing Then Throw New InvalidOperationException("必须先执行前向传播")
 
             Dim dFf = FeedForward.Backward(cache.FeedForwardCache, dOut)
             Dim dNorm3 = Norm3.Backward(cache.Norm3Cache, dFf)
-            Dim dSum2 = Transformer.TensorOpsEx.AddTensors(dOut, dNorm3)
+            Dim dSum2 = TensorOpsEx.AddTensors(dOut, dNorm3)
 
             Dim dCross As Tensor = Nothing
             Dim dNorm2 = CrossAttention.Backward(cache.CrossCache, dSum2, dCross)
             Dim dCrossNorm = Norm2.Backward(cache.Norm2Cache, dNorm2)
-            Dim dSum1 = Transformer.TensorOpsEx.AddTensors(dSum2, dCrossNorm)
+            Dim dSum1 = TensorOpsEx.AddTensors(dSum2, dCrossNorm)
 
             If dCross IsNot Nothing Then
                 If dEncoderOutput Is Nothing Then
                     dEncoderOutput = dCross
                 Else
-                    Call LLMTensorOps.Accumulate(dEncoderOutput, dCross)
+                    Call TensorOps.Accumulate(dEncoderOutput, dCross)
                 End If
             End If
 
@@ -113,7 +125,7 @@ Namespace T5
             Dim dSelf = SelfAttention.Backward(cache.SelfCache, dSum1, ignore)
             Dim dNorm1 = Norm1.Backward(cache.Norm1Cache, dSelf)
 
-            Return Transformer.TensorOpsEx.AddTensors(dSum1, dNorm1)
+            Return TensorOpsEx.AddTensors(dSum1, dNorm1)
         End Function
 
         Public Sub ZeroGradients()

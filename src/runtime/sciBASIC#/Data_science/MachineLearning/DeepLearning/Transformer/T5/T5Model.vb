@@ -1,11 +1,14 @@
-Imports Microsoft.VisualBasic.DeepLearning.LLM
-Imports Microsoft.VisualBasic.MachineLearning.TensorFlow
-Imports Transformer = Microsoft.VisualBasic.MachineLearning.Transformer
+' /********************************************************************************/
+'  Microsoft.VisualBasic.DeepLearning
+'  Data_science\MachineLearning\DeepLearning\Transformer\T5\T5Model.vb
+' /********************************************************************************/
 
-Namespace T5
+Imports Microsoft.VisualBasic.MachineLearning.TensorFlow
+
+Namespace Transformer.T5
 
     ''' <summary>
-    ''' 缩小版 T5 编码器-解码器：共享词嵌入、相对位置偏置、RMSNorm、门控 FFN、tied 输出层。
+    ''' T5 编码器-解码器：共享词嵌入、相对位置偏置、RMSNorm、前馈网络、tied 输出层。
     ''' </summary>
     Public Class T5Model
 
@@ -20,21 +23,37 @@ Namespace T5
 
         Public Sub New(config As T5Config, Optional seed As Integer = 42)
             Call config.Validate()
+
             Me.Config = config
             Embedding = New T5Embedding(config.VocabSize, config.DModel, seed)
             EncoderBias = New T5RelativePositionBias(config.NumBuckets, config.NHeads, config.MaxDistance, seed + 1)
-            DecoderBias = New T5RelativePositionBias(config.NumBuckets, config.NHeads, config.MaxDistance, seed + 2)
 
             For i As Integer = 0 To config.NLayers - 1
                 EncoderLayers.Add(New T5EncoderLayer(config, EncoderBias, seed + 100 + i * 10))
-                DecoderLayers.Add(New T5DecoderLayer(config, DecoderBias, seed + 200 + i * 10))
             Next
 
             EncoderNorm = New RmsNorm(config.DModel, config.Eps)
-            DecoderNorm = New RmsNorm(config.DModel, config.Eps)
+
+            If config.DecoderLayers > 0 Then
+                DecoderBias = New T5RelativePositionBias(config.NumBuckets, config.NHeads, config.MaxDistance, seed + 2)
+
+                For i As Integer = 0 To config.DecoderLayers - 1
+                    DecoderLayers.Add(New T5DecoderLayer(config, DecoderBias, seed + 200 + i * 10))
+                Next
+
+                DecoderNorm = New RmsNorm(config.DModel, config.Eps)
+            End If
         End Sub
 
+        ''' <summary>是否存在解码器（encoder-only 检查点为 False）。</summary>
+        Public ReadOnly Property HasDecoder As Boolean
+            Get
+                Return DecoderNorm IsNot Nothing
+            End Get
+        End Property
+
         Public Class ForwardCache
+
             Public Property EncoderInput As Tensor
             Public Property EncoderCaches As New List(Of T5EncoderLayer.Cache)
             Public Property EncoderOutput As Tensor
@@ -44,6 +63,7 @@ Namespace T5
             Public Property DecoderOutput As Tensor
             Public Property DecoderNormCache As RmsNorm.Cache
             Public Property LogProbs As Tensor
+
         End Class
 
         Private _lastCache As ForwardCache
@@ -51,9 +71,10 @@ Namespace T5
         ''' <summary>编码器前向，返回 <c>[B,S,d_model]</c> 的 last_hidden_state。</summary>
         Public Function Encode(ids As Integer(,), mask As Boolean(,)) As Tensor
             Dim encoded = Embedding.Forward(ids)
+            Dim biasCache = EncoderBias.Build(ids.GetLength(0), ids.GetLength(1), False)
 
             For Each layer As T5EncoderLayer In EncoderLayers
-                encoded = layer.Forward(encoded, mask)
+                encoded = layer.Forward(encoded, mask, biasCache)
             Next
 
             Return EncoderNorm.Forward(encoded)
@@ -63,13 +84,16 @@ Namespace T5
         Public Function Forward(encoderIds As Integer(,), decoderIds As Integer(,),
                                  encoderMask As Boolean(,), decoderMask As Boolean(,),
                                  Optional isTraining As Boolean = True) As Tensor
+            If Not HasDecoder Then Throw New InvalidOperationException("该 T5 模型没有解码器（encoder-only）")
+
             Dim cache As New ForwardCache()
             Dim encoded = Embedding.Forward(encoderIds)
+            Dim encBias = EncoderBias.Build(encoderIds.GetLength(0), encoderIds.GetLength(1), False)
 
             cache.EncoderInput = encoded
 
             For Each layer As T5EncoderLayer In EncoderLayers
-                encoded = layer.Forward(encoded, encoderMask)
+                encoded = layer.Forward(encoded, encoderMask, encBias)
                 cache.EncoderCaches.Add(layer.LastCache)
             Next
 
@@ -78,10 +102,12 @@ Namespace T5
             cache.EncoderNormCache = EncoderNorm.LastCache
 
             Dim decoded = Embedding.Forward(decoderIds)
+            Dim decBias = DecoderBias.Build(decoderIds.GetLength(0), decoderIds.GetLength(1), True)
+
             cache.DecoderInput = decoded
 
             For Each layer As T5DecoderLayer In DecoderLayers
-                decoded = layer.Forward(decoded, encoded, decoderMask, encoderMask)
+                decoded = layer.Forward(decoded, encoded, decoderMask, encoderMask, decBias)
                 cache.DecoderCaches.Add(layer.LastCache)
             Next
 
@@ -89,9 +115,9 @@ Namespace T5
             decoded = DecoderNorm.Forward(decoded)
             cache.DecoderNormCache = DecoderNorm.LastCache
 
-            Dim outputWeights = Transformer.TensorOps.TransposeLastTwo(Embedding.Weights)
-            Dim logits = Transformer.TensorOps.BatchedMatMul(decoded, outputWeights)
-            Dim logProbs = Transformer.TensorOpsEx.LogSoftmaxLastDim(logits)
+            Dim outputWeights = TensorOps.TransposeLastTwo(Embedding.Weights)
+            Dim logits = TensorOps.BatchedMatMul(decoded, outputWeights)
+            Dim logProbs = TensorOpsEx.LogSoftmaxLastDim(logits)
 
             cache.LogProbs = logProbs
             _lastCache = cache
@@ -110,13 +136,14 @@ Namespace T5
             Dim cache = _lastCache
             Dim targets = flatten(labels)
             Dim dLogits As Tensor = Nothing
-            Dim loss As Double = Transformer.TensorOpsEx.NllLoss(logProbs, targets, ignoreIndex, dLogits)
+            Dim loss As Double = TensorOpsEx.NllLoss(logProbs, targets, ignoreIndex, dLogits)
 
-            Dim outputWeights = Transformer.TensorOps.TransposeLastTwo(Embedding.Weights)
+            Dim outputWeights = TensorOps.TransposeLastTwo(Embedding.Weights)
             Dim dDecoded As Tensor = Nothing, dOutputWeights As Tensor = Nothing
-            Call Transformer.TensorOps.BatchedMatMulBackward(dLogits, cache.DecoderOutput,
-                                                             outputWeights, dDecoded, dOutputWeights)
-            Dim dShared = Transformer.TensorOps.TransposeLastTwo(dOutputWeights)
+
+            Call TensorOps.BatchedMatMulBackward(dLogits, cache.DecoderOutput,
+                                                 outputWeights, dDecoded, dOutputWeights)
+            Dim dShared = TensorOps.TransposeLastTwo(dOutputWeights)
             Call Embedding.AccumulateWeightGradient(dShared)
 
             dDecoded = DecoderNorm.Backward(cache.DecoderNormCache, dDecoded)
@@ -128,7 +155,7 @@ Namespace T5
             Next
 
             If dEncoded Is Nothing Then
-                dEncoded = Transformer.TensorOps.ZerosLike(cache.EncoderOutput)
+                dEncoded = TensorOps.ZerosLike(cache.EncoderOutput)
             End If
 
             dEncoded = EncoderNorm.Backward(cache.EncoderNormCache, dEncoded)
@@ -148,13 +175,15 @@ Namespace T5
         Public Sub zeroGradients()
             Embedding.ZeroGradients()
             EncoderBias.ZeroGradient()
-            DecoderBias.ZeroGradient()
             EncoderNorm.ZeroGradients()
-            DecoderNorm.ZeroGradients()
+
+            If DecoderBias IsNot Nothing Then DecoderBias.ZeroGradient()
+            If DecoderNorm IsNot Nothing Then DecoderNorm.ZeroGradients()
 
             For Each layer As T5EncoderLayer In EncoderLayers
                 layer.ZeroGradients()
             Next
+
             For Each layer As T5DecoderLayer In DecoderLayers
                 layer.ZeroGradients()
             Next
@@ -163,26 +192,32 @@ Namespace T5
         Public Sub update(learningRate As Double, updateStep As Integer)
             Embedding.Update(learningRate, updateStep)
             EncoderBias.Update(learningRate, updateStep)
-            DecoderBias.Update(learningRate, updateStep)
             EncoderNorm.MakeTrainingStep(learningRate, updateStep)
-            DecoderNorm.MakeTrainingStep(learningRate, updateStep)
+
+            If DecoderBias IsNot Nothing Then DecoderBias.Update(learningRate, updateStep)
+            If DecoderNorm IsNot Nothing Then DecoderNorm.MakeTrainingStep(learningRate, updateStep)
 
             For Each layer As T5EncoderLayer In EncoderLayers
                 layer.Update(learningRate, updateStep)
             Next
+
             For Each layer As T5DecoderLayer In DecoderLayers
                 layer.Update(learningRate, updateStep)
             Next
         End Sub
 
         Public Function ParameterCount() As Long
-            Dim total As Long = Embedding.Weights.Length + EncoderBias.Table.Length + DecoderBias.Table.Length
+            Dim total As Long = Embedding.Weights.Length + EncoderBias.Table.Length
+            total += EncoderNorm.Gamma.Length
 
             For Each layer As T5EncoderLayer In EncoderLayers
                 total += attentionParameters(layer.SelfAttention)
                 total += ffnParameters(layer.FeedForward)
                 total += layer.Norm1.Gamma.Length + layer.Norm2.Gamma.Length
             Next
+
+            If DecoderBias IsNot Nothing Then total += DecoderBias.Table.Length
+            If DecoderNorm IsNot Nothing Then total += DecoderNorm.Gamma.Length
 
             For Each layer As T5DecoderLayer In DecoderLayers
                 total += attentionParameters(layer.SelfAttention) + attentionParameters(layer.CrossAttention)
@@ -203,8 +238,12 @@ Namespace T5
             Return total + attention.OutputWeights.Length
         End Function
 
-        Private Shared Function ffnParameters(ffn As T5GatedFeedForward) As Long
-            Return ffn.Wi0.Length + ffn.Wi1.Length + ffn.Wo.Length
+        Private Shared Function ffnParameters(ffn As T5FeedForward) As Long
+            Dim total As Long = ffn.Wi0.Length + ffn.Wo.Length
+
+            If ffn.Wi1 IsNot Nothing Then total += ffn.Wi1.Length
+
+            Return total
         End Function
 
         Private Shared Function flatten(values As Integer(,)) As Integer()

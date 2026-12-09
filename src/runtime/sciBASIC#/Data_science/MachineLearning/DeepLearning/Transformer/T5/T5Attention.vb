@@ -1,13 +1,22 @@
-Imports Microsoft.VisualBasic.DeepLearning.LLM
-Imports Microsoft.VisualBasic.MachineLearning.TensorFlow
-Imports Transformer = Microsoft.VisualBasic.MachineLearning.Transformer
+' /********************************************************************************/
+'  Microsoft.VisualBasic.DeepLearning
+'  Data_science\MachineLearning\DeepLearning\Transformer\T5\T5Attention.vb
+' /********************************************************************************/
 
-Namespace T5
+Imports Microsoft.VisualBasic.MachineLearning.TensorFlow
+Imports std = System.Math
+
+Namespace Transformer.T5
 
     ''' <summary>
-    ''' T5 注意力：无 bias 的 Q/K/V/O 投影、可选的相对位置偏置、可选因果/填充掩码。
-    ''' T5 默认不乘 1/sqrt(d_k)。
+    ''' T5 注意力：无 bias 的 Q/K/V/O 投影、可选相对位置偏置、可选因果/填充掩码。
+    ''' T5 默认不乘 <c>1/√d_k</c>。
     ''' </summary>
+    ''' <remarks>
+    ''' Q/K/V 以逐头 <c>[dModel, dKv]</c> 存放，O 为 <c>[innerDim, dModel]</c>；
+    ''' 因此 <c>innerDim = NHeads * DKv</c> 可以大于 <c>dModel</c>，与 HF 的
+    ''' <c>[inner_dim, d_model]</c> 权重一一对应（加载时按头切片并转置）。
+    ''' </remarks>
     Public Class T5Attention
 
         Private ReadOnly _dModel As Integer
@@ -21,47 +30,70 @@ Namespace T5
         Public Property ValueWeights As Tensor()
         Public Property OutputWeights As Tensor
 
-        Private ReadOnly _qOpt As AdamW()
-        Private ReadOnly _kOpt As AdamW()
-        Private ReadOnly _vOpt As AdamW()
-        Private ReadOnly _oOpt As AdamW
+        Private ReadOnly _qOpt As Optimizer()
+        Private ReadOnly _kOpt As Optimizer()
+        Private ReadOnly _vOpt As Optimizer()
+        Private ReadOnly _oOpt As Optimizer
 
         Public Sub New(dModel As Integer, nHeads As Integer, dKv As Integer,
                        Optional causal As Boolean = False,
                        Optional scale As Double = 1.0,
                        Optional seed As Integer = 42)
-            If dModel Mod nHeads <> 0 Then Throw New ArgumentException("dModel 必须能被 nHeads 整除")
+            If dModel <= 0 OrElse nHeads <= 0 OrElse dKv <= 0 Then
+                Throw New ArgumentException("注意力维度必须为正数")
+            End If
 
             _dModel = dModel
             _nHeads = nHeads
             _dKv = dKv
             _causal = causal
             _scale = scale
+
             QueryWeights = New Tensor(nHeads - 1) {}
             KeyWeights = New Tensor(nHeads - 1) {}
             ValueWeights = New Tensor(nHeads - 1) {}
-            _qOpt = New AdamW(nHeads - 1) {}
-            _kOpt = New AdamW(nHeads - 1) {}
-            _vOpt = New AdamW(nHeads - 1) {}
+            _qOpt = New Optimizer(nHeads - 1) {}
+            _kOpt = New Optimizer(nHeads - 1) {}
+            _vOpt = New Optimizer(nHeads - 1) {}
 
             For h As Integer = 0 To nHeads - 1
-                Transformer.TensorOps.Seed = seed + h
-                QueryWeights(h) = Transformer.TensorOps.HeNormalInit(New Integer() {dModel, dKv})
-                Transformer.TensorOps.Seed = seed + 100 + h
-                KeyWeights(h) = Transformer.TensorOps.HeNormalInit(New Integer() {dModel, dKv})
-                Transformer.TensorOps.Seed = seed + 200 + h
-                ValueWeights(h) = Transformer.TensorOps.HeNormalInit(New Integer() {dModel, dKv})
-                _qOpt(h) = New AdamW(QueryWeights(h))
-                _kOpt(h) = New AdamW(KeyWeights(h))
-                _vOpt(h) = New AdamW(ValueWeights(h))
+                TensorOps.Seed = seed + h
+                QueryWeights(h) = TensorOps.HeNormalInit(New Integer() {dModel, dKv})
+                TensorOps.Seed = seed + 100 + h
+                KeyWeights(h) = TensorOps.HeNormalInit(New Integer() {dModel, dKv})
+                TensorOps.Seed = seed + 200 + h
+                ValueWeights(h) = TensorOps.HeNormalInit(New Integer() {dModel, dKv})
+                _qOpt(h) = New Optimizer(QueryWeights(h))
+                _kOpt(h) = New Optimizer(KeyWeights(h))
+                _vOpt(h) = New Optimizer(ValueWeights(h))
             Next
 
-            Transformer.TensorOps.Seed = seed + 300
-            OutputWeights = Transformer.TensorOps.HeNormalInit(New Integer() {dModel, dModel})
-            _oOpt = New AdamW(OutputWeights)
+            TensorOps.Seed = seed + 300
+            OutputWeights = TensorOps.HeNormalInit(New Integer() {InnerDim, dModel})
+            _oOpt = New Optimizer(OutputWeights)
         End Sub
 
+        ''' <summary>融合投影宽度 <c>NHeads * DKv</c>。</summary>
+        Public ReadOnly Property InnerDim As Integer
+            Get
+                Return _nHeads * _dKv
+            End Get
+        End Property
+
+        Public ReadOnly Property NumHeads As Integer
+            Get
+                Return _nHeads
+            End Get
+        End Property
+
+        Public ReadOnly Property HeadSize As Integer
+            Get
+                Return _dKv
+            End Get
+        End Property
+
         Public Class Cache
+
             Public Property Input As Tensor
             Public Property QueriesInput As Tensor
             Public Property KInput As Tensor
@@ -77,6 +109,7 @@ Namespace T5
             Public Property CrossAttention As Boolean
             Public Property Batch As Integer
             Public Property SeqLen As Integer
+
         End Class
 
         Private _lastCache As Cache
@@ -110,24 +143,26 @@ Namespace T5
             Dim heads(_nHeads - 1) As Tensor
 
             For h As Integer = 0 To _nHeads - 1
-                Qf(h) = Transformer.TensorOps.BatchedMatMul(queries, QueryWeights(h))
-                Kf(h) = Transformer.TensorOps.BatchedMatMul(kInput, KeyWeights(h))
-                Vf(h) = Transformer.TensorOps.BatchedMatMul(vInput, ValueWeights(h))
+                Qf(h) = TensorOps.BatchedMatMul(queries, QueryWeights(h))
+                Kf(h) = TensorOps.BatchedMatMul(kInput, KeyWeights(h))
+                Vf(h) = TensorOps.BatchedMatMul(vInput, ValueWeights(h))
 
-                Dim scores = Transformer.TensorOps.BatchedMatMul(Qf(h), Transformer.TensorOps.TransposeLastTwo(Kf(h)))
+                Dim scores = TensorOps.BatchedMatMul(Qf(h), TensorOps.TransposeLastTwo(Kf(h)))
 
-                If _scale <> 1.0 Then scores = Transformer.TensorOps.Scale(scores, _scale)
+                If _scale <> 1.0 Then scores = TensorOps.Scale(scores, _scale)
 
-                If biasCache IsNot Nothing Then Call addBias(scores, biasCache.PerHead(h))
+                If biasCache IsNot Nothing AndAlso _bias IsNot Nothing Then
+                    Call _bias.Apply(scores, biasCache, h)
+                End If
 
                 Call applyMask(scores, queryMask, keyMask, batch, seqLen)
 
-                probs(h) = Transformer.TensorOps.SoftmaxLastDim(scores)
-                heads(h) = Transformer.TensorOps.BatchedMatMul(probs(h), Vf(h))
+                probs(h) = TensorOps.SoftmaxLastDim(scores)
+                heads(h) = TensorOps.BatchedMatMul(probs(h), Vf(h))
             Next
 
-            Dim concat = Transformer.TensorOps.ConcatLastDim(heads)
-            Dim result = Transformer.TensorOps.BatchedMatMul(concat, OutputWeights)
+            Dim concat = TensorOps.ConcatLastDim(heads)
+            Dim result = TensorOps.BatchedMatMul(concat, OutputWeights)
 
             _lastCache = New Cache With {
                 .Input = queries,
@@ -155,56 +190,55 @@ Namespace T5
             If cache Is Nothing Then Throw New InvalidOperationException("必须先执行前向传播")
 
             Dim dConcat As Tensor = Nothing, dWo As Tensor = Nothing
-            Call Transformer.TensorOps.BatchedMatMulBackward(dOut, cache.Concat, OutputWeights, dConcat, dWo)
-            Call LLMTensorOps.Accumulate(_oOpt.Gradient, dWo)
+            Call TensorOps.BatchedMatMulBackward(dOut, cache.Concat, OutputWeights, dConcat, dWo)
+            Call TensorOps.Accumulate(_oOpt.Gradient, dWo)
 
-            Dim dHeads = Transformer.TensorOps.SplitLastDim(dConcat, _nHeads)
+            Dim dHeads = TensorOps.SplitLastDim(dConcat, _nHeads)
             Dim dQueries As Tensor = Nothing
             Dim dEncoder As Tensor = Nothing
 
             For h As Integer = 0 To _nHeads - 1
                 Dim dProbs As Tensor = Nothing, dVf As Tensor = Nothing
-                Call Transformer.TensorOps.BatchedMatMulBackward(dHeads(h), cache.Probs(h), cache.Vf(h), dProbs, dVf)
+                Call TensorOps.BatchedMatMulBackward(dHeads(h), cache.Probs(h), cache.Vf(h), dProbs, dVf)
 
                 Dim dVInput As Tensor = Nothing, dWv As Tensor = Nothing
-                Call Transformer.TensorOps.BatchedMatMulBackward(dVf, cache.VInput, ValueWeights(h), dVInput, dWv)
-                Call LLMTensorOps.Accumulate(_vOpt(h).Gradient, dWv)
+                Call TensorOps.BatchedMatMulBackward(dVf, cache.VInput, ValueWeights(h), dVInput, dWv)
+                Call TensorOps.Accumulate(_vOpt(h).Gradient, dWv)
 
-                Dim dScores = Transformer.TensorOps.SoftmaxBackward(cache.Probs(h), dProbs)
+                Dim dScores = TensorOps.SoftmaxBackward(cache.Probs(h), dProbs)
                 Call zeroMasked(dScores, cache, h)
 
                 If cache.BiasCache IsNot Nothing Then
-                    ' 偏置梯度需要在缩放之前、且与分数同形
                     Dim biasGradient = dScores
-                    If _scale <> 1.0 Then biasGradient = Transformer.TensorOps.Scale(dScores, _scale)
+                    If _scale <> 1.0 Then biasGradient = TensorOps.Scale(dScores, _scale)
                     Call biasAccumulate(cache, h, biasGradient)
                 End If
 
-                If _scale <> 1.0 Then Call Transformer.TensorOps.ScaleInPlace(dScores, _scale)
+                If _scale <> 1.0 Then Call TensorOps.ScaleInPlace(dScores, _scale)
 
                 Dim dQf As Tensor = Nothing, dKfT As Tensor = Nothing
-                Call Transformer.TensorOps.BatchedMatMulBackward(dScores, cache.Qf(h),
-                                                                 Transformer.TensorOps.TransposeLastTwo(cache.Kf(h)),
-                                                                 dQf, dKfT)
-                Dim dKf = Transformer.TensorOps.TransposeLastTwo(dKfT)
+                Call TensorOps.BatchedMatMulBackward(dScores, cache.Qf(h),
+                                                     TensorOps.TransposeLastTwo(cache.Kf(h)),
+                                                     dQf, dKfT)
+                Dim dKf = TensorOps.TransposeLastTwo(dKfT)
 
                 Dim dQInput As Tensor = Nothing, dWq As Tensor = Nothing
                 Dim dKInput As Tensor = Nothing, dWk As Tensor = Nothing
-                Call Transformer.TensorOps.BatchedMatMulBackward(dQf, cache.QueriesInput, QueryWeights(h), dQInput, dWq)
-                Call Transformer.TensorOps.BatchedMatMulBackward(dKf, cache.KInput, KeyWeights(h), dKInput, dWk)
-                Call LLMTensorOps.Accumulate(_qOpt(h).Gradient, dWq)
-                Call LLMTensorOps.Accumulate(_kOpt(h).Gradient, dWk)
+                Call TensorOps.BatchedMatMulBackward(dQf, cache.QueriesInput, QueryWeights(h), dQInput, dWq)
+                Call TensorOps.BatchedMatMulBackward(dKf, cache.KInput, KeyWeights(h), dKInput, dWk)
+                Call TensorOps.Accumulate(_qOpt(h).Gradient, dWq)
+                Call TensorOps.Accumulate(_kOpt(h).Gradient, dWk)
 
-                If dQueries Is Nothing Then dQueries = Transformer.TensorOps.ZerosLike(dQInput)
-                Call LLMTensorOps.Accumulate(dQueries, dQInput)
+                If dQueries Is Nothing Then dQueries = TensorOps.ZerosLike(dQInput)
+                Call TensorOps.Accumulate(dQueries, dQInput)
 
                 If cache.CrossAttention Then
-                    If dEncoder Is Nothing Then dEncoder = Transformer.TensorOps.ZerosLike(dKInput)
-                    Call LLMTensorOps.Accumulate(dEncoder, dKInput)
-                    Call LLMTensorOps.Accumulate(dEncoder, dVInput)
+                    If dEncoder Is Nothing Then dEncoder = TensorOps.ZerosLike(dKInput)
+                    Call TensorOps.Accumulate(dEncoder, dKInput)
+                    Call TensorOps.Accumulate(dEncoder, dVInput)
                 Else
-                    Call LLMTensorOps.Accumulate(dQueries, dKInput)
-                    Call LLMTensorOps.Accumulate(dQueries, dVInput)
+                    Call TensorOps.Accumulate(dQueries, dKInput)
+                    Call TensorOps.Accumulate(dQueries, dVInput)
                 End If
             Next
 
@@ -230,16 +264,10 @@ Namespace T5
             _oOpt.MakeTrainingStep(learningRate, updateStep, OutputWeights)
         End Sub
 
-        Private Shared Sub addBias(scores As Tensor, values As Double())
-            Dim data = scores.Data
-            For i As Integer = 0 To data.Length - 1
-                data(i) += values(i)
-            Next
-            Call scores.MarkHostModified()
-        End Sub
-
         Private Sub applyMask(scores As Tensor, queryMask As Boolean(,), keyMask As Boolean(,),
                               batch As Integer, seqLen As Integer)
+            If queryMask Is Nothing AndAlso keyMask Is Nothing AndAlso Not _causal Then Return
+
             Dim data = scores.Data
 
             For b As Integer = 0 To batch - 1
@@ -283,12 +311,8 @@ Namespace T5
         End Sub
 
         Private Sub biasAccumulate(cache As Cache, head As Integer, dScores As Tensor)
-            ' T5RelativePositionBias 在构造时由模型传入；这里通过缓存里的桶号回填。
             If cache.BiasCache Is Nothing Then Return
-            ' 由模型层把 bias 对象与 attention 关联，见 T5EncoderLayer.Bias
-            If _bias IsNot Nothing Then
-                Call _bias.Accumulate(cache.BiasCache, head, dScores)
-            End If
+            If _bias IsNot Nothing Then Call _bias.Accumulate(cache.BiasCache, head, dScores)
         End Sub
 
         Private _bias As T5RelativePositionBias

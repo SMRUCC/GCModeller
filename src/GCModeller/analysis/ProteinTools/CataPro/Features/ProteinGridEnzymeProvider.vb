@@ -1,4 +1,5 @@
 Imports ProteinKcat = SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat
+Imports Microsoft.VisualBasic.MachineLearning.Features
 
 Namespace Features
 

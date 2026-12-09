@@ -2,7 +2,7 @@ Imports System.Collections.Generic
 Imports System.IO
 Imports System.Linq
 Imports Microsoft.VisualBasic.ApplicationServices.Debugging
-Imports Microsoft.VisualBasic.MachineLearning.DataStorage.PT
+Imports Microsoft.VisualBasic.MachineLearning.PyTorch.PT
 Imports Microsoft.VisualBasic.MachineLearning.TensorFlow
 Imports Microsoft.VisualBasic.MachineLearning.Transformer
 Imports SMRUCC.genomics.Molecule.SMILES.DeepLearning.Corpus
