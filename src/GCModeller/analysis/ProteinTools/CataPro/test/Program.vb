@@ -53,6 +53,8 @@ Namespace CataPro.Test
                     Return runTrain(options, False)
                 Case "predict"
                     Return runPredict(options, False)
+                Case "predict-official"
+                    Return runPredictOfficial(options)
                 Case "demo"
                     Return runDemo(options)
                 Case Else
@@ -65,6 +67,7 @@ Namespace CataPro.Test
             Call Console.WriteLine("CataPro VB.NET reproduction")
             Call Console.WriteLine("  train   --data-root <dir> --output <dir> [--samples N] [--folds 0,1] [--epochs N] [--batch N]")
             Call Console.WriteLine("  predict --input <csv> --model <dir> --out <csv>")
+            Call Console.WriteLine("  predict-official --input <csv> --models <dir> --prot-t5 <dir> --molt5 <dir> --out <csv>")
             Call Console.WriteLine("  demo    [--data-root <dir>] [--work <dir>] [--samples N] [--epochs N] [--hashed]")
         End Sub
 
@@ -165,6 +168,46 @@ Namespace CataPro.Test
             End If
 
             Return 0
+        End Function
+
+        Private Function runPredictOfficial(options As Dictionary(Of String, String)) As Integer
+            Dim dataRoot As String = optionOf(options, "data-root", DefaultDataRoot)
+            Dim input As String = optionOf(options, "input", Path.Combine(dataRoot, "samples", "sample_inp.csv"))
+            Dim modelRoot As String = optionOf(options, "models", Path.Combine(dataRoot, "models"))
+            Dim protT5 As String = optionOf(options, "prot-t5", "K:\prot_t5_xl_half_uniref50-enc")
+            Dim molt5 As String = optionOf(options, "molt5", "K:\molt5-base-smiles2caption")
+            Dim output As String = optionOf(options, "out", Path.Combine(AppContext.BaseDirectory, "catapro-official.csv"))
+
+            Dim rows As List(Of PredictionInput) = input.LoadCsv(Of PredictionInput)(explicit:=True, mute:=True)
+            Dim samples As New List(Of CataProSample)
+
+            For Each row As PredictionInput In rows
+                samples.Add(New CataProSample With {
+                    .UniProtID = row.EnzymeId,
+                    .EnzymeType = row.Type,
+                    .Sequence = row.Sequence,
+                    .Smiles = row.Smiles
+                })
+            Next
+
+            Call Console.WriteLine($"loading ProtT5 encoder: {protT5}")
+            Dim enzyme As New ProtT5EncoderProvider(protT5)
+
+            Call Console.WriteLine($"loading MolT5 encoder: {molt5}")
+            Dim substrate As New MolT5EncoderProvider(molt5)
+
+            Dim features As Double(,) = New FeatureBuilder(enzyme, substrate).Build(samples)
+
+            Call Console.WriteLine($"loading official folds: {modelRoot}")
+            Dim pipeline As New OfficialCataProPipeline(modelRoot)
+            Dim predicted As List(Of PredictionRow) = pipeline.Predict(samples, features)
+
+            Call CataProEngine.SavePredictions(output, predicted)
+            Call Console.WriteLine($"predicted {predicted.Count} sample(s), folds={pipeline.FoldCount} -> {output}")
+
+            Return If(predicted.All(Function(r) Not Double.IsNaN(r.LogKcat) AndAlso
+                                                 Not Double.IsNaN(r.LogKm) AndAlso
+                                                 Not Double.IsNaN(r.LogActivity)), 0, 1)
         End Function
 
         Private Function runPredict(options As Dictionary(Of String, String), verify As Boolean) As Integer
