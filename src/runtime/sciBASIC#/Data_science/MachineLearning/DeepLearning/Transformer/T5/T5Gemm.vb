@@ -43,12 +43,12 @@ Namespace Transformer.T5
             Dim S As Integer = q.Shape(1)
             Dim D As Integer = q.Shape(2)
 
-            Dim scores As New Tensor(B, S, S)
+            Dim result As New Tensor(B, S, S)
 
-            Call FlatGemm.MatMulTransposed(q.Data, D, k.Data, D, scores.Data, S, B * S, S, D)
-            Call scores.MarkHostModified()
+            Call FlatGemm.MatMulTransposed(q.Data, D, k.Data, D, result.Data, S, B * S, S, D)
+            Call result.MarkHostModified()
 
-            Return scores
+            Return result
         End Function
 
         ''' <summary><c>[B, S, S] × [B, S, D] → [B, S, D]</c>（逐头）。</summary>
@@ -66,12 +66,12 @@ Namespace Transformer.T5
                 Dim vv(S * D - 1) As Double
                 Dim yy(S * D - 1) As Double
 
-                For b As Integer = 0 To B - 1
-                    Call Array.Copy(probs.Data, b * S * S, p, 0, S * S)
-                    Call Array.Copy(v.Data, b * S * D, vv, 0, S * D)
+                For bi As Integer = 0 To B - 1
+                    Call Array.Copy(probs.Data, bi * S * S, p, 0, S * S)
+                    Call Array.Copy(v.Data, bi * S * D, vv, 0, S * D)
 
                     Call FlatGemm.MatMul(p, S, vv, D, yy, D, S, D, S)
-                    Call Array.Copy(yy, 0, y.Data, b * S * D, S * D)
+                    Call Array.Copy(yy, 0, y.Data, bi * S * D, S * D)
                 Next
             End If
 
