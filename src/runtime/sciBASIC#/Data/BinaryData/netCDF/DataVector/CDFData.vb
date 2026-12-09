@@ -197,13 +197,14 @@ Namespace DataVector
             Return $"[{cdfDataType}{range}] {stringify}"
         End Function
 
-        Public Function GetBuffer(encoding As Encoding) As Byte() Implements ICDFDataVector.GetBuffer
+        
             ''' <summary>
 		''' Converts the whole vector into the big-endian byte block which is
 		''' written into the data section of a CDF file.
 		''' </summary>
 		''' <param name="encoding">Text encoding used for char and string data.</param>
 		''' <returns>The binary block of this vector.</returns>
+		Public Function GetBuffer(encoding As Encoding) As Byte() Implements ICDFDataVector.GetBuffer
 		' Delegate to the shared big-endian conversion so every CDF type
             ' (including the extended unsigned / 64-bit types) is supported.
             Return Utils.ToBigEndianBytes(Me.genericValue, Me.cdfDataType, encoding)
