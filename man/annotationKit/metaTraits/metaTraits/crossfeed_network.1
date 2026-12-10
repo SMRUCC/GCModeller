@@ -1,0 +1,58 @@
+.\" man page create by R# package system.
+.TH METATRAITS 2 2000-1月 "crossfeed_network" "crossfeed_network"
+.SH NAME
+crossfeed_network \- 基于微生物细胞表型的预测结果组装菌株之间的交叉喂养网络
+.SH SYNOPSIS
+\fIcrossfeed_network(\fBreports\fR as any, 
+\fBminSpecificity\fR as double = 0.3, 
+\fBminConfidence\fR as double = 0.5, 
+\fBobligateOnly\fR as boolean = TRUE, 
+\fBexpandProducts\fR as boolean = TRUE, 
+\fBexcludeSelf\fR as boolean = TRUE, 
+\fBrules\fR as any = \fB<NULL>\fR, 
+[\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+基于微生物细胞表型的预测结果组装菌株之间的交叉喂养网络
+.PP
+.SH OPTIONS
+.PP
+\fBreports\fB \fR\- 
+ 菌株名称到表型预测报告（\fBload_report\fR 的返回值）的映射，
+ 可以是命名 list，也可以是单株菌的 \fBReportJSON\fR 数组
+. 
+.PP
+.PP
+\fBminSpecificity\fB \fR\- 
+ 资源稀有度下限，默认 0.3，即排除在群落中出现率高于 70% 的底物
+. 
+.PP
+.PP
+\fBminConfidence\fB \fR\- 提供方与消费方的预测置信度下限，默认 0.5. 
+.PP
+.PP
+\fBobligateOnly\fB \fR\- 是否只保留消费方自身不能提供该资源的专性交叉喂养. 
+.PP
+.PP
+\fBexpandProducts\fB \fR\- 是否按照水解 / 降解底物的产物表扩展提供方能力. 
+.PP
+.PP
+\fBexcludeSelf\fB \fR\- 是否去掉自环. 
+.PP
+.PP
+\fBrules\fB \fR\- 
+ 可选的规则覆盖，是一个 list，支持 \fBproducts\fR（底物 -> 产物）与
+ \fBroles\fR（表型前缀 -> Provider/Consumer/Both/Ignored）两个 slot
+. 
+.PP
+.PP
+\fBenv\fB \fR\- -. 
+.PP
+.SH SEE ALSO
+metaTraits
+.SH FILES
+.PP
+annotationKit.dll
+.PP
+.SH AUTHOR
+Written by \fBxie.guigang@gcmodeller.org\fR

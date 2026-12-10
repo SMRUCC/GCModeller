@@ -29,3 +29,9 @@ toolkit for the microbial phenotype (Traitar) svm models
 + [load_report](metaTraits/load_report.1) 
 + [phenotype_result](metaTraits/phenotype_result.1) 把预测结果合并上模型的元数据，生成最终的表型预测报告
 + [tune.trait_model](metaTraits/tune.trait_model.1) 对单个表型做超参数（C / gamma）的网格搜索
++ [crossfeed_network](metaTraits/crossfeed_network.1) 基于微生物细胞表型的预测结果组装菌株之间的交叉喂养网络
++ [crossfeed_edges](metaTraits/crossfeed_edges.1) 交叉喂养网络的资源级边表（producer -> consumer via resource）
++ [crossfeed_links](metaTraits/crossfeed_links.1) 交叉喂养网络的菌株对聚合表
++ [crossfeed_nodes](metaTraits/crossfeed_nodes.1) 交叉喂养网络的节点度表
++ [crossfeed_resources](metaTraits/crossfeed_resources.1) 交叉喂养网络的资源诊断表：说明哪些资源因为过于普遍而被过滤
++ [write.crossfeed](metaTraits/write.crossfeed.1) 把交叉喂养网络的四张表写入目标目录

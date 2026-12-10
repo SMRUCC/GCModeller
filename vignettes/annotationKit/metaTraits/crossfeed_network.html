@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>基于微生物细胞表型的预测结果组装菌株之间的交叉喂养网络</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>crossfeed_network {metaTraits}</td>
+                <td style="text-align: right;">R Documentation</td>
+            </tr>
+        </table>
+
+        <h2>基于微生物细胞表型的预测结果组装菌株之间的交叉喂养网络</h2>
+
+        <h3>Description</h3>
+
+        
+
+        <h3>Usage</h3>
+
+        <div style="width: 100%; padding-left: 3%; color: black;">
+            <pre><code class='language-R' style="color: black; font-weight:normal;"><strong>crossfeed_network</strong>(<i>reports</i>,
+    <i>minSpecificity</i> = <span style='color: green;'>0.3</span>,
+    <i>minConfidence</i> = <span style='color: green;'>0.5</span>,
+    <i>obligateOnly</i> = <span style='color: blue !important;'>TRUE</span>,
+    <i>expandProducts</i> = <span style='color: blue !important;'>TRUE</span>,
+    <i>excludeSelf</i> = <span style='color: blue !important;'>TRUE</span>,
+    <i>rules</i> = <span style='color: blue !important;'>NULL</span>);</code></pre>
+        </div>
+
+        <h3>Arguments</h3>
+
+        <table>
+            
+<dt>reports</dt>
+<dd><p>菌株名称到表型预测报告（<code>load_report</code> 的返回值）的映射， 可以是命名 list，也可以是单株菌的 <code>ReportJSON</code> 数组</p></dd>
+
+
+<dt>minSpecificity</dt>
+<dd><p>资源稀有度下限，默认 0.3，即排除在群落中出现率高于 70% 的底物. [as double]</p></dd>
+
+
+<dt>minConfidence</dt>
+<dd><p>提供方与消费方的预测置信度下限，默认 0.5. [as double]</p></dd>
+
+
+<dt>obligateOnly</dt>
+<dd><p>是否只保留消费方自身不能提供该资源的专性交叉喂养. [as boolean]</p></dd>
+
+
+<dt>expandProducts</dt>
+<dd><p>是否按照水解 / 降解底物的产物表扩展提供方能力. [as boolean]</p></dd>
+
+
+<dt>excludeSelf</dt>
+<dd><p>是否去掉自环. [as boolean]</p></dd>
+
+
+<dt>rules</dt>
+<dd><p>可选的规则覆盖，是一个 list，支持 <code>products</code>（底物 -&gt; 产物）与 <code>roles</code>（表型前缀 -&gt; Provider/Consumer/Both/Ignored）两个 slot</p></dd>
+
+
+<dt>env</dt>
+<dd><p>[as <a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Environment.html">Environment</a>]</p></dd>
+
+        </table>
+
+
+        <h3 style="display: none;">Details</h3>
+
+        
+
+        <h3 style="display: block">Authors</h3>
+
+        annotationKit
+
+        <h3>Value</h3>
+
+        this function returns data object of type <a href="/vignettes/clr/SMRUCC/genomics/Analysis/metaTraits/CrossFeed/CrossFeedNetwork.html">CrossFeedNetwork</a>.<h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/genomics/Analysis/metaTraits/CrossFeed/CrossFeedNetwork.html">CrossFeedNetwork</a></li></ul>
+
+        <h3 style="display: none;">Examples</h3>
+
+        
+
+        <hr />
+        <div style="text-align: center;">[Package <em>metaTraits</em> version 1.0.0.0 <a
+                href="../metaTraits.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("example_r");</script>
+
+</html>

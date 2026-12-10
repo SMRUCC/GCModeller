@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SMRUCC.genomics.Analysis.metaTraits.CrossFeed.CrossFeedNetwork</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>CrossFeedNetwork {SMRUCC.genomics.Analysis.metaTraits.CrossFeed}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>CrossFeedNetwork</h2>
+
+        <h3>Description</h3>
+
+        <p>微生物群落的交叉喂养网络</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace SMRUCC.genomics.Analysis.metaTraits.CrossFeed
+export class CrossFeedNetwork {
+   # 资源级边表
+   edges: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/metaTraits/CrossFeed/CrossFeedEdge.html">CrossFeedEdge[]</a>;
+   # 菌株对聚合表
+   links: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/metaTraits/CrossFeed/CrossFeedLink.html">CrossFeedLink[]</a>;
+   # 节点度表
+   nodes: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/metaTraits/CrossFeed/CrossFeedNode.html">CrossFeedNode[]</a>;
+   # 建网时使用的参数摘要
+   parameters: string;
+   # 资源诊断表
+   resources: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/metaTraits/CrossFeed/ResourceStatistic.html">ResourceStatistic[]</a>;
+   # 参与建网的菌株名称
+   strains: string;
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        <ol>
+<li>use by <i>property</i> member <code>edges</code>: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/metaTraits/CrossFeed/CrossFeedEdge.html">CrossFeedEdge</a></li>
+<li>use by <i>property</i> member <code>links</code>: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/metaTraits/CrossFeed/CrossFeedLink.html">CrossFeedLink</a></li>
+<li>use by <i>property</i> member <code>nodes</code>: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/metaTraits/CrossFeed/CrossFeedNode.html">CrossFeedNode</a></li>
+<li>use by <i>property</i> member <code>resources</code>: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/metaTraits/CrossFeed/ResourceStatistic.html">ResourceStatistic</a></li>
+</ol>
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>

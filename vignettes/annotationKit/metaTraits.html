@@ -124,6 +124,18 @@ table caption {font-size:14px;font-weight:bolder;}
     <a href="/vignettes/clr/SMRUCC/genomics/Analysis/metaTraits/Traitar/ReportJSON.html">trait_report: ReportJSON</a>
   </td>
   <td><p>One phenotype</p></td>
+</tr>
+<tr>
+  <td id="crossfeed_network">
+    <a href="/vignettes/clr/SMRUCC/genomics/Analysis/metaTraits/CrossFeed/CrossFeedNetwork.html">crossfeed_network: CrossFeedNetwork</a>
+  </td>
+  <td><p>微生物群落的交叉喂养网络</p></td>
+</tr>
+<tr>
+  <td id="crossfeed_edge">
+    <a href="/vignettes/clr/SMRUCC/genomics/Analysis/metaTraits/CrossFeed/CrossFeedEdge.html">crossfeed_edge: CrossFeedEdge</a>
+  </td>
+  <td><p>资源级的一条交叉喂养边：producer 能够提供 resource，consumer 需要它</p></td>
 </tr></tbody>
       </table>
       <br />
@@ -141,6 +153,12 @@ table caption {font-size:14px;font-weight:bolder;}
     <a href="./metaTraits/as.data.frame.traitprediction.html">as.data.frame.traitprediction</a>
   </td>
   <td><a href="/vignettes/clr/SMRUCC/genomics/Analysis/metaTraits/Traitar/TraitPrediction.html">TraitPrediction</a>: <p>某一种表型在某一个样本之上的预测结果</p></td>
+</tr>
+<tr>
+  <td id="as.data.frame.crossfeednetwork">
+    <a href="./metaTraits/as.data.frame.crossfeednetwork.html">as.data.frame.crossfeednetwork</a>
+  </td>
+  <td><a href="/vignettes/clr/SMRUCC/genomics/Analysis/metaTraits/CrossFeed/CrossFeedNetwork.html">CrossFeedNetwork</a>: <p>微生物群落的交叉喂养网络</p></td>
 </tr>
 <tr>
   <td id="load.meta_traits">
@@ -243,6 +261,42 @@ table caption {font-size:14px;font-weight:bolder;}
     <a href="./metaTraits/tune.trait_model.html">tune.trait_model</a>
   </td>
   <td><p>对单个表型做超参数（C / gamma）的网格搜索</p></td>
+</tr>
+<tr>
+  <td id="crossfeed_network">
+    <a href="./metaTraits/crossfeed_network.html">crossfeed_network</a>
+  </td>
+  <td><p>基于微生物细胞表型的预测结果组装菌株之间的交叉喂养网络</p></td>
+</tr>
+<tr>
+  <td id="crossfeed_edges">
+    <a href="./metaTraits/crossfeed_edges.html">crossfeed_edges</a>
+  </td>
+  <td><p>交叉喂养网络的资源级边表（producer -&gt; consumer via resource）</p></td>
+</tr>
+<tr>
+  <td id="crossfeed_links">
+    <a href="./metaTraits/crossfeed_links.html">crossfeed_links</a>
+  </td>
+  <td><p>交叉喂养网络的菌株对聚合表</p></td>
+</tr>
+<tr>
+  <td id="crossfeed_nodes">
+    <a href="./metaTraits/crossfeed_nodes.html">crossfeed_nodes</a>
+  </td>
+  <td><p>交叉喂养网络的节点度表</p></td>
+</tr>
+<tr>
+  <td id="crossfeed_resources">
+    <a href="./metaTraits/crossfeed_resources.html">crossfeed_resources</a>
+  </td>
+  <td><p>交叉喂养网络的资源诊断表：说明哪些资源因为过于普遍而被过滤</p></td>
+</tr>
+<tr>
+  <td id="write.crossfeed">
+    <a href="./metaTraits/write.crossfeed.html">write.crossfeed</a>
+  </td>
+  <td><p>把交叉喂养网络的四张表写入目标目录</p></td>
 </tr></tbody>
       </table>
     </div>

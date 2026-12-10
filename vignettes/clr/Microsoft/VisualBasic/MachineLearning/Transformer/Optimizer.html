@@ -36,6 +36,8 @@ export class Optimizer {
    Gradient: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/TensorFlow/Tensor.html">Tensor</a>;
    # 二阶矩估计张量（与参数同形）。仅供 checkpoint 持久化读取，请勿直接改写其内容。
    SecondMoment: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/TensorFlow/Tensor.html">Tensor</a>;
+   # 解耦权重衰减系数（对应 AdamW 的 <code>weight_decay</code>）。
+   WeightDecay: double;
 }
 </code>
         </pre>

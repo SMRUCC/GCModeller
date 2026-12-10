@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SMRUCC.genomics.Analysis.metaTraits.CrossFeed.CrossFeedEdge</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>CrossFeedEdge {SMRUCC.genomics.Analysis.metaTraits.CrossFeed}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>CrossFeedEdge</h2>
+
+        <h3>Description</h3>
+
+        <p>资源级的一条交叉喂养边：producer 能够提供 resource，consumer 需要它</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace SMRUCC.genomics.Analysis.metaTraits.CrossFeed
+export class CrossFeedEdge {
+   # 消费方菌株
+   consumer: string;
+   # 消费方对该资源的预测置信度
+   consumer_confidence: double;
+   # 消费方所依据的原始表型名
+   consumer_trait: string;
+   # 是否属于专性交叉喂养：消费方自身不具备提供该资源的能力
+   is_obligate: boolean;
+   # 提供方菌株
+   producer: string;
+   # 提供方对该资源的预测置信度
+   producer_confidence: double;
+   # 提供方所依据的原始表型名
+   producer_trait: string;
+   # 被交换的资源（归一化之后的底物名称）
+   resource: string;
+   # 该资源在群落中的稀有度，取值区间 (0,1]
+   specificity: double;
+   # 边的权重：specificity(resource) <em> confidence(producer) </em> confidence(consumer)
+   weight: double;
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        this clr type has no other .net clr type reference.
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>

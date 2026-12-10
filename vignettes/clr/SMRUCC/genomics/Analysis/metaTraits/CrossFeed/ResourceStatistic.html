@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SMRUCC.genomics.Analysis.metaTraits.CrossFeed.ResourceStatistic</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>ResourceStatistic {SMRUCC.genomics.Analysis.metaTraits.CrossFeed}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>ResourceStatistic</h2>
+
+        <h3>Description</h3>
+
+        <p>某一个资源在群落中的统计信息，用于解释网络为什么被过滤</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace SMRUCC.genomics.Analysis.metaTraits.CrossFeed
+export class ResourceStatistic {
+   # 需要该资源的菌株数
+   n_consumers: integer;
+   # 能够提供该资源的菌株数
+   n_providers: integer;
+   # 该资源在群落中的出现率，取值区间 [0,1]
+   prevalence: double;
+   # 资源名称
+   resource: string;
+   # 是否被纳入网络构建
+   retained: boolean;
+   # 稀有度，等于 <code>1 - prevalence</code>
+   specificity: double;
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        this clr type has no other .net clr type reference.
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>

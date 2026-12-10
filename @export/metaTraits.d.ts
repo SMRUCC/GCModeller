@@ -29,6 +29,68 @@ declare namespace metaTraits {
       */
       function pfam_profile(pfam_sets: object, env?: object): object;
    }
+   /**
+    * 交叉喂养网络的资源级边表（producer -> consumer via resource）
+    * 
+    * 
+     * @param env 
+     * + default value Is ``null``.
+   */
+   function crossfeed_edges(net: object, env?: object): object;
+   /**
+    * 交叉喂养网络的菌株对聚合表
+    * 
+    * 
+     * @param env 
+     * + default value Is ``null``.
+   */
+   function crossfeed_links(net: object, env?: object): object;
+   /**
+    * 基于微生物细胞表型的预测结果组装菌株之间的交叉喂养网络
+    * 
+    * 
+     * @param reports 菌株名称到表型预测报告（``load_report`` 的返回值）的映射，
+     *  可以是命名 list，也可以是单株菌的 ``ReportJSON`` 数组
+     * @param minSpecificity 资源稀有度下限，默认 0.3，即排除在群落中出现率高于 70% 的底物
+     * 
+     * + default value Is ``0.3``.
+     * @param minConfidence 提供方与消费方的预测置信度下限，默认 0.5
+     * 
+     * + default value Is ``0.5``.
+     * @param obligateOnly 是否只保留消费方自身不能提供该资源的专性交叉喂养
+     * 
+     * + default value Is ``true``.
+     * @param expandProducts 是否按照水解 / 降解底物的产物表扩展提供方能力
+     * 
+     * + default value Is ``true``.
+     * @param excludeSelf 是否去掉自环
+     * 
+     * + default value Is ``true``.
+     * @param rules 可选的规则覆盖，是一个 list，支持 ``products``（底物 -> 产物）与
+     *  ``roles``（表型前缀 -> Provider/Consumer/Both/Ignored）两个 slot
+     * 
+     * + default value Is ``null``.
+     * @param env -
+     * 
+     * + default value Is ``null``.
+   */
+   function crossfeed_network(reports: any, minSpecificity?: number, minConfidence?: number, obligateOnly?: boolean, expandProducts?: boolean, excludeSelf?: boolean, rules?: any, env?: object): object;
+   /**
+    * 交叉喂养网络的节点度表
+    * 
+    * 
+     * @param env 
+     * + default value Is ``null``.
+   */
+   function crossfeed_nodes(net: object, env?: object): object;
+   /**
+    * 交叉喂养网络的资源诊断表：说明哪些资源因为过于普遍而被过滤
+    * 
+    * 
+     * @param env 
+     * + default value Is ``null``.
+   */
+   function crossfeed_resources(net: object, env?: object): object;
    module load {
       /**
        * 读取表型标注数据并按物种组织为表型谱
@@ -308,5 +370,19 @@ declare namespace metaTraits {
         * + default value Is ``null``.
       */
       function trait_model(dataset: object, trait: object, kernel?: string, nrfold?: object, env?: object): object;
+   }
+   module write {
+      /**
+       * 把交叉喂养网络的四张表写入目标目录
+       * 
+       * 
+        * @param net 交叉喂养网络
+        * @param dir 输出目录，不存在时会自动创建
+        * @param env -
+        * 
+        * + default value Is ``null``.
+        * @return 输出目录
+      */
+      function crossfeed(net: object, dir: string, env?: object): any;
    }
 }
