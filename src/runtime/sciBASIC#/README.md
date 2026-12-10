@@ -269,7 +269,7 @@ cd sciBASIC
 dotnet build scibasic.net.slnx -c Release
 ```
 
-The two script hosts and their shared libraries can also be built individually:
+The three script hosts and their shared libraries can also be built individually:
 
 ```bash
 dotnet build vs_solutions/libs/stdio/stdio.vbproj  -c Release
@@ -438,7 +438,9 @@ Key API surface: `nsamples` / `nfeatures` / `nlabels`, `Feature(name)`, `GetLabe
 ## Deep Learning Suite
 
 All models are implemented in **pure managed VB.NET** on a shared tensor runtime — no PyTorch/TensorFlow
-native runtime required, while the GPU can be layered on through `ILCudaTensor`.
+native runtime required, while the GPU can be layered on through `ILCudaTensor`. Trained models are not
+locked in either: see [Model Interoperability](#model-interoperability--pytorch-huggingface--onnx) for
+PyTorch `.pt` archives, HuggingFace safetensors and ONNX.
 
 | Package (`Data_science/MachineLearning/…`) | Models | Highlights |
 | --- | --- | --- |
@@ -450,7 +452,7 @@ native runtime required, while the GPU can be layered on through `ILCudaTensor`.
 | `DeepQNetwork` (`DeepQNetwork.vbproj`) | DQN reinforcement learning | Q-learning on neural function approximators |
 | `xgboost` / `XGBoostDataSet` | gradient-boosted trees | tabular learning with the `NumericTable` dataset format |
 | `ML_SHAP` | SHAP value explanation | model-agnostic feature attribution |
-| `MLDataStorage` / `MachineLearning.Data.Extensions` | ML data packing & `NumericTable` bridges | interop glue between packages |
+| `MLDataStorage` / `MachineLearning.Data.Extensions` | ML data packing & `NumericTable` bridges | interop glue between packages (`.onnx` / `.pt` live in the dedicated `ONNX` and `PyTorch` packages) |
 
 Minimal CNN example:
 
@@ -524,7 +526,9 @@ Dim restored = EnsembleModelStore.LoadClassifier("./models/vote")
 
 `BorutaFeatureSelector` follows the original algorithm: each original feature is duplicated as a shuffled
 *shadow* feature, a random forest is fitted, and the Z-score of every original feature is compared with the
-best shadow score through a binomial test — iterated until each feature is `Confirmed` or `Rejected`.
+best shadow score through a binomial test. It iterates until a feature is `Confirmed` / `Rejected` by
+statistical decision (up to `MaxIter` iterations), leaving the rest `Tentative`; `Support()` maps that
+decision back to a boolean mask.
 
 ```vbnet
 Imports Microsoft.VisualBasic.MachineLearning.Bootstrapping.Boruta
@@ -710,7 +714,8 @@ Unsupported operators are reported explicitly (`OnnxUnsupportedOperatorException
 `OnnxDmlUnsupportedOperatorException`) rather than silently degraded; set `AllowCpuFallback = True`
 to opt into a CPU fallback, and `session.Backend` reports which backend actually ran. The protobuf
 codec is the in-repo `Microsoft.VisualBasic.Data.IO.Protobuf` package, so no extra NuGet dependency
-is introduced.
+is introduced — see [Model Interoperability](#model-interoperability--pytorch-huggingface--onnx) for how
+this package fits beside `PyTorch` and `HuggingFace`.
 
 ---
 
@@ -891,8 +896,9 @@ local model = stdlib.fit.linear(table, "y")
 print(string.format("R2 = %.4f, RMSE = %.4f", model.r2, model.rmse))
 ```
 
-The engine is also usable as a library: `LuaInterop.Install(interpreter)` adds the `clr` table, and
-`Interpreter.Evaluate(source, chunkName)` returns the chunk's value — the shape the `lua` host itself uses.
+The engine is also usable as a library: `LuaInterop.Install(interpreter)` installs the `clr` table, and
+`Interpreter.Evaluate(source, chunkName)` returns the chunk's return values (`LuaValue()`), which is exactly
+what the `lua` host and the self-test suite drive.
 
 ---
 
@@ -1136,7 +1142,7 @@ roots) rather than the general core.
 | `vs_solutions/NJS/NJS.vbproj` | The **`njs` JavaScript host** (LiteJs): scripts, REPL, TypeScript `.d.ts` generation (see above). |
 | `vs_solutions/Lua/Lua.vbproj` | The **Lua engine** (`Microsoft.VisualBasic.ApplicationServices.VM.Lua`), embeddable as a library. |
 | `vs_solutions/LuaShell/LuaShell.vbproj` | The **`lua` script host**: script runner, `-e` inline code, interactive REPL and CLR assembly probing. |
-| `vs_solutions/libs/stdio`, `vs_solutions/libs/stdlib` | **Shared script standard library** for both `vbs` and `njs` (see above). |
+| `vs_solutions/libs/stdio`, `vs_solutions/libs/stdlib` | **Shared script standard library** for `vbs` and `njs`, reachable from `lua` through CLR interop (see above). |
 | `vs_solutions/dev/VisualStudio` | VB project tooling + the `VBProj.NuGet` client used by `#include` NuGet resolution. |
 | `vs_solutions/dev/vs_PDB` | PDB utilities. |
 | `vs_solutions/PkgVersionUpgrade` | Package version migration tool. |
@@ -1510,7 +1516,8 @@ for x64; `DirectML` requires Windows with D3D12; everything else runs CPU-only.
 **Can I write scripts in JavaScript instead of VisualBasic?**
 Yes. The `njs` host runs JavaScript on the .NET CLR through LiteJs, with a Node-like
 environment, a REPL and TypeScript `.d.ts` generation. It shares the exact same
-`stdio` / `stdlib` API with `vbs`, so demos ship in both `.vb` and `.js` forms.
+`stdio` / `stdlib` API with `vbs`, so demos ship in both `.vb` and `.js` forms. A third host, `lua`, runs
+Lua scripts against the same assemblies through CLR interop.
 
 **What report formats can I generate?**
 One `Block` document can be rendered to Markdown, HTML, plain text, docx, pdf, rtf and
