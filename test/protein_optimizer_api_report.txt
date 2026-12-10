@@ -1,0 +1,8 @@
+[ProteinOptimizer API test]
+[PASS] step 1: session created
+[PASS] step 2: step advanced
+[PASS] step 3: front is not empty
+[PASS] step 4: run finished
+[PASS] step 5: best + history
+[PASS] step 6: stop
+[PASS] all checks passed
