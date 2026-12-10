@@ -1,0 +1,9 @@
+[CataPro API test]
+[PASS] step 1: T5 encoders loaded
+[PASS] step 2: features 2 x 1959
+[PASS] step 3: official 10-fold inference
+[PASS] step 4: trained three heads
+[PASS] step 5: model reload + inference
+[PASS] step 6: direct sequence prediction
+[PASS] step 7: one-call prediction
+[PASS] all checks passed
