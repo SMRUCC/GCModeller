@@ -299,11 +299,11 @@ Public Module torch
 
     ''' <summary>单样本的预测类别标签（模型未训练过类别时返回 argmax 编号）。</summary>
     Public Function predictLabel(model As TorchModel, x As Double()) As Double
-        Dim probability = Me.probability(model, x)
+        Dim posterior As Double() = probability(model, x)
         Dim best As Integer = 0
 
-        For i As Integer = 1 To probability.Length - 1
-            If probability(i) > probability(best) Then
+        For i As Integer = 1 To posterior.Length - 1
+            If posterior(i) > posterior(best) Then
                 best = i
             End If
         Next
