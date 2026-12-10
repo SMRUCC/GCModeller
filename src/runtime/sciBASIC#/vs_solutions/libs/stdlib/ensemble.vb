@@ -13,6 +13,12 @@ Imports Microsoft.VisualBasic.MachineLearning.Bootstrapping.Ensemble.Persistence
 ''' 因此同一段脚本逻辑在 VBS / NJS / LUA 中调用的是完全相同的 API。
 ''' </para>
 ''' <para>
+''' 基学习器按名称挑选：分类用 ``logistic`` / ``svm`` / ``bayes`` / ``xgboost``（其中 ``logistic``
+''' 仅支持二分类），回归用 ``forest`` / ``bayes`` / ``svm`` / ``ridge`` / ``mlr`` / ``lasso`` / ``xgboost``。
+''' 每个入口都有一个 ``...Matrix`` 版本直接接收特征矩阵与标签向量，供把 <see cref="NumericTable"/>
+''' 转换成普通表的宿主（Lua）使用。
+''' </para>
+''' <para>
 ''' 分类任务的标签值会先做类别编码（升序去重）再送入集成框架，训练完成后的预测结果
 ''' 又会还原成原始的标签值，脚本不需要关心内部的 0..k-1 编号。
 ''' </para>
@@ -70,8 +76,21 @@ Public Module ensemble
                            Optional weights As Double() = Nothing,
                            Optional soft As Boolean = True) As EnsembleModel
 
-        Dim x As Double()() = table.features
-        Dim y As Double() = LabelVector(table, label)
+        Return votingMatrix(table.features, LabelVector(table, label), learners, weights, soft)
+    End Function
+
+    ''' <summary>
+    ''' 投票分类器的矩阵入口：直接给出特征矩阵与标签向量。
+    ''' <para>
+    ''' Lua 宿主会把 <see cref="NumericTable"/> 转换成普通表，此时用本入口（``table.matrix(t)`` +
+    ''' ``table.label(t, "class")`` 同样可以取到两个参数）。
+    ''' </para>
+    ''' </summary>
+    Public Function votingMatrix(x As Double()(), y As Double(),
+                                 Optional learners As String() = Nothing,
+                                 Optional weights As Double() = Nothing,
+                                 Optional soft As Boolean = True) As EnsembleModel
+
         Dim learnersList As String() = ResolveLearners(learners, ClassifierNames, "classification")
 
         Dim model As New VotingClassifier(
@@ -100,8 +119,16 @@ Public Module ensemble
                             Optional ratio As Double = 1.0R,
                             Optional seed As Integer = 42) As EnsembleModel
 
-        Dim x As Double()() = table.features
-        Dim y As Double() = LabelVector(table, label)
+        Return baggingMatrix(table.features, LabelVector(table, label), learner, modelCount, ratio, seed)
+    End Function
+
+    ''' <summary>Bagging 分类器的矩阵入口。</summary>
+    Public Function baggingMatrix(x As Double()(), y As Double(),
+                                  Optional learner As String = "svm",
+                                  Optional modelCount As Integer = 20,
+                                  Optional ratio As Double = 1.0R,
+                                  Optional seed As Integer = 42) As EnsembleModel
+
         Dim learnerName As String = NormalizeName(learner, "svm")
 
         Dim model As New BaggingClassifier(
@@ -128,8 +155,16 @@ Public Module ensemble
                              Optional folds As Integer = 5,
                              Optional seed As Integer = 42) As EnsembleModel
 
-        Dim x As Double()() = table.features
-        Dim y As Double() = LabelVector(table, label)
+        Return stackingMatrix(table.features, LabelVector(table, label), learners, meta, folds, seed)
+    End Function
+
+    ''' <summary>Stacking 分类器的矩阵入口。</summary>
+    Public Function stackingMatrix(x As Double()(), y As Double(),
+                                   Optional learners As String() = Nothing,
+                                   Optional meta As String = "logistic",
+                                   Optional folds As Integer = 5,
+                                   Optional seed As Integer = 42) As EnsembleModel
+
         Dim learnersList As String() = ResolveLearners(learners, ClassifierNames, "classification")
 
         Dim model As New StackingClassifier(
@@ -153,8 +188,14 @@ Public Module ensemble
                                     Optional learners As String() = Nothing,
                                     Optional weights As Double() = Nothing) As EnsembleModel
 
-        Dim x As Double()() = table.features
-        Dim y As Double() = LabelVector(table, label)
+        Return votingRegressorMatrix(table.features, LabelVector(table, label), learners, weights)
+    End Function
+
+    ''' <summary>投票回归器的矩阵入口。</summary>
+    Public Function votingRegressorMatrix(x As Double()(), y As Double(),
+                                          Optional learners As String() = Nothing,
+                                          Optional weights As Double() = Nothing) As EnsembleModel
+
         Dim learnersList As String() = ResolveLearners(learners, RegressorNames, "regression")
 
         Dim model As New VotingRegressor(
@@ -174,8 +215,16 @@ Public Module ensemble
                                      Optional ratio As Double = 1.0R,
                                      Optional seed As Integer = 42) As EnsembleModel
 
-        Dim x As Double()() = table.features
-        Dim y As Double() = LabelVector(table, label)
+        Return baggingRegressorMatrix(table.features, LabelVector(table, label), learner, modelCount, ratio, seed)
+    End Function
+
+    ''' <summary>Bagging 回归器的矩阵入口。</summary>
+    Public Function baggingRegressorMatrix(x As Double()(), y As Double(),
+                                           Optional learner As String = "forest",
+                                           Optional modelCount As Integer = 20,
+                                           Optional ratio As Double = 1.0R,
+                                           Optional seed As Integer = 42) As EnsembleModel
+
         Dim learnerName As String = NormalizeName(learner, "forest")
 
         Dim model As New BaggingRegressor(
@@ -194,8 +243,16 @@ Public Module ensemble
                                       Optional folds As Integer = 5,
                                       Optional seed As Integer = 42) As EnsembleModel
 
-        Dim x As Double()() = table.features
-        Dim y As Double() = LabelVector(table, label)
+        Return stackingRegressorMatrix(table.features, LabelVector(table, label), learners, meta, folds, seed)
+    End Function
+
+    ''' <summary>Stacking 回归器的矩阵入口。</summary>
+    Public Function stackingRegressorMatrix(x As Double()(), y As Double(),
+                                            Optional learners As String() = Nothing,
+                                            Optional meta As String = "ridge",
+                                            Optional folds As Integer = 5,
+                                            Optional seed As Integer = 42) As EnsembleModel
+
         Dim learnersList As String() = ResolveLearners(learners, RegressorNames, "regression")
 
         Dim model As New StackingRegressor(
@@ -262,12 +319,16 @@ Public Module ensemble
 
     ''' <summary>分类准确率（把模型的预测结果与表的标签列逐样本比较）。</summary>
     Public Function accuracy(model As EnsembleModel, table As NumericTable, Optional label As String = Nothing) As Double
+        Return accuracyMatrix(model, table.features, LabelVector(table, label))
+    End Function
+
+    ''' <summary>分类准确率的矩阵入口。</summary>
+    Public Function accuracyMatrix(model As EnsembleModel, x As Double()(), truth As Double()) As Double
         If model.task <> "classification" Then
             Return Double.NaN
         End If
 
-        Dim truth As Double() = LabelVector(table, label)
-        Dim prediction As Double() = model.predictTable(table)
+        Dim prediction As Double() = model.predictBatch(x)
 
         If prediction.Length <> truth.Length OrElse truth.Length = 0 Then
             Return Double.NaN
@@ -286,12 +347,16 @@ Public Module ensemble
 
     ''' <summary>回归均方根误差（RMSE）。</summary>
     Public Function rmse(model As EnsembleModel, table As NumericTable, Optional label As String = Nothing) As Double
+        Return rmseMatrix(model, table.features, LabelVector(table, label))
+    End Function
+
+    ''' <summary>回归 RMSE 的矩阵入口。</summary>
+    Public Function rmseMatrix(model As EnsembleModel, x As Double()(), truth As Double()) As Double
         If model.task <> "regression" Then
             Return Double.NaN
         End If
 
-        Dim truth As Double() = LabelVector(table, label)
-        Dim prediction As Double() = model.predictTable(table)
+        Dim prediction As Double() = model.predictBatch(x)
 
         If prediction.Length <> truth.Length OrElse truth.Length = 0 Then
             Return Double.NaN
@@ -377,16 +442,28 @@ Public Module ensemble
                            Optional twoStepCorrection As Boolean = True) As BorutaResult
 
         Dim name As String = LabelName(table, label)
-        Dim y As Double() = table.GetLabel(name)
-        Dim x As Double()() = table.features
+
+        Return borutaMatrix(table.features, table.GetLabel(name), table.featureNames,
+                            maxIter, estimators, alpha, seed, task, twoStepCorrection)
+    End Function
+
+    ''' <summary>Boruta 特征选择的矩阵入口。</summary>
+    Public Function borutaMatrix(x As Double()(), y As Double(),
+                                 Optional featureNames As String() = Nothing,
+                                 Optional maxIter As Integer = 100,
+                                 Optional estimators As Integer = 50,
+                                 Optional alpha As Double = 0.05R,
+                                 Optional seed As Integer = 42,
+                                 Optional task As String = "auto",
+                                 Optional twoStepCorrection As Boolean = True) As BorutaResult
 
         Dim selector As New BorutaFeatureSelector(
             maxIter, estimators, alpha, seed,
             ParseBorutaTask(task), twoStepCorrection)
 
-        Call selector.Fit(x, y, table.featureNames)
+        Call selector.Fit(x, y, featureNames)
 
-        Return New BorutaResult(selector, table.featureNames)
+        Return New BorutaResult(selector, If(featureNames, selector.FeatureNames))
     End Function
 
 #End Region
