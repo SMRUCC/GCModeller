@@ -150,3 +150,42 @@ CataPro本身不创造突变，也不代替实验，而是负责**给天然酶�
 - 能较好排序，并不意味着能准确预测突变造成的**绝对活性变化**；
 - 主模型没有显式描述酶的动态构象、过渡态和完整反应机理。
 **一句话概括：CataPro用酶序列和底物SMILES构建1959维反应表示，在降低同源数据泄漏的基准上学习 \(k_{cat}\) 和 \(K_m\)，再通过“预训练预测器＋注意力校正器”估计 \(k_{cat}/K_m\)；它的突出价值既在于预测框架，也在于更真实地评价和提升模型在酶挖掘、突变体筛选中的泛化与排序能力。**
+
+---
+
+## 官方权重推理（VB.NET 实现）
+
+### 模型布局
+
+```
+models/
+  kcat_models/{0..9}_bestmodel.pth
+  Km_models/{0..9}_bestmodel.pth
+  act_models/{0..9}_bestmodel.pth
+```
+
+外部编码器通过参数单独指定：
+
+- ProtT5：`K:\prot_t5_xl_half_uniref50-enc`（`config.json` + `pytorch_model.bin` + `spiece.model`）
+- MolT5：`K:\molt5-base-smiles2caption`（`config.json` + `pytorch_model.bin` + `tokenizer.json`）
+
+### 命令
+
+```bash
+dotnet run --project src/GCModeller/analysis/ProteinTools/CataPro/test/test.vbproj -c Debug -- \
+  predict-official \
+  --data-root "C:\Users\Administrator\Downloads\CataPro-master" \
+  --models "C:\Users\Administrator\Downloads\CataPro-master\models" \
+  --prot-t5 "K:\prot_t5_xl_half_uniref50-enc" \
+  --molt5 "K:\molt5-base-smiles2caption" \
+  --out catapro-official.csv
+```
+
+### 实现说明
+
+- 通用 T5 编码器位于 `DeepLearning/Transformer/T5`（`T5Model` / `T5Attention` / `T5FeedForward` / `T5Checkpoint`），不依赖 llm 程序集。
+- 权重读取复用 `PyTorch.PT.PtFile`；HF 名称到运行布局的映射由 `T5Checkpoint.LoadEncoder` 完成。
+- 分词：ProtT5 使用 `spiece.model` 的 28 个 piece（逐残基 `▁X`）；MolT5 使用 `tokenizer.json`。
+- 官方头：`BatchNorm1d + Linear`，activation 头 `α = 0.4`，10 折算术平均。
+- `MaccsFingerprint` 仍是近似实现，**不保证与 RDKit 位位一致**；与官方 `predict.py` 的偏差主要来自这里。
+- 本机（i9-12900 / 128 GB / 无 CUDA）实测：5 行样本（3 条 400–500 aa 序列）约 16 分钟；单条 500 aa 约 2 分钟。
