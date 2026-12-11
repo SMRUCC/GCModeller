@@ -1,20 +1,17 @@
-Imports System.IO
 Imports Microsoft.VisualBasic.CommandLine.Reflection
 Imports Microsoft.VisualBasic.Scripting.MetaData
 Imports SMRUCC.Rsharp.Runtime
-Imports SMRUCC.Rsharp.Runtime.Components
 Imports SMRUCC.Rsharp.Runtime.Internal.Object
 Imports SMRUCC.Rsharp.Runtime.Interop
-Imports RInternal = SMRUCC.Rsharp.Runtime.Internal
-Imports ProteinOptimizerOptions = SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Optimization.ProteinOptimizerOptions
-Imports ProteinOptimizerAlgorithm = SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Algorithms.ProteinOptimizerAlgorithm
-Imports IProteinOptimizer = SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Algorithms.IProteinOptimizer
-Imports ProteinOptimizerFactory = SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Algorithms.ProteinOptimizerFactory
-Imports ProteinOptimizerEngine = SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Optimization.ProteinOptimizerEngine
 Imports CataProScorer = SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Fitness.CataProScorer
-Imports ProteinOptimizationResult = SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Reporting.ProteinOptimizationResult
-Imports ProteinVariantResult = SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Reporting.ProteinVariantResult
+Imports IProteinOptimizer = SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Algorithms.IProteinOptimizer
 Imports OptimizerHistory = SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Reporting.OptimizerHistory
+Imports ProteinOptimizationResult = SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Reporting.ProteinOptimizationResult
+Imports ProteinOptimizerAlgorithm = SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Algorithms.ProteinOptimizerAlgorithm
+Imports ProteinOptimizerFactory = SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Algorithms.ProteinOptimizerFactory
+Imports ProteinOptimizerOptions = SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Optimization.ProteinOptimizerOptions
+Imports ProteinVariantResult = SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Reporting.ProteinVariantResult
+Imports RInternal = SMRUCC.Rsharp.Runtime.Internal
 
 ''' <summary>一次蛋白序列优化运行的 R# 会话。</summary>
 Public Class ProteinOptimizerSession
@@ -47,7 +44,7 @@ Public Module protein_optimizer_tools
     ''' <summary>
     ''' 创建蛋白序列优化会话：加载 ProtT5/MolT5、官方 CataPro 模型，并固定底物 SMILES。
     ''' </summary>
-    <ExportAPI("protein_optimizer_new")>
+    <ExportAPI("new")>
     <RApiReturn(GetType(ProteinOptimizerSession))>
     Public Function proteinOptimizerNew(prot_t5 As String, molt5 As String, models As String,
                                         sequence As String, smiles As String,
@@ -100,7 +97,7 @@ Public Module protein_optimizer_tools
     End Function
 
     ''' <summary>推进若干代，返回当前完整历史表。</summary>
-    <ExportAPI("protein_optimize_step")>
+    <ExportAPI("step")>
     <RApiReturn(GetType(dataframe))>
     Public Function proteinOptimizeStep(session As ProteinOptimizerSession,
                                         Optional generations As Integer = 1,
@@ -117,7 +114,7 @@ Public Module protein_optimizer_tools
     End Function
 
     ''' <summary>运行到代数/评估预算/停滞条件触发，返回 Pareto 前沿表。</summary>
-    <ExportAPI("protein_optimize_run")>
+    <ExportAPI("run")>
     <RApiReturn(GetType(dataframe))>
     Public Function proteinOptimizeRun(session As ProteinOptimizerSession,
                                         Optional generations As Integer = -1,
@@ -138,7 +135,7 @@ Public Module protein_optimizer_tools
     End Function
 
     ''' <summary>返回当前 Pareto 前沿表。</summary>
-    <ExportAPI("protein_optimize_front")>
+    <ExportAPI("front")>
     <RApiReturn(GetType(dataframe))>
     Public Function proteinOptimizeFront(session As ProteinOptimizerSession,
                                          Optional env As Environment = Nothing) As Object
@@ -148,7 +145,7 @@ Public Module protein_optimizer_tools
     End Function
 
     ''' <summary>返回前沿中 kcat/Km 最大的方案。</summary>
-    <ExportAPI("protein_optimize_best")>
+    <ExportAPI("best")>
     <RApiReturn(GetType(dataframe))>
     Public Function proteinOptimizeBest(session As ProteinOptimizerSession,
                                         Optional env As Environment = Nothing) As Object
@@ -166,7 +163,7 @@ Public Module protein_optimizer_tools
     End Function
 
     ''' <summary>返回每代历史表。</summary>
-    <ExportAPI("protein_optimize_history")>
+    <ExportAPI("history")>
     <RApiReturn(GetType(dataframe))>
     Public Function proteinOptimizeHistory(session As ProteinOptimizerSession,
                                            Optional env As Environment = Nothing) As Object
@@ -176,7 +173,7 @@ Public Module protein_optimizer_tools
     End Function
 
     ''' <summary>请求在当前代结束后停止。</summary>
-    <ExportAPI("protein_optimize_stop")>
+    <ExportAPI("stop")>
     Public Function proteinOptimizeStop(session As ProteinOptimizerSession,
                                         Optional env As Environment = Nothing) As Object
         If session Is Nothing Then Return RInternal.debug.stop("the optimizer session is nothing!", env)
@@ -187,7 +184,7 @@ Public Module protein_optimizer_tools
     End Function
 
     ''' <summary>返回会话状态。</summary>
-    <ExportAPI("protein_optimize_status")>
+    <ExportAPI("status")>
     <RApiReturn(GetType(dataframe))>
     Public Function proteinOptimizeStatus(session As ProteinOptimizerSession,
                                           Optional env As Environment = Nothing) As Object
