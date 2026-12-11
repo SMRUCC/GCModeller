@@ -1,21 +1,20 @@
 Imports System.IO
 Imports Microsoft.VisualBasic.CommandLine.Reflection
-Imports Microsoft.VisualBasic.Scripting.MetaData
 Imports Microsoft.VisualBasic.Math.LinearAlgebra.Matrix
+Imports Microsoft.VisualBasic.Scripting.MetaData
 Imports SMRUCC.Rsharp.Runtime
-Imports SMRUCC.Rsharp.Runtime.Components
 Imports SMRUCC.Rsharp.Runtime.Internal.Object
 Imports SMRUCC.Rsharp.Runtime.Interop
-Imports RInternal = SMRUCC.Rsharp.Runtime.Internal
+Imports CataProData = SMRUCC.genomics.Analysis.CataPro.Data
 Imports CataProFeatures = SMRUCC.genomics.Analysis.CataPro.Features
 Imports CataProModels = SMRUCC.genomics.Analysis.CataPro.Models
 Imports CataProOfficial = SMRUCC.genomics.Analysis.CataPro.Models.Official
-Imports CataProData = SMRUCC.genomics.Analysis.CataPro.Data
+Imports RInternal = SMRUCC.Rsharp.Runtime.Internal
 
 ''' <summary>
-    ''' 已加载的 ProtT5 / MolT5 编码器句柄。
-    ''' </summary>
-    Public Class CataProT5Model
+''' 已加载的 ProtT5 / MolT5 编码器句柄。
+''' </summary>
+Public Class CataProT5Model
 
         Public Property ProtDirectory As String
         Public Property Molt5Directory As String
@@ -105,7 +104,7 @@ Public Module catapro_tools
     ''' <param name="molt5">MolT5 模型目录（config.json + pytorch_model.bin + tokenizer.json）。</param>
     ''' <param name="env">R# 运行时环境。</param>
     ''' <example>let t5 = catapro_t5_load("K:/prot_t5_xl_half_uniref50-enc", "K:/molt5-base-smiles2caption");</example>
-    <ExportAPI("catapro_t5_load")>
+    <ExportAPI("t5_load")>
     <RApiReturn(GetType(CataProT5Model))>
     Public Function cataproT5Load(prot_t5 As String, molt5 As String,
                                  Optional env As Environment = Nothing) As Object
@@ -126,7 +125,7 @@ Public Module catapro_tools
     End Function
 
     ''' <summary>查询 T5 句柄的基本信息。</summary>
-    <ExportAPI("catapro_t5_info")>
+    <ExportAPI("t5_info")>
     <RApiReturn(GetType(dataframe))>
     Public Function cataproT5Info(t5 As CataProT5Model, Optional env As Environment = Nothing) As Object
         If t5 Is Nothing Then Return RInternal.debug.stop("the T5 handle is nothing!", env)
@@ -161,7 +160,7 @@ Public Module catapro_tools
     End Function
 
     ''' <summary>查询特征集合的行数/维度与前若干 id。</summary>
-    <ExportAPI("catapro_feature_info")>
+    <ExportAPI("feature_info")>
     <RApiReturn(GetType(dataframe))>
     Public Function cataproFeatureInfo(features As CataProFeatureSet,
                                        Optional env As Environment = Nothing) As Object
@@ -178,7 +177,7 @@ Public Module catapro_tools
     End Function
 
     ''' <summary>把特征集合导出为 data.frame（fasta_id/smiles/f0..f1958）。</summary>
-    <ExportAPI("catapro_features_table")>
+    <ExportAPI("features_table")>
     <RApiReturn(GetType(dataframe))>
     Public Function cataproFeaturesTable(features As CataProFeatureSet,
                                          Optional env As Environment = Nothing) As Object
@@ -273,7 +272,7 @@ Public Module catapro_tools
     ''' <summary>
     ''' 从特征矩阵训练单个 kcat/Km 头并保存为 JSON。
     ''' </summary>
-    <ExportAPI("catapro_train_kinetic")>
+    <ExportAPI("train_kinetic")>
     <RApiReturn(GetType(CataProModels.KineticMlp))>
     Public Function cataproTrainKinetic(features As CataProFeatureSet, labels As Double(),
                                         output As String,
@@ -308,7 +307,7 @@ Public Module catapro_tools
     ''' <summary>
     ''' 训练 kcat / Km / activity 三个头并保存到目录（kcat.json、km.json、activity.json）。
     ''' </summary>
-    <ExportAPI("catapro_train")>
+    <ExportAPI("train")>
     <RApiReturn(GetType(CataProTrainedModels))>
     Public Function cataproTrain(features As CataProFeatureSet,
                                  kcat As Double(), km As Double(), activity As Double(),
@@ -361,7 +360,7 @@ Public Module catapro_tools
     ''' <summary>
     ''' 从「蛋白序列 + SMILES + 标签」一步完成特征计算与训练。
     ''' </summary>
-    <ExportAPI("catapro_train_pairs")>
+    <ExportAPI("train_pairs")>
     <RApiReturn(GetType(CataProTrainedModels))>
     Public Function cataproTrainPairs(t5 As CataProT5Model,
                                       sequences As String(), smiles As String(),
@@ -384,7 +383,7 @@ Public Module catapro_tools
     End Function
 
     ''' <summary>从目录加载已训练的 kcat / Km / activity 头。</summary>
-    <ExportAPI("catapro_model_load")>
+    <ExportAPI("model_load")>
     <RApiReturn(GetType(CataProTrainedModels))>
     Public Function cataproModelLoad(directory As String,
                                      Optional env As Environment = Nothing) As Object
@@ -416,7 +415,7 @@ Public Module catapro_tools
     End Function
 
     ''' <summary>把已训练的三个头写入目录。</summary>
-    <ExportAPI("catapro_model_save")>
+    <ExportAPI("model_save")>
     Public Function cataproModelSave(trained As CataProTrainedModels, directory As String,
                                      Optional env As Environment = Nothing) As Object
         If trained Is Nothing Then Return RInternal.debug.stop("the trained model is nothing!", env)
