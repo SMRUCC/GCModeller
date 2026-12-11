@@ -8,26 +8,10 @@
 */
 declare namespace catapro {
    /**
-     * @param env default value Is ``null``.
-   */
-   function catapro_feature_info(features: object, env?: object): object;
-   /**
      * @param ids default value Is ``null``.
      * @param env default value Is ``null``.
    */
    function catapro_features(t5: object, sequences: string, smiles: string, ids?: string, env?: object): object;
-   /**
-     * @param env default value Is ``null``.
-   */
-   function catapro_features_table(features: object, env?: object): object;
-   /**
-     * @param env default value Is ``null``.
-   */
-   function catapro_model_load(directory: string, env?: object): object;
-   /**
-     * @param env default value Is ``null``.
-   */
-   function catapro_model_save(trained: object, directory: string, env?: object): any;
    /**
      * @param env default value Is ``null``.
    */
@@ -48,11 +32,27 @@ declare namespace catapro {
    /**
      * @param env default value Is ``null``.
    */
-   function catapro_t5_info(t5: object, env?: object): object;
+   function feature_info(features: object, env?: object): object;
    /**
      * @param env default value Is ``null``.
    */
-   function catapro_t5_load(prot_t5: string, molt5: string, env?: object): object;
+   function features_table(features: object, env?: object): object;
+   /**
+     * @param env default value Is ``null``.
+   */
+   function model_load(directory: string, env?: object): object;
+   /**
+     * @param env default value Is ``null``.
+   */
+   function model_save(trained: object, directory: string, env?: object): any;
+   /**
+     * @param env default value Is ``null``.
+   */
+   function t5_info(t5: object, env?: object): object;
+   /**
+     * @param env default value Is ``null``.
+   */
+   function t5_load(prot_t5: string, molt5: string, env?: object): object;
    /**
      * @param epochs default value Is ``150``.
      * @param learningRate default value Is ``0.001``.
@@ -61,7 +61,7 @@ declare namespace catapro {
      * @param seed default value Is ``42``.
      * @param env default value Is ``null``.
    */
-   function catapro_train(features: object, kcat: number, km: number, activity: number, output: string, epochs?: object, learningRate?: number, batchSize?: object, alpha?: number, seed?: object, env?: object): object;
+   function train(features: object, kcat: number, km: number, activity: number, output: string, epochs?: object, learningRate?: number, batchSize?: object, alpha?: number, seed?: object, env?: object): object;
    /**
      * @param target default value Is ``'kcat'``.
      * @param epochs default value Is ``150``.
@@ -70,7 +70,7 @@ declare namespace catapro {
      * @param seed default value Is ``42``.
      * @param env default value Is ``null``.
    */
-   function catapro_train_kinetic(features: object, labels: number, output: string, target?: string, epochs?: object, learningRate?: number, batchSize?: object, seed?: object, env?: object): object;
+   function train_kinetic(features: object, labels: number, output: string, target?: string, epochs?: object, learningRate?: number, batchSize?: object, seed?: object, env?: object): object;
    /**
      * @param ids default value Is ``null``.
      * @param epochs default value Is ``150``.
@@ -80,5 +80,5 @@ declare namespace catapro {
      * @param seed default value Is ``42``.
      * @param env default value Is ``null``.
    */
-   function catapro_train_pairs(t5: object, sequences: string, smiles: string, kcat: number, km: number, activity: number, output: string, ids?: string, epochs?: object, learningRate?: number, batchSize?: object, alpha?: number, seed?: object, env?: object): object;
+   function train_pairs(t5: object, sequences: string, smiles: string, kcat: number, km: number, activity: number, output: string, ids?: string, epochs?: object, learningRate?: number, batchSize?: object, alpha?: number, seed?: object, env?: object): object;
 }

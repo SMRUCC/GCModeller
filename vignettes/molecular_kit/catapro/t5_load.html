@@ -2,7 +2,7 @@
 <html>
 
 <head>
-    <title>catapro_train_pairs</title>
+    <title>t5_load</title>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
     <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
@@ -13,27 +13,21 @@
 
         <table style="width: 100%;">
             <tr>
-                <td>catapro_train_pairs {catapro}</td>
+                <td>t5_load {catapro}</td>
                 <td style="text-align: right;">R Documentation</td>
             </tr>
         </table>
 
-        <h2>catapro_train_pairs</h2>
+        <h2>t5_load</h2>
 
         <h3>Description</h3>
 
-        catapro_train_pairs
+        t5_load
 
         <h3>Usage</h3>
 
         <div style="width: 100%; padding-left: 3%; color: black;">
-            <pre><code class='language-R' style="color: black; font-weight:normal;"><strong>catapro_train_pairs</strong>(<i>t5</i>, <i>sequences</i>, <i>smiles</i>, <i>kcat</i>, <i>km</i>, <i>activity</i>, <i>output</i>,
-    <i>ids</i> = <span style='color: blue !important;'>NULL</span>,
-    <i>epochs</i> = <span style='color: green;'>150</span>,
-    <i>learningRate</i> = <span style='color: green;'>0.001</span>,
-    <i>batchSize</i> = <span style='color: green;'>64</span>,
-    <i>alpha</i> = <span style='color: green;'>0.4</span>,
-    <i>seed</i> = <span style='color: green;'>42</span>);</code></pre>
+            <pre><code class='language-R' style="color: black; font-weight:normal;"><strong>t5_load</strong>(<i>prot.t5</i>, <i>molt5</i>);</code></pre>
         </div>
 
         <h3>Arguments</h3>
@@ -53,7 +47,7 @@
 
         <h3>Value</h3>
 
-        this function returns data object of type <a href="/vignettes/clr/molecular_kit/CataProTrainedModels.html">CataProTrainedModels</a>.<h4>clr value class</h4><ul><li><a href="/vignettes/clr/molecular_kit/CataProTrainedModels.html">CataProTrainedModels</a></li></ul>
+        this function returns data object of type <a href="/vignettes/clr/molecular_kit/CataProT5Model.html">CataProT5Model</a>.<h4>clr value class</h4><ul><li><a href="/vignettes/clr/molecular_kit/CataProT5Model.html">CataProT5Model</a></li></ul>
 
         <h3 style="display: none;">Examples</h3>
 
