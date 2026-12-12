@@ -60,6 +60,8 @@ Imports SMRUCC.genomics.Analysis.PrimerDesigner.Restriction_enzyme
 Imports SMRUCC.genomics.Analysis.PrimerDesigner.SnapGene
 Imports SMRUCC.genomics.Analysis.SequenceTools.SequencePatterns.Motif
 Imports SMRUCC.genomics.Assembly.NCBI.GenBank
+Imports SMRUCC.genomics.Assembly.NCBI.GenBank.GBFF
+Imports SMRUCC.genomics.Assembly.NCBI.GenBank.GBFF.Keywords.FEATURES
 Imports SMRUCC.genomics.SequenceModel.FASTA
 Imports SMRUCC.genomics.SequenceModel.NucleotideModels
 
@@ -70,10 +72,13 @@ Module Program
     ''' <summary>
     ''' SnapGene 结果文件所在的文件夹
     ''' </summary>
-    Const snapgene_data As String = "Z:\202512_Yarrowia\202512_Yarrowia"
+    Const snapgene_data As String = "Z:\202512_Yarrowia"
 
     Sub Main(args As String())
-        Call SnapGeneRoundTripTest(If(args.Length > 0, args(0), snapgene_data))
+        Dim dataDir As String = If(args.Length > 0, args(0), snapgene_data)
+
+        Call SnapGeneRoundTripTest(dataDir)
+        Call SnapGeneToGenBankTest(dataDir)
     End Sub
 
     Sub searchTest()
@@ -136,9 +141,86 @@ Module Program
         Call Console.WriteLine($"test finished: {files.Length} file(s), {DebugAudit.FailureCount} failure(s)")
     End Sub
 
+    ''' <summary>
+    ''' SnapGene .dna -> NCBI GenBank 转换测试：
+    ''' 转换对象 -> 写出平文件 -> 重新读取，并校验序列、拓扑、特征与限定符。
+    ''' </summary>
+    ''' <param name="dataDir">包含 .dna 文件的文件夹</param>
+    Sub SnapGeneToGenBankTest(dataDir As String)
+        Call DebugAudit.Reset()
+
+        Dim outputDir As String = System.IO.Path.Combine(AppContext.BaseDirectory, "snapgene_to_genbank")
+        Call Directory.CreateDirectory(outputDir)
+
+        If Not Directory.Exists(dataDir) Then
+            Call Console.WriteLine($"test data folder does not exist: {dataDir}")
+            Return
+        End If
+
+        Dim files As String() = Directory.GetFiles(dataDir, "*.dna")
+
+        Call DebugAudit.Test(files.Length > 0, $"no .dna file was found in {dataDir}")
+        Call Console.WriteLine($"SnapGene -> GenBank test: {files.Length} file(s) from {dataDir}")
+        Call Console.WriteLine($"test output: {outputDir}")
+
+        For Each path As String In files
+            Call ConvertFileTest(path, outputDir)
+        Next
+
+        Call Console.WriteLine(DebugAudit.Dump())
+        Call DebugAudit.SaveReport(System.IO.Path.Combine(outputDir, "snapgene_to_genbank_report.json"))
+        Call Console.WriteLine($"test finished: {files.Length} file(s), {DebugAudit.FailureCount} failure(s)")
+    End Sub
+
+    Private Sub ConvertFileTest(path As String, outputDir As String)
+        Dim name As String = System.IO.Path.GetFileNameWithoutExtension(path).Replace(" ", "_")
+        Dim snap As SnapGeneFile = SnapGeneFile.Load(path)
+        Dim gb As GBFF.File = snap.ToGenBank()
+
+        Call DebugAudit.Mark($"convert:{System.IO.Path.GetFileName(path)}",
+                             $"{snap.SequenceLength} nt, {snap.Features.Count} features, {gb.Features.Count} gb features")
+        Call DebugAudit.AreEqual(snap.SequenceLength, gb.Locus.Length, $"{name}: locus length")
+        Call DebugAudit.AreEqual(snap.Sequence, gb.Origin.SequenceData, $"{name}: origin sequence")
+        Call DebugAudit.AreEqual(snap.SequenceLength, gb.Origin.Size, $"{name}: origin size")
+        Call DebugAudit.AreEqual(snap.IsCircular, gb.Locus.IsCircular, $"{name}: topology")
+        Call DebugAudit.AreEqual(snap.Features.Count + 1, gb.Features.Count, $"{name}: feature count with source")
+        Call DebugAudit.Test(gb.Features.Any(Function(feature) feature.KeyName = "source"), $"{name}: source feature")
+
+        If snap.Features.Count > 0 Then
+            Dim first As SnapGeneFeature = snap.Features(0)
+            Dim converted As Feature = gb.Features.ToArray()(1)
+
+            Call DebugAudit.AreEqual(first.Start + 1, CLng(converted.Location.Left), $"{name}: first feature left")
+            Call DebugAudit.AreEqual(first.Finish, CLng(converted.Location.Right), $"{name}: first feature right")
+
+            Dim original As SnapGeneFeature = snap.Features.FirstOrDefault(Function(feature) feature.Qualifiers.Count > 0)
+
+            If original IsNot Nothing Then
+                Dim qualifier As SnapGeneQualifier = original.Qualifiers(0)
+                Dim convertedFeature As Feature = gb.Features _
+                    .First(Function(feature) feature.KeyName = original.Type)
+
+                Call DebugAudit.AreEqual(qualifier.Text, convertedFeature.Query(qualifier.Name),
+                                         $"{name}: qualifier {qualifier.Name}")
+            End If
+        End If
+
+        Dim output As String = System.IO.Path.Combine(outputDir, $"{name}.gb")
+
+        Call DebugAudit.Test(gb.WriteGenbank(output), $"{name}: write genbank")
+        Call DebugAudit.Test(System.IO.File.Exists(output) AndAlso New System.IO.FileInfo(output).Length > 0, $"{name}: genbank file created")
+
+        Dim reloaded As GBFF.File = GBFF.File.Load(output)
+
+        Call DebugAudit.AreEqual(gb.Origin.SequenceData, reloaded.Origin.SequenceData, $"{name}: reloaded sequence")
+        Call DebugAudit.AreEqual(gb.Locus.Length, reloaded.Locus.Length, $"{name}: reloaded locus length")
+        Call DebugAudit.AreEqual(gb.Locus.IsCircular, reloaded.Locus.IsCircular, $"{name}: reloaded topology")
+        Call DebugAudit.AreEqual(gb.Features.Count, reloaded.Features.Count, $"{name}: reloaded feature count")
+    End Sub
+
     Private Sub RoundTripFile(path As String, outputDir As String)
         Dim name As String = System.IO.Path.GetFileNameWithoutExtension(path).Replace(" ", "_")
-        Dim source As Byte() = File.ReadAllBytes(path)
+        Dim source As Byte() = System.IO.File.ReadAllBytes(path)
         Dim document As SnapGeneFile = SnapGeneFile.Load(path)
 
         Call DebugAudit.Mark($"load:{System.IO.Path.GetFileName(path)}", document.ToString())
@@ -147,7 +229,7 @@ Module Program
         Dim written As String = System.IO.Path.Combine(outputDir, $"{name}.roundtrip.dna")
         Call document.Save(written)
 
-        Dim output As Byte() = File.ReadAllBytes(written)
+        Dim output As Byte() = System.IO.File.ReadAllBytes(written)
         Call DebugAudit.AreEqual(Hash(source), Hash(output), $"{name}: byte identical round trip")
 
         Dim reloaded As SnapGeneFile = SnapGeneFile.Load(written)
@@ -215,7 +297,7 @@ Module Program
         Call DebugAudit.AreEqual(document.Features.Count, reloaded.Features.Count, "modify: feature count preserved")
         Call DebugAudit.AreEqual(document.Features(1).Name, reloaded.Features(1).Name, "modify: other features intact")
         Call DebugAudit.AreEqual(document.Sequence, reloaded.Sequence, "modify: sequence preserved")
-        Call DebugAudit.Test(Hash(File.ReadAllBytes(modified)) <> Hash(File.ReadAllBytes(path)), "modify: file content has been changed")
+        Call DebugAudit.Test(Hash(System.IO.File.ReadAllBytes(modified)) <> Hash(System.IO.File.ReadAllBytes(path)), "modify: file content has been changed")
     End Sub
 
     ''' <summary>
