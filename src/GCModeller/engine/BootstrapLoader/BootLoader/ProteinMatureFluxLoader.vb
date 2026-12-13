@@ -103,7 +103,7 @@ Namespace ModelLoader
             Next
 
             For Each complex As Protein In GetComplexSet()
-                For Each compound In complex.compounds.SafeQuery
+                For Each compound As String In If(complex.compounds, New String() {})
                     If Not MassTable.Exists(compound, cellular_id) Then
                         Call MassTable.addNew(compound, MassRoles.compound, cellular_id)
                     End If

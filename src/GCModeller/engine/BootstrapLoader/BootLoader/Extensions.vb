@@ -71,7 +71,7 @@ Public Module Extensions
     ''' <returns></returns>
     <Extension>
     Public Iterator Function variables(massTable As MassTable, complex As Protein, cellular_id As String, polypeptideIds As Index(Of String)) As IEnumerable(Of Variable)
-        For Each compound As String In complex.compounds.SafeQuery
+        For Each compound As String In If(complex.compounds, New String() {})
             Yield massTable.variable(compound, cellular_id)
         Next
         For Each peptide As String In complex.polypeptides
