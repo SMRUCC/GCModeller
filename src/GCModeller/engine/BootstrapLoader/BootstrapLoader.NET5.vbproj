@@ -358,6 +358,12 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<Compile Remove="test\**" />
+		<EmbeddedResource Remove="test\**" />
+		<None Remove="test\**" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<EmbeddedResource Include="..\Dynamics\Resources\virtual_cell_component_go_map.csv">
 			<Link>Resources\virtual_cell_component_go_map.csv</Link>
 			<LogicalName>BootstrapLoader.Resources.virtual_cell_component_go_map.csv</LogicalName>

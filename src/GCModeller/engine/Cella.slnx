@@ -4,6 +4,9 @@
     <Platform Name="x64" />
   </Configurations>
   <Folder Name="/framework/">
+    <Project Path="../../../../Microsoft.VisualBasic.Drawing/src/Microsoft.VisualBasic.Drawing/Microsoft.VisualBasic.Drawing.vbproj">
+      <Platform Solution="*|x64" Project="x64" />
+    </Project>
     <Project Path="../../runtime/sciBASIC#/Data/BinaryData/BinaryData/binarydata-netcore5.vbproj">
       <Platform Solution="*|x64" Project="x64" />
     </Project>
@@ -47,6 +50,12 @@
       <Platform Solution="*|x64" Project="x64" />
     </Project>
     <Project Path="../../runtime/sciBASIC#/Data_science/Mathematica/Math/ODE/odes-netcore5.vbproj">
+      <Platform Solution="*|x64" Project="x64" />
+    </Project>
+    <Project Path="../../runtime/sciBASIC#/Data_science/Visualization/DataPlot/DataPlot.vbproj">
+      <Platform Solution="*|x64" Project="x64" />
+    </Project>
+    <Project Path="../../runtime/sciBASIC#/gr/Drawing-net4.8/Drawing-net4.8.vbproj">
       <Platform Solution="*|x64" Project="x64" />
     </Project>
     <Project Path="../../runtime/sciBASIC#/Microsoft.VisualBasic.Core/src/Core.vbproj">

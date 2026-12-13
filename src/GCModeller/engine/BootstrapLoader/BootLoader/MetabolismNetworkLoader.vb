@@ -153,6 +153,12 @@ Namespace ModelLoader
 
         Private Iterator Function SetParameterLinks(params As IEnumerable(Of String), enzymeProteinComplexes As String()) As IEnumerable(Of String)
             For Each par As String In params
+                ' NaN/Infinity这类的动力学参数值既不是常数也不是物质编号，
+                ' 如果将它们作为物质名称传递给质量表会导致出现'NaN@cell'这样的破链物质
+                If isUndefinedValue(par) Then
+                    Continue For
+                End If
+
                 If Not par.IsNumeric(, True) Then
                     ' processing of the protein id mapping?
                     Dim gene As CentralDogma = geneIndex.TryGetValue(par)
@@ -166,6 +172,18 @@ Namespace ModelLoader
 
                 Yield par
             Next
+        End Function
+
+        Private Shared Function isUndefinedValue(par As String) As Boolean
+            Dim value As Double
+
+            If par.StringEmpty(, True) Then
+                Return True
+            ElseIf Double.TryParse(par, value) Then
+                Return Double.IsNaN(value) OrElse Double.IsInfinity(value)
+            Else
+                Return False
+            End If
         End Function
 
         Private Sub SetParameterLinks(kc As KineticsOverlapsControls)

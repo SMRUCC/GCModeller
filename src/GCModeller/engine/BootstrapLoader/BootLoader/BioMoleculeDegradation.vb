@@ -136,7 +136,13 @@ Namespace ModelLoader
                               Function(cd)
                                   ' 20241115 some gene may translate identical sequence
                                   ' protein
-                                  Return cd.Select(Function(g) g.translation).Distinct.ToArray
+                                  ' 有一部分基因的translation字段是空的，此时退回到多肽链编号，
+                                  ' 否则这个复合物会因为找不到氨基酸组成而没有降解过程
+                                  Return cd _
+                                      .Select(Function(g) If(g.translation, g.polypeptide)) _
+                                      .Where(Function(id) Not id.StringEmpty(, True)) _
+                                      .Distinct _
+                                      .ToArray
                               End Function)
             Dim proteinMatrix = cell.Genotype.ProteinMatrix _
                 .GroupBy(Function(a) a.proteinID) _
@@ -178,11 +184,16 @@ Namespace ModelLoader
                     .ToArray
 
                 Dim AAlist As New Dictionary(Of String, Integer)
+                Dim visited As New HashSet(Of String)
 
                 For Each geneId As String In geneIDSet
                     composition = proteinMatrix.TryGetValue(geneId)
 
                     If composition Is Nothing Then
+                        Continue For
+                    End If
+                    ' 同一个氨基酸组成向量可能被多个基因编号引用，避免重复累加
+                    If Not visited.Add(composition.proteinID) Then
                         Continue For
                     End If
 
