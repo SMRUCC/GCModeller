@@ -8,6 +8,7 @@
 Imports System.Text.Json.Nodes
 
 Namespace Keras
+    Public Module activations
 
     ''' <summary>
     ''' 激活函数基类（对应 <c>keras.activations</c> 与 <c>keras.layers.Activation</c> 的参数）。
@@ -271,8 +272,6 @@ Namespace Keras
 
     End Class
 
-    ''' <summary>激活函数工厂与函数式入口。</summary>
-    Public Module activations
 
         ''' <summary>按名字取激活函数（支持 Keras 常见别名）。</summary>
         Public Function create(name As String) As ActivationFunction
