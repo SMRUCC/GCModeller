@@ -155,8 +155,8 @@ dotnet run --project TensorFlow/test/TensorFlowKerasTests.vbproj -c Debug
 ```
 
 测试覆盖梯度校验（中心差分）、XOR 收敛、函数式/共享层、卷积分类、BatchNorm/LayerNorm、
-Embedding、SimpleRNN/LSTM/GRU 序列任务，以及 `.keras` 往返；报告写入
-`tensorflow-keras-test-report.json`。
+Embedding、SimpleRNN/LSTM/GRU 序列任务、`.keras` 往返，以及 FP32 的 dtype 分派、XOR、
+卷积、LSTM、函数式与存档往返；报告写入 `tensorflow-keras-test-report.json`。
 
 ## 实现要点
 
