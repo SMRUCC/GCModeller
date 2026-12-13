@@ -68,6 +68,15 @@ Namespace Cellular.Molecule
         Dim compounds As String()
 
         ''' <summary>
+        ''' 蛋白质的GO功能注释编号。
+        ''' 
+        ''' 这些词条来源于 GCMarkup 模型文件之中 <c>&lt;go&gt;</c> 元素，会被
+        ''' BootstrapLoader 用来把蛋白质关联到动力学方程所需要的
+        ''' 生命蛋白因子（例如 RNA 聚合酶、核糖体蛋白等）之上。
+        ''' </summary>
+        Public goTerms As String()
+
+        ''' <summary>
         ''' the unique id of current protein complex
         ''' </summary>
         ''' <returns></returns>

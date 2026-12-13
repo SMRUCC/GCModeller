@@ -96,6 +96,30 @@ Namespace ModelLoader
             Return check
         End Function
 
+        ''' <summary>
+        ''' 按照 <c>translation -> polypeptide -> geneID</c> 的顺序查找蛋白质的氨基酸组成。
+        ''' 
+        ''' 蛋白质矩阵的主键是 <see cref="ProteinComposition.proteinID"/>，而基因模型
+        ''' 之中的 <c>translation</c>/<c>polypeptide</c> 字段并不保证与之一致，
+        ''' 所以需要依次尝试。
+        ''' </summary>
+        ''' <param name="gene"></param>
+        ''' <returns>找不到的时候返回<c>Nothing</c></returns>
+        Private Shared Function GetComposition(gene As CentralDogma,
+                                               proteinMatrix As Dictionary(Of String, ProteinComposition)) As ProteinComposition
+            For Each key As String In {gene.translation, gene.polypeptide, gene.geneID}
+                If Not key.StringEmpty(, True) Then
+                    Dim composition As ProteinComposition = proteinMatrix.TryGetValue(key)
+
+                    If composition IsNot Nothing Then
+                        Return composition
+                    End If
+                End If
+            Next
+
+            Return Nothing
+        End Function
+
         Private Iterator Function proteinDegradation(cell As CellularModule) As IEnumerable(Of Channel)
             Dim cellular_id As String = cell.CellularEnvironmentName
             ' protein complex -> polypeptide + compounds
@@ -156,7 +180,11 @@ Namespace ModelLoader
                 Dim AAlist As New Dictionary(Of String, Integer)
 
                 For Each geneId As String In geneIDSet
-                    composition = proteinMatrix(geneId)
+                    composition = proteinMatrix.TryGetValue(geneId)
+
+                    If composition Is Nothing Then
+                        Continue For
+                    End If
 
                     For Each aa As NamedValue(Of Double) In composition
                         If aa.Value <= 0 Then
@@ -188,7 +216,18 @@ Namespace ModelLoader
                     Continue For
                 End If
 
-                flux = New Channel(MassTable.variables({proteinComplexId}, 1, cell.CellularEnvironmentName), aaResidue + compoundLigends) With {
+                ' 肽键的水解需要消耗等量的水分子
+                Dim products As New List(Of Variable)
+                Dim totalResidue As Double = AAlist.Values.Sum
+
+                Call products.AddRange(aaResidue)
+                Call products.AddRange(compoundLigends)
+
+                If Not loader.define.Water.StringEmpty(, True) Then
+                    Call products.Add(MassTable.variable(loader.define.Water, cellular_id, totalResidue))
+                End If
+
+                flux = New Channel(MassTable.variables({proteinComplexId}, 1, cell.CellularEnvironmentName), products) With {
                     .ID = $"{proteinComplexId}@{cell.CellularEnvironmentName}[Protein-Complex-Degradation]",
                     .forward = Controls.StaticControl(10),
                     .reverse = Controls.StaticControl(0),
@@ -223,7 +262,9 @@ Namespace ModelLoader
                 If gene.polypeptide.StringEmpty(, True) Then
                     Continue For
                 End If
-                If Not proteinMatrix.ContainsKey(gene.polypeptide) Then
+                composition = GetComposition(gene, proteinMatrix)
+
+                If composition Is Nothing Then
                     ' is component rna
                     Continue For
                 End If
@@ -231,21 +272,30 @@ Namespace ModelLoader
                     Call MassTable.addNew(gene.polypeptide, MassRoles.polypeptide, cell.CellularEnvironmentName)
                 End If
 
-                composition = proteinMatrix(gene.polypeptide)
-
                 If composition.IsBlank Then
                     Call $"missing protein composition vector for {gene.ToString}".warning
                     Continue For
                 End If
 
-                aaResidue = composition _
-                        .Where(Function(i) i.Value > 0) _
+                Dim residues As NamedValue(Of Double)() = composition.Where(Function(i) i.Value > 0).ToArray
+
+                aaResidue = residues _
                         .Select(Function(aa)
                                     Dim aaName = loader.define.AminoAcid(aa.Name)
                                     Return MassTable.variable(aaName, cellular_id, aa.Value)
                                 End Function) _
                         .AsList
-                flux = New Channel(MassTable.variables({gene.polypeptide}, 1, cell.CellularEnvironmentName), aaResidue) With {
+
+                Dim products As New List(Of Variable)
+
+                Call products.AddRange(aaResidue)
+
+                ' 肽键的水解需要消耗等量的水分子
+                If Not loader.define.Water.StringEmpty(, True) Then
+                    Call products.Add(MassTable.variable(loader.define.Water, cellular_id, Aggregate aa In residues Into Sum(aa.Value)))
+                End If
+
+                flux = New Channel(MassTable.variables({gene.polypeptide}, 1, cell.CellularEnvironmentName), products) With {
                      .ID = $"{gene.polypeptide}@{cell.CellularEnvironmentName}[Polypeptide-Degradation]",
                      .forward = Controls.StaticControl(10),
                      .reverse = Controls.StaticControl(0),
@@ -301,8 +351,19 @@ Namespace ModelLoader
                             End Function) _
                     .ToArray
 
+                Dim products As New List(Of Variable)
+
+                Call products.AddRange(ntBase)
+
+                ' 磷酸二酯键的水解需要消耗水分子，长度为n的RNA需要n-1个水分子
+                If Not loader.define.Water.StringEmpty(, True) Then
+                    Dim n As Double = composition.Where(Function(i) i.Value > 0).Sum(Function(i) i.Value)
+
+                    Call products.Add(MassTable.variable(loader.define.Water, cellular_id, Math.Max(n - 1, 0)))
+                End If
+
                 ' 降解过程是不可逆的
-                flux = New Channel(MassTable.variables({gene.RNAName}, 1, cell.CellularEnvironmentName), ntBase) With {
+                flux = New Channel(MassTable.variables({gene.RNAName}, 1, cell.CellularEnvironmentName), products) With {
                     .ID = $"{gene.RNAName}@{cell.CellularEnvironmentName}[RNA-Degradation]",
                     .forward = Controls.StaticControl(loader.dynamics.RNADegradationBaseline),
                     .reverse = Controls.StaticControl(0),

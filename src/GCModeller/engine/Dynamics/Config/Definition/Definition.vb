@@ -96,6 +96,14 @@ Namespace Definitions
         ''' <returns></returns>
         Public Property ATP As String
         Public Property ADP As String
+        ''' <summary>
+        ''' 单磷酸腺苷的化合物编号。
+        ''' 
+        ''' 氨酰-tRNA合成酶催化的tRNA负载反应会释放AMP以及焦磷酸(PPi)，
+        ''' 而不是ADP，所以需要为这个反应单独提供一个AMP的编号映射。
+        ''' </summary>
+        ''' <returns></returns>
+        Public Property AMP As String
         Public Property PPI As String
         Public Property PI As String
 
@@ -312,6 +320,7 @@ Namespace Definitions
         Private Iterator Function enumerateAll() As IEnumerable(Of String)
             Yield ADP
             Yield ATP
+            Yield AMP
             Yield PPI
             Yield PI
             Yield GTP

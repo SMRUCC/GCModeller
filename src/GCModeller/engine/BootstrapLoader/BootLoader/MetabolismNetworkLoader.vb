@@ -198,19 +198,25 @@ Namespace ModelLoader
                 End If
             End If
 
+            If is_transport Then
+                ' 只有在区室信息缺失的时候才补充默认值，需要保留模型所声明的转运方向，
+                ' 否则所有的跨膜反应都会被强制成为“由胞外流入胞内”
+                For Each ref In reaction.equation.Reactants
+                    If ref.Compartment Is Nothing Then
+                        ref.Compartment = default_compartment
+                    End If
+                Next
+                For Each ref In reaction.equation.Products
+                    If ref.Compartment Is Nothing Then
+                        ref.Compartment = culturalMedium
+                    End If
+                Next
+            End If
+
             If Not is_transport Then
                 compart_suffix = compart_idset(0)
             Else
                 compart_suffix = $"Transport[{compart_idset.JoinBy(",")}]"
-
-                If compart_idset.Length <= 1 Then
-                    For Each ref In reaction.equation.Reactants
-                        ref.Compartment = default_compartment
-                    Next
-                    For Each ref In reaction.equation.Products
-                        ref.Compartment = culturalMedium
-                    Next
-                End If
             End If
 
             Dim left As Variable() = MassTable.variables(reaction.equation.Reactants, infinitySource).ToArray
@@ -223,20 +229,31 @@ Namespace ModelLoader
             Dim reactantCompart As String = compart_id(reaction.equation.Reactants)
 
             ' KO
-            Dim enzymeProteinComplexes As String() = reaction.enzyme _
+            Dim enzymeIds As String() = reaction.enzyme _
                 .SafeQuery _
                 .Where(Function(str) Not str Is Nothing) _
                 .Distinct _
                 .OrderBy(Function(KO) KO) _
                 .ToArray
             ' protein id
-            enzymeProteinComplexes = enzymeProteinComplexes _
-                .Where(AddressOf KOfunctions.ContainsKey) _
-                .Select(Function(KO) KOfunctions(KO)) _
-                .IteratesALL _
+            ' 反应之中的enzyme字段一般存放的是KO编号，但是也有一部分模型会直接
+            ' 存放蛋白质(复合物)的编号，所以需要在KO映射失败的时候尝试直接使用
+            Dim enzymeList As New List(Of String)
+
+            For Each KO As String In enzymeIds
+                Dim mapped As String() = KOfunctions.TryGetValue(KO)
+
+                If Not mapped.IsNullOrEmpty Then
+                    Call enzymeList.AddRange(mapped)
+                ElseIf MassTable.ExistsAllCompartment(KO) Then
+                    Call enzymeList.Add(KO)
+                End If
+            Next
+
+            Dim enzymeProteinComplexes As String() = enzymeList _
                 .Where(Function(si) Not si.StringEmpty(, True)) _
                 .Distinct _
-                .ToArray
+                .ToArray()
             ' mature protein complex
             enzymeProteinComplexes = enzymeProteinComplexes _
                 .Select(Function(id)
@@ -285,10 +302,16 @@ Namespace ModelLoader
                 End If
             ElseIf Not enzymeProteinComplexes.IsNullOrEmpty Then
                 ' it's enzymatic, but has no kinetics law data
+                ' 酶促反应的速率必须同时依赖于酶的丰度以及底物的浓度，
+                ' 只使用酶的丰度会导致通量与底物浓度完全无关
+                Dim activators As New List(Of Variable)
+
+                Call activators.AddRange(MassTable.variables(enzymeProteinComplexes, 1, reaction.enzyme_compartment))
+                ' 无限来源的物质(水/氧气等)不属于速率限制底物，需要排除
+                Call activators.AddRange(left.Where(Function(v) Not v.isTemplate))
+
                 forward = New AdditiveControls With {
-                    .activation = MassTable _
-                        .variables(enzymeProteinComplexes, 1, reaction.enzyme_compartment) _
-                        .ToArray,
+                    .activation = activators.ToArray,
                     .baseline = 5
                 }
             Else
@@ -326,6 +349,10 @@ Namespace ModelLoader
 
         Private Iterator Function generalFluxExpansion(template As Reaction, KOfunctions As Dictionary(Of String, String())) As IEnumerable(Of Channel)
             Call $"Generic {template.ID} = {template.name}".info
+
+            ' 之前这里是一个空迭代器，导致所有包含通用化合物(Peptides/DNA/RNA等)
+            ' 的反应都会被静默丢弃，整个代谢网络会缺失这些反应
+            Yield fluxByReaction(template, KOfunctions)
         End Function
 
         Private Function productInhibitionFactor(factors As IEnumerable(Of Variable), compart_id As String) As Variable()

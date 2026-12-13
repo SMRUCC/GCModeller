@@ -170,27 +170,29 @@ Namespace ModelLoader
         End Function
 
         Private Function peptide_elongation(gene As CentralDogma, r70s_mRNA$, cellular_id As String) As Channel
-            Dim composit As ProteinComposition = If(proteinMatrix.ContainsKey(gene.geneID),
-                proteinMatrix(gene.geneID),
-                proteinMatrix.TryGetValue(gene.translation))
-
-            If composit Is Nothing Then
-                composit = MissingAAComposition(gene)
-            End If
-
+            Dim composit As ProteinComposition = GetComposition(gene)
             Dim AAVector As NamedValue(Of Double)() = composit.Where(Function(i) i.Value > 0).ToArray
-            ' 70s_mRNA + N * charged-aa-tRNA = 70s_mRNA + polypeptide + N * aa-tRNA + N * Pi
+            ' 70s_mRNA + N * charged-aa-tRNA + N * GTP = 70s_mRNA + polypeptide + N * aa-tRNA + N * GDP + N * Pi
             Dim rba70s_mRNA As Variable = MassTable.variable(r70s_mRNA, cellular_id)
             Dim AAtRNA = AAVector _
                 .Select(Function(aa)
                             Return MassTable.variable(charged_tRNA(aa.Name), cellular_id, aa.Value)
                         End Function) _
                 .AsList
-            Dim output As Variable() = translationUncharged(gene, gene.polypeptide)
+            Dim N As Double = Aggregate aa As NamedValue(Of Double)
+                               In AAVector
+                               Into Sum(aa.Value)
+            ' 每一次肽键的延伸都会通过EF-Tu水解一个GTP，所以需要消耗GTP并且释放GDP
+            Dim GTP As Variable = MassTable.variable(loader.define.GTP, cellular_id, N)
+            Dim GDP As Variable = MassTable.variable(loader.define.GDP, cellular_id, N)
+            Dim output As New List(Of Variable)
+
+            Call output.AddRange(translationUncharged(gene, gene.polypeptide, composit))
+            Call output.Add(GDP)
 
             ' mRNA模板加上氨基酸消耗，请注意，在这里并不是直接消耗的氨基酸，而是消耗的已经荷载的tRNA分子
-            Return New Channel(AAtRNA, output) With {
-                .ID = $"[peptide_elongation] 70s_mRNA({gene.geneID}) + N * charged-aa-tRNA = 70s_mRNA({gene.geneID}) + polypeptide({gene.geneID}) + N * aa-tRNA + N * Pi",
+            Return New Channel(AAtRNA + GTP, output) With {
+                .ID = $"[peptide_elongation] 70s_mRNA({gene.geneID}) + N * charged-aa-tRNA + N * GTP = 70s_mRNA({gene.geneID}) + polypeptide({gene.geneID}) + N * aa-tRNA + N * GDP + N * Pi",
                 .name = $"Peptide elongation of protein {gene.polypeptide} for gene {gene.geneID} in cell {cellular_id}",
                 .forward = New AdditiveControls With {.activation = {rba70s_mRNA}, .baseline = 1},
                 .reverse = Controls.StaticControl(0),
@@ -202,15 +204,17 @@ Namespace ModelLoader
         End Function
 
         Private Function ribosomal_recycle(cd As CentralDogma, r70s_mRNA$, cellular_id As String) As Channel
-            ' 70s_mRNA = 30s + mRNA + 50s + Pi
+            ' 70s_mRNA + GTP = 30s + mRNA + 50s + GDP + Pi
             Dim rba70s_mRNA As Variable = MassTable.variable(r70s_mRNA, cellular_id)
             Dim rba30s As Variable = MassTable.variable(RibosomeAssembly.Ribosomal30s, cellular_id)
             Dim mRNA As Variable = MassTable.variable(cd.RNAName, cellular_id)
             Dim rba50s As Variable = MassTable.variable(RibosomeAssembly.Ribosomal50s, cellular_id)
+            Dim GTP As Variable = MassTable.variable(loader.define.GTP, cellular_id)
+            Dim GDP As Variable = MassTable.variable(loader.define.GDP, cellular_id)
             Dim Pi As Variable = MassTable.variable(loader.define.PI, cellular_id)
 
-            Return New Channel({rba70s_mRNA}, {rba30s, mRNA, rba50s, Pi}) With {
-                .ID = $"[ribosomal_recycle] 70s_mRNA({cd.geneID}) = 30s + mRNA({cd.geneID}) + 50s + Pi",
+            Return New Channel({rba70s_mRNA, GTP}, {rba30s, mRNA, rba50s, GDP, Pi}) With {
+                .ID = $"[ribosomal_recycle] 70s_mRNA({cd.geneID}) + GTP = 30s + mRNA({cd.geneID}) + 50s + GDP + Pi",
                 .name = $"Ribosomal recycle of 70s ribosome complex with mRNA of gene {cd.geneID} in cell {cellular_id}",
                 .forward = Controls.StaticControl(100),
                 .reverse = Controls.StaticControl(0),
@@ -219,6 +223,30 @@ Namespace ModelLoader
                     .reverse = 0
                 }
             }
+        End Function
+
+        ''' <summary>
+        ''' 按照 <c>translation -> polypeptide -> geneID</c> 的顺序查找蛋白质的氨基酸组成。
+        ''' 
+        ''' 蛋白质矩阵的主键是 <see cref="ProteinComposition.proteinID"/>，而基因模型
+        ''' 之中的 <c>translation</c>/<c>polypeptide</c> 字段并不保证与之一致，
+        ''' 所以需要依次尝试，而不能只使用其中的某一个字段。
+        ''' </summary>
+        ''' <param name="gene"></param>
+        ''' <returns></returns>
+        Private Function GetComposition(gene As CentralDogma) As ProteinComposition
+            Dim composition As ProteinComposition = Nothing
+
+            For Each key As String In {gene.translation, gene.polypeptide, gene.geneID}
+                If Not key.StringEmpty(, True) Then
+                    composition = proteinMatrix.TryGetValue(key)
+                End If
+                If composition IsNot Nothing Then
+                    Return composition
+                End If
+            Next
+
+            Return MissingAAComposition(gene)
         End Function
 
         Private Function MissingAAComposition(gene As CentralDogma) As ProteinComposition
@@ -247,24 +275,15 @@ Namespace ModelLoader
                 .R = 1,
                 .S = 1,
                 .T = 1,
-                .U = 1,
+                .U = 0,
                 .V = 1,
                 .W = 1,
                 .Y = 1
             }
         End Function
 
-        Private Function translationUncharged(gene As CentralDogma, peptide$) As Variable()
+        Private Function translationUncharged(gene As CentralDogma, peptide$, composit As ProteinComposition) As Variable()
             Dim cellular_id As String = cell.CellularEnvironmentName
-            Dim composit As ProteinComposition = If(
-                proteinMatrix.ContainsKey(gene.geneID),
-                proteinMatrix(gene.geneID),
-                proteinMatrix.TryGetValue(gene.translation))
-
-            If composit Is Nothing Then
-                composit = MissingAAComposition(gene)
-            End If
-
             Dim AAVector As NamedValue(Of Double)() = composit.Where(Function(i) i.Value > 0).ToArray
             Dim AAtRNA = AAVector _
                 .Select(Function(aa)
@@ -272,12 +291,13 @@ Namespace ModelLoader
                         End Function) _
                 .AsList
             Dim mRNA As String = gene.RNAName
-            Dim N As Integer = Aggregate aa As NamedValue(Of Double)
+            Dim N As Double = Aggregate aa As NamedValue(Of Double)
                                In AAVector
                                Into Sum(aa.Value)
             ' 20250831
             ' template of mRNA is not working in ODEs
             ' restore the mRNA in product list at here
+            ' 卸载下来的氨酰-tRNA会以空载tRNA的形式回到细胞质之中，同时释放Pi
             Return AAtRNA + MassTable.variable("*" & peptide, cellular_id) + MassTable.variable(loader.define.PI, cellular_id, N)
         End Function
 

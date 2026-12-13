@@ -89,6 +89,18 @@ Namespace ModelLoader
         Public ReadOnly Property massTable As MassTable
         Public ReadOnly Property massLoader As MassLoader
 
+        ''' <summary>
+        ''' 通过GO注释解析得到的生命蛋白因子，例如RNA聚合酶以及核糖体蛋白
+        ''' </summary>
+        ''' <returns></returns>
+        Public ReadOnly Property factors As CellularComponentResolver
+            Get
+                Return _factors
+            End Get
+        End Property
+
+        Private _factors As CellularComponentResolver
+
         Protected Friend ReadOnly fluxIndex As New Dictionary(Of String, List(Of String))
 
         Public ReadOnly Property isLoadded As Boolean
@@ -170,6 +182,18 @@ Namespace ModelLoader
             _massLoader = New MassLoader(Me)
             _massLoader.doMassLoadingOn(cell)
 
+            ' 通过GO注释将细胞模型之中的蛋白质关联到动力学方程所需要的
+            ' 生命蛋白因子之上(必须在mass loading之后完成，因为需要区室信息)
+            _factors = New CellularComponentResolver(cell)
+
+            If _factors.Unresolved.Any Then
+                Dim msg As String = $"unable to resolve {_factors.Unresolved.Length} functional protein factor(s) by GO annotation: " &
+                    _factors.Unresolved.Select(Function(f) $"{f.Name}={{{f.Value}}}").JoinBy("; ")
+
+                Call msg.warning
+                Call msg.debug
+            End If
+
             If unitTest Then
                 ' add required
                 Dim massTable As MassTable = _massLoader.massTable
@@ -203,7 +227,7 @@ Namespace ModelLoader
             Dim processes As Channel() = centralDogmas + proteinMatrues + metabolism + degradation + transmembrane
             Dim broken As New List(Of String)
 
-            For Each loader In New FluxLoader() {metabolismNetworkLoader, proteinMatureFluxLoader, centralDogmaFluxLoader, degradationFluxLoader}
+            For Each loader In New FluxLoader() {metabolismNetworkLoader, proteinMatureFluxLoader, centralDogmaFluxLoader, degradationFluxLoader, transmembraneLoader}
                 For Each link_ref As String In loader.LinkingMassSet
                     ' check of the broken mass reference
                     If Not massTable.ExistsAllCompartment(link_ref) Then

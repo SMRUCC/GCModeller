@@ -358,6 +358,13 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<EmbeddedResource Include="..\Dynamics\Resources\virtual_cell_component_go_map.csv">
+			<Link>Resources\virtual_cell_component_go_map.csv</Link>
+			<LogicalName>BootstrapLoader.Resources.virtual_cell_component_go_map.csv</LogicalName>
+		</EmbeddedResource>
+	</ItemGroup>
+
+	<ItemGroup>
 		<Compile Update="My Project\Resources.Designer.vb">
 			<DesignTime>True</DesignTime>
 			<AutoGen>True</AutoGen>

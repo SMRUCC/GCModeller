@@ -147,11 +147,32 @@ Namespace ModelLoader
             Dim translation As New TranslationEvents(cdLoader)
 
             Call MassTable.AddOrUpdate(cellular_growth, cellular_growth.ID, cellular_id)
-            Call MassTable.AddOrUpdate(New StatusMapFactor(id:="RNAp", mass:=$"cellular_growth@{cellular_id}", cellular_id, MassTable) With {.coefficient = 1 / totalProteinCount}, $"RNAp@{cellular_id}", cellular_id)
-            Call MassTable.AddOrUpdate(New StatusMapFactor(id:="DNAp", mass:=$"cellular_growth@{cellular_id}", cellular_id, MassTable) With {.coefficient = 1 / totalProteinCount}, $"DNAp@{cellular_id}", cellular_id)
+
+            ' RNA聚合酶是一个具体的蛋白质复合物，而不是全部蛋白质的平均值。
+            ' 优先使用GO注释解析出来的真实RNA聚合酶，解析失败的时候才回退到
+            ' 旧的“全蛋白平均”代理，以保证没有GO注释的模型仍然可以运行。
+            Dim rnapProteins As String() = loader.factors.RNAPolymerase
+
+            If rnapProteins.IsNullOrEmpty Then
+                Call $"[GO] RNA polymerase cannot be resolved from the cell model, fallback to the whole proteome proxy for `RNAp`.".warning
+                Call MassTable.AddOrUpdate(
+                    New StatusMapFactor(id:="RNAp", mass:=$"cellular_growth@{cellular_id}", compart_id:=cellular_id, env:=MassTable) With {
+                        .coefficient = 1 / totalProteinCount
+                    },
+                    $"RNAp@{cellular_id}", cellular_id)
+            Else
+                Call MassTable.AddOrUpdate(
+                    New StatusMapFactor(
+                        id:="RNAp",
+                        mass:=rnapProteins.Select(Function(id) $"{id}@{cellular_id}"),
+                        compart_id:=cellular_id,
+                        env:=MassTable) With {
+                        .coefficient = 1 / rnapProteins.Length
+                    },
+                    $"RNAp@{cellular_id}", cellular_id)
+            End If
 
             Dim RNAp As Variable = MassTable.variable($"RNAp@{cellular_id}", cellular_id, 1)
-            Dim DNAp As Variable = MassTable.variable($"DNAp@{cellular_id}", cellular_id, 1)
             Dim PPi As String = loader.define.PPI
 
             ' 在这里创建针对每一个基因的从转录到翻译的整个过程
@@ -170,8 +191,10 @@ Namespace ModelLoader
                 Dim RPo As Variable = MassTable.variable(RPo_id, cellular_id, 1)
                 Dim RPo_RNA As Variable = MassTable.variable(RPo_RNA_id, cellular_id, 1)
 
-                ' RNAP + DNA + DNA_P = RPo
-                Dim phase1 = RPoGenerator(cd, regulations, RNAp, DNAp, RPo)
+                ' RNAP + DNA = RPo
+                ' 转录起始是RNA聚合酶结合到启动子DNA之上形成开放复合物(RPo)的可逆过程，
+                ' 与DNA聚合酶无关，所以在这里不再包含DNA聚合酶(DNAp)反应物
+                Dim phase1 = RPoGenerator(cd, regulations, RNAp, RPo)
                 ' RPo + n NTP = RPo·RNA_n + n PPi
                 Dim phase2 = RNAElongation(cd, RPo, RPo_RNA, PPi, rnaMatrix)
                 ' RPo·RNA_n = RPo + RNA
@@ -277,12 +300,11 @@ Namespace ModelLoader
         ''' <param name="cd"></param>
         ''' <param name="regulations"></param>
         ''' <param name="RNAp"></param>
-        ''' <param name="DNAp"></param>
         ''' <param name="RPo"></param>
         ''' <returns></returns>
-        Private Function RPoGenerator(cd As CentralDogma, regulations As Regulation(), RNAp As Variable, DNAp As Variable, RPo As Variable) As Channel
+        Private Function RPoGenerator(cd As CentralDogma, regulations As Regulation(), RNAp As Variable, RPo As Variable) As Channel
             Dim cellular_id As String = RPo.mass.cellular_compartment
-            ' RNAP + DNA + DNA_P = RPo
+            ' RNAP + DNA = RPo
             ' 可逆过程
             Dim activeReg As Variable() = regulations _
                 .Where(Function(r) r.effects > 0) _
@@ -298,13 +320,12 @@ Namespace ModelLoader
                 .ToArray
 
             RNAp = MassTable.variable(RNAp.mass.ID, cellular_id, RNAp.coefficient)
-            DNAp = MassTable.variable(DNAp.mass.ID, cellular_id, DNAp.coefficient)
             RPo = MassTable.variable(RPo.mass.ID, cellular_id, RPo.coefficient)
 
             Dim geneDNA As Variable = MassTable.variable($"[{cd.geneID}]", cellular_id)
 
-            Return New Channel({RNAp, geneDNA, DNAp}, {RPo}) With {
-                .ID = $"[initiation] RNAP + DNA({cd.geneID}) + DNA_P = RPo({cd.geneID})",
+            Return New Channel({RNAp, geneDNA}, {RPo}) With {
+                .ID = $"[initiation] RNAP + DNA({cd.geneID}) = RPo({cd.geneID})",
                 .forward = New AdditiveControls With {
                     .baseline = loader.dynamics.transcriptionBaseline * cd.expression_level,
                     .activation = activeReg,

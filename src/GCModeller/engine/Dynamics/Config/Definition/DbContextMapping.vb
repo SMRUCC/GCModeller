@@ -68,6 +68,7 @@ Namespace Definitions
             Return New Definition With {
                 .ADP = "ADP",
                 .ATP = "ATP",
+                .AMP = "AMP",
                 .Water = "WATER",
                 .Oxygen = "OXYGEN-MOLECULE",
                 .NucleicAcid = ntBase,
@@ -155,6 +156,7 @@ Namespace Definitions
             Return New Definition With {
                 .ADP = "C00008",
                 .ATP = "C00002",
+                .AMP = "C00020",
                 .Water = "C00001",
                 .Oxygen = "C00007",
                 .NucleicAcid = ntBase,

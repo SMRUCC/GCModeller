@@ -286,7 +286,8 @@ Namespace v2
                                 Return New Molecule.Protein With {
                                     .compounds = p.ligand,
                                     .polypeptides = p.peptide_chains,
-                                    .ProteinID = p.protein_id
+                                    .ProteinID = p.protein_id,
+                                    .goTerms = p.goTerms
                                 }
                             End Function) _
                     .ToArray
@@ -322,7 +323,8 @@ Namespace v2
                 Yield New Molecule.Protein With {
                     .compounds = {},
                     .polypeptides = {prot_id},
-                    .ProteinID = prot_id
+                    .ProteinID = prot_id,
+                    .goTerms = {}
                 }
             Next
         End Function

@@ -89,7 +89,15 @@ Namespace Definitions
         Public Property translationCapacity As Double = 1000
         Public Property proteinMatureBaseline As Double = 1000
         Public Property proteinMatureCapacity As Double = 10000
-        Public Property productInhibitionFactor As Double = 1.25E-20
+        ''' <summary>
+        ''' 产物抑制系数：通量会按照 <c>系数 × 产物浓度</c> 从正向速率之中线性扣减。
+        ''' 
+        ''' 该值需要与模型之中使用的浓度单位相匹配。默认值 <c>0.01</c> 表示当产物累积
+        ''' 到与底物相同的量级(数百)时，抑制项才会与基础速率(5)相当，从而避免把通量
+        ''' 一次性压到零。设置为 <c>0</c> 表示关闭产物抑制。
+        ''' </summary>
+        ''' <returns></returns>
+        Public Property productInhibitionFactor As Double = 0.01
 
         ''' <summary>
         ''' min kinetic rate for tRNA charged with amino acid

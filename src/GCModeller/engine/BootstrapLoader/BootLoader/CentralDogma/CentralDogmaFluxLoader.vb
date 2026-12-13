@@ -144,6 +144,10 @@ Namespace ModelLoader
                 MassTable.addNew(chargeName, MassRoles.tRNA, cellular_id)
             End If
 
+            ' 氨酰-tRNA合成酶催化的负载反应是：
+            ' tRNA + 氨基酸 + ATP = 氨酰-tRNA + AMP + PPi
+            ' 释放的是AMP以及焦磷酸，而不是ADP，所以在这里不能使用ADP
+            Dim amp As String = If(loader.define.AMP, loader.define.ADP)
             Dim left As Variable() = {
                 MassTable.variable(cd.RNAName, cellular_id),
                 MassTable.variable(loader.define.ATP, cellular_id),
@@ -151,7 +155,8 @@ Namespace ModelLoader
             }
             Dim right As Variable() = {
                 MassTable.variable(chargeName, cellular_id),
-                MassTable.variable(loader.define.ADP, cellular_id)
+                MassTable.variable(amp, cellular_id),
+                MassTable.variable(loader.define.PPI, cellular_id)
             }
             Dim flux As New Channel(left, right) With {
                .ID = $"{cd.RNAName}@{cellular_id}[tRNA-Charge]",
@@ -298,12 +303,17 @@ Namespace ModelLoader
 
             If rRNA.IsNullOrEmpty Then
                 ' do nothing 
-            ElseIf rRNA.Count = 3 Then
+                Call "missing the rRNA components, the ribosome assembly process will be skipped!".warning
+            Else
+                ' 细菌核糖体由16S(30S)以及23S+5S(50S)所构成，但是不同来源的模型
+                ' 可能会缺失其中的某一个rRNA，在这里只做告警而不中断整个模型的加载
+                If rRNA.Count <> 3 Then
+                    Call $"expecting 3 rRNA components (16S/23S/5S) but found {rRNA.Count}: {rRNA.Keys.ToArray.GetJson}".warning
+                End If
+
                 For Each flux As Channel In ribosomeAssembly(rRNA)
                     Yield flux
                 Next
-            Else
-                Throw New InvalidCastException($"missing some of the rRNA components! current assembly components: {rRNA.Keys.ToArray.GetJson}")
             End If
 
             Call VBDebugger.EchoLine("build biological process for central dogmas...")

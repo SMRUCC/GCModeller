@@ -73,26 +73,28 @@ Namespace ModelLoader
 
         Protected Overrides Iterator Function GetComplexSet() As IEnumerable(Of Model.Cellular.Molecule.Protein)
             Dim cellular_id As String = cell.CellularEnvironmentName
-            Dim totalProteinCount As Integer = cell.Genotype.ProteinMatrix.Length
-            Dim L As New StatusMapFactor("L1-L36 Ribosomal Proteins", MassTable _
-                .GetRole(MassRoles.protein) _
-                .Where(Function(c) c.cellular_compartment = cellular_id) _
-                .Keys, cellular_id, MassTable) With {.coefficient = 1 / totalProteinCount}
-            Dim S As New StatusMapFactor("S1-S21 Ribosomal Proteins", MassTable _
-                .GetRole(MassRoles.protein) _
-                .Where(Function(c) c.cellular_compartment = cellular_id) _
-                .Keys, cellular_id, MassTable) With {.coefficient = 1 / totalProteinCount}
+            ' 核糖体大亚基(50S/60S)以及小亚基(30S/40S)都是由一组专属的核糖体蛋白装配而成的，
+            ' 不能用全部蛋白质的平均值来代理。优先使用GO注释解析出来的真实核糖体蛋白集合，
+            ' 解析失败的时候才回退到旧的全蛋白平均代理。
+            Dim large As String() = ribosomalProteins(loader.factors.RibosomalLarge, "large", cellular_id)
+            Dim small As String() = ribosomalProteins(loader.factors.RibosomalSmall, "small", cellular_id)
+            Dim L As New StatusMapFactor("L1-L36 Ribosomal Proteins", large, cellular_id, MassTable) With {
+                .coefficient = 1 / If(large.Length = 0, 1, large.Length)
+            }
+            Dim S As New StatusMapFactor("S1-S21 Ribosomal Proteins", small, cellular_id, MassTable) With {
+                .coefficient = 1 / If(small.Length = 0, 1, small.Length)
+            }
 
             Call MassTable.AddOrUpdate(L, L.ID, cellular_id)
             Call MassTable.AddOrUpdate(S, S.ID, cellular_id)
             Call MassTable.addNew(Ribosomal50s, MassRoles.protein, cellular_id)
             Call MassTable.addNew(Ribosomal30s, MassRoles.protein, cellular_id)
 
-            ' 5s + 23s + 34 * L = 50s
-            ' 16s + 21 * S = 30s
-            ' 30s + mRNA + 50s + GTP = 70s_mRNA + GDP + Pi
-            ' 70s_mRNA + N * charged-aa-tRNA = 70s_mRNA + polypeptide + N * aa-tRNA + N * Pi
-            ' 70s_mRNA = 30s + mRNA + 50s + Pi
+            ' 50S = 23S rRNA + 5S rRNA + 大亚基核糖体蛋白
+            ' 30S = 16S rRNA + 小亚基核糖体蛋白
+            ' 30S + mRNA + 50S + GTP = 70S_mRNA + GDP + Pi
+            ' 70S_mRNA + N * charged-aa-tRNA + N * GTP = 70S_mRNA + polypeptide + N * aa-tRNA + N * GDP + N * Pi
+            ' 70S_mRNA + GTP = 30S + mRNA + 50S + GDP + Pi
 
             ' gene entity mapping to rRNA terms
             For Each type As KeyValuePair(Of String, List(Of String)) In rRNA_genes
@@ -110,19 +112,65 @@ Namespace ModelLoader
                 Call MassTable.AddOrUpdate(rRNA, rRNA.ID, cellular_id)
             Next
 
-            ' 5s + 23s + 34 * L = 50s
+            Dim rrna30 As String() = ribosomalRNA(rRNA_genes, cellular_id, Function(key) key.ToLower.Contains("16"))
+            Dim rrna50 As String() = ribosomalRNA(rRNA_genes, cellular_id, Function(key) Not key.ToLower.Contains("16"))
+
+            If rrna30.IsNullOrEmpty Then
+                ' 无法从描述之中识别出16S的时候，退回到第一个rRNA
+                rrna30 = {$"{rRNA_genes.Keys.First}_rRNA@{cellular_id}"}
+            End If
+            If rrna50.IsNullOrEmpty Then
+                ' 只有一个rRNA的模型：大小亚基共用同一个rRNA
+                rrna50 = rrna30
+            End If
+
             Yield New Model.Cellular.Molecule.Protein() With {
                 .ProteinID = $"{Ribosomal50s}@{cellular_id}",
-                .compounds = {$"5s_rRNA@{cellular_id}", $"23s_rRNA@{cellular_id}"},
+                .compounds = rrna50,
                 .polypeptides = {$"L1-L36 Ribosomal Proteins@{cellular_id}"}
             }
 
-            ' 16s + 21 * S = 30s
             Yield New Model.Cellular.Molecule.Protein() With {
                 .ProteinID = $"{Ribosomal30s}@{cellular_id}",
-                .compounds = {$"16s_rRNA@{cellular_id}"},
+                .compounds = rrna30,
                 .polypeptides = {$"S1-S21 Ribosomal Proteins@{cellular_id}"}
             }
+        End Function
+
+        ''' <summary>
+        ''' 挑选核糖体亚基的蛋白质集合。GO注释解析失败的时候回退到全蛋白平均代理。
+        ''' </summary>
+        ''' <param name="resolved">GO注释解析得到的蛋白编号</param>
+        ''' <param name="subunit">亚基名称，用于日志输出</param>
+        ''' <param name="cellular_id"></param>
+        ''' <returns></returns>
+        Private Function ribosomalProteins(resolved As String(), subunit$, cellular_id As String) As String()
+            If resolved.IsNullOrEmpty Then
+                Dim proteins As String() = MassTable _
+                    .GetRole(MassRoles.protein) _
+                    .Where(Function(c) c.cellular_compartment = cellular_id) _
+                    .Keys _
+                    .ToArray
+
+                Call $"[GO] {subunit} ribosomal subunit proteins cannot be resolved from the cell model, fallback to the whole proteome proxy.".warning
+
+                Return proteins
+            Else
+                Return resolved.Select(Function(id) $"{id}@{cellular_id}").ToArray
+            End If
+        End Function
+
+        ''' <summary>
+        ''' 按照rRNA的大小描述匹配出具体的rRNA物质编号
+        ''' </summary>
+        Private Shared Function ribosomalRNA(rRNA_genes As Dictionary(Of String, List(Of String)),
+                                             cellular_id As String,
+                                             match As Func(Of String, Boolean)) As String()
+            Return rRNA_genes _
+                .Keys _
+                .Where(match) _
+                .Select(Function(key) $"{key}_rRNA@{cellular_id}") _
+                .ToArray
         End Function
 
         Protected Overrides Function Title(complex As Model.Cellular.Molecule.Protein, cellular_id As String) As String

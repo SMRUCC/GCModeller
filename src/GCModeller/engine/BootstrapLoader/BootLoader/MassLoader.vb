@@ -91,6 +91,10 @@ Namespace ModelLoader
                 .Distinct _
                 .ToArray
             Dim cellular_id As String = cell.CellularEnvironmentName
+            ' 蛋白质不会出现在胞外的培养基环境之中，只有化合物需要注册到全部区室
+            Dim proteinCompartment As String() = defaultCompartment _
+                .Where(Function(s) Not s.TextEquals(loader.define.CultureMedium)) _
+                .ToArray
 
             Dim complexID As String
             Dim peptideMaps As New Dictionary(Of String, List(Of String))
@@ -103,7 +107,7 @@ Namespace ModelLoader
                 ' If complex.isAutoConstructed Then
                 ' complexID = massTable.addNew(complex.ProteinID & ".complex", MassRoles.protein, cell.CellularEnvironmentName)
                 ' Else
-                For Each compart_id As String In defaultCompartment
+                For Each compart_id As String In proteinCompartment
                     If Not massTable.Exists(complex.ProteinID, compart_id) Then
                         complexID = massTable.addNew(complex.ProteinID, MassRoles.protein, compart_id)
                     End If
