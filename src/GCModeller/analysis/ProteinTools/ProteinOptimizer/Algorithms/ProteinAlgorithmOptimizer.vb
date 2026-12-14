@@ -1,138 +1,14 @@
-' /********************************************************************************/
-'  SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer
-'  Algorithms\ProteinAlgorithmOptimizer.vb
-' /********************************************************************************/
-
-Imports Microsoft.VisualBasic.Optimization.Core
-Imports Microsoft.VisualBasic.Optimization.Metaheuristics
-Imports Microsoft.VisualBasic.Optimization.Estimation
+﻿
 Imports Microsoft.VisualBasic.Optimization.Bayesian
+Imports Microsoft.VisualBasic.Optimization.Core
+Imports Microsoft.VisualBasic.Optimization.Estimation
+Imports Microsoft.VisualBasic.Optimization.Metaheuristics
 Imports SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Fitness
 Imports SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Optimization
 Imports SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Reporting
 Imports SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Search
 
 Namespace Algorithms
-
-    Public Enum ProteinOptimizerAlgorithm
-        NSGA2
-        MOEAD
-        SPEA2
-        SMSEMOA
-        EDA
-        PAREGO
-        QEHVI
-        ACTIVE
-        SA
-        TABU
-        BEAM
-        SSM
-    End Enum
-
-    Public Interface IProteinOptimizer
-        ReadOnly Property Algorithm As String
-        ReadOnly Property Generation As Integer
-        ReadOnly Property History As OptimizerHistory()
-        ReadOnly Property UniqueEvaluations As Long
-        ReadOnly Property TotalEvaluations As Long
-        ReadOnly Property CacheHits As Long
-        ReadOnly Property LastResult As ProteinOptimizationResult
-        Function Advance(Optional generations As Integer = 1) As OptimizerHistory
-        Function Run(Optional generations As Integer = -1, Optional maxEvaluations As Integer = -1) As ProteinOptimizationResult
-        Function CurrentFront() As ProteinVariantResult()
-        Sub RequestStop()
-    End Interface
-
-    ''' <summary>把现有 NSGA-II 引擎包装成统一接口。</summary>
-    Public Class NSGA2OptimizerAdapter : Implements IProteinOptimizer
-
-        Private ReadOnly _engine As ProteinOptimizerEngine
-
-        Public Sub New(engine As ProteinOptimizerEngine)
-            _engine = engine
-        End Sub
-
-        Public ReadOnly Property Algorithm As String Implements IProteinOptimizer.Algorithm
-            Get
-                Return "NSGA2"
-            End Get
-        End Property
-
-        Public ReadOnly Property Generation As Integer Implements IProteinOptimizer.Generation
-            Get
-                Return _engine.Generation
-            End Get
-        End Property
-
-        Public ReadOnly Property History As OptimizerHistory() Implements IProteinOptimizer.History
-            Get
-                Return _engine.History
-            End Get
-        End Property
-
-        Public ReadOnly Property UniqueEvaluations As Long Implements IProteinOptimizer.UniqueEvaluations
-            Get
-                Return _engine.UniqueEvaluations
-            End Get
-        End Property
-
-        Public ReadOnly Property TotalEvaluations As Long Implements IProteinOptimizer.TotalEvaluations
-            Get
-                Return _engine.TotalEvaluations
-            End Get
-        End Property
-
-        Public ReadOnly Property CacheHits As Long Implements IProteinOptimizer.CacheHits
-            Get
-                Return _engine.CacheHits
-            End Get
-        End Property
-
-        Public ReadOnly Property LastResult As ProteinOptimizationResult Implements IProteinOptimizer.LastResult
-            Get
-                Return _engine.LastResult
-            End Get
-        End Property
-
-        Public Function Advance(Optional generations As Integer = 1) As OptimizerHistory Implements IProteinOptimizer.Advance
-            Return _engine.Advance(generations)
-        End Function
-
-        Public Function Run(Optional generations As Integer = -1,
-                             Optional maxEvaluations As Integer = -1) As ProteinOptimizationResult Implements IProteinOptimizer.Run
-            Return _engine.Run(generations, maxEvaluations)
-        End Function
-
-        Public Function CurrentFront() As ProteinVariantResult() Implements IProteinOptimizer.CurrentFront
-            Return _engine.CurrentFront()
-        End Function
-
-        Public Sub RequestStop() Implements IProteinOptimizer.RequestStop
-            _engine.RequestStop()
-        End Sub
-
-    End Class
-
-    ''' <summary>把 CataProObjective 适配为通用优化库的目标接口。</summary>
-    Public Class ProteinObjectiveAdapter : Implements IObjectiveFunction(Of ProteinChromosome)
-
-        Private ReadOnly _inner As CataProObjective
-
-        Public Sub New(inner As CataProObjective)
-            _inner = inner
-        End Sub
-
-        Public ReadOnly Property Objectives As Integer Implements IObjectiveFunction(Of ProteinChromosome).Objectives
-            Get
-                Return _inner.Objectives
-            End Get
-        End Property
-
-        Public Function Evaluate(solution As ProteinChromosome) As Double() Implements IObjectiveFunction(Of ProteinChromosome).Evaluate
-            Return _inner.Evaluate(solution, False)
-        End Function
-
-    End Class
 
     ''' <summary>用通用优化库的任一算法驱动蛋白序列优化。</summary>
     Public Class ProteinAlgorithmOptimizer : Implements IProteinOptimizer
@@ -420,40 +296,5 @@ Namespace Algorithms
 
     End Class
 
-    Public Module ProteinOptimizerFactory
-
-        Public Function Parse(text As String) As ProteinOptimizerAlgorithm
-            If String.IsNullOrWhiteSpace(text) Then Return ProteinOptimizerAlgorithm.NSGA2
-
-            Select Case text.Trim().ToLowerInvariant()
-                Case "nsga2", "nsga-ii", "ga" : Return ProteinOptimizerAlgorithm.NSGA2
-                Case "moead", "moea/d" : Return ProteinOptimizerAlgorithm.MOEAD
-                Case "spea2" : Return ProteinOptimizerAlgorithm.SPEA2
-                Case "smsemoa", "sms-emoa" : Return ProteinOptimizerAlgorithm.SMSEMOA
-                Case "eda" : Return ProteinOptimizerAlgorithm.EDA
-                Case "parego" : Return ProteinOptimizerAlgorithm.PAREGO
-                Case "qehvi" : Return ProteinOptimizerAlgorithm.QEHVI
-                Case "active", "active_learning", "surrogate" : Return ProteinOptimizerAlgorithm.ACTIVE
-                Case "sa", "annealing" : Return ProteinOptimizerAlgorithm.SA
-                Case "tabu" : Return ProteinOptimizerAlgorithm.TABU
-                Case "beam" : Return ProteinOptimizerAlgorithm.BEAM
-                Case "ssm", "greedy" : Return ProteinOptimizerAlgorithm.SSM
-                Case Else
-                    Throw New ArgumentException($"Unknown protein optimizer algorithm: {text}", NameOf(text))
-            End Select
-        End Function
-
-        Public Function Create(wildType As String, options As ProteinOptimizerOptions, scorer As CataProScorer,
-                               algorithm As ProteinOptimizerAlgorithm,
-                               Optional uniprotXml As String = Nothing,
-                               Optional userMask As Boolean() = Nothing) As IProteinOptimizer
-            If algorithm = ProteinOptimizerAlgorithm.NSGA2 Then
-                Return New NSGA2OptimizerAdapter(New ProteinOptimizerEngine(wildType, options, scorer, uniprotXml, userMask))
-            End If
-
-            Return New ProteinAlgorithmOptimizer(wildType, options, scorer, algorithm, uniprotXml, userMask)
-        End Function
-
-    End Module
 
 End Namespace
