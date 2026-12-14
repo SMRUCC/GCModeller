@@ -23,17 +23,19 @@
 #   cd /opt/Rsharp/App/net10.0
 #   ./R# /opt/scripts/catapro_optimize.R --attach /opt/GCModeller --debug=none
 # ============================================================
+require(GCModeller);
 
 imports "protein_optimizer" from "molecular_kit";
 
 # ---------------- 生产环境配置 ----------------
-let prot_t5 = "/opt/t5/prot_t5_xl_half_uniref50-enc";
-let molt5 = "/opt/t5/molt5-base-smiles2caption";
-let models = "/opt/catapro/models";
+const prot_t5 = "/opt/t5/prot_t5_xl_half_uniref50-enc";
+const molt5 = "/opt/t5/molt5-base-smiles2caption";
+const models = "/opt/catapro/models";
 
 # TODO 修改为实际野生型序列与底物 SMILES
 let wild_type = "MTESPTTHHGAAPPDSVATPV";
 let substrate_smiles = "CCO";
+let output_dir = "/opt/catapro/output";
 
 # 可选：UniProt XML 路径；留空表示不启用
 let uniprot_xml = "";
@@ -46,14 +48,13 @@ let max_evaluations = 80;
 let max_mutations = 2;
 let seed = 42;
 
-let output_dir = "/opt/catapro/output";
-let front_csv = "/opt/catapro/output/optimization_front.csv";
-let best_csv = "/opt/catapro/output/optimization_best.csv";
-let history_csv = "/opt/catapro/output/optimization_history.csv";
-let status_csv = "/opt/catapro/output/optimization_status.csv";
+let front_csv = file.path(output_dir, "optimization_front.csv");
+let best_csv = file.path(output_dir, "optimization_best.csv");
+let history_csv = file.path(output_dir, "optimization_history.csv");
+let status_csv = file.path(output_dir, "optimization_status.csv");
 
 print("[STEP] 1/5 create optimizer session");
-let session = protein_optimizer::protein_optimizer_new(
+let session = protein_optimizer::new(
     prot_t5,
     molt5,
     models,
@@ -68,10 +69,10 @@ let session = protein_optimizer::protein_optimizer_new(
     uniprot_xml = uniprot_xml,
     algorithm = algorithm);
 
-print(protein_optimizer::protein_optimize_status(session));
+print(protein_optimizer::status(session));
 
 print("[STEP] 2/5 run optimization");
-let front = protein_optimizer::protein_optimize_run(session, generations, max_evaluations);
+let front = protein_optimizer::run(session, generations, max_evaluations);
 print(front);
 
 if (nrow(front) == 0) {
@@ -79,7 +80,7 @@ if (nrow(front) == 0) {
 }
 
 print("[STEP] 3/5 select best variant");
-let best = protein_optimizer::protein_optimize_best(session);
+let best = protein_optimizer::best(session);
 print(best);
 
 if (nrow(best) != 1) {
@@ -87,8 +88,8 @@ if (nrow(best) != 1) {
 }
 
 print("[STEP] 4/5 collect history/status");
-let history = protein_optimizer::protein_optimize_history(session);
-let status = protein_optimizer::protein_optimize_status(session);
+let history = protein_optimizer::history(session);
+let status = protein_optimizer::status(session);
 
 print(history);
 print(status);
