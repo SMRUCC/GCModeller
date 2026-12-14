@@ -313,6 +313,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Resources\virtual_cell_component_go_map.csv">
+      <LogicalName>SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Resources.virtual_cell_component_go_map.csv</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+
+  <ItemGroup>
     <Import Include="System.Data" />
   </ItemGroup>
 

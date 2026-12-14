@@ -1,4 +1,4 @@
-#Region "Microsoft.VisualBasic::9f0f5f7d0e6b4f4c9f1a4a2f7d3b5c81, engine\BootstrapLoader\BootLoader\Components\GoComponentMap.vb"
+#Region "Microsoft.VisualBasic::9f0f5f7d0e6b4f4c9f1a4a2f7d3b5c81, engine\Dynamics\Core\Components\GoComponentMap.vb"
 
     ' Author:
     ' 
@@ -28,7 +28,6 @@
 #End Region
 
 Imports System.IO
-Imports System.Reflection
 Imports System.Resources
 Imports System.Runtime.CompilerServices
 Imports Microsoft.VisualBasic.ComponentModel.Collection
@@ -36,7 +35,7 @@ Imports Microsoft.VisualBasic.Data.Framework.IO.CSVFile
 Imports Microsoft.VisualBasic.Linq
 Imports Microsoft.VisualBasic.Serialization.JSON
 
-Namespace ModelLoader
+Namespace Core.Components
 
     ''' <summary>
     ''' 虚拟细胞之中的一个功能组件定义。
@@ -102,16 +101,20 @@ Namespace ModelLoader
     ''' <summary>
     ''' 功能组件的GO注释映射表。
     ''' 
-    ''' 这个表会被 <see cref="CellularComponentResolver"/> 用来将
-    ''' 虚拟细胞模型之中的蛋白质对象，通过GO注释关联到动力学方程所需要的
-    ''' 生命蛋白因子之上。
+    ''' 这个表用于把虚拟细胞模型之中的蛋白质对象，通过GO注释关联到
+    ''' 计算模型所需要的生命蛋白因子之上：
+    ''' 
+    ''' + 通量引擎(BootstrapLoader)用它解析RNA聚合酶、核糖体蛋白等具名分子机器；
+    ''' + 集总引擎(Cella)用它把蛋白按功能类别汇总为容量因子。
+    ''' 
+    ''' 两个引擎共享同一份CSV数据，避免出现两份互相漂移的功能组件定义。
     ''' </summary>
     Public NotInheritable Class GoComponentMap
 
         ''' <summary>
         ''' CSV资源文件的完整资源名称
         ''' </summary>
-        Public Const ResourceName As String = "BootstrapLoader.Resources.virtual_cell_component_go_map.csv"
+        Public Const ResourceName As String = "SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Resources.virtual_cell_component_go_map.csv"
 
         ''' <summary>
         ''' 组件编号 -> 组件定义
@@ -171,8 +174,7 @@ Namespace ModelLoader
         ''' <summary>
         ''' 校验某一个锚定GO词条是否被目标组件定义所标注。
         ''' 
-        ''' 这个检查用于保证 <see cref="CellularComponentResolver"/> 之中
-        ''' 所使用到的锚定词条不会和功能组件表脱节。
+        ''' 这个检查用于保证引擎之中所使用的锚定词条不会和功能组件表脱节。
         ''' </summary>
         ''' <param name="component_id"></param>
         ''' <param name="go"></param>
