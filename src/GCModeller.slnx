@@ -230,6 +230,10 @@
       <Platform Solution="*|x64" Project="x64" />
       <Platform Solution="*|x86" Project="x86" />
     </Project>
+    <Project Path="runtime/sciBASIC#/Data_science/Optimization/Optimization/Optimization.vbproj">
+      <BuildType Solution="nuget_release|Any CPU" Project="Rsharp_app_release" />
+      <Platform Solution="*|x64" Project="x64" />
+    </Project>
     <Project Path="runtime/sciBASIC#/Microsoft.VisualBasic.Core/src/Core.vbproj">
       <BuildType Solution="BioDeep_database|*" Project="Debug" />
       <BuildType Solution="Biodeep_UNIX_x64|*" Project="Debug" />
@@ -2666,10 +2670,6 @@
       <Platform Solution="Docker|x64" Project="x64" />
       <Platform Solution="nuget_release|x64" Project="x64" />
       <Platform Solution="Rsharp_app_release|x64" Project="x64" />
-    </Project>
-    <Project Path="runtime/sciBASIC#/Data_science/Optimization/Optimization/Optimization.vbproj">
-      <BuildType Solution="nuget_release|Any CPU" Project="Rsharp_app_release" />
-      <Platform Solution="*|x64" Project="x64" />
     </Project>
   </Folder>
   <Folder Name="/gcmodeller/biosystem/">

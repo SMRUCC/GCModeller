@@ -33,6 +33,9 @@
 # namespace SMRUCC.genomics.GCModeller.ModellingEngine.Dynamics.Definitions
 export class FluxBaseline {
    boost: double;
+   # 产物抑制系数：通量会按照 <code>系数 × 产物浓度</code> 从正向速率之中线性扣减。
+   # 
+   # 该值需要与模型之中使用的浓度单位相匹配。默认值 <code>0.01</code> 表示当产物累积 到与底物相同的量级(数百)时，抑制项才会与基础速率(5)相当，从而避免把通量 一次性压到零。设置为 <code>0</code> 表示关闭产物抑制。
    productInhibitionFactor: double;
    proteinMatureBaseline: double;
    proteinMatureCapacity: double;

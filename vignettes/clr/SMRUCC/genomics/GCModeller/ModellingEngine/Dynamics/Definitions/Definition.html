@@ -36,6 +36,10 @@ export class Definition {
    # amino acid metabolite id mapping for construct of the polypeptide in translation process
    AminoAcid: <a href="/vignettes/clr/SMRUCC/genomics/GCModeller/ModellingEngine/Dynamics/Definitions/AminoAcid.html">AminoAcid</a>;
    Ammonia: string;
+   # 单磷酸腺苷的化合物编号。
+   # 
+   # 氨酰-tRNA合成酶催化的tRNA负载反应会释放AMP以及焦磷酸(PPi)， 而不是ADP，所以需要为这个反应单独提供一个AMP的编号映射。
+   AMP: string;
    ATP: string;
    # 氧化还原载体与酶辅因子映射：<code>[辅因子名称 =&gt; 化合物编号]</code>
    # 
