@@ -16,83 +16,83 @@ Imports RInternal = SMRUCC.Rsharp.Runtime.Internal
 ''' </summary>
 Public Class CataProT5Model
 
-        Public Property ProtDirectory As String
-        Public Property Molt5Directory As String
+    Public Property ProtDirectory As String
+    Public Property Molt5Directory As String
 
-        Public Property Prot As CataProFeatures.ProtT5EncoderProvider
-        Public Property Molt As CataProFeatures.MolT5EncoderProvider
+    Public Property Prot As CataProFeatures.ProtT5EncoderProvider
+    Public Property Molt As CataProFeatures.MolT5EncoderProvider
 
-        Public ReadOnly Property Dimension As Integer
-            Get
-                Return 1959
-            End Get
-        End Property
+    Public ReadOnly Property Dimension As Integer
+        Get
+            Return 1959
+        End Get
+    End Property
 
-    End Class
+End Class
 
-    ''' <summary>
-    ''' 一批「酶序列 + 底物 SMILES」对应的 1959 维 CataPro 特征。
-    ''' </summary>
-    Public Class CataProFeatureSet
+''' <summary>
+''' 一批「酶序列 + 底物 SMILES」对应的 1959 维 CataPro 特征。
+''' </summary>
+Public Class CataProFeatureSet
 
-        Public Property Ids As String()
-        Public Property Smiles As String()
-        Public Property Values As Double(,)
+    Public Property Ids As String()
+    Public Property Smiles As String()
+    Public Property Values As Double(,)
 
-        Public ReadOnly Property Rows As Integer
-            Get
-                Return If(Values Is Nothing, 0, Values.GetLength(0))
-            End Get
-        End Property
+    Public ReadOnly Property Rows As Integer
+        Get
+            Return If(Values Is Nothing, 0, Values.GetLength(0))
+        End Get
+    End Property
 
-        Public ReadOnly Property Dimension As Integer
-            Get
-                Return If(Values Is Nothing, 0, Values.GetLength(1))
-            End Get
-        End Property
+    Public ReadOnly Property Dimension As Integer
+        Get
+            Return If(Values Is Nothing, 0, Values.GetLength(1))
+        End Get
+    End Property
 
-        Friend Function AsMatrix() As NumericMatrix
-            Return New NumericMatrix(Values)
-        End Function
+    Friend Function AsMatrix() As NumericMatrix
+        Return New NumericMatrix(Values)
+    End Function
 
-    End Class
+End Class
 
-    ''' <summary>
-    ''' 已训练的 CataPro 三个头（kcat / Km / activity）。
-    ''' </summary>
-    Public Class CataProTrainedModels
+''' <summary>
+''' 已训练的 CataPro 三个头（kcat / Km / activity）。
+''' </summary>
+Public Class CataProTrainedModels
 
-        Public Property Kcat As CataProModels.KineticMlp
-        Public Property Km As CataProModels.KineticMlp
-        Public Property Activity As CataProModels.ActivityCorrectionModel
+    Public Property Kcat As CataProModels.KineticMlp
+    Public Property Km As CataProModels.KineticMlp
+    Public Property Activity As CataProModels.ActivityCorrectionModel
 
-        Public Function Predict(features As CataProFeatureSet) As CataProPredictionSet
-            Dim x = features.AsMatrix()
-            Dim kcatValues = Kcat.Predict(x)
-            Dim kmValues = Km.Predict(x)
-            Dim activityValues = Activity.Predict(x)
+    Public Function Predict(features As CataProFeatureSet) As CataProPredictionSet
+        Dim x = features.AsMatrix()
+        Dim kcatValues = Kcat.Predict(x)
+        Dim kmValues = Km.Predict(x)
+        Dim activityValues = Activity.Predict(x)
 
-            Return New CataProPredictionSet With {
-                .Ids = features.Ids,
-                .Smiles = features.Smiles,
-                .Kcat = kcatValues,
-                .Km = kmValues,
-                .Activity = activityValues
-            }
-        End Function
+        Return New CataProPredictionSet With {
+            .Ids = features.Ids,
+            .Smiles = features.Smiles,
+            .Kcat = kcatValues,
+            .Km = kmValues,
+            .Activity = activityValues
+        }
+    End Function
 
-    End Class
+End Class
 
-    ''' <summary>预测结果向量集合，用于构造 data.frame。</summary>
-    Public Class CataProPredictionSet
+''' <summary>预测结果向量集合，用于构造 data.frame。</summary>
+Public Class CataProPredictionSet
 
-        Public Property Ids As String()
-        Public Property Smiles As String()
-        Public Property Kcat As Double()
-        Public Property Km As Double()
-        Public Property Activity As Double()
+    Public Property Ids As String()
+    Public Property Smiles As String()
+    Public Property Kcat As Double()
+    Public Property Km As Double()
+    Public Property Activity As Double()
 
-    End Class
+End Class
 
 <Package("catapro", Category:=APICategories.ResearchTools, Publisher:="xie.guigang@gcmodeller.org")>
 Public Module catapro_tools
