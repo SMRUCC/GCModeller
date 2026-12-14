@@ -3,17 +3,18 @@ Imports System.Text
 Imports SMRUCC.genomics.Analysis.CataPro.Data
 Imports SMRUCC.genomics.Analysis.CataPro.Models
 Imports Microsoft.VisualBasic.Math.LinearAlgebra.Matrix
+Imports Microsoft.VisualBasic.ComponentModel.DataSourceModel.SchemaMaps
 
 Namespace Inference
 
     ''' <summary>一条预测结果，列顺序与 Python 版 predict.py 的输出一致。</summary>
     Public Class PredictionRow
 
-        Public Property FastaId As String
-        Public Property Smiles As String
-        Public Property LogKcat As Double
-        Public Property LogKm As Double
-        Public Property LogActivity As Double
+        <Column("fasta_id")> Public Property FastaId As String
+        <Column("smiles")> Public Property Smiles As String
+        <Column("pred_log10[kcat(s^-1)]")> Public Property LogKcat As Double
+        <Column("pred_log10[Km(mM)]")> Public Property LogKm As Double
+        <Column("pred_log10[kcat/Km(s^-1mM^-1)]")> Public Property LogActivity As Double
 
     End Class
 

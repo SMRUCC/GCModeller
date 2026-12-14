@@ -1,10 +1,9 @@
 Imports System.IO
 Imports System.Text.Json
-Imports SMRUCC.genomics.Analysis.CataPro.Data
-Imports SMRUCC.genomics.Analysis.CataPro.Models
-Imports Microsoft.VisualBasic.MachineLearning.MultilayerPerceptron
 Imports Microsoft.VisualBasic.Math.Correlations
 Imports Microsoft.VisualBasic.Math.LinearAlgebra.Matrix
+Imports SMRUCC.genomics.Analysis.CataPro.Data
+Imports SMRUCC.genomics.Analysis.CataPro.Models
 
 Namespace Training
 
