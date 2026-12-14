@@ -32,8 +32,9 @@ Public Module protein_optimizer_tools
                                         Optional seed As Integer = 42,
                                         Optional uniprot_xml As String = Nothing,
                                         Optional mask As Boolean() = Nothing,
-                                        Optional algorithm As String = "nsga2",
+                                        Optional algorithm As ProteinOptimizerAlgorithm = ProteinOptimizerAlgorithm.NSGA2,
                                         Optional env As Environment = Nothing) As Object
+
         If String.IsNullOrWhiteSpace(prot_t5) OrElse String.IsNullOrWhiteSpace(molt5) Then
             Return RInternal.debug.stop("both the ProtT5 and MolT5 model directory are required!", env)
         End If
@@ -58,9 +59,7 @@ Public Module protein_optimizer_tools
             }
 
             Dim scorer As New CataProScorer(prot_t5, molt5, models, smiles)
-            Dim kind As ProteinOptimizerAlgorithm = ProteinOptimizerFactory.Parse(algorithm)
-            Dim engine As IProteinOptimizer = ProteinOptimizerFactory.Create(
-                sequence, options, scorer, kind, uniprot_xml, mask)
+            Dim engine As IProteinOptimizer = ProteinOptimizerFactory.Create(sequence, options, scorer, algorithm, uniprot_xml, mask)
 
             Return New ProteinOptimizerSession With {
                 .Name = If(String.IsNullOrWhiteSpace(name), "optimized", name),

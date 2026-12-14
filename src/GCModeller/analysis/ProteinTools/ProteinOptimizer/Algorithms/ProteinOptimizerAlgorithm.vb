@@ -4,6 +4,10 @@ Imports Microsoft.VisualBasic.ComponentModel.DataSourceModel
 Namespace Algorithms
 
     Public Enum ProteinOptimizerAlgorithm
+
+        ''' <summary>
+        ''' nsga-ii
+        ''' </summary>
         <EnumNames("nsga2", "nsga-ii", "ga")> NSGA2
         <EnumNames("moead", "moea/d")> MOEAD
         <EnumNames("spea2")> SPEA2
