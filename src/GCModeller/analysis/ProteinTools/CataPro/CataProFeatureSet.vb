@@ -21,7 +21,7 @@ Public Class CataProFeatureSet
         End Get
     End Property
 
-    Friend Function AsMatrix() As NumericMatrix
+    Public Function AsMatrix() As NumericMatrix
         Return New NumericMatrix(Values)
     End Function
 
