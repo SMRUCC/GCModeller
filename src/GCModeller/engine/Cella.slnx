@@ -11,7 +11,7 @@
       <Platform Solution="*|x64" Project="x64" />
     </Project>
     <Project Path="../../runtime/sciBASIC#/Data/BinaryData/Parquet/Parquet.vbproj">
-      <Platform Solution="Release|x64" Project="x64" />
+      <Platform Solution="*|x64" Project="x64" />
     </Project>
     <Project Path="../../runtime/sciBASIC#/Data/DataFrame/dataframework-netcore5.vbproj">
       <Platform Solution="*|x64" Project="x64" />
@@ -111,7 +111,7 @@
     <Platform Solution="*|x64" Project="x64" />
   </Project>
   <Project Path="CellaOptimization/CellaOptimization.vbproj" Id="2e56186c-c8eb-4e2e-a605-ab47fa5dbb87">
-    <Platform Solution="Release|x64" Project="x64" />
+    <Platform Solution="*|x64" Project="x64" />
   </Project>
   <Project Path="CompilerServices/CompilerServices.NET5.vbproj">
     <Platform Solution="*|x64" Project="x64" />
