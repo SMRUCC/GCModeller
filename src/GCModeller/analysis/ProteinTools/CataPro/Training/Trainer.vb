@@ -7,40 +7,95 @@ Imports SMRUCC.genomics.Analysis.CataPro.Models
 
 Namespace Training
 
-    ''' <summary>一折的训练结果。</summary>
+    ''' <summary>
+    ''' The evaluation result of one cross-validation fold.
+    ''' </summary>
     Public Class FoldResult
 
+        ''' <summary>
+        ''' The fold index this result belongs to.
+        ''' </summary>
         Public Property Fold As Integer
+        ''' <summary>
+        ''' Number of samples used for training in this fold.
+        ''' </summary>
         Public Property TrainSize As Integer
+        ''' <summary>
+        ''' Number of samples used for validation in this fold.
+        ''' </summary>
         Public Property ValidSize As Integer
+        ''' <summary>
+        ''' Number of completed training epochs.
+        ''' </summary>
         Public Property Epochs As Integer
+        ''' <summary>
+        ''' Final training loss value.
+        ''' </summary>
         Public Property TrainLoss As Double
+        ''' <summary>
+        ''' Pearson correlation coefficient between predicted and actual validation values.
+        ''' </summary>
         Public Property Pcc As Double
+        ''' <summary>
+        ''' Spearman rank correlation coefficient between predicted and actual validation values.
+        ''' </summary>
         Public Property Scc As Double
+        ''' <summary>
+        ''' Root mean squared error on the validation set.
+        ''' </summary>
         Public Property RMSE As Double
 
     End Class
 
-    ''' <summary>一个目标的十折训练报告。</summary>
+    ''' <summary>
+    ''' An aggregated ten-fold training report for one prediction target.
+    ''' </summary>
     Public Class TrainingReport
 
+        ''' <summary>
+        ''' Name of the target, such as <c>kcat</c>, <c>km</c>, or <c>activity</c>.
+        ''' </summary>
         Public Property Target As String
+        ''' <summary>
+        ''' Directory where the trained models for this target are saved.
+        ''' </summary>
         Public Property ModelDirectory As String
+        ''' <summary>
+        ''' The per-fold evaluation results.
+        ''' </summary>
         Public Property Folds As New List(Of FoldResult)
 
     End Class
 
-    ''' <summary>按数据集自带的 fold 列做十折训练，并保存每折模型与指标。</summary>
+    ''' <summary>
+    ''' Performs ten-fold training according to the fold column of a dataset and saves the per-fold models and metrics.
+    ''' </summary>
     Public Class Trainer
 
+        ''' <summary>
+        The root directory where per-target model folders and reports are written.
+        ''' </summary>
         Private ReadOnly outputRoot As String
 
+        ''' <summary>
+        ''' Initializes a new trainer that writes models and reports under the specified output directory.
+        ''' </summary>
+        ''' <param name="outputRoot">Root directory for trained models and training reports; it is created if missing.</param>
         Public Sub New(outputRoot As String)
             Me.outputRoot = outputRoot
             Directory.CreateDirectory(Me.outputRoot)
         End Sub
 
-        ''' <summary>训练 kcat 或 Km 预测器。</summary>
+        ''' <summary>
+        ''' Trains a kcat or Km predictor for each fold and saves the per-fold model and report.
+        ''' </summary>
+        ''' <param name="dataset">The dataset whose target and fold assignments define the training task.</param>
+        ''' <param name="features">The feature matrix aligned with the dataset samples.</param>
+        ''' <param name="folds">Optional subset of fold indices to train; Nothing trains all folds present in the dataset.</param>
+        ''' <param name="epochs">Number of training epochs; defaults to 150.</param>
+        ''' <param name="learningRate">Learning rate used by the optimizer; defaults to 0.001.</param>
+        ''' <param name="batchSize">Mini-batch size; defaults to 64.</param>
+        ''' <returns>A <see cref="TrainingReport"/> summarizing the metrics of all trained folds.</returns>
         Public Function TrainKinetic(dataset As CataProDataset, features As Double(,),
                                      Optional folds As IEnumerable(Of Integer) = Nothing,
                                      Optional epochs As Integer = 150,
@@ -77,7 +132,20 @@ Namespace Training
             Return report
         End Function
 
-        ''' <summary>训练 kcat/Km 校正器：每折先在该折的训练集上拟合两个预测器，再拟合校正分支。</summary>
+        ''' <summary>
+        ''' Trains the kcat/Km activity corrector; for each fold it first fits the kcat and Km predictors on that fold's training split and then fits the correction branch.
+        ''' </summary>
+        ''' <param name="kcatData">The dataset containing kcat labels and fold assignments.</param>
+        ''' <param name="kcatFeatures">The feature matrix aligned with <paramref name="kcatData"/>.</param>
+        ''' <param name="kmData">The dataset containing Km labels and fold assignments.</param>
+        ''' <param name="kmFeatures">The feature matrix aligned with <paramref name="kmData"/>.</param>
+        ''' <param name="activityData">The dataset containing activity labels and fold assignments.</param>
+        ''' <param name="activityFeatures">The feature matrix aligned with <paramref name="activityData"/>.</param>
+        ''' <param name="folds">Optional subset of fold indices to train; Nothing trains all folds present in the activity dataset.</param>
+        ''' <param name="epochs">Number of training epochs; defaults to 150.</param>
+        ''' <param name="learningRate">Learning rate used by the optimizer; defaults to 0.001.</param>
+        ''' <param name="batchSize">Mini-batch size; defaults to 64.</param>
+        ''' <returns>A <see cref="TrainingReport"/> summarizing the evaluation metrics of all trained folds.</returns>
         Public Function TrainActivity(kcatData As CataProDataset, kcatFeatures As Double(,),
                                       kmData As CataProDataset, kmFeatures As Double(,),
                                       activityData As CataProDataset, activityFeatures As Double(,),
@@ -130,16 +198,35 @@ Namespace Training
             Return report
         End Function
 
+        ''' <summary>
+        ''' Resolves the sorted distinct fold indices to train from an optional selection or from the dataset.
+        ''' </summary>
+        ''' <param name="dataset">The dataset providing default fold indices.</param>
+        ''' <param name="selected">Optional explicitly selected fold indices.</param>
+        ''' <returns>The sorted distinct fold indices to process.</returns>
         Private Shared Function resolveFolds(dataset As CataProDataset, selected As IEnumerable(Of Integer)) As Integer()
             Dim values As IEnumerable(Of Integer) = If(selected, dataset.Folds.Distinct().OrderBy(Function(f) f))
 
             Return values.Distinct().OrderBy(Function(f) f).ToArray()
         End Function
 
+        ''' <summary>
+        ''' Returns the sample indices of a dataset that are inside or outside the specified fold.
+        ''' </summary>
+        ''' <param name="dataset">The dataset whose fold assignments are inspected.</param>
+        ''' <param name="fold">The fold index to compare against.</param>
+        ''' <param name="within">When <c>True</c>, returns samples inside the fold; otherwise returns samples outside the fold.</param>
+        ''' <returns>The matching sample indices.</returns>
         Private Shared Function indicesOf(dataset As CataProDataset, fold As Integer, within As Boolean) As Integer()
             Return Enumerable.Range(0, dataset.Count).Where(Function(i) (dataset.Folds(i) = fold) = within).ToArray()
         End Function
 
+        ''' <summary>
+        ''' Extracts the specified rows of a feature matrix into a new <see cref="NumericMatrix"/>.
+        ''' </summary>
+        ''' <param name="features">The source feature matrix.</param>
+        ''' <param name="indices">The zero-based row indices to extract.</param>
+        ''' <returns>A numeric matrix containing only the selected rows.</returns>
         Private Shared Function subsetRows(features As Double(,), indices As Integer()) As NumericMatrix
             Dim values(indices.Length - 1)() As Double
 
@@ -154,10 +241,26 @@ Namespace Training
             Return New NumericMatrix(values)
         End Function
 
+        ''' <summary>
+        ''' Extracts the label values at the specified indices.
+        ''' </summary>
+        ''' <param name="labels">The full label array.</param>
+        ''' <param name="indices">The indices to select.</param>
+        ''' <returns>An array of labels ordered by <paramref name="indices"/>.</returns>
         Private Shared Function subsetLabels(labels As Double(), indices As Integer()) As Double()
             Return indices.Select(Function(i) labels(i)).ToArray()
         End Function
 
+        ''' <summary>
+        ''' Builds a fold evaluation result from the validation predictions and actual values.
+        ''' </summary>
+        ''' <param name="fold">The fold index.</param>
+        ''' <param name="trainSize">Number of training samples.</param>
+        ''' <param name="validSize">Number of validation samples.</param>
+        ''' <param name="history">Optional training loss history used to report epoch count and final loss.</param>
+        ''' <param name="predicted">The predicted validation values.</param>
+        ''' <param name="actual">The actual validation labels.</param>
+        ''' <returns>A populated <see cref="FoldResult"/>.</returns>
         Private Shared Function evaluate(fold As Integer, trainSize As Integer, validSize As Integer,
                                          history As IReadOnlyList(Of Double),
                                          predicted As Double(), actual As Double()) As FoldResult
@@ -183,6 +286,12 @@ Namespace Training
             }
         End Function
 
+        ''' <summary>
+        ''' Computes the root mean squared error between predicted and actual values.
+        ''' </summary>
+        ''' <param name="predicted">The predicted values.</param>
+        ''' <param name="actual">The actual target values.</param>
+        ''' <returns>The RMSE value, or NaN when <paramref name="predicted"/> is empty.</returns>
         Private Shared Function rootMeanSquaredError(predicted As Double(), actual As Double()) As Double
             If predicted.Length = 0 Then Return Double.NaN
 
@@ -196,6 +305,11 @@ Namespace Training
             Return System.Math.Sqrt(sum / predicted.Length)
         End Function
 
+        ''' <summary>
+        ''' Serializes a training report to JSON, allowing NaN and infinity literals.
+        ''' </summary>
+        ''' <param name="report">The report to serialize.</param>
+        ''' <param name="path">Destination JSON file path.</param>
         Private Shared Sub saveReport(report As TrainingReport, path As String)
             Dim text As String = JsonSerializer.Serialize(report, New JsonSerializerOptions With {
                 .WriteIndented = True,

@@ -4,15 +4,28 @@ Imports Microsoft.VisualBasic.MachineLearning.Features
 Namespace Features
 
     ''' <summary>
-    ''' 用现有的 ProteinGridEncoder 作为 ProtT5 的本地替代：
-    ''' 32×32×2 的序列图编码按通道求平均，压缩成 1024 维。
+    ''' A local fallback for the ProtT5 encoder that uses the existing <c>ProteinGridEncoder</c> as a substitute.
     ''' </summary>
-    ''' <remarks>该特征不是 ProtT5 语义嵌入，仅保持与 Python 版相同的输入维度。</remarks>
+    ''' <remarks>
+    ''' The feature vector of a protein sequence graph with shape 32x32x2 is averaged across channels and compressed into 1024 dimensions.
+    ''' These features are not semantic ProtT5 embeddings; they only preserve the same input dimensions as the Python implementation.
+    ''' </remarks>
     Public Class ProteinGridEnzymeProvider : Implements IFeatureProvider(Of String)
 
+        ''' <summary>
+        The underlying ProteinGrid encoder that produces raw sequence graph features.
+        ''' </summary>
         Private ReadOnly encoder As ProteinKcat.ProteinGridEncoder
+        ''' <summary>
+        The raw feature dimension produced by the ProteinGrid encoder before channel averaging.
+        ''' </summary>
         Private ReadOnly sourceDimension As Integer
 
+        ''' <summary>
+        ''' Initializes a new ProteinGrid-based enzyme feature provider with the specified grid size.
+        ''' </summary>
+        ''' <param name="gridSize">Size of the square protein grid; defaults to 32.</param>
+        ''' <exception cref="ArgumentException">Thrown when the encoder output dimension cannot be compressed to 1024 dimensions.</exception>
         Public Sub New(Optional gridSize As Integer = 32)
             encoder = New ProteinKcat.ProteinGridEncoder(New ProteinKcat.ProteinMatrixOptions With {
                 .GridSize = gridSize
@@ -24,12 +37,20 @@ Namespace Features
             End If
         End Sub
 
+        ''' <summary>
+        ''' Gets the output feature dimension (1024).
+        ''' </summary>
         Public ReadOnly Property Dimension As Integer Implements IFeatureProvider(Of String).Dimension
             Get
                 Return 1024
             End Get
         End Property
 
+        ''' <summary>
+        ''' Encodes a batch of protein sequences into a matrix of 1024-dimensional ProteinGrid features by averaging groups of channels.
+        ''' </summary>
+        ''' <param name="values">The protein sequences to encode.</param>
+        ''' <returns>A two-dimensional matrix with one row per input sequence and 1024 columns.</returns>
         Public Function EncodeBatch(values As IEnumerable(Of String)) As Double(,) Implements IFeatureProvider(Of String).EncodeBatch
             Dim list As List(Of String) = values.ToList()
             Dim result(list.Count - 1, Dimension - 1) As Double
@@ -52,6 +73,11 @@ Namespace Features
             Return result
         End Function
 
+        ''' <summary>
+        ''' Encodes a single protein sequence into a 1024-dimensional feature vector.
+        ''' </summary>
+        ''' <param name="value">The protein amino acid sequence to encode.</param>
+        ''' <returns>The 1024-dimensional feature vector.</returns>
         Public Function Encode(value As String) As Double() Implements IFeatureProvider(Of String).Encode
             Return FeatureMatrix.firstRow(EncodeBatch({value}))
         End Function

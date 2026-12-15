@@ -8,14 +8,17 @@ Imports SMRUCC.genomics.Assembly.Uniprot.XML
 Namespace Optimization
 
     ''' <summary>
-    ''' 允许发生突变的位点集合（0-based 掩码）。
+    ''' The set of positions permitted to mutate, represented as a zero-based Boolean mask.
     ''' </summary>
     ''' <remarks>
-    ''' 优先级：用户掩码 &gt; UniProt feature 黑名单 &gt; 默认全开放；
-    ''' 序列长度 &gt; 1000 时，只开放 ProtT5 实际编码的 <c>[0,500) ∪ [L-500,L)</c>。
+    ''' Priority: user mask takes precedence over the UniProt feature blacklist, which takes precedence over the default of allowing all positions.
+    ''' For sequences longer than 1000 residues, only positions actually encoded by ProtT5, the union of [0,500) and [L-500,L), remain open for mutation.
     ''' </remarks>
     Public Class MutationSiteWhitelist
 
+        ''' <summary>
+        The normalized UniProt feature types whose positions are excluded from mutation.
+        ''' </summary>
         Private Shared ReadOnly ProtectedFeatures As String() = {
             "active site",
             "binding site",
@@ -25,18 +28,34 @@ Namespace Optimization
             "short sequence motif"
         }
 
+        ''' <summary>
+        The zero-based Boolean mask where True indicates that mutation is allowed.
+        ''' </summary>
         Private ReadOnly _allowed As Boolean()
 
+        ''' <summary>
+        ''' Gets the number of positions covered by the whitelist mask.
+        ''' </summary>
         Public ReadOnly Property Length As Integer
             Get
                 Return If(_allowed Is Nothing, 0, _allowed.Length)
             End Get
         End Property
 
+        ''' <summary>
+        ''' Initializes a whitelist directly from an existing mask.
+        ''' </summary>
+        ''' <param name="allowed">The zero-based Boolean mask where <c>True</c> allows mutation.</param>
         Private Sub New(allowed As Boolean())
             _allowed = allowed
         End Sub
 
+        ''' <summary>
+        ''' Creates a whitelist that allows every position of a sequence of the given length.
+        ''' </summary>
+        ''' <param name="length">Length of the protein sequence.</param>
+        ''' <returns>A whitelist with all positions allowed.</returns>
+        ''' <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="length"/> is not positive.</exception>
         Public Shared Function All(length As Integer) As MutationSiteWhitelist
             If length <= 0 Then Throw New ArgumentOutOfRangeException(NameOf(length))
 
@@ -49,6 +68,12 @@ Namespace Optimization
             Return New MutationSiteWhitelist(allowed)
         End Function
 
+        ''' <summary>
+        ''' Creates a whitelist by cloning a user-supplied Boolean mask.
+        ''' </summary>
+        ''' <param name="mask">The zero-based Boolean mask where <c>True</c> allows mutation.</param>
+        ''' <returns>A whitelist containing a copy of <paramref name="mask"/>.</returns>
+        ''' <exception cref="ArgumentNullException">Thrown when <paramref name="mask"/> is Nothing.</exception>
         Public Shared Function FromMask(mask As Boolean()) As MutationSiteWhitelist
             If mask Is Nothing Then Throw New ArgumentNullException(NameOf(mask))
 
@@ -56,11 +81,14 @@ Namespace Optimization
         End Function
 
         ''' <summary>
-        ''' 构建白名单。
+        ''' Builds a mutation site whitelist for a protein sequence, applying optional UniProt feature annotations and a user mask.
         ''' </summary>
-        ''' <param name="length">蛋白序列长度。</param>
-        ''' <param name="uniprotXml">可选的 UniProt XML；用于屏蔽 active/binding/disulfide/glyco 等位点。</param>
-        ''' <param name="userMask">可选的用户掩码，长度必须等于序列；<c>True</c> 表示允许突变。</param>
+        ''' <param name="length">Length of the protein sequence.</param>
+        ''' <param name="uniprotXml">Optional UniProt XML file used to exclude annotated functional sites such as active, binding, disulfide, and glycosylation sites.</param>
+        ''' <param name="userMask">Optional user mask aligned with the sequence; <c>True</c> indicates that mutation is allowed.</param>
+        ''' <returns>The constructed mutation site whitelist.</returns>
+        ''' <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="length"/> is not positive.</exception>
+        ''' <exception cref="ArgumentException">Thrown when <paramref name="userMask"/> length does not match <paramref name="length"/>.</exception>
         Public Shared Function Build(length As Integer, Optional uniprotXml As String = Nothing,
                                      Optional userMask As Boolean() = Nothing) As MutationSiteWhitelist
             If length <= 0 Then Throw New ArgumentOutOfRangeException(NameOf(length))
@@ -92,13 +120,21 @@ Namespace Optimization
             Return New MutationSiteWhitelist(allowed)
         End Function
 
+        ''' <summary>
+        ''' Determines whether mutation is allowed at the specified zero-based position.
+        ''' </summary>
+        ''' <param name="index">Zero-based residue position.</param>
+        ''' <returns><c>True</c> when <paramref name="index"/> is in range and allowed; otherwise <c>False</c>.</returns>
         Public Function IsAllowed(index As Integer) As Boolean
             If index < 0 OrElse index >= Length Then Return False
 
             Return _allowed(index)
         End Function
 
-        ''' <summary>返回全部允许位点（0-based）。</summary>
+        ''' <summary>
+        ''' Returns all positions where mutation is allowed.
+        ''' </summary>
+        ''' <returns>An array of zero-based allowed positions in ascending order.</returns>
         Public Function AllowedPositions() As Integer()
             Dim result As New List(Of Integer)
 
@@ -109,6 +145,11 @@ Namespace Optimization
             Return result.ToArray()
         End Function
 
+        ''' <summary>
+        ''' Disables mutation at positions covered by protected UniProt features loaded from an XML file.
+        ''' </summary>
+        ''' <param name="allowed">The mutable-position mask to update in place.</param>
+        ''' <param name="path">Path to the UniProt XML file containing protein feature annotations.</param>
         Private Shared Sub applyUniProt(allowed As Boolean(), path As String)
             Dim document As UniProtXML = UniProtXML.Load(path)
 
@@ -150,6 +191,11 @@ Namespace Optimization
             Next
         End Sub
 
+        ''' <summary>
+        ''' Normalizes a UniProt feature type string for comparison against <see cref="ProtectedFeatures"/>.
+        ''' </summary>
+        ''' <param name="type">The raw UniProt feature type.</param>
+        ''' <returns>The normalized lowercase feature type, or an empty string when <paramref name="type"/> is Nothing.</returns>
         Private Shared Function normalize(type As String) As String
             If type Is Nothing Then Return ""
 

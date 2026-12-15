@@ -1,4 +1,4 @@
-''' <summary>
+﻿''' <summary>
 ''' # CataPro
 ''' 
 ''' Predicting enzyme kinetic parameters is a crucial task in enzyme discovery and enzyme engineering. 

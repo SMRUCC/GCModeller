@@ -5,19 +5,25 @@ Imports SMRUCC.genomics.Molecule.SMILES.Graph
 Namespace Features
 
     ''' <summary>
-    ''' 167 位 MACCS 风格指纹的本地近似实现。
+    ''' A local approximation of a 167-bit MACCS-style molecular fingerprint.
     ''' </summary>
     ''' <remarks>
-    ''' Python 版使用 RDKit 的 MACCSkeys；当前 VB.NET 代码库没有 SMARTS 引擎，
-    ''' 因此这里基于 MoleculeGraph 的原子/键/环/Morgan 秩实现确定性的 167 位结构键：
-    ''' 第 0 位恒为 0（与 RDKit 的 MACCS 位序一致），前 120 位是显式结构规则，
-    ''' 后 46 位由 Morgan 秩与 MolKey 哈希得到。它保留位宽与子结构信息，但不保证与 RDKit 位位相同。
+    ''' The Python implementation uses RDKit MACCSkeys. Because the current VB.NET codebase has no SMARTS engine, this module implements deterministic 167-bit structural keys based on MoleculeGraph atoms, bonds, rings, and Morgan ranks:
+    ''' bit 0 is always zero (matching RDKit MACCS bit ordering), the first 120 bits are explicit structural rules, and the last 46 bits are hashed from Morgan ranks and the MolKey.
+    ''' It preserves the bit width and substructure information but does not guarantee bit-for-bit equality with RDKit.
     ''' </remarks>
     Public Module MaccsFingerprint
 
+        ''' <summary>
+        ''' The fixed fingerprint dimension (167 bits).
+        ''' </summary>
         Public Const Dimension As Integer = 167
 
-        ''' <summary>计算一条 SMILES 的 167 位指纹；解析失败返回全零向量。</summary>
+        ''' <summary>
+        ''' Computes the 167-bit MACCS-style fingerprint for one SMILES string.
+        ''' </summary>
+        ''' <param name="smiles">The SMILES string to encode.</param>
+        ''' <returns>A 167-element vector of zero and one values; returns an all-zero vector when parsing fails.</returns>
         Public Function Compute(smiles As String) As Double()
             Dim bits As Double() = New Double(Dimension - 1) {}
             Dim graph As MoleculeGraph = Nothing
@@ -52,11 +58,18 @@ Namespace Features
             Return bits
         End Function
 
-        ''' <summary>结构键的名称，顺序与位号（1 起）对应。</summary>
+        ''' <summary>
+        ''' Gets the names of the structural key rules in the same order as their corresponding one-based bit positions.
+        ''' </summary>
+        ''' <returns>An array of structural rule names.</returns>
         Public Function RuleNames() As String()
             Return buildRules().Select(Function(r) r.Key).ToArray()
         End Function
 
+        ''' <summary>
+        ''' Builds the ordered list of structural rules used to populate the first 120 fingerprint bits.
+        ''' </summary>
+        ''' <returns>A list of rule name and predicate pairs capped at 120 entries.</returns>
         Private Function buildRules() As List(Of KeyValuePair(Of String, Func(Of MoleculeGraph, Boolean)))
             Dim rules As New List(Of KeyValuePair(Of String, Func(Of MoleculeGraph, Boolean)))
 
@@ -157,6 +170,12 @@ Namespace Features
             Return rules
         End Function
 
+        ''' <summary>
+        ''' Adds a structural rule to the list while enforcing the 120-rule capacity limit.
+        ''' </summary>
+        ''' <param name="rules">The rule list being built.</param>
+        ''' <param name="name">Display name of the rule.</param>
+        ''' <param name="rule">Predicate that determines whether the rule bit is set.</param>
         Private Sub add(rules As List(Of KeyValuePair(Of String, Func(Of MoleculeGraph, Boolean))),
                         name As String,
                         rule As Func(Of MoleculeGraph, Boolean))
@@ -165,18 +184,40 @@ Namespace Features
             End If
         End Sub
 
+        ''' <summary>
+        ''' Counts atoms of the specified element (case-insensitive) in a molecule graph.
+        ''' </summary>
+        ''' <param name="graph">The molecule graph to inspect.</param>
+        ''' <param name="element">The element symbol to count.</param>
+        ''' <returns>The number of matching atoms.</returns>
         Private Function countAtoms(graph As MoleculeGraph, element As String) As Integer
             Return countWhere(graph.Atoms, Function(a) String.Equals(a.Element, element, StringComparison.OrdinalIgnoreCase))
         End Function
 
+        ''' <summary>
+        ''' Counts elements of a sequence that satisfy the specified predicate.
+        ''' </summary>
+        ''' <param name="source">The source sequence.</param>
+        ''' <param name="predicate">The condition to test for each element.</param>
+        ''' <returns>The number of elements satisfying the predicate.</returns>
         Private Function countWhere(Of T)(source As IEnumerable(Of T), predicate As Func(Of T, Boolean)) As Integer
             Return Enumerable.Count(source, predicate)
         End Function
 
+        ''' <summary>
+        ''' Counts the halogen atoms (F, Cl, Br, I) in a molecule graph.
+        ''' </summary>
+        ''' <param name="graph">The molecule graph to inspect.</param>
+        ''' <returns>The total number of halogen atoms.</returns>
         Private Function Halogens(graph As MoleculeGraph) As Integer
             Return countAtoms(graph, "F") + countAtoms(graph, "Cl") + countAtoms(graph, "Br") + countAtoms(graph, "I")
         End Function
 
+        ''' <summary>
+        ''' Counts the metal atoms in a molecule graph.
+        ''' </summary>
+        ''' <param name="graph">The molecule graph to inspect.</param>
+        ''' <returns>The total number of metal atoms.</returns>
         Private Function countMetals(graph As MoleculeGraph) As Integer
             Dim metalSet As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase) From {
                 "Li", "Na", "K", "Mg", "Ca", "Al", "Fe", "Co", "Ni", "Cu", "Zn", "Ag", "Sn", "Ba", "Pt", "Au", "Hg", "Pb", "Mn", "Cr", "Mo", "Cd"
@@ -185,10 +226,22 @@ Namespace Features
             Return countWhere(graph.Atoms, Function(a) metalSet.Contains(a.Element))
         End Function
 
+        ''' <summary>
+        ''' Determines which endpoint of a bond is a carbon atom.
+        ''' </summary>
+        ''' <param name="graph">The molecule graph containing the bond.</param>
+        ''' <param name="bond">The bond to inspect.</param>
+        ''' <returns>The atom index of the carbon endpoint, preferring <c>bond.a</c> when both endpoints are carbon.</returns>
         Private Function carbonOf(graph As MoleculeGraph, bond As Bond) As Integer
             Return If(graph.Atoms(bond.a).Element = "C", bond.a, bond.b)
         End Function
 
+        ''' <summary>
+        ''' Determines whether a bond represents a carbonyl group (a double bond between carbon and oxygen).
+        ''' </summary>
+        ''' <param name="graph">The molecule graph containing the bond.</param>
+        ''' <param name="bond">The bond to inspect.</param>
+        ''' <returns><c>True</c> when the bond is a carbon-oxygen double bond.</returns>
         Private Function isCarbonyl(graph As MoleculeGraph, bond As Bond) As Boolean
             If bond.order <> 2 OrElse graph.Atoms(bond.a).Element <> "C" AndAlso graph.Atoms(bond.b).Element <> "C" Then
                 Return False
@@ -197,6 +250,14 @@ Namespace Features
             Return graph.Atoms(bond.a).Element = "O" OrElse graph.Atoms(bond.b).Element = "O"
         End Function
 
+        ''' <summary>
+        ''' Checks whether the carbonyl carbon of a bond is attached to an atom of the specified element.
+        ''' </summary>
+        ''' <param name="graph">The molecule graph containing the bond.</param>
+        ''' <param name="bond">The carbonyl bond to inspect.</param>
+        ''' <param name="element">The neighbor element symbol to search for.</param>
+        ''' <param name="requireCarbon">When <c>True</c>, the matching neighbor must itself be bonded to a carbon atom.</param>
+        ''' <returns><c>True</c> when a matching neighbor exists.</returns>
         Private Function carbonHasNeighbor(graph As MoleculeGraph, bond As Bond, element As String,
                                            Optional requireCarbon As Boolean = False) As Boolean
             Dim carbon As Integer = carbonOf(graph, bond)
@@ -216,19 +277,44 @@ Namespace Features
             Return False
         End Function
 
+        ''' <summary>
+        ''' Determines whether an atom has at least one aromatic neighbor.
+        ''' </summary>
+        ''' <param name="graph">The molecule graph to inspect.</param>
+        ''' <param name="index">Index of the atom to check.</param>
+        ''' <returns><c>True</c> when the atom is bonded to an aromatic atom.</returns>
         Private Function aromaticNeighbor(graph As MoleculeGraph, index As Integer) As Boolean
             Return graph.Neighbors(index).Any(Function(n) graph.Atoms(n.neighbor).IsAromatic)
         End Function
 
+        ''' <summary>
+        ''' Determines whether an atom has at least one aliphatic (non-aromatic) neighbor.
+        ''' </summary>
+        ''' <param name="graph">The molecule graph to inspect.</param>
+        ''' <param name="index">Index of the atom to check.</param>
+        ''' <returns><c>True</c> when the atom is bonded to an aliphatic atom.</returns>
         Private Function aliphaticNeighbor(graph As MoleculeGraph, index As Integer) As Boolean
             Return graph.Neighbors(index).Any(Function(n) Not graph.Atoms(n.neighbor).IsAromatic)
         End Function
 
+        ''' <summary>
+        ''' Determines whether the graph contains an atom of the specified element with at least the minimum degree.
+        ''' </summary>
+        ''' <param name="graph">The molecule graph to inspect.</param>
+        ''' <param name="element">The element symbol to search for.</param>
+        ''' <param name="minimumDegree">The minimum number of bonded neighbors required.</param>
+        ''' <returns><c>True</c> when a matching atom exists.</returns>
         Private Function bridgingAtom(graph As MoleculeGraph, element As String, minimumDegree As Integer) As Boolean
             Return graph.Atoms.Any(Function(a) a.Element = element AndAlso
                                             graph.Degree(graph.Atoms.IndexOf(a)) >= minimumDegree)
         End Function
 
+        ''' <summary>
+        ''' Determines whether the graph contains a ring that includes an atom of the specified element.
+        ''' </summary>
+        ''' <param name="graph">The molecule graph to inspect.</param>
+        ''' <param name="element">The element symbol to search for within rings.</param>
+        ''' <returns><c>True</c> when a ring contains the specified element.</returns>
         Private Function heteroRing(graph As MoleculeGraph, element As String) As Boolean
             Return graph.Rings().Any(Function(r) r.Atoms.Any(Function(i) graph.Atoms(i).Element = element))
         End Function

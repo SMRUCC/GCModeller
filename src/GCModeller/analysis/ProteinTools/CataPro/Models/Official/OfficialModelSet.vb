@@ -3,32 +3,67 @@ Imports Microsoft.VisualBasic.MachineLearning.PyTorch.PT
 
 Namespace Models.Official
 
-    ''' <summary>一条 CataPro 预测结果（log10 尺度）。</summary>
+    ''' <summary>
+    ''' A single CataPro prediction result on the log10 scale.
+    ''' </summary>
     Public Class OfficialPrediction
 
+        ''' <summary>
+        ''' Predicted log10 kcat value.
+        ''' </summary>
         Public Property LogKcat As Double
+        ''' <summary>
+        ''' Predicted log10 Km value.
+        ''' </summary>
         Public Property LogKm As Double
+        ''' <summary>
+        ''' Predicted log10 catalytic efficiency (kcat/Km) value.
+        ''' </summary>
         Public Property LogActivity As Double
 
     End Class
 
     ''' <summary>
-    ''' CataPro 官方 10 折模型集合：每折包含独立的 kcat / Km / activity 权重。
+    ''' The official ten-fold CataPro model set, where each fold contains independent kcat, Km, and activity weights.
     ''' </summary>
     Public Class OfficialModelSet
 
+        ''' <summary>
+        ''' The weights of one CataPro fold.
+        ''' </summary>
         Public Class Fold
 
+            ''' <summary>
+            ''' Zero-based fold index (0 to 9).
+            ''' </summary>
             Public Property Index As Integer
+            ''' <summary>
+            ''' The kcat prediction head of this fold.
+            ''' </summary>
             Public Property Kcat As OfficialKineticHead
+            ''' <summary>
+            ''' The Km prediction head of this fold.
+            ''' </summary>
             Public Property Km As OfficialKineticHead
+            ''' <summary>
+            ''' The activity correction head of this fold.
+            ''' </summary>
             Public Property Activity As OfficialActivityHead
 
         End Class
 
+        ''' <summary>
+        ''' The loaded fold models in ascending fold index order.
+        ''' </summary>
         Public Property Folds As New List(Of Fold)
 
-        ''' <summary>从 <c>models</c> 目录加载全部可用折（缺少某折时自动跳过）。</summary>
+        ''' <summary>
+        ''' Loads all available folds from a <c>models</c> directory, skipping any fold with missing files.
+        ''' </summary>
+        ''' <param name="modelRoot">Root directory containing <c>kcat_models</c>, <c>Km_models</c>, and <c>act_models</c> directories.</param>
+        ''' <returns>An <see cref="OfficialModelSet"/> containing all complete folds.</returns>
+        ''' <exception cref="DirectoryNotFoundException">Thrown when <paramref name="modelRoot"/> does not exist.</exception>
+        ''' <exception cref="InvalidOperationException">Thrown when no complete fold models are found.</exception>
         Public Shared Function Load(modelRoot As String) As OfficialModelSet
             If Not Directory.Exists(modelRoot) Then
                 Throw New DirectoryNotFoundException("CataPro 模型目录不存在：" & modelRoot)
@@ -67,7 +102,12 @@ Namespace Models.Official
             Return result
         End Function
 
-        ''' <summary>对一条 1959 维特征做 10 折集成。</summary>
+        ''' <summary>
+        ''' Performs a ten-fold ensemble prediction for one 1959-dimensional feature vector by averaging all loaded folds.
+        ''' </summary>
+        ''' <param name="features">The 1959-dimensional feature vector to evaluate.</param>
+        ''' <returns>An <see cref="OfficialPrediction"/> containing the averaged log10 kinetic predictions.</returns>
+        ''' <exception cref="InvalidOperationException">Thrown when no fold models are loaded.</exception>
         Public Function Predict(features As Double()) As OfficialPrediction
             If Folds.Count = 0 Then Throw New InvalidOperationException("模型集合为空")
 

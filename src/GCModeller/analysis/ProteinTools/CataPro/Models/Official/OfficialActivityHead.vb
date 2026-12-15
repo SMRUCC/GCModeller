@@ -6,32 +6,71 @@ Imports Microsoft.VisualBasic.MachineLearning.Transformer
 Namespace Models.Official
 
     ''' <summary>
-    ''' CataPro 官方 <c>kcat/Km</c> 校正头：嵌套的 kcat/Km 预测 + 特征注意力校正。
+    ''' The official CataPro <c>kcat/Km</c> correction head: a nested kcat/Km ratio prediction plus feature-attention correction.
     ''' </summary>
     ''' <remarks>
-    ''' <c>activity = (kcat - Km) × (1 - α) + correction × α</c>，官方默认 <c>α = 0.4</c>。
-    ''' 嵌套的 <c>kcat_model</c> / <c>Km_model</c> 权重来自 act 文件本身，而不是另外两个折文件。
+    ''' The prediction is <c>activity = (kcat - Km) * (1 - alpha) + correction * alpha</c>, with the official default <c>alpha = 0.4</c>.
+    ''' The nested <c>kcat_model</c> and <c>Km_model</c> weights come from the activity weights file itself rather than from the separate kcat and Km fold files.
     ''' </remarks>
     Public Class OfficialActivityHead
 
+        ''' <summary>
+        ''' The blending weight of the attention correction term; defaults to 0.4.
+        ''' </summary>
         Public Property Alpha As Double = 0.4
 
+        ''' <summary>
+        ''' The nested kinetic head used to predict kcat inside the activity model.
+        ''' </summary>
         Public Property KcatModel As OfficialKineticHead
+        ''' <summary>
+        ''' The nested kinetic head used to predict Km inside the activity model.
+        ''' </summary>
         Public Property KmModel As OfficialKineticHead
 
+        ''' <summary>
+        ''' The batch normalization layers applied to the 1024-dimensional protein embedding.
+        ''' </summary>
         Public Property ProtNorm As BatchNorm1d
+        ''' <summary>
+        ''' The batch normalization layers applied to the 768-dimensional molecule embedding.
+        ''' </summary>
         Public Property Molt5Norm As BatchNorm1d
+        ''' <summary>
+        ''' The batch normalization layer applied to the 256-dimensional decoder hidden state.
+        ''' </summary>
         Public Property HiddenNorm As BatchNorm1d
 
+        ''' <summary>
+        ''' The decoder hidden layer weight matrix at <c>decoder.0.weight</c>.
+        ''' </summary>
         Public Property HiddenWeight As Double()
+        ''' <summary>
+        ''' The decoder hidden layer bias vector at <c>decoder.0.bias</c>.
+        ''' </summary>
         Public Property HiddenBias As Double()
 
+        ''' <summary>
+        ''' The attention projection weight matrix at <c>attn.0.weight</c>.
+        ''' </summary>
         Public Property AttnWeight As Double()
+        ''' <summary>
+        ''' The attention projection bias vector at <c>attn.0.bias</c>.
+        ''' </summary>
         Public Property AttnBias As Double()
 
+        ''' <summary>
+        ''' The output layer weight matrix at <c>out.weight</c>.
+        ''' </summary>
         Public Property OutputWeight As Double()
+        ''' <summary>
+        ''' The output layer bias vector at <c>out.bias</c>.
+        ''' </summary>
         Public Property OutputBias As Double()
 
+        ''' <summary>
+        ''' Initializes an empty activity head with uninitialized normalization layers and nested kinetic heads.
+        ''' </summary>
         Public Sub New()
             KcatModel = New OfficialKineticHead()
             KmModel = New OfficialKineticHead()
@@ -41,6 +80,10 @@ Namespace Models.Official
             HiddenNorm = New BatchNorm1d(256)
         End Sub
 
+        ''' <summary>
+        ''' Loads all nested kinetic weights, normalization parameters, attention parameters, and output parameters from a state dictionary.
+        ''' </summary>
+        ''' <param name="weights">The state dictionary of the official activity model.</param>
         Public Sub LoadFrom(weights As IDictionary(Of String, Tensor))
             KcatModel.LoadFrom(weights, "kcat_model.")
             KmModel.LoadFrom(weights, "Km_model.")
@@ -57,6 +100,11 @@ Namespace Models.Official
             OutputBias = OfficialKineticHead.read(weights, "out.bias", 1)
         End Sub
 
+        ''' <summary>
+        ''' Predicts log10(kcat/Km) for one 1959-dimensional feature vector using the nested heads and attention correction.
+        ''' </summary>
+        ''' <param name="features">The 1959-dimensional feature vector.</param>
+        ''' <returns>The predicted log10 catalytic efficiency value.</returns>
         Public Function Predict(features As Double()) As Double
             Dim predKcat = KcatModel.Predict(features)
             Dim predKm = KmModel.Predict(features)
@@ -111,6 +159,10 @@ Namespace Models.Official
             Return ratio * (1.0 - Alpha) + corrected * Alpha
         End Function
 
+        ''' <summary>
+        ''' Applies a numerically stable softmax transformation in place.
+        ''' </summary>
+        ''' <param name="values">The score vector to normalize.</param>
         Private Shared Sub softmax(values As Double())
             Dim max As Double = Double.NegativeInfinity
 

@@ -5,14 +5,31 @@
 
 Namespace Optimization
 
-    ''' <summary>相对野生型的一个残基替换。</summary>
+    ''' <summary>
+    ''' A single residue substitution relative to the wild-type sequence.
+    ''' </summary>
     Public Class ResidueMutation
 
-        ''' <summary>1-based 位点。</summary>
+        ''' <summary>
+        ''' Gets the one-based residue position.
+        ''' </summary>
         Public ReadOnly Property Position As Integer
+        ''' <summary>
+        ''' Gets the wild-type residue at <see cref="Position"/>.
+        ''' </summary>
         Public ReadOnly Property FromResidue As Char
+        ''' <summary>
+        ''' Gets the substituted residue at <see cref="Position"/>.
+        ''' </summary>
         Public ReadOnly Property ToResidue As Char
 
+        ''' <summary>
+        ''' Initializes a new residue mutation record.
+        ''' </summary>
+        ''' <param name="position">One-based residue position; must be positive.</param>
+        ''' <param name="fromResidue">Wild-type residue.</param>
+        ''' <param name="toResidue">Substituted residue.</param>
+        ''' <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="position"/> is not positive.</exception>
         Public Sub New(position As Integer, fromResidue As Char, toResidue As Char)
             If position <= 0 Then Throw New ArgumentOutOfRangeException(NameOf(position))
 
@@ -21,11 +38,22 @@ Namespace Optimization
             Me.ToResidue = toResidue
         End Sub
 
+        ''' <summary>
+        ''' Formats the mutation in standard notation as <c>FromResiduePositionToResidue</c>, for example <c>A10V</c>.
+        ''' </summary>
+        ''' <returns>The formatted mutation string.</returns>
         Public Overrides Function ToString() As String
             Return $"{FromResidue}{Position}{ToResidue}"
         End Function
 
-        ''' <summary>比较野生型与当前序列，返回所有差异位点（1-based）。</summary>
+        ''' <summary>
+        ''' Compares a wild-type sequence and a variant sequence and returns all differing positions.
+        ''' </summary>
+        ''' <param name="wildType">The wild-type amino acid sequence.</param>
+        ''' <param name="sequence">The variant amino acid sequence; must have the same length as <paramref name="wildType"/>.</param>
+        ''' <returns>An array of mutations with one-based positions, in ascending position order.</returns>
+        ''' <exception cref="ArgumentNullException">Thrown when either sequence is Nothing.</exception>
+        ''' <exception cref="ArgumentException">Thrown when the two sequences have different lengths.</exception>
         Public Shared Function Diff(wildType As String, sequence As String) As ResidueMutation()
             If wildType Is Nothing Then Throw New ArgumentNullException(NameOf(wildType))
             If sequence Is Nothing Then Throw New ArgumentNullException(NameOf(sequence))

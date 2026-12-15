@@ -10,35 +10,59 @@ Imports Microsoft.VisualBasic.MachineLearning.Darwinism.Models
 Namespace Optimization
 
     ''' <summary>
-    ''' 以蛋白序列为基因组的不可变染色体。
+    ''' An immutable chromosome whose genome is a protein amino acid sequence.
     ''' </summary>
     ''' <remarks>
     ''' <para>
-    ''' <see cref="Identity"/> 必须是完整序列：NSGA-II 的 <c>ObjectivePool</c> 用它作为缓存键，
-    ''' 如果不同序列共用同一个 id，就会读到错误的适应度。
+    ''' <see cref="Identity"/> must be the full sequence because NSGA-II uses it as the cache key for <c>ObjectivePool</c>; if distinct sequences share an identifier, incorrect fitness values would be read.
     ''' </para>
     ''' <para>
-    ''' <see cref="Mutate()"/> 与 <see cref="Crossover(ProteinChromosome)"/> 都返回新对象；
-    ''' 引擎会保留父代并复用其缓存，原地修改会破坏整个搜索过程。
+    ''' <see cref="Mutate()"/> and <see cref="Crossover(ProteinChromosome)"/> both return new objects; the engine retains parents and reuses their cache, so in-place modification would break the search.
     ''' </para>
     ''' </remarks>
     Public Class ProteinChromosome : Implements Chromosome(Of ProteinChromosome)
 
+        ''' <summary>
+        ''' Gets the current normalized (trimmed, uppercase) protein sequence.
+        ''' </summary>
         Public ReadOnly Property Sequence As String
+        ''' <summary>
+        ''' Gets the normalized wild-type protein sequence.
+        ''' </summary>
         Public ReadOnly Property WildType As String
+        ''' <summary>
+        ''' Gets the mutation policy applied when mutating this chromosome.
+        ''' </summary>
         Public ReadOnly Property Policy As MutationPolicy
 
+        ''' <summary>
+        ''' Gets or sets the mutation rate associated with this chromosome.
+        ''' </summary>
         Public Property MutationRate As Double Implements Chromosome(Of ProteinChromosome).MutationRate
 
+        ''' <summary>
+        ''' Gets the chromosome identity, which is the current sequence.
+        ''' </summary>
         Public ReadOnly Property Identity As String Implements IReadOnlyId.Identity
             Get
                 Return Sequence
             End Get
         End Property
 
-        ''' <summary>相对野生型的突变位点。</summary>
+        ''' <summary>
+        ''' Gets the residue mutations of this chromosome relative to the wild type.
+        ''' </summary>
         Public ReadOnly Property Mutations As ResidueMutation()
 
+        ''' <summary>
+        ''' Initializes a new chromosome from a sequence, its wild-type reference, and an optional mutation policy.
+        ''' </summary>
+        ''' <param name="sequence">The amino acid sequence of this chromosome.</param>
+        ''' <param name="wildType">The wild-type reference sequence; must have the same length as <paramref name="sequence"/>.</param>
+        ''' <param name="policy">Optional mutation policy; defaults to a policy that allows all positions.</param>
+        ''' <param name="mutationRate">Mutation rate associated with the chromosome; defaults to 0.01.</param>
+        ''' <exception cref="ArgumentException">Thrown when either sequence is empty or their lengths differ.</exception>
+        ''' <remarks>If recombination produces more mutations than the policy allows, excess mutations beyond the policy limit are reverted to the wild-type residues.</remarks>
         Public Sub New(sequence As String, wildType As String,
                        Optional policy As MutationPolicy = Nothing,
                        Optional mutationRate As Double = 0.01)
@@ -76,11 +100,21 @@ Namespace Optimization
             Me.Mutations = mutations
         End Sub
 
-        ''' <summary>使用当前策略与 <see cref="Random.Shared"/> 产生一个突变体。</summary>
+        ''' <summary>
+        ''' Produces a mutant chromosome using the current policy and <see cref="Random.Shared"/>.
+        ''' </summary>
+        ''' <returns>A new mutated chromosome.</returns>
         Public Function Mutate() As ProteinChromosome Implements Chromosome(Of ProteinChromosome).Mutate
             Return Mutate(Policy, Random.Shared)
         End Function
 
+        ''' <summary>
+        ''' Produces a mutant chromosome using the specified policy and random number generator.
+        ''' </summary>
+        ''' <param name="policy">The mutation policy to apply.</param>
+        ''' <param name="rnd">The random number generator used for mutation.</param>
+        ''' <returns>A new mutated chromosome.</returns>
+        ''' <exception cref="ArgumentNullException">Thrown when <paramref name="policy"/> is Nothing.</exception>
         Public Function Mutate(policy As MutationPolicy, rnd As Random) As ProteinChromosome
             If policy Is Nothing Then Throw New ArgumentNullException(NameOf(policy))
 
@@ -89,13 +123,24 @@ Namespace Optimization
             Return New ProteinChromosome(child, WildType, policy, MutationRate)
         End Function
 
+        ''' <summary>
+        ''' Crosses this chromosome with another using the current policy and <see cref="Random.Shared"/>.
+        ''' </summary>
+        ''' <param name="another">The other parent chromosome.</param>
+        ''' <returns>The offspring chromosomes; empty when no valid crossover can be performed.</returns>
         Public Function Crossover(another As ProteinChromosome) As IEnumerable(Of ProteinChromosome) Implements Chromosome(Of ProteinChromosome).Crossover
             Return Crossover(another, Policy, Random.Shared)
         End Function
 
         ''' <summary>
-        ''' 等长序列的单点/两点交叉；父代相同或无可用切点时返回空。
+        ''' Performs a single-point or two-point crossover between equal-length sequences.
         ''' </summary>
+        ''' <param name="another">The other parent chromosome.</param>
+        ''' <param name="policy">The mutation policy inherited by the offspring.</param>
+        ''' <param name="rnd">The random number generator used to select crossover points.</param>
+        ''' <returns>Two offspring chromosomes, or an empty sequence when the parents are identical or are too short for a valid cut.</returns>
+        ''' <exception cref="ArgumentNullException">Thrown when <paramref name="another"/> or <paramref name="policy"/> is Nothing.</exception>
+        ''' <exception cref="ArgumentException">Thrown when the parent sequences have different lengths.</exception>
         Public Function Crossover(another As ProteinChromosome, policy As MutationPolicy,
                                   rnd As Random) As IEnumerable(Of ProteinChromosome)
             If another Is Nothing Then Throw New ArgumentNullException(NameOf(another))
@@ -125,13 +170,21 @@ Namespace Optimization
             }
         End Function
 
-        ''' <summary>以 <c>序列 + 突变列表</c> 的形式返回，便于报告。</summary>
+        ''' <summary>
+        ''' Returns the sequence followed by its mutation list for reporting.
+        ''' </summary>
+        ''' <returns>The sequence with a bracketed mutation list, or just the sequence when there are no mutations.</returns>
         Public Overrides Function ToString() As String
             If Mutations.Length = 0 Then Return Sequence
 
             Return $"{Sequence} [{String.Join(", ", Mutations.Select(Function(m) m.ToString()))}]"
         End Function
 
+        ''' <summary>
+        ''' Normalizes a sequence by trimming whitespace and converting it to uppercase.
+        ''' </summary>
+        ''' <param name="sequence">The sequence to normalize.</param>
+        ''' <returns>The trimmed uppercase sequence.</returns>
         Private Shared Function normalize(sequence As String) As String
             Return sequence.Trim().ToUpperInvariant()
         End Function

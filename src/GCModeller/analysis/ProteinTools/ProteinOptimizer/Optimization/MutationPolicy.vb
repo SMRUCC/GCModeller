@@ -9,27 +9,49 @@ Imports std = System.Math
 Namespace Optimization
 
     ''' <summary>
-    ''' BLOSUM62 偏置的残基突变策略：每个个体产生 1–3 个位点突变。
+    ''' A BLOSUM62-biased residue mutation policy that introduces 1 to 3 point mutations per individual.
     ''' </summary>
     Public Class MutationPolicy
 
+        ''' <summary>
+        ''' The canonical 20 amino acid alphabet used for substitution sampling.
+        ''' </summary>
         Friend Const Std20 As String = "ARNDCQEGHILKMFPSTWYV"
 
-        ''' <summary>最少突变位点数。</summary>
+        ''' <summary>
+        ''' Minimum number of mutation sites per mutated sequence; defaults to 1.
+        ''' </summary>
         Public Property MinMutations As Integer = 1
 
-        ''' <summary>最多突变位点数。</summary>
+        ''' <summary>
+        ''' Maximum number of mutation sites per mutated sequence; defaults to 3.
+        ''' </summary>
         Public Property MaxMutations As Integer = 3
 
         ''' <summary>
-        ''' BLOSUM 分数的温度；值越大越接近均匀随机，值越小越保守。
+        ''' Temperature applied to BLOSUM scores; larger values approach uniform random substitutions, while smaller values are more conservative.
         ''' </summary>
         Public Property Temperature As Double = 1.0
 
+        ''' <summary>
+        ''' Gets the mutation site whitelist restricting which positions may be mutated.
+        ''' </summary>
         Public ReadOnly Property Whitelist As MutationSiteWhitelist
 
+        ''' <summary>
+        The BLOSUM62 substitution score matrix used to weight residue replacements.
+        ''' </summary>
         Private ReadOnly _matrix As Blosum
 
+        ''' <summary>
+        ''' Initializes a new mutation policy with the specified site whitelist and mutation bounds.
+        ''' </summary>
+        ''' <param name="whitelist">The whitelist of positions allowed to mutate.</param>
+        ''' <param name="minMutations">Minimum number of mutated positions; defaults to 1.</param>
+        ''' <param name="maxMutations">Maximum number of mutated positions; defaults to 3.</param>
+        ''' <param name="temperature">Temperature applied to BLOSUM62 substitution scores; defaults to 1.0.</param>
+        ''' <exception cref="ArgumentNullException">Thrown when <paramref name="whitelist"/> is Nothing.</exception>
+        ''' <exception cref="ArgumentOutOfRangeException">Thrown when the mutation bounds or temperature are invalid.</exception>
         Public Sub New(whitelist As MutationSiteWhitelist,
                        Optional minMutations As Integer = 1,
                        Optional maxMutations As Integer = 3,
@@ -46,7 +68,12 @@ Namespace Optimization
             _matrix = Blosum.FromInnerBlosum62()
         End Sub
 
-        ''' <summary>对序列应用一次多点突变，返回新序列。</summary>
+        ''' <summary>
+        ''' Applies one multi-point mutation event to a sequence and returns the mutated sequence.
+        ''' </summary>
+        ''' <param name="sequence">The parent amino acid sequence.</param>
+        ''' <param name="rnd">The random number generator used for site and residue selection.</param>
+        ''' <returns>The mutated sequence, or the original sequence when it is empty or has no mutable positions.</returns>
         Public Function Apply(sequence As String, rnd As Random) As String
             If String.IsNullOrEmpty(sequence) Then Return sequence
 
@@ -93,7 +120,12 @@ Namespace Optimization
             Return New String(buffer)
         End Function
 
-        ''' <summary>按 BLOSUM62 权重抽取一个替换残基。</summary>
+        ''' <summary>
+        ''' Samples a replacement residue for the original residue using BLOSUM62 weights and the configured temperature.
+        ''' </summary>
+        ''' <param name="original">The original amino acid residue.</param>
+        ''' <param name="rnd">The random number generator used to sample the substitution.</param>
+        ''' <returns>The sampled replacement residue, which differs from <paramref name="original"/> when any candidate is available.</returns>
         Public Function ChooseSubstitution(original As Char, rnd As Random) As Char
             Dim candidates As New List(Of Char)(19)
             Dim weights As New List(Of Double)(19)

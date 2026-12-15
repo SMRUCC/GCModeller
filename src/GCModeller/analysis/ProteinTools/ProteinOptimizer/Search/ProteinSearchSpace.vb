@@ -10,13 +10,30 @@ Imports SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Optimization
 
 Namespace Search
 
-    ''' <summary>蛋白序列的通用搜索空间，供优化库的各算法复用。</summary>
+    ''' <summary>
+    ''' A generic protein sequence search space reused by multiple algorithms in the optimization library.
+    ''' </summary>
     Public Class ProteinSearchSpace : Implements ISearchSpace(Of ProteinChromosome)
 
+        ''' <summary>
+        ''' Gets the wild-type chromosome used as the center of the search space.
+        ''' </summary>
         Public ReadOnly Property WildType As ProteinChromosome
+        ''' <summary>
+        ''' Gets the mutation policy governing valid mutations in the search space.
+        ''' </summary>
         Public ReadOnly Property Policy As MutationPolicy
+        ''' <summary>
+        ''' Gets the maximum neighborhood size used when enumerating neighboring variants.
+        ''' </summary>
         Public ReadOnly Property MaxNeighborhood As Integer
 
+        ''' <summary>
+        ''' Initializes a new protein search space around a wild-type chromosome and mutation policy.
+        ''' </summary>
+        ''' <param name="wildType">The wild-type chromosome defining the starting sequence.</param>
+        ''' <param name="policy">The mutation policy applied by all search operators.</param>
+        ''' <param name="maxNeighborhood">Maximum neighborhood size; defaults to 400.</param>
         Public Sub New(wildType As ProteinChromosome, policy As MutationPolicy,
                        Optional maxNeighborhood As Integer = 400)
             Me.WildType = wildType
@@ -24,19 +41,43 @@ Namespace Search
             Me.MaxNeighborhood = maxNeighborhood
         End Sub
 
+        ''' <summary>
+        ''' Samples a random mutant chromosome from the wild type.
+        ''' </summary>
+        ''' <param name="rnd">The random number generator used for sampling.</param>
+        ''' <returns>A new candidate chromosome.</returns>
         Public Function Sample(rnd As Random) As ProteinChromosome Implements ISearchSpace(Of ProteinChromosome).Sample
             Return WildType.Mutate(Policy, rnd)
         End Function
 
+        ''' <summary>
+        ''' Mutates a solution to produce a neighboring candidate.
+        ''' </summary>
+        ''' <param name="solution">The parent chromosome to mutate.</param>
+        ''' <param name="rnd">The random number generator used for mutation.</param>
+        ''' <returns>A new mutated chromosome.</returns>
         Public Function Mutate(solution As ProteinChromosome, rnd As Random) As ProteinChromosome Implements ISearchSpace(Of ProteinChromosome).Mutate
             Return solution.Mutate(Policy, rnd)
         End Function
 
+        ''' <summary>
+        ''' Recombines two chromosomes using the search space mutation policy.
+        ''' </summary>
+        ''' <param name="a">The first parent chromosome.</param>
+        ''' <param name="b">The second parent chromosome.</param>
+        ''' <param name="rnd">The random number generator used to select crossover points.</param>
+        ''' <returns>The offspring chromosomes; may be empty when crossover is not applicable.</returns>
         Public Function Crossover(a As ProteinChromosome, b As ProteinChromosome,
                                   rnd As Random) As IEnumerable(Of ProteinChromosome) Implements ISearchSpace(Of ProteinChromosome).Crossover
             Return a.Crossover(b, Policy, rnd)
         End Function
 
+        ''' <summary>
+        ''' Generates eight random mutant neighbors of the specified solution.
+        ''' </summary>
+        ''' <param name="solution">The chromosome whose neighbors are generated.</param>
+        ''' <param name="rnd">The random number generator used for mutation.</param>
+        ''' <returns>A collection of neighboring chromosomes.</returns>
         Public Function Neighbors(solution As ProteinChromosome, rnd As Random) As IEnumerable(Of ProteinChromosome) Implements ISearchSpace(Of ProteinChromosome).Neighbors
             Dim result As New List(Of ProteinChromosome)
 
@@ -47,6 +88,11 @@ Namespace Search
             Return result
         End Function
 
+        ''' <summary>
+        ''' Enumerates a deterministic neighborhood by substituting each allowed site with the other canonical amino acids, limited by <see cref="MaxNeighborhood"/>.
+        ''' </summary>
+        ''' <param name="solution">The chromosome whose neighborhood is enumerated.</param>
+        ''' <returns>A collection of single-residue variant chromosomes.</returns>
         Public Function EnumerateNeighborhood(solution As ProteinChromosome) As IEnumerable(Of ProteinChromosome) Implements ISearchSpace(Of ProteinChromosome).EnumerateNeighborhood
             Dim result As New List(Of ProteinChromosome)
             Dim sequence As String = solution.Sequence
@@ -71,14 +117,30 @@ Namespace Search
 
     End Class
 
-    ''' <summary>廉价的序列描述子，供 GP/BO 做代理输入。</summary>
+    ''' <summary>
+    ''' A cheap sequence descriptor used as surrogate model input for genetic programming and Bayesian optimization.
+    ''' </summary>
     Public Class ProteinFeaturizer
 
+        ''' <summary>
+        ''' Gets the wild-type chromosome providing the reference sequence and mutation limits.
+        ''' </summary>
         Public ReadOnly Property WildType As ProteinChromosome
+        ''' <summary>
+        ''' Gets the maximum number of mutations per chromosome used to normalize mutation counts.
+        ''' </summary>
         Public ReadOnly Property MaxMutations As Integer
 
+        ''' <summary>
+        The optional ProteinGrid encoder used when grid-based features are requested.
+        ''' </summary>
         Private ReadOnly _grid As ProteinGridEnzymeProvider
 
+        ''' <summary>
+        ''' Initializes a new featurizer for chromosomes in the given search region.
+        ''' </summary>
+        ''' <param name="wildType">The wild-type chromosome.</param>
+        ''' <param name="useGrid">When <c>True</c>, features are generated with the ProteinGrid encoder instead of the 16-dimensional mutation descriptor.</param>
         Public Sub New(wildType As ProteinChromosome, Optional useGrid As Boolean = False)
             Me.WildType = wildType
             Me.MaxMutations = Math.Max(1, wildType.Policy.MaxMutations)
@@ -86,6 +148,11 @@ Namespace Search
             If useGrid Then _grid = New ProteinGridEnzymeProvider()
         End Sub
 
+        ''' <summary>
+        ''' Computes a feature vector for a candidate chromosome.
+        ''' </summary>
+        ''' <param name="solution">The chromosome to featurize.</param>
+        ''' <returns>A 1024-dimensional ProteinGrid embedding when grid mode is enabled, otherwise a 16-dimensional mutation descriptor vector.</returns>
         Public Function Featurize(solution As ProteinChromosome) As Double()
             If _grid IsNot Nothing Then Return _grid.Encode(solution.Sequence)
 
@@ -113,21 +180,41 @@ Namespace Search
             Return features
         End Function
 
+        ''' <summary>
+        ''' Determines whether a residue belongs to the hydrophobic group AILMFWV.
+        ''' </summary>
+        ''' <param name="residue">The amino acid residue to classify.</param>
+        ''' <returns><c>True</c> when the residue is treated as hydrophobic.</returns>
         Private Shared Function isHydrophobic(residue As Char) As Boolean
             Return "AILMFWV".IndexOf(residue) >= 0
         End Function
 
     End Class
 
-    ''' <summary>候选池生成：随机多点突变 + 交叉。</summary>
+    ''' <summary>
+    ''' Generates a candidate pool from random multi-point mutants and recombined offspring.
+    ''' </summary>
     Public Class ProteinCandidateGenerator
 
+        ''' <summary>
+        ''' Gets the search space used to sample and recombine candidates.
+        ''' </summary>
         Public ReadOnly Property Space As ProteinSearchSpace
 
+        ''' <summary>
+        ''' Initializes a new candidate generator over the specified search space.
+        ''' </summary>
+        ''' <param name="space">The protein search space providing sampling and crossover operations.</param>
         Public Sub New(space As ProteinSearchSpace)
             Me.Space = space
         End Sub
 
+        ''' <summary>
+        ''' Builds a pool of the requested size containing the wild type, distinct random mutants, and recombinant offspring.
+        ''' </summary>
+        ''' <param name="count">The desired number of candidates in the pool.</param>
+        ''' <param name="rnd">The random number generator used for sampling and crossover.</param>
+        ''' <returns>A list of distinct candidate chromosomes starting with the wild type.</returns>
         Public Function BuildPool(count As Integer, rnd As Random) As List(Of ProteinChromosome)
             Dim result As New List(Of ProteinChromosome)
             Dim seen As New HashSet(Of String)(StringComparer.Ordinal)
@@ -167,19 +254,47 @@ Namespace Search
     End Class
 
     ''' <summary>
-    ''' EDA 的蛋白分布模型：位点选择概率 + 每位点残基条件概率 + 突变数分布。
+    ''' The protein distribution model used by the EDA algorithm: site selection probabilities, per-site conditional residue probabilities, and a mutation-count distribution.
     ''' </summary>
     Public Class ProteinMutationDistribution : Implements IDistributionModel(Of ProteinChromosome)
 
+        ''' <summary>
+        The search space defining the wild type and mutation policy.
+        ''' </summary>
         Private ReadOnly _space As ProteinSearchSpace
+        ''' <summary>
+        The wild-type chromosome used as the mutation template.
+        ''' </summary>
         Private ReadOnly _wild As ProteinChromosome
+        ''' <summary>
+        The mutation policy applied to sampled variants.
+        ''' </summary>
         Private ReadOnly _policy As MutationPolicy
+        ''' <summary>
+        The zero-based positions that are allowed to mutate.
+        ''' </summary>
         Private ReadOnly _sites As Integer()
+        ''' <summary>
+        The normalized probability weights for selecting each mutable site.
+        ''' </summary>
         Private ReadOnly _siteWeight As Double()
+        ''' <summary>
+        The per-site normalized probability weights for choosing each replacement residue.
+        ''' </summary>
         Private ReadOnly _residueWeight As Double()()
+        ''' <summary>
+        The normalized probability weights for the number of mutations per variant.
+        ''' </summary>
         Private ReadOnly _countWeight As Double()
+        ''' <summary>
+        The maximum number of mutations modeled by the distribution.
+        ''' </summary>
         Private ReadOnly _maxMutations As Integer
 
+        ''' <summary>
+        ''' Initializes a uniform mutation distribution over the allowed sites and residues of a search space.
+        ''' </summary>
+        ''' <param name="space">The protein search space defining the wild type, policy, and mutable sites.</param>
         Public Sub New(space As ProteinSearchSpace)
             _space = space
             _wild = space.WildType
@@ -195,6 +310,10 @@ Namespace Search
             Next
         End Sub
 
+        ''' <summary>
+        ''' Updates the site, residue, and mutation-count distributions from a set of elite chromosomes.
+        ''' </summary>
+        ''' <param name="elites">The elite chromosomes observed in the current generation; ignored when Nothing or empty.</param>
         Public Sub Fit(elites As IReadOnlyList(Of ProteinChromosome)) Implements IDistributionModel(Of ProteinChromosome).Fit
             If elites Is Nothing OrElse elites.Count = 0 Then Return
 
@@ -234,6 +353,12 @@ Namespace Search
             Call normalize(_countWeight)
         End Sub
 
+        ''' <summary>
+        ''' Samples a number of mutant chromosomes from the learned mutation distribution.
+        ''' </summary>
+        ''' <param name="rnd">The random number generator used for sampling.</param>
+        ''' <param name="count">The number of chromosomes to generate.</param>
+        ''' <returns>A collection of newly sampled mutant chromosomes.</returns>
         Public Function Sample(rnd As Random, count As Integer) As IEnumerable(Of ProteinChromosome) Implements IDistributionModel(Of ProteinChromosome).Sample
             Dim result As New List(Of ProteinChromosome)
 
@@ -264,6 +389,13 @@ Namespace Search
             Return result
         End Function
 
+        ''' <summary>
+        ''' Chooses a substitution residue for a site using the learned residue distribution, excluding the original residue.
+        ''' </summary>
+        ''' <param name="site">Zero-based index into the mutable site array.</param>
+        ''' <param name="original">The original residue at the site.</param>
+        ''' <param name="rnd">The random number generator used for sampling.</param>
+        ''' <returns>The sampled residue, falling back to <see cref="MutationPolicy.ChooseSubstitution"/> when learned weights are unavailable.</returns>
         Private Function chooseResidue(site As Integer, original As Char, rnd As Random) As Char
             Dim weights As Double() = DirectCast(_residueWeight(site).Clone, Double())
             Dim originalIndex As Integer = MutationPolicy.Std20.IndexOf(original)
@@ -279,6 +411,12 @@ Namespace Search
             Return MutationPolicy.Std20(index)
         End Function
 
+        ''' <summary>
+        ''' Samples a zero-based index from a discrete weight vector by inverse cumulative probability.
+        ''' </summary>
+        ''' <param name="weights">The non-negative weight vector.</param>
+        ''' <param name="rnd">The random number generator used for sampling.</param>
+        ''' <returns>The sampled index, or -1 when the total weight is not positive.</returns>
         Private Shared Function sampleIndex(weights As Double(), rnd As Random) As Integer
             Dim total As Double = weights.Sum()
 
@@ -295,6 +433,10 @@ Namespace Search
             Return weights.Length - 1
         End Function
 
+        ''' <summary>
+        ''' Normalizes a weight vector in place to sum to one, or assigns a uniform distribution when the total weight is not positive.
+        ''' </summary>
+        ''' <param name="weights">The weight vector to normalize.</param>
         Private Shared Sub normalize(weights As Double())
             Dim total As Double = weights.Sum()
 

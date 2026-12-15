@@ -5,32 +5,59 @@
 
 Namespace Optimization
 
-    ''' <summary>蛋白序列优化器的运行参数。</summary>
+    ''' <summary>
+    ''' The runtime parameters of the protein sequence optimizer.
+    ''' </summary>
     Public Class ProteinOptimizerOptions
 
-        ''' <summary>种群大小（建议 6–16）。</summary>
+        ''' <summary>
+        ''' Population size (6 to 16 is recommended); defaults to 8.
+        ''' </summary>
         Public Property PopulationSize As Integer = 8
 
-        ''' <summary>最大进化代数。</summary>
+        ''' <summary>
+        ''' Maximum number of evolution generations; defaults to 5.
+        ''' </summary>
         public Property Generations As Integer = 5
 
-        ''' <summary>最大唯一 CataPro 评估次数（预算停止）。</summary>
+        ''' <summary>
+        ''' Maximum number of unique CataPro evaluations before stopping; defaults to 200.
+        ''' </summary>
         Public Property MaxEvaluations As Integer = 200
 
-        ''' <summary>连续多少代 Pareto 前沿无变化后停止。</summary>
+        ''' <summary>
+        ''' Number of consecutive generations without Pareto front change before stopping; defaults to 3.
+        ''' </summary>
         Public Property StagnationGenerations As Integer = 3
 
+        ''' <summary>
+        ''' Random seed used for reproducible optimization; defaults to 42.
+        ''' </summary>
         Public Property Seed As Integer = 42
 
-        ''' <summary>目标向量缓存容量，建议大于预计唯一评估数的 1.5–2 倍。</summary>
+        ''' <summary>
+        ''' Capacity of the objective vector cache; a value 1.5 to 2 times the expected number of unique evaluations is recommended.
+        ''' </summary>
         Public Property CacheSize As Integer = 50000
 
+        ''' <summary>
+        ''' Minimum number of mutations per mutated sequence; defaults to 1.
+        ''' </summary>
         Public Property MinMutations As Integer = 1
+        ''' <summary>
+        ''' Maximum number of mutations per mutated sequence; defaults to 3.
+        ''' </summary>
         Public Property MaxMutations As Integer = 3
 
-        ''' <summary>BLOSUM62 温度；越小越保守。</summary>
+        ''' <summary>
+        ''' BLOSUM62 temperature; smaller values produce more conservative substitutions; defaults to 1.0.
+        ''' </summary>
         Public Property MutationTemperature As Double = 1.0
 
+        ''' <summary>
+        ''' Validates that all optimizer option values are within supported ranges.
+        ''' </summary>
+        ''' <exception cref="ArgumentException">Thrown when any option value is invalid.</exception>
         Public Sub Validate()
             If PopulationSize < 2 Then Throw New ArgumentException("种群大小至少为 2", NameOf(PopulationSize))
             If Generations < 1 Then Throw New ArgumentException("进化代数至少为 1", NameOf(Generations))

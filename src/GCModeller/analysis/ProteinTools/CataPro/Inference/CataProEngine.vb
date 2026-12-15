@@ -7,23 +7,54 @@ Imports Microsoft.VisualBasic.ComponentModel.DataSourceModel.SchemaMaps
 
 Namespace Inference
 
-    ''' <summary>一条预测结果，列顺序与 Python 版 predict.py 的输出一致。</summary>
+    ''' <summary>
+    ''' A single prediction result whose column order matches the output of <c>predict.py</c> in the Python implementation.
+    ''' </summary>
     Public Class PredictionRow
 
+        ''' <summary>
+        ''' Identifier of the sample (<c>UniProtID_EnzymeType</c>).
+        ''' </summary>
         <Column("fasta_id")> Public Property FastaId As String
+        ''' <summary>
+        ''' Substrate SMILES string of the sample.
+        ''' </summary>
         <Column("smiles")> Public Property Smiles As String
+        ''' <summary>
+        ''' Predicted log10 kcat value in s^-1.
+        ''' </summary>
         <Column("pred_log10[kcat(s^-1)]")> Public Property LogKcat As Double
+        ''' <summary>
+        ''' Predicted log10 Km value in mM.
+        ''' </summary>
         <Column("pred_log10[Km(mM)]")> Public Property LogKm As Double
+        ''' <summary>
+        ''' Predicted log10 catalytic efficiency (kcat/Km) value in s^-1 mM^-1.
+        ''' </summary>
         <Column("pred_log10[kcat/Km(s^-1mM^-1)]")> Public Property LogActivity As Double
 
     End Class
 
-    ''' <summary>加载十折模型并对新样本做集成预测。</summary>
+    ''' <summary>
+    ''' Loads the ten-fold CataPro models and performs ensemble prediction for new samples.
+    ''' </summary>
     Public Class CataProEngine
 
+        ''' <summary>
+        The root directory containing the per-fold model folders.
+        ''' </summary>
         Private ReadOnly modelRoot As String
+        ''' <summary>
+        The sorted fold indices available for ensemble prediction.
+        ''' </summary>
         Private ReadOnly foldIds As Integer()
 
+        ''' <summary>
+        ''' Initializes a new inference engine from a model root directory containing per-fold model folders.
+        ''' </summary>
+        ''' <param name="modelRoot">Root directory containing the <c>activity/fold_*</c> model folders.</param>
+        ''' <exception cref="DirectoryNotFoundException">Thrown when <paramref name="modelRoot"/> or its activity directory does not exist.</exception>
+        ''' <exception cref="InvalidOperationException">Thrown when no valid fold directories are found.</exception>
         Public Sub New(modelRoot As String)
             If Not Directory.Exists(modelRoot) Then
                 Throw New DirectoryNotFoundException("模型目录不存在：" & modelRoot)
@@ -33,12 +64,21 @@ Namespace Inference
             foldIds = discoverFolds(Path.Combine(modelRoot, "activity"))
         End Sub
 
+        ''' <summary>
+        ''' Gets a copy of the sorted fold indices used by the ensemble.
+        ''' </summary>
         Public ReadOnly Property Folds As Integer()
             Get
                 Return DirectCast(foldIds.Clone(), Integer())
             End Get
         End Property
 
+        ''' <summary>
+        ''' Predicts the kinetic parameters of the given samples by averaging the predictions of all loaded folds.
+        ''' </summary>
+        ''' <param name="samples">The samples corresponding to the rows of <paramref name="features"/>.</param>
+        ''' <param name="features">A two-dimensional feature matrix with one row per sample.</param>
+        ''' <returns>A list of <see cref="PredictionRow"/> results aligned with <paramref name="samples"/>.</returns>
         Public Function Predict(samples As IList(Of CataProSample), features As Double(,)) As List(Of PredictionRow)
             If samples.Count = 0 Then Return New List(Of PredictionRow)
 
@@ -81,6 +121,11 @@ Namespace Inference
             Return result
         End Function
 
+        ''' <summary>
+        ''' Writes prediction rows to a CSV file with the same header format as the Python <c>predict.py</c> output.
+        ''' </summary>
+        ''' <param name="path">Destination CSV file path.</param>
+        ''' <param name="rows">The prediction rows to write.</param>
         Public Shared Sub SavePredictions(path As String, rows As IEnumerable(Of PredictionRow))
             Dim sb As New StringBuilder
 
@@ -97,6 +142,13 @@ Namespace Inference
             Call File.WriteAllText(path, sb.ToString(), New UTF8Encoding(encoderShouldEmitUTF8Identifier:=False))
         End Sub
 
+        ''' <summary>
+        ''' Discovers and sorts the numeric fold indices from <c>fold_*</c> subdirectories.
+        ''' </summary>
+        ''' <param name="activityDir">The activity model directory containing per-fold subdirectories.</param>
+        ''' <returns>The sorted array of fold indices.</returns>
+        ''' <exception cref="DirectoryNotFoundException">Thrown when <paramref name="activityDir"/> does not exist.</exception>
+        ''' <exception cref="InvalidOperationException">Thrown when no fold folders are found.</exception>
         Private Shared Function discoverFolds(activityDir As String) As Integer()
             Dim result As New List(Of Integer)
 
@@ -120,6 +172,11 @@ Namespace Inference
             Return result.ToArray()
         End Function
 
+        ''' <summary>
+        ''' Escapes a CSV field by quoting it when it contains a comma or double quote.
+        ''' </summary>
+        ''' <param name="value">The field value to escape.</param>
+        ''' <returns>The CSV-safe representation of <paramref name="value"/>.</returns>
         Private Shared Function escape(value As String) As String
             If String.IsNullOrEmpty(value) Then Return String.Empty
 

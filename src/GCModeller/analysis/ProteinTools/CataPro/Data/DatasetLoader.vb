@@ -1,23 +1,54 @@
-Imports System.IO
+﻿Imports System.IO
 Imports Microsoft.VisualBasic.Data.Framework.Extensions
 
 Namespace Data
 
-    ''' <summary>CataPro 的三个预测目标。</summary>
+    ''' <summary>
+    ''' The prediction target of CataPro.
+    ''' </summary>
     Public Enum CataProTarget
+        ''' <summary>
+        ''' Turnover number (kcat).
+        ''' </summary>
         Kcat
+        ''' <summary>
+        ''' Michaelis constant (Km).
+        ''' </summary>
         Km
+        ''' <summary>
+        ''' Catalytic efficiency (kcat/Km).
+        ''' </summary>
         Activity
     End Enum
 
-    ''' <summary>已加载并对齐标签的原始数据集。</summary>
+    ''' <summary>
+    ''' A loaded CataPro dataset with rows filtered to valid values and labels aligned to the selected target.
+    ''' </summary>
     Public Class CataProDataset
 
+        ''' <summary>
+        ''' The retained data samples in input order.
+        ''' </summary>
         Public Property Samples As New List(Of CataProSample)
+
+        ''' <summary>
+        ''' Log10-transformed target labels aligned with <see cref="Samples"/>.
+        ''' </summary>
         Public Property Labels As Double()
+
+        ''' <summary>
+        ''' Cross-validation fold indices aligned with <see cref="Samples"/>.
+        ''' </summary>
         Public Property Folds As Integer()
+
+        ''' <summary>
+        ''' The prediction target used to derive <see cref="Labels"/>.
+        ''' </summary>
         Public Property Target As CataProTarget
 
+        ''' <summary>
+        ''' Gets the number of retained samples.
+        ''' </summary>
         Public ReadOnly Property Count As Integer
             Get
                 Return Samples.Count
@@ -26,16 +57,20 @@ Namespace Data
 
     End Class
 
-    ''' <summary>用 LoadCsv 反射加载 CataPro 的训练表格，并按 Python 版语义生成 log10 标签。</summary>
+    ''' <summary>
+    ''' Loads CataPro training tables by <c>LoadCsv</c> reflection and generates log10 labels according to the Python implementation semantics.
+    ''' </summary>
     Public Module DatasetLoader
 
         ''' <summary>
-        ''' 从 CSV 读取数据。
+        ''' Loads a CataPro dataset from a CSV file, skipping rows without a valid sequence, SMILES string, or target label.
         ''' </summary>
-        ''' <param name="path">CSV 路径。</param>
-        ''' <param name="target">预测目标。</param>
-        ''' <param name="maxSamples">最多保留的样本数；小于等于 0 表示不限制。</param>
-        ''' <param name="onlyFolds">只保留这些折；Nothing 表示全部。</param>
+        ''' <param name="path">Path to the CSV file containing CataPro sample records.</param>
+        ''' <param name="target">The kinetic parameter target used to compute log10 labels.</param>
+        ''' <param name="maxSamples">Maximum number of samples to retain; values less than or equal to zero mean no limit.</param>
+        ''' <param name="onlyFolds">Optional collection of fold indices to retain; Nothing means all folds.</param>
+        ''' <returns>A <see cref="CataProDataset"/> containing the retained samples, aligned log10 labels, and fold indices.</returns>
+        ''' <exception cref="FileNotFoundException">Thrown when <paramref name="path"/> does not exist.</exception>
         Public Function Load(path As String, target As CataProTarget,
                              Optional maxSamples As Integer = -1,
                              Optional onlyFolds As IEnumerable(Of Integer) = Nothing) As CataProDataset

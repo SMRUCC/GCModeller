@@ -13,14 +13,26 @@ Imports Microsoft.VisualBasic.MachineLearning.Features
 Namespace Features
 
     ''' <summary>
-    ''' 用 SMILES Transformer 指纹作为 MolT5 的本地替代：
-    ''' 官方 1024 维指纹的 mean/max/first 三个 256 维块拼成 768 维。
+    ''' A local fallback for the MolT5 encoder that uses a SMILES Transformer fingerprint instead.
     ''' </summary>
+    ''' <remarks>
+    ''' The official 1024-dimensional fingerprint is composed of three 256-dimensional blocks (mean, max, and first) so that the resulting feature vector has 768 dimensions.
+    ''' </remarks>
     Public Class SmilesTransformerSubstrateProvider : Implements IFeatureProvider(Of String)
 
+        ''' <summary>
+        The SMILES Transformer fingerprint extractor.
+        ''' </summary>
         Private ReadOnly extractor As SmilesTransformerFingerprint
 
-        ''' <summary>尝试加载官方 trfm 权重；失败时抛出异常，由调用方决定是否回退。</summary>
+        ''' <summary>
+        ''' Attempts to load the official SMILES Transformer weights and vocabulary from disk.
+        ''' </summary>
+        ''' <param name="modelPath">Path to the SMILES Transformer weight file.</param>
+        ''' <param name="vocabPath">Path to the SMILES vocabulary pickle file.</param>
+        ''' <param name="seqLen">Maximum sequence length used by the transformer; defaults to 220.</param>
+        ''' <exception cref="FileNotFoundException">Thrown when <paramref name="modelPath"/> or <paramref name="vocabPath"/> does not exist.</exception>
+        ''' <remarks>Failure during model construction is thrown to the caller, which decides whether to fall back to another provider.</remarks>
         Public Sub New(modelPath As String, vocabPath As String, Optional seqLen As Integer = 220)
             If Not File.Exists(modelPath) Then Throw New FileNotFoundException("SMILES transformer 权重不存在", modelPath)
             If Not File.Exists(vocabPath) Then Throw New FileNotFoundException("SMILES 词表不存在", vocabPath)
@@ -36,12 +48,21 @@ Namespace Features
             extractor = New SmilesTransformerFingerprint(model, vocab, seqLen)
         End Sub
 
+        ''' <summary>
+        ''' Gets the output feature dimension (768).
+        ''' </summary>
         Public ReadOnly Property Dimension As Integer Implements IFeatureProvider(Of String).Dimension
             Get
                 Return 768
             End Get
         End Property
 
+        ''' <summary>
+        ''' Encodes a batch of SMILES strings into a matrix of 768-dimensional SMILES Transformer features.
+        ''' </summary>
+        ''' <param name="values">The SMILES strings to encode.</param>
+        ''' <returns>A two-dimensional matrix with one row per input SMILES string and 768 columns.</returns>
+        ''' <exception cref="InvalidOperationException">Thrown when the extracted fingerprint dimensions cannot be compressed to 768.</exception>
         Public Function EncodeBatch(values As IEnumerable(Of String)) As Double(,) Implements IFeatureProvider(Of String).EncodeBatch
             Dim list As List(Of String) = values.ToList()
             Dim result(list.Count - 1, Dimension - 1) As Double
@@ -66,10 +87,20 @@ Namespace Features
             Return result
         End Function
 
+        ''' <summary>
+        ''' Encodes a single SMILES string into a 768-dimensional feature vector.
+        ''' </summary>
+        ''' <param name="value">The SMILES string to encode.</param>
+        ''' <returns>The 768-dimensional feature vector.</returns>
         Public Function Encode(value As String) As Double() Implements IFeatureProvider(Of String).Encode
             Return FeatureMatrix.firstRow(EncodeBatch({value}))
         End Function
 
+        ''' <summary>
+        ''' Counts the number of transformer encoder layers present in the loaded state dictionary.
+        ''' </summary>
+        ''' <param name="tensors">The state dictionary of the SMILES Transformer model.</param>
+        ''' <returns>The number of encoder layers, or zero when no layer keys are found.</returns>
         Private Shared Function countLayers(tensors As Dictionary(Of String, Tensor)) As Integer
             Dim maxLayer As Integer = -1
 
@@ -90,19 +121,33 @@ Namespace Features
     End Class
 
     ''' <summary>
-    ''' 无外部权重时的确定性回退：SMILES token / Morgan 秩的哈希特征 + 分子图描述子，输出 768 维。
+    ''' A deterministic fallback used when no external MolT5 weights are available; it combines hashed SMILES tokens and Morgan ranks with molecular graph descriptors to produce a 768-dimensional normalized vector.
     ''' </summary>
     Public Class HashedSmilesSubstrateProvider : Implements IFeatureProvider(Of String)
 
+        ''' <summary>
+        The number of hash buckets used for hashed token and Morgan rank features.
+        ''' </summary>
         Private Const Buckets As Integer = 736
+        ''' <summary>
+        The total output feature dimension of the hashed fallback provider.
+        ''' </summary>
         Private Const FeatureCount As Integer = 768
 
+        ''' <summary>
+        ''' Gets the output feature dimension (768).
+        ''' </summary>
         Public ReadOnly Property Dimension As Integer Implements IFeatureProvider(Of String).Dimension
             Get
                 Return FeatureCount
             End Get
         End Property
 
+        ''' <summary>
+        ''' Encodes a batch of SMILES strings into a matrix of 768-dimensional hashed features.
+        ''' </summary>
+        ''' <param name="values">The SMILES strings to encode.</param>
+        ''' <returns>A two-dimensional matrix with one row per input SMILES string and 768 columns.</returns>
         Public Function EncodeBatch(values As IEnumerable(Of String)) As Double(,) Implements IFeatureProvider(Of String).EncodeBatch
             Dim list As List(Of String) = values.ToList()
             Dim result(list.Count - 1, FeatureCount - 1) As Double
@@ -117,10 +162,20 @@ Namespace Features
             Return result
         End Function
 
+        ''' <summary>
+        ''' Encodes a single SMILES string into a 768-dimensional hashed feature vector.
+        ''' </summary>
+        ''' <param name="value">The SMILES string to encode.</param>
+        ''' <returns>The 768-dimensional L2-normalized feature vector.</returns>
         Public Function Encode(value As String) As Double() Implements IFeatureProvider(Of String).Encode
             Return encodeOne(value)
         End Function
 
+        ''' <summary>
+        ''' Computes the deterministic hashed feature vector for one SMILES string.
+        ''' </summary>
+        ''' <param name="smiles">The SMILES string to encode.</param>
+        ''' <returns>The 768-dimensional L2-normalized feature vector, with a sentinel value in the final dimension when parsing fails.</returns>
         Private Shared Function encodeOne(smiles As String) As Double()
             Dim vector As Double() = New Double(FeatureCount - 1) {}
             Dim graph As MoleculeGraph = Nothing
@@ -165,6 +220,11 @@ Namespace Features
             Return vector
         End Function
 
+        ''' <summary>
+        ''' Computes an FNV-1a hash bucket index in the range [0, <see cref="Buckets"/>) for a token string.
+        ''' </summary>
+        ''' <param name="text">The token or feature string to hash.</param>
+        ''' <returns>A zero-based bucket index.</returns>
         Private Shared Function hashIndex(text As String) As Integer
             Dim hash As ULong = 2166136261UL
 

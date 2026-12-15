@@ -13,68 +13,141 @@ Imports SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Reporting
 Namespace Optimization
 
     ''' <summary>
-    ''' 蛋白序列定向进化的 NSGA-II 驱动：<c>[-logKcat, +logKm, 突变数]</c>。
+    ''' The NSGA-II driver for directed evolution of protein sequences, minimizing <c>[-logKcat, +logKm, mutation count]</c>.
     ''' </summary>
     Public Class ProteinOptimizerEngine
 
+        ''' <summary>
+        The optimizer configuration options.
+        ''' </summary>
         Private ReadOnly _options As ProteinOptimizerOptions
+        ''' <summary>
+        The scorer used to evaluate candidate sequences.
+        ''' </summary>
         Private ReadOnly _scorer As CataProScorer
+        ''' <summary>
+        The mutation policy applied to chromosomes.
+        ''' </summary>
         Private ReadOnly _policy As MutationPolicy
+        ''' <summary>
+        The wild-type chromosome.
+        ''' </summary>
         Private ReadOnly _wild As ProteinChromosome
+        ''' <summary>
+        The cached multi-objective function used by NSGA-II.
+        ''' </summary>
         Private ReadOnly _objective As CataProObjective
+        ''' <summary>
+        The underlying NSGA-II engine.
+        ''' </summary>
         Private ReadOnly _engine As NSGA2Engine(Of ProteinChromosome)
+        ''' <summary>
+        The recorded per-generation history entries.
+        ''' </summary>
         Private ReadOnly _history As New List(Of OptimizerHistory)
+        ''' <summary>
+        The stopwatch measuring elapsed optimization time.
+        ''' </summary>
         Private ReadOnly _watch As Stopwatch
+        ''' <summary>
+        The random number generator seeded from the optimizer options.
+        ''' </summary>
         Private ReadOnly _rnd As Random
 
+        ''' <summary>
+        The remaining evaluation budget before stopping.
+        ''' </summary>
         Private _budget As Integer
+        ''' <summary>
+        Indicates whether a stop request has been issued.
+        ''' </summary>
         Private _stopped As Boolean
+        ''' <summary>
+        The signature of the previous Pareto front used to detect stagnation.
+        ''' </summary>
         Private _lastSignature As String
+        ''' <summary>
+        The number of consecutive generations without Pareto front changes.
+        ''' </summary>
         Private _stagnant As Integer
+        ''' <summary>
+        The result produced by the latest completed run.
+        ''' </summary>
         Private _lastResult As ProteinOptimizationResult
 
+        ''' <summary>
+        ''' Gets the number of generations completed by the underlying NSGA-II engine.
+        ''' </summary>
         Public ReadOnly Property Generation As Integer
             Get
                 Return _engine.Generation
             End Get
         End Property
 
+        ''' <summary>
+        ''' Gets the mutation policy used to generate and recombine chromosomes.
+        ''' </summary>
         Public ReadOnly Property Policy As MutationPolicy
             Get
                 Return _policy
             End Get
         End Property
 
+        ''' <summary>
+        ''' Gets the normalized wild-type protein sequence.
+        ''' </summary>
         Public ReadOnly Property WildType As String
             Get
                 Return _wild.Sequence
             End Get
         End Property
 
+        ''' <summary>
+        ''' Gets a copy of the recorded per-generation optimization history.
+        ''' </summary>
         Public ReadOnly Property History As OptimizerHistory()
             Get
                 Return _history.ToArray()
             End Get
         End Property
 
+        ''' <summary>
+        ''' Gets the number of unique CataPro evaluations performed.
+        ''' </summary>
         Public ReadOnly Property UniqueEvaluations As Long
             Get
                 Return _scorer.Evaluations
             End Get
         End Property
 
+        ''' <summary>
+        ''' Gets the total number of objective evaluation requests.
+        ''' </summary>
         Public ReadOnly Property TotalEvaluations As Long
             Get
                 Return _objective.Requests
             End Get
         End Property
 
+        ''' <summary>
+        ''' Gets the number of objective evaluations served from the cache.
+        ''' </summary>
         Public ReadOnly Property CacheHits As Long
             Get
                 Return _objective.Hits
             End Get
         End Property
 
+        ''' <summary>
+        ''' Initializes a new NSGA-II protein optimizer engine, builds the initial population, and prepares the objective function.
+        ''' </summary>
+        ''' <param name="wildType">The wild-type protein sequence to optimize.</param>
+        ''' <param name="options">The optimizer configuration options.</param>
+        ''' <param name="scorer">The CataPro scorer used to evaluate candidate sequences.</param>
+        ''' <param name="uniprotXml">Optional UniProt XML file used to exclude annotated functional sites from mutation.</param>
+        ''' <param name="userMask">Optional Boolean residue mask aligned with the wild-type sequence; <c>True</c> marks a mutable position.</param>
+        ''' <exception cref="ArgumentException">Thrown when <paramref name="wildType"/> is empty or invalid.</exception>
+        ''' <exception cref="ArgumentNullException">Thrown when <paramref name="options"/> or <paramref name="scorer"/> is Nothing.</exception>
         Public Sub New(wildType As String, options As ProteinOptimizerOptions,
                        scorer As CataProScorer,
                        Optional uniprotXml As String = Nothing,
@@ -114,7 +187,11 @@ Namespace Optimization
             )
         End Sub
 
-        ''' <summary>推进若干代；返回最后一代的摘要。</summary>
+        ''' <summary>
+        ''' Advances the optimizer by a number of generations and returns the history summary of the last completed generation.
+        ''' </summary>
+        ''' <param name="generations">Number of generations to advance; values less than or equal to zero are treated as 1.</param>
+        ''' <returns>The last recorded <see cref="OptimizerHistory"/> entry, or Nothing when no generation was completed.</returns>
         Public Function Advance(Optional generations As Integer = 1) As OptimizerHistory
             If generations <= 0 Then generations = 1
 
@@ -132,7 +209,12 @@ Namespace Optimization
             Return last
         End Function
 
-        ''' <summary>运行到代数、评估预算或停滞条件触发。</summary>
+        ''' <summary>
+        ''' Runs the optimizer until the generation target, evaluation budget, stop request, or stagnation condition is reached.
+        ''' </summary>
+        ''' <param name="generations">Target generation count; a negative value uses the configured number of generations.</param>
+        ''' <param name="maxEvaluations">Maximum number of evaluations; a positive value overrides the configured budget.</param>
+        ''' <returns>The final <see cref="ProteinOptimizationResult"/>.</returns>
         Public Function Run(Optional generations As Integer = -1,
                              Optional maxEvaluations As Integer = -1) As ProteinOptimizationResult
             Dim target As Integer = If(generations < 0, _options.Generations, generations)
@@ -151,23 +233,36 @@ Namespace Optimization
             Return _lastResult
         End Function
 
-        ''' <summary>返回当前 Pareto 前沿（会触发必要的目标求值）。</summary>
+        ''' <summary>
+        ''' Returns the current Pareto front, triggering any objective evaluations required to determine it.
+        ''' </summary>
+        ''' <returns>An array of non-dominated variant results.</returns>
         Public Function CurrentFront() As ProteinVariantResult()
             Dim front As ParetoSolution(Of ProteinChromosome)() = _engine.ParetoFront
 
             Return front.Select(AddressOf toVariant).ToArray()
         End Function
 
+        ''' <summary>
+        ''' Requests the optimizer to stop before the next generation begins.
+        ''' </summary>
         Public Sub RequestStop()
             _stopped = True
         End Sub
 
+        ''' <summary>
+        ''' Gets the latest optimization result, building a result from the current engine state if the run has not completed yet.
+        ''' </summary>
         Public ReadOnly Property LastResult As ProteinOptimizationResult
             Get
                 Return If(_lastResult, buildResult())
             End Get
         End Property
 
+        ''' <summary>
+        ''' Creates the initial NSGA-II population containing the wild type and distinct single-step mutants, padding with additional mutants if the sequence is too short to generate enough unique individuals.
+        ''' </summary>
+        ''' <returns>The initialized population.</returns>
         Private Function createInitialPopulation() As Population(Of ProteinChromosome)
             Dim population As New Population(Of ProteinChromosome)(
                 New PopulationList(Of ProteinChromosome), False) With {
@@ -198,6 +293,10 @@ Namespace Optimization
             Return population
         End Function
 
+        ''' <summary>
+        ''' Records a history summary for the current generation and updates the stagnation counter based on whether the Pareto front sequences changed.
+        ''' </summary>
+        ''' <returns>The recorded <see cref="OptimizerHistory"/> entry.</returns>
         Private Function record() As OptimizerHistory
             Dim front As ParetoSolution(Of ProteinChromosome)() = _engine.ParetoFront
             Dim signature As String = String.Join("|", front _
@@ -238,6 +337,10 @@ Namespace Optimization
             Return item
         End Function
 
+        ''' <summary>
+        ''' Builds the final optimization result from the current Pareto front, wild-type score, and recorded history.
+        ''' </summary>
+        ''' <returns>The populated <see cref="ProteinOptimizationResult"/>.</returns>
         Private Function buildResult() As ProteinOptimizationResult
             Dim front As ParetoSolution(Of ProteinChromosome)() = _engine.ParetoFront
             Dim variants As ProteinVariantResult() = front.Select(AddressOf toVariant).ToArray()
@@ -268,6 +371,11 @@ Namespace Optimization
             Return result
         End Function
 
+        ''' <summary>
+        ''' Converts a Pareto solution returned by the NSGA-II engine into a <see cref="ProteinVariantResult"/>.
+        ''' </summary>
+        ''' <param name="solution">The Pareto solution to convert.</param>
+        ''' <returns>The converted variant result.</returns>
         Private Shared Function toVariant(solution As ParetoSolution(Of ProteinChromosome)) As ProteinVariantResult
             Dim logKcat As Double = -solution.Objectives(0)
             Dim logKm As Double = solution.Objectives(1)
