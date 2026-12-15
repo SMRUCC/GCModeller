@@ -4,6 +4,7 @@ Imports Microsoft.VisualBasic.MachineLearning.Features
 Imports Microsoft.VisualBasic.MachineLearning.PyTorch.PT
 Imports Microsoft.VisualBasic.MachineLearning.TensorFlow
 Imports Microsoft.VisualBasic.MachineLearning.Transformer.T5
+Imports SMRUCC.genomics.Analysis.Embedding.T5
 
 Namespace Features
 
@@ -102,7 +103,7 @@ Namespace Features
                 mask(0, t) = True
             Next
 
-            Return model.Encode(ids, mask)
+            Return T5MixedPrecisionEncoder.Encode(model, ids, mask)
         End Function
 
         ''' <summary>

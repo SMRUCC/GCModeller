@@ -2,6 +2,7 @@ Imports System.IO
 Imports Microsoft.VisualBasic.MachineLearning.TensorFlow
 Imports Microsoft.VisualBasic.MachineLearning.TensorFlow.Compute
 Imports Microsoft.VisualBasic.MachineLearning.Transformer
+Imports SMRUCC.genomics.Analysis.Embedding
 
 Namespace Models.Official
 
@@ -118,11 +119,8 @@ Namespace Models.Official
             Call Array.Copy(mol, 0, cplx, 1024, 768)
             Call Array.Copy(features, 1792, cplx, 1792, 167)
 
-            Dim hidden(255) As Double
-
-            Call FlatGemm.MatMulTransposed(cplx, OfficialKineticHead.InputDimension,
-                                           HiddenWeight, OfficialKineticHead.InputDimension,
-                                           hidden, 256, 1, 256, OfficialKineticHead.InputDimension)
+            Dim hidden As Double() = MixedPrecisionGemm.MatMulTransposed(
+                cplx, HiddenWeight, 1, 256, OfficialKineticHead.InputDimension)
 
             For j As Integer = 0 To 255
                 hidden(j) += HiddenBias(j)
@@ -134,9 +132,8 @@ Namespace Models.Official
                 If activated(j) < 0.0 Then activated(j) = 0.0
             Next
 
-            Dim scores(255) As Double
-
-            Call FlatGemm.MatMulTransposed(activated, 256, AttnWeight, 256, scores, 256, 1, 256, 256)
+            Dim scores As Double() = MixedPrecisionGemm.MatMulTransposed(
+                activated, AttnWeight, 1, 256, 256)
 
             For j As Integer = 0 To 255
                 scores(j) += AttnBias(j)
@@ -150,9 +147,8 @@ Namespace Models.Official
                 attnFeats(j) = scores(j) * activated(j)
             Next
 
-            Dim correction(0) As Double
-
-            Call FlatGemm.MatMulTransposed(attnFeats, 256, OutputWeight, 256, correction, 1, 1, 1, 256)
+            Dim correction As Double() = MixedPrecisionGemm.MatMulTransposed(
+                attnFeats, OutputWeight, 1, 1, 256)
 
             Dim corrected As Double = correction(0) + OutputBias(0)
 

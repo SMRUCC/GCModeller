@@ -66,7 +66,7 @@ Namespace Features
                     mask(0, t) = tokenized.Mask(t)
                 Next
 
-                Dim encoded As Tensor = Trainer.Model.Encode(ids, mask)
+                Dim encoded As Tensor = T5MixedPrecisionEncoder.Encode(Trainer.Model, ids, mask)
                 Dim count As Integer = 0
 
                 For t As Integer = 0 To seqLen - 1

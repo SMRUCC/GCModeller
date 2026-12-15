@@ -2,6 +2,7 @@ Imports System.IO
 Imports Microsoft.VisualBasic.MachineLearning.TensorFlow
 Imports Microsoft.VisualBasic.MachineLearning.TensorFlow.Compute
 Imports Microsoft.VisualBasic.MachineLearning.Transformer
+Imports SMRUCC.genomics.Analysis.Embedding
 
 Namespace Models.Official
 
@@ -98,10 +99,8 @@ Namespace Models.Official
             Call Array.Copy(mol, 0, cplx, 1024, 768)
             Call Array.Copy(features, 1792, cplx, 1792, 167)
 
-            Dim hidden(HiddenDimension - 1) As Double
-
-            Call FlatGemm.MatMulTransposed(cplx, InputDimension, HiddenWeight, InputDimension,
-                                           hidden, HiddenDimension, 1, HiddenDimension, InputDimension)
+            Dim hidden As Double() = MixedPrecisionGemm.MatMulTransposed(
+                cplx, HiddenWeight, 1, HiddenDimension, InputDimension)
 
             For j As Integer = 0 To HiddenDimension - 1
                 hidden(j) += HiddenBias(j)
@@ -113,10 +112,8 @@ Namespace Models.Official
                 If activated(j) < 0.0 Then activated(j) = 0.0
             Next
 
-            Dim output(0) As Double
-
-            Call FlatGemm.MatMulTransposed(activated, HiddenDimension, OutputWeight, HiddenDimension,
-                                           output, 1, 1, 1, HiddenDimension)
+            Dim output As Double() = MixedPrecisionGemm.MatMulTransposed(
+                activated, OutputWeight, 1, 1, HiddenDimension)
 
             Return output(0) + OutputBias(0)
         End Function
