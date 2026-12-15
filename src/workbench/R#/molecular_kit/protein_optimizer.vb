@@ -18,6 +18,10 @@ Imports RInternal = SMRUCC.Rsharp.Runtime.Internal
 <Package("protein_optimizer", Category:=APICategories.ResearchTools, Publisher:="xie.guigang@gcmodeller.org")>
 Public Module protein_optimizer_tools
 
+    Sub Main()
+        Call RInternal.Object.Converts.makeDataframe.addHandler(GetType(ProteinOptimizerSession), AddressOf proteinOptimizeStatus)
+    End Sub
+
     ''' <summary>
     ''' Creates a protein sequence optimization session by binding the ProtT5/MolT5 encoders, the official CataPro models, the wild-type sequence, and a fixed substrate SMILES.
     ''' </summary>
@@ -143,8 +147,7 @@ Public Module protein_optimizer_tools
     ''' <returns>A data.frame describing the variants on the current Pareto front, or an R# error object when the session is Nothing.</returns>
     <ExportAPI("front")>
     <RApiReturn(GetType(dataframe))>
-    Public Function proteinOptimizeFront(session As ProteinOptimizerSession,
-                                         Optional env As Environment = Nothing) As Object
+    Public Function proteinOptimizeFront(session As ProteinOptimizerSession, Optional env As Environment = Nothing) As Object
         If session Is Nothing Then Return RInternal.debug.stop("the optimizer session is nothing!", env)
 
         Return frontTable(session.Name, session.Front)
@@ -158,8 +161,7 @@ Public Module protein_optimizer_tools
     ''' <returns>A one-row data.frame describing the best variant by activity, or an empty table when no best variant is available; returns an R# error object when the session is Nothing.</returns>
     <ExportAPI("best")>
     <RApiReturn(GetType(dataframe))>
-    Public Function proteinOptimizeBest(session As ProteinOptimizerSession,
-                                        Optional env As Environment = Nothing) As Object
+    Public Function proteinOptimizeBest(session As ProteinOptimizerSession, Optional env As Environment = Nothing) As Object
         If session Is Nothing Then Return RInternal.debug.stop("the optimizer session is nothing!", env)
 
         Dim result = session.LastResult
@@ -181,8 +183,7 @@ Public Module protein_optimizer_tools
     ''' <returns>A data.frame with one row per completed generation, or an R# error object when the session is Nothing.</returns>
     <ExportAPI("history")>
     <RApiReturn(GetType(dataframe))>
-    Public Function proteinOptimizeHistory(session As ProteinOptimizerSession,
-                                           Optional env As Environment = Nothing) As Object
+    Public Function proteinOptimizeHistory(session As ProteinOptimizerSession, Optional env As Environment = Nothing) As Object
         If session Is Nothing Then Return RInternal.debug.stop("the optimizer session is nothing!", env)
 
         Return historyTable(session)
@@ -195,8 +196,7 @@ Public Module protein_optimizer_tools
     ''' <param name="env">Optional R# runtime environment used for reporting errors.</param>
     ''' <returns><c>True</c> when the stop request is issued, or an R# error object when the session is Nothing.</returns>
     <ExportAPI("stop")>
-    Public Function proteinOptimizeStop(session As ProteinOptimizerSession,
-                                        Optional env As Environment = Nothing) As Object
+    Public Function proteinOptimizeStop(session As ProteinOptimizerSession, Optional env As Environment = Nothing) As Object
         If session Is Nothing Then Return RInternal.debug.stop("the optimizer session is nothing!", env)
 
         Call session.Engine.RequestStop()
@@ -212,8 +212,7 @@ Public Module protein_optimizer_tools
     ''' <returns>A data.frame with columns <c>name</c>, <c>algorithm</c>, <c>generation</c>, <c>front_size</c>, <c>unique_evaluations</c>, <c>total_evaluations</c>, <c>cache_hits</c>, and <c>completed</c>, or an R# error object when the session is Nothing.</returns>
     <ExportAPI("status")>
     <RApiReturn(GetType(dataframe))>
-    Public Function proteinOptimizeStatus(session As ProteinOptimizerSession,
-                                          Optional env As Environment = Nothing) As Object
+    Public Function proteinOptimizeStatus(session As ProteinOptimizerSession, <RListObjectArgument> Optional args As list = Nothing, Optional env As Environment = Nothing) As Object
         If session Is Nothing Then Return RInternal.debug.stop("the optimizer session is nothing!", env)
 
         Dim table As New dataframe With {
