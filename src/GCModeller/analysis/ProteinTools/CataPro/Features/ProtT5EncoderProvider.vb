@@ -33,7 +33,7 @@ Namespace Features
             If Not Directory.Exists(modelDirectory) Then
                 Throw New DirectoryNotFoundException("ProtT5 模型目录不存在：" & modelDirectory)
             Else
-                Call $"start to load prot T5 model from {modelDirectory}".debug
+                Call $"start to load prot T5 model from {modelDirectory} ({StringFormats.Lanudry(modelDirectory.DirectoryTotalSize)})".debug
             End If
 
             Dim configFile As String = Path.Combine(modelDirectory, "config.json")
