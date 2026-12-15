@@ -177,7 +177,7 @@ Namespace Kcat.Dataset
 
             For attempt As Integer = 1 To attempts
                 Dim permanent As Boolean = False
-                Dim task As Task(Of String) = Task.Run(Function() downloadFastaText(accession, permanent))
+                Dim task As Task(Of String) = System.Threading.Tasks.Task.Run(Function() downloadFastaText(accession, permanent))
 
                 Try
                     If task.Wait(TimeoutMs) Then

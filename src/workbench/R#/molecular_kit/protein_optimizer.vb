@@ -133,6 +133,7 @@ Public Module protein_optimizer_tools
             session.LastResult = result
             session.Completed = True
 
+            ' cast to table frame
             Return frontTable(session.Name, result.ParetoFront.ToArray())
         Catch ex As Exception
             Return RInternal.debug.stop($"failed to run the optimizer: {ex.Message}", env)

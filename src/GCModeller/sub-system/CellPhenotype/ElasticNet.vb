@@ -729,7 +729,7 @@ Public Class ElasticNet : Implements InsilicoPerturbationExperiment
 
     ''' <summary>把对齐结果写回原始尺度基线（未覆盖的基因保持注入前的取值）。</summary>
     Private Sub applyContextBaseline(aligned As ContextAlignmentResult)
-        Dim baseline As Double() = CType(If(m_baselineBeforeContext, Baseline).Clone(), Double())
+        Dim baseline As Double() = CType(If(m_baselineBeforeContext, Me.Baseline).Clone(), Double())
 
         For Each item As KeyValuePair(Of String, Double) In aligned.Values
             Dim idx As Integer = IndexOfGene(item.Key)

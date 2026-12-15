@@ -2489,12 +2489,6 @@
       <BuildType Solution="Voyager1|*" Project="Release" />
       <Platform Solution="*|x64" Project="x64" />
     </Project>
-    <Project Path="GCModeller/analysis/ProteinTools/ProteinOptimizer/ProteinOptimizer.vbproj">
-      <BuildType Solution="nuget_release|Any CPU" Project="Rsharp_app_release" />
-      <BuildType Solution="nuget_release|ARM32" Project="Rsharp_app_release" />
-      <BuildType Solution="nuget_release|x86" Project="Rsharp_app_release" />
-      <Platform Solution="*|x64" Project="x64" />
-    </Project>
     <Project Path="GCModeller/analysis/SequenceToolkit/DNA_Comparative/DNA_Comparative.netcoreapp.vbproj">
       <BuildType Solution="BioDeep_database|*" Project="Debug" />
       <BuildType Solution="Biodeep_UNIX_x64|*" Project="Debug" />
@@ -4073,6 +4067,12 @@
       <BuildType Solution="vcellkit|*" Project="Release" />
       <BuildType Solution="Voyager1|*" Project="Release" />
       <Platform Solution="Rsharp_app_release|x64" Project="x64" />
+    </Project>
+    <Project Path="GCModeller/analysis/ProteinTools/ProteinOptimizer/ProteinOptimizer.vbproj">
+      <BuildType Solution="nuget_release|Any CPU" Project="Rsharp_app_release" />
+      <BuildType Solution="nuget_release|ARM32" Project="Rsharp_app_release" />
+      <BuildType Solution="nuget_release|x86" Project="Rsharp_app_release" />
+      <Platform Solution="*|x64" Project="x64" />
     </Project>
     <Project Path="GCModeller/data/MoleculeKit/RCSB-pdb/RCSB-PDB.vbproj">
       <BuildType Solution="BioDeep_database|*" Project="Rsharp_app_release" />
