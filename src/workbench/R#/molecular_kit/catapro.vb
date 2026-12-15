@@ -11,7 +11,19 @@ Imports CataProModels = SMRUCC.genomics.Analysis.CataPro.Models
 Imports CataProOfficial = SMRUCC.genomics.Analysis.CataPro.Models.Official
 Imports RInternal = SMRUCC.Rsharp.Runtime.Internal
 
-<Package("catapro", Category:=APICategories.ResearchTools, Publisher:="xie.guigang@gcmodeller.org")>
+''' <summary>
+''' ## CataPro
+'''  
+''' Predicting enzyme kinetic parameters is a crucial task in enzyme discovery and enzyme engineering. 
+''' Here, we propose a new enzyme kinetic parameter prediction algorithm called CataPro, based on protein 
+''' language models, small molecule language models, and molecular fingerprints. We collected the latest 
+''' turnover number (kcat), Michaelis constant (Km), and catalytic efficiency (kcat/Km) data from the 
+''' BRENDA and SABIO-RK databases. By clustering these data based on 0.4 protein sequence similarity, 
+''' we obtained the corresponding 10-fold cross-validation datasets. CataPro was trained on these unbiased 
+''' 10-fold cross-validation datasets, demonstrating superior performance compared to previous predictors 
+''' in predicting kcat, Km, and kcat/Km.
+''' </summary>
+<Package("CataPro", Category:=APICategories.ResearchTools, Publisher:="xie.guigang@gcmodeller.org")>
 Public Module catapro_tools
 
     ''' <summary>
@@ -117,8 +129,7 @@ Public Module catapro_tools
     ''' <summary>加载官方 10 折模型集合。</summary>
     <ExportAPI("catapro_official_load")>
     <RApiReturn(GetType(CataProOfficial.OfficialModelSet))>
-    Public Function cataproOfficialLoad(models As String,
-                                        Optional env As Environment = Nothing) As Object
+    Public Function cataproOfficialLoad(models As String, Optional env As Environment = Nothing) As Object
         If String.IsNullOrWhiteSpace(models) Then
             Return RInternal.debug.stop("the official CataPro model directory is required!", env)
         End If
