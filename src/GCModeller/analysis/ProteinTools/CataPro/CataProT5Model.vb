@@ -18,4 +18,11 @@ Public Class CataProT5Model
         End Get
     End Property
 
+    Sub New(protT5 As String, molT5 As String)
+        ProtDirectory = protT5
+        Molt5Directory = molT5
+        Prot = New ProtT5EncoderProvider(ProtDirectory)
+        Molt = New MolT5EncoderProvider(Molt5Directory)
+    End Sub
+
 End Class

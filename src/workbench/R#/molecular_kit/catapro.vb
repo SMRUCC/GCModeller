@@ -29,12 +29,7 @@ Public Module catapro_tools
         End If
 
         Try
-            Return New CataProT5Model With {
-                .ProtDirectory = prot_t5,
-                .Molt5Directory = molt5,
-                .Prot = New ProtT5EncoderProvider(prot_t5),
-                .Molt = New MolT5EncoderProvider(molt5)
-            }
+            Return New CataProT5Model(protT5:=prot_t5, molt5)
         Catch ex As Exception
             Return RInternal.debug.stop($"failed to load the T5 encoders: {ex.Message}", env)
         End Try
