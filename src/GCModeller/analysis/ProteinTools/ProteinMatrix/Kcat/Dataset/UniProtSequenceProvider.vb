@@ -1,10 +1,8 @@
 Imports System.Collections.Concurrent
 Imports System.IO
-Imports System.Linq
 Imports System.Net.Http
 Imports System.Text
 Imports System.Threading
-Imports System.Threading.Tasks
 Imports SMRUCC.genomics.Assembly.Uniprot.Web
 Imports SMRUCC.genomics.SequenceModel.FASTA
 
