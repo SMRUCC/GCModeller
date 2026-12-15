@@ -1,0 +1,7 @@
+[CataPro mixed-precision regression test]
+[PASS] step 1: mixed-precision T5 encoders loaded
+[PASS] step 2: feature extraction 2 x 1959
+[PASS] step 3: official ten-fold prediction
+[PASS] step 4: mixed-precision optimization completed
+[PASS] optimization elapsed: 2.2307913 s
+[PASS] all checks passed

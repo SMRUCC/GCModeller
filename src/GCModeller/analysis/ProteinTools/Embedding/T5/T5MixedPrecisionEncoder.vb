@@ -11,6 +11,7 @@
 ' ---------------------------------------------------------------------------
 
 Imports System.Numerics
+Imports System.Runtime.CompilerServices
 Imports System.Threading.Tasks
 Imports Microsoft.VisualBasic.MachineLearning.TensorFlow
 Imports Microsoft.VisualBasic.MachineLearning.Transformer.T5
@@ -25,6 +26,38 @@ Namespace T5
         Private Const ParallelThreshold As Integer = 32768
         Private Const GeluCubic As Double = 0.044715
         Private ReadOnly GeluC As Double = System.Math.Sqrt(2.0 / System.Math.PI)
+        Private ReadOnly _fusedQkv As New ConditionalWeakTable(Of T5Attention, QkvFusedCache)()
+
+        ''' <summary>逐层融合后的 Q/K/V 单精度权重及其源版本（避免 96 次小 GEMM 启动开销）。</summary>
+        Private NotInheritable Class QkvFusedCache
+
+            Public ReadOnly Q As Fp32Buffer
+            Public ReadOnly K As Fp32Buffer
+            Public ReadOnly V As Fp32Buffer
+            Private ReadOnly _versions As Long()
+
+            Public Sub New(q As Fp32Buffer, k As Fp32Buffer, v As Fp32Buffer, versions As Long())
+                Me.Q = q
+                Me.K = k
+                Me.V = v
+                Me._versions = versions
+            End Sub
+
+            Public Function Matches(attention As T5Attention) As Boolean
+                Dim index As Integer = 0
+                Dim n As Integer = attention.NumHeads
+
+                For h As Integer = 0 To n - 1
+                    If attention.QueryWeights(h).Version <> _versions(index) Then Return False
+                    If attention.KeyWeights(h).Version <> _versions(index + 1) Then Return False
+                    If attention.ValueWeights(h).Version <> _versions(index + 2) Then Return False
+                    index += 3
+                Next
+
+                Return True
+            End Function
+
+        End Class
 
         ''' <summary>
         ''' 对一批 token id 执行 T5 编码器前向，返回 <c>[B, S, d_model]</c> 的 last_hidden_state。
@@ -76,13 +109,13 @@ Namespace T5
             Dim innerDim As Integer = nHeads * dKv
             Dim xF32 As Fp32Buffer = MixedPrecisionGemm.ToFp32(x.Data, {batch * seqLen, dModel})
             Dim concat(batch * seqLen * innerDim - 1) As Double
+            Dim fused As QkvFusedCache = getFusedQkv(attention)
+            Dim qAll As Tensor = projectForward(fused.Q, xF32, batch, seqLen, dModel, innerDim)
+            Dim kAll As Tensor = projectForward(fused.K, xF32, batch, seqLen, dModel, innerDim)
+            Dim vAll As Tensor = projectForward(fused.V, xF32, batch, seqLen, dModel, innerDim)
 
             For h As Integer = 0 To nHeads - 1
-                Dim q As Tensor = projectForward(attention.QueryWeights(h), xF32, batch, seqLen, dModel, dKv)
-                Dim k As Tensor = projectForward(attention.KeyWeights(h), xF32, batch, seqLen, dModel, dKv)
-                Dim v As Tensor = projectForward(attention.ValueWeights(h), xF32, batch, seqLen, dModel, dKv)
-
-                Dim scoresData As Double() = scoresFp32(q, k, batch, seqLen, dKv)
+                Dim scoresData As Double() = scoresFp32(qAll.Data, kAll.Data, batch, seqLen, dKv, h, innerDim)
                 Dim scores As Tensor = Tensor.Wrap(scoresData, {batch, seqLen, seqLen})
 
                 If bias IsNot Nothing AndAlso biasCache IsNot Nothing Then
@@ -91,7 +124,7 @@ Namespace T5
 
                 Call applyMask(scores, mask, mask, batch, seqLen)
                 Call softmaxLastDimInPlace(scores.Data, batch * seqLen, seqLen)
-                Call weightedInto(scores.Data, v, concat, batch, seqLen, dKv, h, innerDim)
+                Call weightedInto(scores.Data, vAll.Data, concat, batch, seqLen, dKv, h, innerDim)
             Next
 
             Dim concatF32 As Fp32Buffer = MixedPrecisionGemm.ToFp32(concat, {batch * seqLen, innerDim})
@@ -150,62 +183,127 @@ Namespace T5
                                         batch As Integer, seqLen As Integer,
                                         k As Integer, n As Integer) As Tensor
             Dim wBuf As Fp32Buffer = MixedPrecisionGemm.GetWeightBuffer(w.Data, w.Shape, w.Version)
+            Return projectForward(wBuf, xF32, batch, seqLen, k, n)
+        End Function
+
+        ''' <summary>使用已缓存的 FP32 权重执行投影。</summary>
+        Private Function projectForward(wBuf As Fp32Buffer, xF32 As Fp32Buffer,
+                                        batch As Integer, seqLen As Integer,
+                                        k As Integer, n As Integer) As Tensor
             Dim y As Double() = MixedPrecisionGemm.MatMul(xF32, wBuf, batch * seqLen, k, n)
 
             Return Tensor.Wrap(y, {batch, seqLen, n})
         End Function
 
-        ''' <summary>逐头注意力分数 <c>scores[b, i, j] = q[b, i] · k[b, j]</c>（FP32 SIMD+Parallel）。</summary>
-        Private Function scoresFp32(q As Tensor, k As Tensor, batch As Integer,
-                                    seqLen As Integer, dKv As Integer) As Double()
-            Dim result(batch * seqLen * seqLen - 1) As Double
-            Dim qData = q.Data
-            Dim kData = k.Data
-            Dim blockSize As Integer = seqLen * dKv
+        ''' <summary>构建并缓存某层融合 Q/K/V 的 FP32 权重（列按头顺序拼接）。</summary>
+        Private Function getFusedQkv(attention As T5Attention) As QkvFusedCache
+            Dim cached As QkvFusedCache = Nothing
 
-            If batch = 1 Then
-                Dim q32 As Fp32Buffer = MixedPrecisionGemm.ToFp32(qData, {seqLen, dKv})
-                Dim k32 As Fp32Buffer = MixedPrecisionGemm.ToFp32(kData, {seqLen, dKv})
-
-                Call MixedPrecisionGemm.MatMulTransposedTo(q32.Data, 0, k32.Data, 0, result, 0,
-                                                           seqLen, seqLen, dKv)
-            Else
-                For b As Integer = 0 To batch - 1
-                    Dim offset As Integer = b * blockSize
-                    Dim q32 As New Fp32Buffer(sliceToSingle(qData, offset, blockSize), {seqLen, dKv})
-                    Dim k32 As New Fp32Buffer(sliceToSingle(kData, offset, blockSize), {seqLen, dKv})
-
-                    Call MixedPrecisionGemm.MatMulTransposedTo(q32.Data, 0, k32.Data, 0, result,
-                                                               b * seqLen * seqLen,
-                                                               seqLen, seqLen, dKv)
-                Next
+            If _fusedQkv.TryGetValue(attention, cached) AndAlso cached.Matches(attention) Then
+                Return cached
             End If
 
+            Dim nHeads As Integer = attention.NumHeads
+            Dim dKv As Integer = attention.HeadSize
+            Dim innerDim As Integer = nHeads * dKv
+            Dim versions(nHeads * 3 - 1) As Long
+
+            For h As Integer = 0 To nHeads - 1
+                versions(h * 3) = attention.QueryWeights(h).Version
+                versions(h * 3 + 1) = attention.KeyWeights(h).Version
+                versions(h * 3 + 2) = attention.ValueWeights(h).Version
+            Next
+
+            Dim qBuf = fuseHeads(attention.QueryWeights, nHeads, dKv, innerDim)
+            Dim kBuf = fuseHeads(attention.KeyWeights, nHeads, dKv, innerDim)
+            Dim vBuf = fuseHeads(attention.ValueWeights, nHeads, dKv, innerDim)
+            Dim created As New QkvFusedCache(qBuf, kBuf, vBuf, versions)
+
+            If cached IsNot Nothing Then _fusedQkv.Remove(attention)
+            _fusedQkv.Add(attention, created)
+
+            Return created
+        End Function
+
+        ''' <summary>把逐头 <c>[dModel, dKv]</c> 权重按列拼成 <c>[dModel, innerDim]</c> 的 FP32 缓冲。</summary>
+        Private Function fuseHeads(heads As Tensor(), nHeads As Integer, dKv As Integer, innerDim As Integer) As Fp32Buffer
+            Dim dModel As Integer = heads(0).Shape(0)
+            Dim singles(dModel * innerDim - 1) As Single
+
+            Parallel.For(0, nHeads,
+                Sub(h)
+                    Dim src = heads(h).Data
+                    Dim colBase = h * dKv
+
+                    For r As Integer = 0 To dModel - 1
+                        Dim srcBase = r * dKv
+                        Dim dstBase = r * innerDim + colBase
+
+                        For c As Integer = 0 To dKv - 1
+                            singles(dstBase + c) = CSng(src(srcBase + c))
+                        Next
+                    Next
+                End Sub)
+
+            Return New Fp32Buffer(singles, {dModel, innerDim}) With {.IsWeight = True}
+        End Function
+
+        ''' <summary>逐头注意力分数 <c>scores[b, i, j] = q[b, i] · k[b, j]</c>（FP32 SIMD+Parallel）。</summary>
+        Private Function scoresFp32(qAll As Double(), kAll As Double(), batch As Integer,
+                                    seqLen As Integer, dKv As Integer,
+                                    head As Integer, innerDim As Integer) As Double()
+            Dim result(batch * seqLen * seqLen - 1) As Double
+
+            For b As Integer = 0 To batch - 1
+                Dim q32 As Fp32Buffer = extractHead(qAll, b, seqLen, innerDim, head, dKv)
+                Dim k32 As Fp32Buffer = extractHead(kAll, b, seqLen, innerDim, head, dKv)
+
+                Call MixedPrecisionGemm.MatMulTransposedTo(q32.Data, 0, k32.Data, 0, result,
+                                                           b * seqLen * seqLen,
+                                                           seqLen, seqLen, dKv)
+            Next
+
             Return result
+        End Function
+
+        ''' <summary>从拼接的 <c>[batch, seqLen, innerDim]</c> 特征中提取一个头的 <c>[seqLen, dKv]</c> FP32 缓冲。</summary>
+        Private Function extractHead(source As Double(), batchIndex As Integer,
+                                     seqLen As Integer, innerDim As Integer,
+                                     head As Integer, dKv As Integer) As Fp32Buffer
+            Dim singles(seqLen * dKv - 1) As Single
+            Dim rowOffset As Integer = batchIndex * seqLen * innerDim
+            Dim headOffset As Integer = head * dKv
+
+            For t As Integer = 0 To seqLen - 1
+                Dim srcBase As Integer = rowOffset + t * innerDim + headOffset
+                Dim dstBase As Integer = t * dKv
+
+                For d As Integer = 0 To dKv - 1
+                    singles(dstBase + d) = CSng(source(srcBase + d))
+                Next
+            Next
+
+            Return New Fp32Buffer(singles, {seqLen, dKv})
         End Function
 
         ''' <summary>
         ''' 将概率矩阵与 V 加权后的逐头结果写入拼接缓冲 <paramref name="concat"/> 的对应头列区间。
         ''' </summary>
-        Private Sub weightedInto(probs As Double(), v As Tensor, concat As Double(),
+        Private Sub weightedInto(probs As Double(), vAll As Double(), concat As Double(),
                                  batch As Integer, seqLen As Integer, dKv As Integer,
                                  head As Integer, innerDim As Integer)
-            Dim vData = v.Data
             Dim probBlock As Integer = seqLen * seqLen
-            Dim vBlock As Integer = seqLen * dKv
 
             For b As Integer = 0 To batch - 1
                 Dim probBuf As Fp32Buffer
-                Dim vBuf As Fp32Buffer
 
                 If batch = 1 Then
                     probBuf = MixedPrecisionGemm.ToFp32(probs, {seqLen, seqLen})
-                    vBuf = MixedPrecisionGemm.ToFp32(vData, {seqLen, dKv})
                 Else
                     probBuf = New Fp32Buffer(sliceToSingle(probs, b * probBlock, probBlock), {seqLen, seqLen})
-                    vBuf = New Fp32Buffer(sliceToSingle(vData, b * vBlock, vBlock), {seqLen, dKv})
                 End If
 
+                Dim vBuf As Fp32Buffer = extractHead(vAll, b, seqLen, innerDim, head, dKv)
                 Dim weighted As Double() = MixedPrecisionGemm.MatMul(probBuf, vBuf, seqLen, seqLen, dKv)
 
                 For t As Integer = 0 To seqLen - 1

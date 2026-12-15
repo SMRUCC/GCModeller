@@ -1,0 +1,26 @@
+﻿{
+  "captures": {
+    "&t5info": "{\"encoder\":[\"prot_t5\",\"molt5\"],\"directory\":[\"N:/GMNDesigner/data/CataPro-master/opt/t5/prot_t5_xl_half_uniref50-enc\",\"N:/GMNDesigner/data/CataPro-master/opt/t5/molt5-base-smiles2caption\"],\"dimension\":[1024,768]}",
+    "&info": "{\"rows\":[2],\"dimension\":[1959]}",
+    "&prediction": "{\"fasta_id\":[\"seq1\",\"seq2\"],\"smiles\":[\"CCO\",\"CCN\"],\"kcat\":[0.4277329678181559,2.892042186902836],\"Km\":[-1.1444273956643882,-0.5120720677601639],\"kcat_over_Km\":[0.3133601003803169,1.6506148185132772]}",
+    "&front": "{\"fasta_id\":[\"mixed_precision_test\",\"mixed_precision_test\",\"mixed_precision_test\",\"mixed_precision_test\"],\"mutations\":[\"\",\"S16Q\",\"E3Q;S4C\",\"P13S\"],\"mutation_count\":[0,1,2,1],\"sequence\":[\"MTESPTTHHGAAPPDSVATPV\",\"MTESPTTHHGAAPPDQVATPV\",\"MTQCPTTHHGAAPPDSVATPV\",\"MTESPTTHHGAASPDSVATPV\"],\"log_kcat\":[0.4277329678181559,0.07824798044748604,1.4696345631498844,0.5849035401362925],\"log_km\":[-1.1444273956643882,-1.2908919809910002,-2.131312134914333,-1.2717415657418314],\"log_activity\":[1.572160363482544,1.3691399614384...",
+    "&history": "{\"generation\":[1],\"front_size\":[4],\"best_log_kcat\":[1.4696345631498844],\"best_log_km\":[-2.131312134914333],\"best_log_activity\":[3.6009466980642175],\"unique_evaluations\":[8],\"total_evaluations\":[12],\"cache_hits\":[4],\"elapsed\":[2.2307913]}",
+    "optimization.elapsed": "2.2307913"
+  },
+  "failureCount": 0,
+  "records": [
+    {
+      "time": "2026-12-15T20:51:29.760",
+      "kind": "Mark",
+      "level": "infom",
+      "expression": null,
+      "message": "optimization.elapsed = 2.2307913",
+      "sourceFile": "G:\\GCModeller\\src\\R-sharp\\studio\\Rsharp_kit\\devkit\\debugAudit.vb",
+      "line": 405,
+      "member": "mark",
+      "threadId": 4,
+      "elapsedMs": 0,
+      "succeeded": true
+    }
+  ]
+}
