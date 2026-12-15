@@ -78,6 +78,8 @@ Public Module protein_optimizer_tools
             Dim scorer As New CataProScorer(t5_models, models, smiles)
             Dim engine As IProteinOptimizer = ProteinOptimizerFactory.Create(sequence, options, scorer, algorithm, uniprot_xml, mask)
 
+            Call $"make a new protein optmization session with algorithm: {algorithm.Description}".info
+
             Return New ProteinOptimizerSession With {
                 .Name = If(String.IsNullOrWhiteSpace(name), "optimized", name),
                 .Options = options,
