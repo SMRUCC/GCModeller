@@ -22,7 +22,7 @@
 
         <h3>Description</h3>
 
-        <p>ProtT5-XL 编码器特征：last_hidden_state 去掉 EOS 后的均值池化（1024 维）。</p>
+        <p>ProtT5-XL encoder feature provider that mean-pools the token states of the sequence <code>last_hidden_state</code> (excluding the EOS token) into a 1024-dimensional vector.</p>
 
         <h3>Declare</h3>        
 
@@ -30,6 +30,7 @@
             <code id="clr_ts">
 # namespace SMRUCC.genomics.Analysis.CataPro.Features
 export class ProtT5EncoderProvider {
+   # Gets the output feature dimension of the ProtT5 encoder (1024).
    Dimension: integer;
 }
 </code>

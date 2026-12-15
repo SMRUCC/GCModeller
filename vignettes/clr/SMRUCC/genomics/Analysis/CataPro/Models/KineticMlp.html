@@ -22,9 +22,9 @@
 
         <h3>Description</h3>
 
-        <p>CataPro 的 kcat / Km 预测器：1959 → 256(ReLU) → 1 的回归 MLP。</p>
+        <p>The kcat and Km regression predictor of CataPro, implemented as a 1959-to-256 (ReLU) to 1 multilayer perceptron.</p>
 
-<p>本地 MLP 没有 BatchNorm，因此这里只复现单隐藏层骨架与 RMSE 训练目标。</p>
+<p>The local MLP does not include BatchNorm, so only the single-hidden-layer architecture and RMSE training objective are reproduced.</p>
 
         <h3>Declare</h3>        
 
@@ -32,6 +32,7 @@
             <code id="clr_ts">
 # namespace SMRUCC.genomics.Analysis.CataPro.Models
 export class KineticMlp {
+   # Gets the training loss recorded for each epoch.
    LossHistory: <a href="/vignettes/clr/System/Collections/Generic/IReadOnlyList`1.html">IReadOnlyList`1</a>;
 }
 </code>

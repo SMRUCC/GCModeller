@@ -22,7 +22,7 @@
 
         <h3>Description</h3>
 
-        <p>已训练的 CataPro 三个头（kcat / Km / activity）。</p>
+        <p>A bundle of the three trained CataPro prediction heads for kcat, Km, and activity.</p>
 
         <h3>Declare</h3>        
 
@@ -30,8 +30,11 @@
             <code id="clr_ts">
 # namespace SMRUCC.genomics.Analysis.CataPro
 export class CataProTrainedModels {
+   # The trained activity correction head that predicts log10 kcat/Km from the kcat and Km heads.
    Activity: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/CataPro/Models/ActivityCorrectionModel.html">ActivityCorrectionModel</a>;
+   # The trained multilayer perceptron head that predicts log10 kcat.
    Kcat: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/CataPro/Models/KineticMlp.html">KineticMlp</a>;
+   # The trained multilayer perceptron head that predicts log10 Km.
    Km: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/CataPro/Models/KineticMlp.html">KineticMlp</a>;
 }
 </code>

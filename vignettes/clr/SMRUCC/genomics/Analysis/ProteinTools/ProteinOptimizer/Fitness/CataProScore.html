@@ -22,7 +22,7 @@
 
         <h3>Description</h3>
 
-        <p>一次 CataPro 预测的三项结果。</p>
+        <p>The three predicted kinetic values from one CataPro evaluation.</p>
 
         <h3>Declare</h3>        
 
@@ -30,8 +30,11 @@
             <code id="clr_ts">
 # namespace SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Fitness
 export class CataProScore {
+   # Predicted log10 catalytic efficiency (kcat/Km) value.
    LogActivity: double;
+   # Predicted log10 kcat value.
    LogKcat: double;
+   # Predicted log10 Km value.
    LogKm: double;
 }
 </code>

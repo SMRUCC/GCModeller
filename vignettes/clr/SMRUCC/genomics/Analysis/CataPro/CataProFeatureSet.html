@@ -22,7 +22,7 @@
 
         <h3>Description</h3>
 
-        <p>一批「酶序列 + 底物 SMILES」对应的 1959 维 CataPro 特征。</p>
+        <p>A batch of 1959-dimensional CataPro feature vectors computed from enzyme sequence and substrate SMILES pairs.</p>
 
         <h3>Declare</h3>        
 
@@ -30,10 +30,15 @@
             <code id="clr_ts">
 # namespace SMRUCC.genomics.Analysis.CataPro
 export class CataProFeatureSet {
+   # Gets the number of features (columns) in the feature matrix, or zero when <a href="cref:P:SMRUCC.genomics.Analysis.CataPro.CataProFeatureSet.Values">CataProFeatureSet.Values</a> is Nothing.
    Dimension: integer;
+   # Sample identifiers aligned with the rows of <a href="cref:P:SMRUCC.genomics.Analysis.CataPro.CataProFeatureSet.Values">CataProFeatureSet.Values</a>.
    Ids: string;
+   # Gets the number of samples (rows) in the feature matrix, or zero when <a href="cref:P:SMRUCC.genomics.Analysis.CataPro.CataProFeatureSet.Values">CataProFeatureSet.Values</a> is Nothing.
    Rows: integer;
+   # Substrate SMILES strings aligned with the rows of <a href="cref:P:SMRUCC.genomics.Analysis.CataPro.CataProFeatureSet.Values">CataProFeatureSet.Values</a>.
    Smiles: string;
+   # Two-dimensional feature matrix indexed as <code>Values(row, feature)</code>.
    Values: <a href="/vignettes/clr/System/Double.html">Double[,]</a>;
 }
 </code>

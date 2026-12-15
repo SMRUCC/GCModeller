@@ -22,7 +22,7 @@
 
         <h3>Description</h3>
 
-        <p>已加载的 ProtT5 / MolT5 编码器句柄。</p>
+        <p>A handle to the loaded ProtT5 and MolT5 encoders used to extract CataPro features.</p>
 
         <h3>Declare</h3>        
 
@@ -30,10 +30,15 @@
             <code id="clr_ts">
 # namespace SMRUCC.genomics.Analysis.CataPro
 export class CataProT5Model {
+   # Gets the fixed feature dimension (1959) produced by the CataPro feature builder.
    Dimension: integer;
+   # The loaded MolT5 molecule encoder provider.
    Molt: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/CataPro/Features/MolT5EncoderProvider.html">MolT5EncoderProvider</a>;
+   # Directory containing the MolT5 encoder model files.
    Molt5Directory: string;
+   # The loaded ProtT5 protein sequence encoder provider.
    Prot: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/CataPro/Features/ProtT5EncoderProvider.html">ProtT5EncoderProvider</a>;
+   # Directory containing the ProtT5 encoder model files.
    ProtDirectory: string;
 }
 </code>

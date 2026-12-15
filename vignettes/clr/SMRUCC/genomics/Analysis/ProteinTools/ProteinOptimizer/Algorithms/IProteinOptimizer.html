@@ -22,7 +22,7 @@
 
         <h3>Description</h3>
 
-        
+        <p>A unified interface for protein sequence optimization engines, abstracting iterative and stepwise optimization algorithms.</p>
 
         <h3>Declare</h3>        
 
@@ -30,12 +30,19 @@
             <code id="clr_ts">
 # namespace SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Algorithms
 export class IProteinOptimizer {
+   # Gets the name of the optimization algorithm.
    Algorithm: string;
+   # Gets the number of fitness evaluations served from the cache.
    CacheHits: integer;
+   # Gets the number of generations (iterations) completed so far.
    Generation: integer;
+   # Gets the optimization history recorded so far.
    History: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/ProteinTools/ProteinOptimizer/Reporting/OptimizerHistory.html">OptimizerHistory[]</a>;
+   # Gets the result of the latest completed optimization run.
    LastResult: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/ProteinTools/ProteinOptimizer/Reporting/ProteinOptimizationResult.html">ProteinOptimizationResult</a>;
+   # Gets the total number of fitness evaluations, including cache hits.
    TotalEvaluations: integer;
+   # Gets the number of unique fitness evaluations performed.
    UniqueEvaluations: integer;
 }
 </code>

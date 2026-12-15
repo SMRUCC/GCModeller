@@ -22,7 +22,7 @@
 
         <h3>Description</h3>
 
-        <p>一代进化的摘要。</p>
+        <p>A summary record for one evolution generation.</p>
 
         <h3>Declare</h3>        
 
@@ -30,17 +30,23 @@
             <code id="clr_ts">
 # namespace SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Reporting
 export class OptimizerHistory {
-   # 前沿中最大的 <code>log10(kcat/Km)</code>。
+   # The maximum <code>log10(kcat/Km)</code> on the Pareto front.
    BestLogActivity: double;
-   # 前沿中最大的 <code>log10(kcat)</code>。
+   # The maximum <code>log10(kcat)</code> on the Pareto front.
    BestLogKcat: double;
-   # 前沿中最小的 <code>log10(Km)</code>。
+   # The minimum <code>log10(Km)</code> on the Pareto front.
    BestLogKm: double;
+   # The number of fitness evaluations served from the cache.
    CacheHits: integer;
+   # The elapsed wall-clock time in seconds since optimization started.
    Elapsed: double;
+   # The number of solutions on the Pareto front at this generation.
    FrontSize: integer;
+   # The generation number.
    Generation: integer;
+   # The total number of fitness evaluations, including cache hits.
    TotalEvaluations: integer;
+   # The number of unique fitness evaluations performed up to this generation.
    UniqueEvaluations: integer;
 }
 </code>

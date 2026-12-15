@@ -22,7 +22,7 @@
 
         <h3>Description</h3>
 
-        <p>CataPro 官方 10 折模型集合：每折包含独立的 kcat / Km / activity 权重。</p>
+        <p>The official ten-fold CataPro model set, where each fold contains independent kcat, Km, and activity weights.</p>
 
         <h3>Declare</h3>        
 
@@ -30,6 +30,7 @@
             <code id="clr_ts">
 # namespace SMRUCC.genomics.Analysis.CataPro.Models.Official
 export class OfficialModelSet {
+   # The loaded fold models in ascending fold index order.
    Folds: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/CataPro/Models/Official/Fold.html">iterates(Fold)</a>;
 }
 </code>

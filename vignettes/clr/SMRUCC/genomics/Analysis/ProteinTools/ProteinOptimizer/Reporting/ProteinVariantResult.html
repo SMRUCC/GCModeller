@@ -22,7 +22,7 @@
 
         <h3>Description</h3>
 
-        <p>Pareto 前沿上的一个序列方案。</p>
+        <p>A protein sequence variant on the Pareto front.</p>
 
         <h3>Declare</h3>        
 
@@ -30,14 +30,23 @@
             <code id="clr_ts">
 # namespace SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Reporting
 export class ProteinVariantResult {
+   # The NSGA-II crowding distance of this variant.
    CrowdingDistance: double;
+   # The predicted log10 catalytic efficiency (kcat/Km) value.
    LogActivity: double;
+   # The predicted log10 kcat value.
    LogKcat: double;
+   # The predicted log10 Km value.
    LogKm: double;
+   # Gets the number of mutations carried by this variant, or zero when <a href="cref:P:SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Reporting.ProteinVariantResult.Mutations">ProteinVariantResult.Mutations</a> is Nothing.
    MutationCount: integer;
+   # The mutations carried by this variant relative to the wild type.
    Mutations: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/ProteinTools/ProteinOptimizer/Optimization/ResidueMutation.html">ResidueMutation[]</a>;
+   # The raw minimization objective vector <code>[-logKcat, +logKm, mutationCount]</code>.
    Objectives: double;
+   # The non-dominated rank assigned by NSGA-II.
    Rank: integer;
+   # The variant amino acid sequence.
    Sequence: string;
 }
 </code>

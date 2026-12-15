@@ -22,9 +22,9 @@
 
         <h3>Description</h3>
 
-        <p>CataPro 官方 <code>kcat/Km</code> 校正头：嵌套的 kcat/Km 预测 + 特征注意力校正。</p>
+        <p>The official CataPro <code>kcat/Km</code> correction head: a nested kcat/Km ratio prediction plus feature-attention correction.</p>
 
-<p><code>activity = (kcat - Km) × (1 - α) + correction × α</code>，官方默认 <code>α = 0.4</code>。 嵌套的 <code>kcat_model</code> / <code>Km_model</code> 权重来自 act 文件本身，而不是另外两个折文件。</p>
+<p>The prediction is <code>activity = (kcat - Km) * (1 - alpha) + correction * alpha</code>, with the official default <code>alpha = 0.4</code>. The nested <code>kcat_model</code> and <code>Km_model</code> weights come from the activity weights file itself rather than from the separate kcat and Km fold files.</p>
 
         <h3>Declare</h3>        
 
@@ -32,17 +32,29 @@
             <code id="clr_ts">
 # namespace SMRUCC.genomics.Analysis.CataPro.Models.Official
 export class OfficialActivityHead {
+   # The blending weight of the attention correction term; defaults to 0.4.
    Alpha: double;
+   # The attention projection bias vector at <code>attn.0.bias</code>.
    AttnBias: double;
+   # The attention projection weight matrix at <code>attn.0.weight</code>.
    AttnWeight: double;
+   # The decoder hidden layer bias vector at <code>decoder.0.bias</code>.
    HiddenBias: double;
+   # The batch normalization layer applied to the 256-dimensional decoder hidden state.
    HiddenNorm: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/Transformer/BatchNorm1d.html">BatchNorm1d</a>;
+   # The decoder hidden layer weight matrix at <code>decoder.0.weight</code>.
    HiddenWeight: double;
+   # The nested kinetic head used to predict kcat inside the activity model.
    KcatModel: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/CataPro/Models/Official/OfficialKineticHead.html">OfficialKineticHead</a>;
+   # The nested kinetic head used to predict Km inside the activity model.
    KmModel: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/CataPro/Models/Official/OfficialKineticHead.html">OfficialKineticHead</a>;
+   # The batch normalization layers applied to the 768-dimensional molecule embedding.
    Molt5Norm: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/Transformer/BatchNorm1d.html">BatchNorm1d</a>;
+   # The output layer bias vector at <code>out.bias</code>.
    OutputBias: double;
+   # The output layer weight matrix at <code>out.weight</code>.
    OutputWeight: double;
+   # The batch normalization layers applied to the 1024-dimensional protein embedding.
    ProtNorm: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/Transformer/BatchNorm1d.html">BatchNorm1d</a>;
 }
 </code>

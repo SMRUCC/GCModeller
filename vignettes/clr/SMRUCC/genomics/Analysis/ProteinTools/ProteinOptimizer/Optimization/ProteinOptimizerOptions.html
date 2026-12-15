@@ -22,7 +22,7 @@
 
         <h3>Description</h3>
 
-        <p>蛋白序列优化器的运行参数。</p>
+        <p>The runtime parameters of the protein sequence optimizer.</p>
 
         <h3>Declare</h3>        
 
@@ -30,20 +30,23 @@
             <code id="clr_ts">
 # namespace SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Optimization
 export class ProteinOptimizerOptions {
-   # 目标向量缓存容量，建议大于预计唯一评估数的 1.5–2 倍。
+   # Capacity of the objective vector cache; a value 1.5 to 2 times the expected number of unique evaluations is recommended.
    CacheSize: integer;
-   # 最大进化代数。
+   # Maximum number of evolution generations; defaults to 5.
    Generations: integer;
-   # 最大唯一 CataPro 评估次数（预算停止）。
+   # Maximum number of unique CataPro evaluations before stopping; defaults to 200.
    MaxEvaluations: integer;
+   # Maximum number of mutations per mutated sequence; defaults to 3.
    MaxMutations: integer;
+   # Minimum number of mutations per mutated sequence; defaults to 1.
    MinMutations: integer;
-   # BLOSUM62 温度；越小越保守。
+   # BLOSUM62 temperature; smaller values produce more conservative substitutions; defaults to 1.0.
    MutationTemperature: double;
-   # 种群大小（建议 6–16）。
+   # Population size (6 to 16 is recommended); defaults to 8.
    PopulationSize: integer;
+   # Random seed used for reproducible optimization; defaults to 42.
    Seed: integer;
-   # 连续多少代 Pareto 前沿无变化后停止。
+   # Number of consecutive generations without Pareto front change before stopping; defaults to 3.
    StagnationGenerations: integer;
 }
 </code>

@@ -22,7 +22,7 @@
 
         <h3>Description</h3>
 
-        <p>CataPro 官方 kcat / Km 预测头：<code>BN(1024) + BN(768) → Linear(1959,256) → BN(256) → ReLU → Linear(256,1)</code>。</p>
+        <p>The official CataPro kcat/Km prediction head with architecture <code>BN(1024) + BN(768) -&gt; Linear(1959,256) -&gt; BN(256) -&gt; ReLU -&gt; Linear(256,1)</code>.</p>
 
         <h3>Declare</h3>        
 
@@ -30,14 +30,19 @@
             <code id="clr_ts">
 # namespace SMRUCC.genomics.Analysis.CataPro.Models.Official
 export class OfficialKineticHead {
+   # The hidden layer bias vector at <code>decoder.0.bias</code>.
    HiddenBias: double;
+   # The batch normalization layer applied to the 256-dimensional hidden state.
    HiddenNorm: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/Transformer/BatchNorm1d.html">BatchNorm1d</a>;
-   # <code>decoder.0.weight</code>，形状 <code>[256, 1959]</code>。
+   # <code>decoder.0.weight</code> with shape <code>[256, 1959]</code>.
    HiddenWeight: double;
+   # The batch normalization layer applied to the 768-dimensional molecule embedding.
    Molt5Norm: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/Transformer/BatchNorm1d.html">BatchNorm1d</a>;
+   # The output layer bias vector at <code>out.0.bias</code>.
    OutputBias: double;
-   # <code>out.0.weight</code>，形状 <code>[1, 256]</code>。
+   # <code>out.0.weight</code> with shape <code>[1, 256]</code>.
    OutputWeight: double;
+   # The batch normalization layer applied to the 1024-dimensional protein embedding.
    ProtNorm: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/Transformer/BatchNorm1d.html">BatchNorm1d</a>;
 }
 </code>

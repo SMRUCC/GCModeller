@@ -22,7 +22,7 @@
 
         <h3>Description</h3>
 
-        <p>相对野生型的一个残基替换。</p>
+        <p>A single residue substitution relative to the wild-type sequence.</p>
 
         <h3>Declare</h3>        
 
@@ -30,9 +30,11 @@
             <code id="clr_ts">
 # namespace SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Optimization
 export class ResidueMutation {
+   # Gets the wild-type residue at <a href="cref:P:SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Optimization.ResidueMutation.Position">ResidueMutation.Position</a>.
    FromResidue: string;
-   # 1-based 位点。
+   # Gets the one-based residue position.
    Position: integer;
+   # Gets the substituted residue at <a href="cref:P:SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Optimization.ResidueMutation.Position">ResidueMutation.Position</a>.
    ToResidue: string;
 }
 </code>

@@ -22,7 +22,7 @@
 
         <h3>Description</h3>
 
-        
+        <p>The optimization algorithms supported by the protein sequence optimizer.</p>
 
         <h3>Declare</h3>        
 
@@ -30,29 +30,40 @@
             <code id="clr_ts">
 # namespace SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Algorithms
 export class ProteinOptimizerAlgorithm extends <a href="/vignettes/clr/System/Enum.html">Enum</a> {
-   # nsga-ii
+   # NSGA-II multi-objective genetic algorithm.
    NSGA2: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/ProteinTools/ProteinOptimizer/Algorithms/ProteinOptimizerAlgorithm.html">ProteinOptimizerAlgorithm</a> = 0;
 
+   # MOEA/D decomposition-based multi-objective evolutionary algorithm.
    MOEAD: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/ProteinTools/ProteinOptimizer/Algorithms/ProteinOptimizerAlgorithm.html">ProteinOptimizerAlgorithm</a> = 1;
 
+   # SPEA2 strength Pareto evolutionary algorithm.
    SPEA2: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/ProteinTools/ProteinOptimizer/Algorithms/ProteinOptimizerAlgorithm.html">ProteinOptimizerAlgorithm</a> = 2;
 
+   # SMS-EMOA hypervolume-based multi-objective evolutionary algorithm.
    SMSEMOA: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/ProteinTools/ProteinOptimizer/Algorithms/ProteinOptimizerAlgorithm.html">ProteinOptimizerAlgorithm</a> = 3;
 
+   # Estimation of distribution algorithm.
    EDA: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/ProteinTools/ProteinOptimizer/Algorithms/ProteinOptimizerAlgorithm.html">ProteinOptimizerAlgorithm</a> = 4;
 
+   # ParEGO Bayesian multi-objective optimization.
    PAREGO: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/ProteinTools/ProteinOptimizer/Algorithms/ProteinOptimizerAlgorithm.html">ProteinOptimizerAlgorithm</a> = 5;
 
+   # Expected hypervolume improvement Bayesian optimization.
    QEHVI: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/ProteinTools/ProteinOptimizer/Algorithms/ProteinOptimizerAlgorithm.html">ProteinOptimizerAlgorithm</a> = 6;
 
+   # Bayesian active learning optimization.
    ACTIVE: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/ProteinTools/ProteinOptimizer/Algorithms/ProteinOptimizerAlgorithm.html">ProteinOptimizerAlgorithm</a> = 7;
 
+   # Simulated annealing.
    SA: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/ProteinTools/ProteinOptimizer/Algorithms/ProteinOptimizerAlgorithm.html">ProteinOptimizerAlgorithm</a> = 8;
 
+   # Tabu search.
    TABU: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/ProteinTools/ProteinOptimizer/Algorithms/ProteinOptimizerAlgorithm.html">ProteinOptimizerAlgorithm</a> = 9;
 
+   # Beam search.
    BEAM: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/ProteinTools/ProteinOptimizer/Algorithms/ProteinOptimizerAlgorithm.html">ProteinOptimizerAlgorithm</a> = 10;
 
+   # Greedy stepwise search.
    SSM: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/ProteinTools/ProteinOptimizer/Algorithms/ProteinOptimizerAlgorithm.html">ProteinOptimizerAlgorithm</a> = 11;
 
 }

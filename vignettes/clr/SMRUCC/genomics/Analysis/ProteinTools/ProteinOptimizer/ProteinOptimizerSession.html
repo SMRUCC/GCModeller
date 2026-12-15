@@ -22,7 +22,7 @@
 
         <h3>Description</h3>
 
-        <p>一次蛋白序列优化运行的 R# 会话。</p>
+        <p>An R# session for a single protein sequence optimization run.</p>
 
         <h3>Declare</h3>        
 
@@ -30,12 +30,19 @@
             <code id="clr_ts">
 # namespace SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer
 export class ProteinOptimizerSession {
+   # Indicates whether the optimization run has finished.
    Completed: boolean;
+   # The underlying optimizer engine implementing the selected algorithm.
    Engine: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/ProteinTools/ProteinOptimizer/Algorithms/IProteinOptimizer.html">IProteinOptimizer</a>;
+   # Gets the current Pareto front from the last result when available, or from the engine otherwise.
    Front: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/ProteinTools/ProteinOptimizer/Reporting/ProteinVariantResult.html">ProteinVariantResult[]</a>;
+   # The result of the latest completed optimization run, if any.
    LastResult: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/ProteinTools/ProteinOptimizer/Reporting/ProteinOptimizationResult.html">ProteinOptimizationResult</a>;
+   # Display name used to label the session and its result rows.
    Name: string;
+   # The configuration options used by the optimizer.
    Options: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/ProteinTools/ProteinOptimizer/Optimization/ProteinOptimizerOptions.html">ProteinOptimizerOptions</a>;
+   # Gets the per-generation optimization history reported by the engine.
    Progress: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/ProteinTools/ProteinOptimizer/Reporting/OptimizerHistory.html">OptimizerHistory[]</a>;
 }
 </code>

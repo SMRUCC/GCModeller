@@ -22,7 +22,7 @@
 
         <h3>Description</h3>
 
-        <p>优化结束后的完整结果。</p>
+        <p>The complete result of an optimization run.</p>
 
         <h3>Declare</h3>        
 
@@ -30,17 +30,27 @@
             <code id="clr_ts">
 # namespace SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Reporting
 export class ProteinOptimizationResult {
-   # 前沿中 <code>log10(kcat/Km)</code> 最大的方案。
+   # The variant on the Pareto front with the maximum <code>log10(kcat/Km)</code>.
    BestByActivity: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/ProteinTools/ProteinOptimizer/Reporting/ProteinVariantResult.html">ProteinVariantResult</a>;
+   # The number of fitness evaluations served from the cache.
    CacheHits: integer;
+   # The elapsed wall-clock time in seconds.
    Elapsed: double;
+   # The number of generations completed.
    Generations: integer;
+   # The per-generation optimization history.
    History: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/ProteinTools/ProteinOptimizer/Reporting/OptimizerHistory.html">iterates(OptimizerHistory)</a>;
+   # The non-dominated variants forming the final Pareto front.
    ParetoFront: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/ProteinTools/ProteinOptimizer/Reporting/ProteinVariantResult.html">iterates(ProteinVariantResult)</a>;
+   # Indicates whether the run terminated because a stop request was issued.
    Stopped: boolean;
+   # The total number of fitness evaluations, including cache hits.
    TotalEvaluations: integer;
+   # The number of unique fitness evaluations performed.
    UniqueEvaluations: integer;
+   # The wild-type protein sequence used as the optimization starting point.
    WildType: string;
+   # The predicted kinetic values of the wild-type sequence.
    WildTypeScore: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/ProteinTools/ProteinOptimizer/Fitness/CataProScore.html">CataProScore</a>;
 }
 </code>

@@ -22,7 +22,7 @@
 
         <h3>Description</h3>
 
-        <p>MolT5 编码器特征：SMILES 的 last_hidden_state 去掉 EOS 后的均值池化（768 维）。</p>
+        <p>MolT5 encoder feature provider that mean-pools the token states of the SMILES <code>last_hidden_state</code> (excluding the EOS token) into a 768-dimensional vector.</p>
 
         <h3>Declare</h3>        
 
@@ -30,6 +30,7 @@
             <code id="clr_ts">
 # namespace SMRUCC.genomics.Analysis.CataPro.Features
 export class MolT5EncoderProvider {
+   # Gets the output feature dimension of the MolT5 encoder (768).
    Dimension: integer;
 }
 </code>
