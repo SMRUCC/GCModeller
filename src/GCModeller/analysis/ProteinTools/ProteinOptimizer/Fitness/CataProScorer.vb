@@ -31,7 +31,7 @@ Namespace Fitness
     ''' </para>
     ''' <para>
     ''' ProtT5/T5 模型把 <c>LastCache</c> 保存在实例字段上，无法并发前向；
-    ''' 本类内部使用 <see cref="SyncLock"/> 串行化评分，调用方仍应保持单线程。
+    ''' 本类内部使用 "SyncLock" 串行化评分，调用方仍应保持单线程。
     ''' </para>
     ''' </remarks>
     Public Class CataProScorer

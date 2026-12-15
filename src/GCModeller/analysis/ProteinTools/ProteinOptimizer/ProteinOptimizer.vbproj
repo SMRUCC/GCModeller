@@ -16,6 +16,7 @@
     <PackageLicenseExpression>GPL-3.0-or-later</PackageLicenseExpression>
     <PackageTags>scibasic;protein;directed-evolution;nsga2;catapro</PackageTags>
     <Description>Protein sequence optimizer: NSGA-II directed evolution with CataPro kinetic predictions, BLOSUM62-biased point mutations and UniProt feature based mutation site whitelists.</Description>
+    <GenerateDocumentationFile>True</GenerateDocumentationFile>
   </PropertyGroup>
 
   <ItemGroup>
