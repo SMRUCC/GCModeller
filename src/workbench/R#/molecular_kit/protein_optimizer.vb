@@ -1,10 +1,11 @@
 Imports Microsoft.VisualBasic.CommandLine.Reflection
 Imports Microsoft.VisualBasic.Scripting.MetaData
+Imports SMRUCC.genomics.Analysis.CataPro
 Imports SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer
+Imports SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Fitness
 Imports SMRUCC.Rsharp.Runtime
 Imports SMRUCC.Rsharp.Runtime.Internal.Object
 Imports SMRUCC.Rsharp.Runtime.Interop
-Imports CataProScorer = SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Fitness.CataProScorer
 Imports IProteinOptimizer = SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Algorithms.IProteinOptimizer
 Imports OptimizerHistory = SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Reporting.OptimizerHistory
 Imports ProteinOptimizationResult = SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Reporting.ProteinOptimizationResult
@@ -22,7 +23,7 @@ Public Module protein_optimizer_tools
     ''' </summary>
     <ExportAPI("new")>
     <RApiReturn(GetType(ProteinOptimizerSession))>
-    Public Function proteinOptimizerNew(prot_t5 As String, molt5 As String, models As String,
+    Public Function proteinOptimizerNew(t5_models As CataProT5Model, models As String,
                                         sequence As String, smiles As String,
                                         Optional name As String = Nothing,
                                         Optional population As Integer = 4,
@@ -35,9 +36,6 @@ Public Module protein_optimizer_tools
                                         Optional algorithm As ProteinOptimizerAlgorithm = ProteinOptimizerAlgorithm.NSGA2,
                                         Optional env As Environment = Nothing) As Object
 
-        If String.IsNullOrWhiteSpace(prot_t5) OrElse String.IsNullOrWhiteSpace(molt5) Then
-            Return RInternal.debug.stop("both the ProtT5 and MolT5 model directory are required!", env)
-        End If
         If String.IsNullOrWhiteSpace(models) Then
             Return RInternal.debug.stop("the official CataPro model directory is required!", env)
         End If
@@ -58,7 +56,7 @@ Public Module protein_optimizer_tools
                 .Seed = seed
             }
 
-            Dim scorer As New CataProScorer(prot_t5, molt5, models, smiles)
+            Dim scorer As New CataProScorer(t5_models, models, smiles)
             Dim engine As IProteinOptimizer = ProteinOptimizerFactory.Create(sequence, options, scorer, algorithm, uniprot_xml, mask)
 
             Return New ProteinOptimizerSession With {

@@ -3,7 +3,9 @@
 '  Fitness\CataProScorer.vb
 ' /********************************************************************************/
 
+Imports System.Runtime.CompilerServices
 Imports Microsoft.VisualBasic.MachineLearning.Features
+Imports SMRUCC.genomics.Analysis.CataPro
 Imports SMRUCC.genomics.Analysis.CataPro.Features
 Imports SMRUCC.genomics.Analysis.CataPro.Models.Official
 
@@ -59,6 +61,11 @@ Namespace Fitness
                    New MolT5EncoderProvider(molt5Directory),
                    OfficialModelSet.Load(modelRoot),
                    smiles)
+        End Sub
+
+        <MethodImpl(MethodImplOptions.AggressiveInlining)>
+        Sub New(t5Models As CataProT5Model, modelRoot As String, smiles As String)
+            Call Me.New(t5Models.Prot, t5Models.Molt, OfficialModelSet.Load(modelRoot), smiles)
         End Sub
 
         Public Sub New(enzyme As IFeatureProvider(Of String),

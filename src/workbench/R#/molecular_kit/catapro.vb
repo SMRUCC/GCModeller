@@ -1,13 +1,12 @@
 Imports System.IO
 Imports Microsoft.VisualBasic.CommandLine.Reflection
-Imports Microsoft.VisualBasic.Math.LinearAlgebra.Matrix
 Imports Microsoft.VisualBasic.Scripting.MetaData
 Imports SMRUCC.genomics.Analysis.CataPro
+Imports SMRUCC.genomics.Analysis.CataPro.Features
 Imports SMRUCC.Rsharp.Runtime
 Imports SMRUCC.Rsharp.Runtime.Internal.Object
 Imports SMRUCC.Rsharp.Runtime.Interop
 Imports CataProData = SMRUCC.genomics.Analysis.CataPro.Data
-Imports CataProFeatures = SMRUCC.genomics.Analysis.CataPro.Features
 Imports CataProModels = SMRUCC.genomics.Analysis.CataPro.Models
 Imports CataProOfficial = SMRUCC.genomics.Analysis.CataPro.Models.Official
 Imports RInternal = SMRUCC.Rsharp.Runtime.Internal
@@ -24,8 +23,7 @@ Public Module catapro_tools
     ''' <example>let t5 = catapro_t5_load("K:/prot_t5_xl_half_uniref50-enc", "K:/molt5-base-smiles2caption");</example>
     <ExportAPI("t5_load")>
     <RApiReturn(GetType(CataProT5Model))>
-    Public Function cataproT5Load(prot_t5 As String, molt5 As String,
-                                 Optional env As Environment = Nothing) As Object
+    Public Function cataproT5Load(prot_t5 As String, molt5 As String, Optional env As Environment = Nothing) As Object
         If String.IsNullOrWhiteSpace(prot_t5) OrElse String.IsNullOrWhiteSpace(molt5) Then
             Return RInternal.debug.stop("both the ProtT5 and MolT5 model directory are required!", env)
         End If
@@ -34,8 +32,8 @@ Public Module catapro_tools
             Return New CataProT5Model With {
                 .ProtDirectory = prot_t5,
                 .Molt5Directory = molt5,
-                .Prot = New CataProFeatures.ProtT5EncoderProvider(prot_t5),
-                .Molt = New CataProFeatures.MolT5EncoderProvider(molt5)
+                .Prot = New ProtT5EncoderProvider(prot_t5),
+                .Molt = New MolT5EncoderProvider(molt5)
             }
         Catch ex As Exception
             Return RInternal.debug.stop($"failed to load the T5 encoders: {ex.Message}", env)
@@ -386,7 +384,7 @@ Public Module catapro_tools
                 })
             Next
 
-            Dim builder As New CataProFeatures.FeatureBuilder(t5.Prot, t5.Molt)
+            Dim builder As New FeatureBuilder(t5.Prot, t5.Molt)
 
             Return New CataProFeatureSet With {
                 .Ids = ids,
