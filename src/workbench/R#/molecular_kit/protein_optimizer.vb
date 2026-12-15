@@ -19,8 +19,23 @@ Imports RInternal = SMRUCC.Rsharp.Runtime.Internal
 Public Module protein_optimizer_tools
 
     ''' <summary>
-    ''' 创建蛋白序列优化会话：加载 ProtT5/MolT5、官方 CataPro 模型，并固定底物 SMILES。
+    ''' Creates a protein sequence optimization session by binding the ProtT5/MolT5 encoders, the official CataPro models, the wild-type sequence, and a fixed substrate SMILES.
     ''' </summary>
+    ''' <param name="t5_models">The loaded CataPro T5 encoder handle used to encode sequences and substrate molecules.</param>
+    ''' <param name="models">Directory containing the official CataPro model files.</param>
+    ''' <param name="sequence">Wild-type protein amino acid sequence to optimize.</param>
+    ''' <param name="smiles">SMILES string of the fixed substrate.</param>
+    ''' <param name="name">Optional session and result label; defaults to <c>optimized</c>.</param>
+    ''' <param name="population">Population size of the optimizer; defaults to 4.</param>
+    ''' <param name="generations">Default number of generations for the optimization run; defaults to 2.</param>
+    ''' <param name="max_evaluations">Maximum number of fitness evaluations allowed; defaults to 20.</param>
+    ''' <param name="max_mutations">Maximum number of mutations introduced per variant; defaults to 2.</param>
+    ''' <param name="seed">Random seed for reproducible optimization; defaults to 42.</param>
+    ''' <param name="uniprot_xml">Optional UniProt XML file used to exclude annotated functional sites such as active, binding, and disulfide sites from mutation.</param>
+    ''' <param name="mask">Optional Boolean residue mask aligned with <paramref name="sequence"/>; <c>True</c> marks a position as mutable.</param>
+    ''' <param name="algorithm">Optimization algorithm to use; defaults to <see cref="ProteinOptimizerAlgorithm.NSGA2"/>.</param>
+    ''' <param name="env">Optional R# runtime environment used for reporting errors.</param>
+    ''' <returns>A <see cref="ProteinOptimizerSession"/> instance, or an R# error object when required arguments are missing or session creation fails.</returns>
     <ExportAPI("new")>
     <RApiReturn(GetType(ProteinOptimizerSession))>
     Public Function proteinOptimizerNew(t5_models As CataProT5Model, models As String,
@@ -69,7 +84,13 @@ Public Module protein_optimizer_tools
         End Try
     End Function
 
-    ''' <summary>推进若干代，返回当前完整历史表。</summary>
+    ''' <summary>
+    ''' Advances the optimizer by a specified number of generations and returns the complete per-generation history table.
+    ''' </summary>
+    ''' <param name="session">The protein optimizer session to advance.</param>
+    ''' <param name="generations">Number of generations to advance; defaults to 1.</param>
+    ''' <param name="env">Optional R# runtime environment used for reporting errors.</param>
+    ''' <returns>A data.frame containing the optimization history for every generation, or an R# error object when the session is Nothing or advancing fails.</returns>
     <ExportAPI("step")>
     <RApiReturn(GetType(dataframe))>
     Public Function proteinOptimizeStep(session As ProteinOptimizerSession,
@@ -86,7 +107,14 @@ Public Module protein_optimizer_tools
         End Try
     End Function
 
-    ''' <summary>运行到代数/评估预算/停滞条件触发，返回 Pareto 前沿表。</summary>
+    ''' <summary>
+    ''' Runs the optimizer until the generation budget, evaluation budget, or a stagnation condition is reached, then returns the Pareto front table.
+    ''' </summary>
+    ''' <param name="session">The protein optimizer session to run.</param>
+    ''' <param name="generations">Maximum number of generations to run; use -1 to rely on the configured budget or stopping conditions.</param>
+    ''' <param name="max_evaluations">Maximum number of evaluations for this run; use -1 to rely on the configured budget.</param>
+    ''' <param name="env">Optional R# runtime environment used for reporting errors.</param>
+    ''' <returns>A data.frame describing the variants on the final Pareto front, or an R# error object when the session is Nothing or the run fails.</returns>
     <ExportAPI("run")>
     <RApiReturn(GetType(dataframe))>
     Public Function proteinOptimizeRun(session As ProteinOptimizerSession,
@@ -107,7 +135,12 @@ Public Module protein_optimizer_tools
         End Try
     End Function
 
-    ''' <summary>返回当前 Pareto 前沿表。</summary>
+    ''' <summary>
+    ''' Returns the current Pareto front table of the optimization session.
+    ''' </summary>
+    ''' <param name="session">The protein optimizer session to query.</param>
+    ''' <param name="env">Optional R# runtime environment used for reporting errors.</param>
+    ''' <returns>A data.frame describing the variants on the current Pareto front, or an R# error object when the session is Nothing.</returns>
     <ExportAPI("front")>
     <RApiReturn(GetType(dataframe))>
     Public Function proteinOptimizeFront(session As ProteinOptimizerSession,
@@ -117,7 +150,12 @@ Public Module protein_optimizer_tools
         Return frontTable(session.Name, session.Front)
     End Function
 
-    ''' <summary>返回前沿中 kcat/Km 最大的方案。</summary>
+    ''' <summary>
+    ''' Returns the variant with the highest kcat/Km (activity) on the Pareto front.
+    ''' </summary>
+    ''' <param name="session">The protein optimizer session to query.</param>
+    ''' <param name="env">Optional R# runtime environment used for reporting errors.</param>
+    ''' <returns>A one-row data.frame describing the best variant by activity, or an empty table when no best variant is available; returns an R# error object when the session is Nothing.</returns>
     <ExportAPI("best")>
     <RApiReturn(GetType(dataframe))>
     Public Function proteinOptimizeBest(session As ProteinOptimizerSession,
@@ -135,7 +173,12 @@ Public Module protein_optimizer_tools
         Return frontTable(session.Name, {result.BestByActivity})
     End Function
 
-    ''' <summary>返回每代历史表。</summary>
+    ''' <summary>
+    ''' Returns the per-generation optimization history table.
+    ''' </summary>
+    ''' <param name="session">The protein optimizer session to query.</param>
+    ''' <param name="env">Optional R# runtime environment used for reporting errors.</param>
+    ''' <returns>A data.frame with one row per completed generation, or an R# error object when the session is Nothing.</returns>
     <ExportAPI("history")>
     <RApiReturn(GetType(dataframe))>
     Public Function proteinOptimizeHistory(session As ProteinOptimizerSession,
@@ -145,7 +188,12 @@ Public Module protein_optimizer_tools
         Return historyTable(session)
     End Function
 
-    ''' <summary>请求在当前代结束后停止。</summary>
+    ''' <summary>
+    ''' Requests the optimizer to stop after the current generation finishes.
+    ''' </summary>
+    ''' <param name="session">The protein optimizer session to stop.</param>
+    ''' <param name="env">Optional R# runtime environment used for reporting errors.</param>
+    ''' <returns><c>True</c> when the stop request is issued, or an R# error object when the session is Nothing.</returns>
     <ExportAPI("stop")>
     Public Function proteinOptimizeStop(session As ProteinOptimizerSession,
                                         Optional env As Environment = Nothing) As Object
@@ -156,7 +204,12 @@ Public Module protein_optimizer_tools
         Return True
     End Function
 
-    ''' <summary>返回会话状态。</summary>
+    ''' <summary>
+    ''' Returns the current runtime status and evaluation statistics of the optimizer session.
+    ''' </summary>
+    ''' <param name="session">The protein optimizer session to query.</param>
+    ''' <param name="env">Optional R# runtime environment used for reporting errors.</param>
+    ''' <returns>A data.frame with columns <c>name</c>, <c>algorithm</c>, <c>generation</c>, <c>front_size</c>, <c>unique_evaluations</c>, <c>total_evaluations</c>, <c>cache_hits</c>, and <c>completed</c>, or an R# error object when the session is Nothing.</returns>
     <ExportAPI("status")>
     <RApiReturn(GetType(dataframe))>
     Public Function proteinOptimizeStatus(session As ProteinOptimizerSession,

@@ -27,12 +27,15 @@ Imports RInternal = SMRUCC.Rsharp.Runtime.Internal
 Public Module catapro_tools
 
     ''' <summary>
-    ''' 加载 ProtT5 与 MolT5 编码器，返回可复用的句柄。
+    ''' Loads the ProtT5 and MolT5 encoders and returns a reusable T5 handle.
     ''' </summary>
-    ''' <param name="prot_t5">ProtT5 模型目录（config.json + pytorch_model.bin + spiece.model）。</param>
-    ''' <param name="molt5">MolT5 模型目录（config.json + pytorch_model.bin + tokenizer.json）。</param>
-    ''' <param name="env">R# 运行时环境。</param>
-    ''' <example>let t5 = catapro_t5_load("K:/prot_t5_xl_half_uniref50-enc", "K:/molt5-base-smiles2caption");</example>
+    ''' <param name="prot_t5">Directory of the ProtT5 encoder model (config.json, pytorch_model.bin, and spiece.model).</param>
+    ''' <param name="molt5">Directory of the MolT5 encoder model (config.json, pytorch_model.bin, and tokenizer.json).</param>
+    ''' <param name="env">Optional R# runtime environment used for reporting errors.</param>
+    ''' <returns>A <see cref="CataProT5Model"/> handle on success, or an R# error object when the model directories are missing or cannot be loaded.</returns>
+    ''' <example>
+    ''' <code>let t5 = catapro_t5_load("K:/prot_t5_xl_half_uniref50-enc", "K:/molt5-base-smiles2caption");</code>
+    ''' </example>
     <ExportAPI("t5_load")>
     <RApiReturn(GetType(CataProT5Model))>
     Public Function cataproT5Load(prot_t5 As String, molt5 As String, Optional env As Environment = Nothing) As Object
@@ -47,7 +50,12 @@ Public Module catapro_tools
         End Try
     End Function
 
-    ''' <summary>查询 T5 句柄的基本信息。</summary>
+    ''' <summary>
+    ''' Queries basic information about a loaded T5 encoder handle.
+    ''' </summary>
+    ''' <param name="t5">The T5 encoder handle returned by <c>catapro_t5_load</c>.</param>
+    ''' <param name="env">Optional R# runtime environment used for reporting errors.</param>
+    ''' <returns>A data.frame with the columns <c>encoder</c>, <c>directory</c>, and <c>dimension</c> describing the ProtT5 and MolT5 encoders, or an R# error object when the handle is Nothing.</returns>
     <ExportAPI("t5_info")>
     <RApiReturn(GetType(dataframe))>
     Public Function cataproT5Info(t5 As CataProT5Model, Optional env As Environment = Nothing) As Object
@@ -65,8 +73,14 @@ Public Module catapro_tools
     End Function
 
     ''' <summary>
-    ''' 把「酶序列 + 底物 SMILES」编码成 1959 维特征。
+    ''' Encodes enzyme sequence and substrate SMILES pairs into 1959-dimensional feature vectors.
     ''' </summary>
+    ''' <param name="t5">The T5 encoder handle used to encode protein sequences and substrate molecules.</param>
+    ''' <param name="sequences">Wild-type or variant enzyme amino acid sequences.</param>
+    ''' <param name="smiles">Substrate SMILES strings; the length must equal the length of <paramref name="sequences"/>.</param>
+    ''' <param name="ids">Optional sample identifiers; defaults to <c>sample1</c> ... <c>sampleN</c> when omitted or mismatched in length.</param>
+    ''' <param name="env">Optional R# runtime environment used for reporting errors.</param>
+    ''' <returns>A <see cref="CataProFeatureSet"/> containing the encoded features, or an R# error object when encoding fails.</returns>
     <ExportAPI("catapro_features")>
     <RApiReturn(GetType(CataProFeatureSet))>
     Public Function cataproFeatures(t5 As CataProT5Model, sequences As String(), smiles As String(),
@@ -82,7 +96,12 @@ Public Module catapro_tools
         Return features
     End Function
 
-    ''' <summary>查询特征集合的行数/维度与前若干 id。</summary>
+    ''' <summary>
+    ''' Queries the row count and feature dimension of a CataPro feature set.
+    ''' </summary>
+    ''' <param name="features">The feature set returned by <c>catapro_features</c>.</param>
+    ''' <param name="env">Optional R# runtime environment used for reporting errors.</param>
+    ''' <returns>A data.frame with the columns <c>rows</c> and <c>dimension</c>, or an R# error object when the feature set is Nothing.</returns>
     <ExportAPI("feature_info")>
     <RApiReturn(GetType(dataframe))>
     Public Function cataproFeatureInfo(features As CataProFeatureSet,
@@ -99,7 +118,12 @@ Public Module catapro_tools
         Return table
     End Function
 
-    ''' <summary>把特征集合导出为 data.frame（fasta_id/smiles/f0..f1958）。</summary>
+    ''' <summary>
+    ''' Exports a CataPro feature set as a data.frame with columns <c>fasta_id</c>, <c>smiles</c>, and <c>f0</c> ... <c>f1958</c>.
+    ''' </summary>
+    ''' <param name="features">The feature set to export.</param>
+    ''' <param name="env">Optional R# runtime environment used for reporting errors.</param>
+    ''' <returns>A data.frame whose rows correspond to samples and whose columns contain identifiers, SMILES strings, and individual feature values; or an R# error object when the feature set is Nothing.</returns>
     <ExportAPI("features_table")>
     <RApiReturn(GetType(dataframe))>
     Public Function cataproFeaturesTable(features As CataProFeatureSet,
@@ -126,7 +150,12 @@ Public Module catapro_tools
         Return table
     End Function
 
-    ''' <summary>加载官方 10 折模型集合。</summary>
+    ''' <summary>
+    ''' Loads the official CataPro 10-fold model set from a directory.
+    ''' </summary>
+    ''' <param name="models">Directory containing the official CataPro 10-fold model files.</param>
+    ''' <param name="env">Optional R# runtime environment used for reporting errors.</param>
+    ''' <returns>An <see cref="CataProOfficial.OfficialModelSet"/> instance, or an R# error object when the directory is invalid or loading fails.</returns>
     <ExportAPI("catapro_official_load")>
     <RApiReturn(GetType(CataProOfficial.OfficialModelSet))>
     Public Function cataproOfficialLoad(models As String, Optional env As Environment = Nothing) As Object
@@ -142,8 +171,15 @@ Public Module catapro_tools
     End Function
 
     ''' <summary>
-    ''' 从「蛋白序列 + 代谢物 SMILES」直接做官方权重推理。
+    ''' Predicts log-scale kinetic parameters directly from protein sequences and substrate SMILES using the official CataPro model weights.
     ''' </summary>
+    ''' <param name="t5">The T5 encoder handle used for feature extraction.</param>
+    ''' <param name="sequences">Enzyme amino acid sequences.</param>
+    ''' <param name="smiles">Substrate SMILES strings aligned with <paramref name="sequences"/>.</param>
+    ''' <param name="models">Directory containing the official CataPro 10-fold model files.</param>
+    ''' <param name="ids">Optional sample identifiers; defaults to <c>sample1</c> ... <c>sampleN</c> when omitted or mismatched in length.</param>
+    ''' <param name="env">Optional R# runtime environment used for reporting errors.</param>
+    ''' <returns>A data.frame with columns <c>fasta_id</c>, <c>smiles</c>, <c>kcat</c>, <c>Km</c>, and <c>kcat_over_Km</c> holding the predicted log kinetic values, or an R# error object on failure.</returns>
     <ExportAPI("catapro_predict")>
     <RApiReturn(GetType(dataframe))>
     Public Function cataproPredict(t5 As CataProT5Model, sequences As String(), smiles As String(),
@@ -167,7 +203,13 @@ Public Module catapro_tools
         End Try
     End Function
 
-    ''' <summary>用已加载的官方模型对特征集合做推理。</summary>
+    ''' <summary>
+    ''' Runs inference on a precomputed feature set using an already loaded official CataPro model set.
+    ''' </summary>
+    ''' <param name="official">The official CataPro model set returned by <c>catapro_official_load</c>.</param>
+    ''' <param name="features">The feature set to predict on.</param>
+    ''' <param name="env">Optional R# runtime environment used for reporting errors.</param>
+    ''' <returns>A data.frame with columns <c>fasta_id</c>, <c>smiles</c>, <c>kcat</c>, <c>Km</c>, and <c>kcat_over_Km</c>, or an R# error object when an argument is Nothing or inference fails.</returns>
     <ExportAPI("catapro_predict_official")>
     <RApiReturn(GetType(dataframe))>
     Public Function cataproPredictOfficial(official As CataProOfficial.OfficialModelSet,
@@ -179,7 +221,13 @@ Public Module catapro_tools
         Return predictionTable(predictOfficial(official, features))
     End Function
 
-    ''' <summary>用已训练的 kcat/Km/activity 头对特征集合做推理。</summary>
+    ''' <summary>
+    ''' Runs inference on a feature set using the trained kcat, Km, and activity heads.
+    ''' </summary>
+    ''' <param name="trained">The trained model bundle returned by training or loading functions.</param>
+    ''' <param name="features">The feature set to predict on.</param>
+    ''' <param name="env">Optional R# runtime environment used for reporting errors.</param>
+    ''' <returns>A data.frame with columns <c>fasta_id</c>, <c>smiles</c>, <c>kcat</c>, <c>Km</c>, and <c>kcat_over_Km</c>, or an R# error object when an argument is Nothing.</returns>
     <ExportAPI("catapro_predict_trained")>
     <RApiReturn(GetType(dataframe))>
     Public Function cataproPredictTrained(trained As CataProTrainedModels,
@@ -192,8 +240,18 @@ Public Module catapro_tools
     End Function
 
     ''' <summary>
-    ''' 从特征矩阵训练单个 kcat/Km 头并保存为 JSON。
+    ''' Trains a single kinetic parameter head (kcat, Km, or activity) from a feature set and saves it as JSON.
     ''' </summary>
+    ''' <param name="features">The training feature set.</param>
+    ''' <param name="labels">Target label values; the length must equal <c>features.Rows</c>.</param>
+    ''' <param name="output">Output directory where the trained head is written as <c>{target}.json</c>.</param>
+    ''' <param name="target">Name of the target head, typically <c>kcat</c>, <c>km</c>, or <c>activity</c>; defaults to <c>kcat</c>.</param>
+    ''' <param name="epochs">Number of training epochs; defaults to 150.</param>
+    ''' <param name="learningRate">Learning rate used by the optimizer; defaults to 0.001.</param>
+    ''' <param name="batchSize">Mini-batch size used during training; defaults to 64.</param>
+    ''' <param name="seed">Random seed for model initialization and training; defaults to 42.</param>
+    ''' <param name="env">Optional R# runtime environment used for reporting errors.</param>
+    ''' <returns>The trained <see cref="CataProModels.KineticMlp"/> model, or an R# error object when inputs are invalid or training fails.</returns>
     <ExportAPI("train_kinetic")>
     <RApiReturn(GetType(CataProModels.KineticMlp))>
     Public Function cataproTrainKinetic(features As CataProFeatureSet, labels As Double(),
@@ -227,8 +285,20 @@ Public Module catapro_tools
     End Function
 
     ''' <summary>
-    ''' 训练 kcat / Km / activity 三个头并保存到目录（kcat.json、km.json、activity.json）。
+    ''' Trains the kcat, Km, and activity heads and saves them to the output directory as <c>kcat.json</c>, <c>km.json</c>, and <c>activity.json</c>.
     ''' </summary>
+    ''' <param name="features">The training feature set.</param>
+    ''' <param name="kcat">Turnover number labels; the length must equal <c>features.Rows</c>.</param>
+    ''' <param name="km">Michaelis constant labels; the length must equal <c>features.Rows</c>.</param>
+    ''' <param name="activity">Catalytic efficiency (kcat/Km) labels; the length must equal <c>features.Rows</c>.</param>
+    ''' <param name="output">Output directory where the three trained heads are saved.</param>
+    ''' <param name="epochs">Number of training epochs; defaults to 150.</param>
+    ''' <param name="learningRate">Learning rate used by the optimizer; defaults to 0.001.</param>
+    ''' <param name="batchSize">Mini-batch size used during training; defaults to 64.</param>
+    ''' <param name="alpha">Weight of the activity correction term; defaults to 0.4.</param>
+    ''' <param name="seed">Random seed for model initialization and training; defaults to 42.</param>
+    ''' <param name="env">Optional R# runtime environment used for reporting errors.</param>
+    ''' <returns>A <see cref="CataProTrainedModels"/> bundle containing the trained heads, or an R# error object when inputs are invalid or training fails.</returns>
     <ExportAPI("train")>
     <RApiReturn(GetType(CataProTrainedModels))>
     Public Function cataproTrain(features As CataProFeatureSet,
@@ -280,8 +350,23 @@ Public Module catapro_tools
     End Function
 
     ''' <summary>
-    ''' 从「蛋白序列 + SMILES + 标签」一步完成特征计算与训练。
+    ''' Performs feature extraction and training in one step from protein sequences, substrate SMILES, and kinetic labels.
     ''' </summary>
+    ''' <param name="t5">The T5 encoder handle used for feature extraction.</param>
+    ''' <param name="sequences">Enzyme amino acid sequences.</param>
+    ''' <param name="smiles">Substrate SMILES strings aligned with <paramref name="sequences"/>.</param>
+    ''' <param name="kcat">Turnover number labels; the length must equal the number of samples.</param>
+    ''' <param name="km">Michaelis constant labels; the length must equal the number of samples.</param>
+    ''' <param name="activity">Catalytic efficiency (kcat/Km) labels; the length must equal the number of samples.</param>
+    ''' <param name="output">Output directory where the three trained heads are saved.</param>
+    ''' <param name="ids">Optional sample identifiers; defaults to <c>sample1</c> ... <c>sampleN</c> when omitted or mismatched in length.</param>
+    ''' <param name="epochs">Number of training epochs; defaults to 150.</param>
+    ''' <param name="learningRate">Learning rate used by the optimizer; defaults to 0.001.</param>
+    ''' <param name="batchSize">Mini-batch size used during training; defaults to 64.</param>
+    ''' <param name="alpha">Weight of the activity correction term; defaults to 0.4.</param>
+    ''' <param name="seed">Random seed for model initialization and training; defaults to 42.</param>
+    ''' <param name="env">Optional R# runtime environment used for reporting errors.</param>
+    ''' <returns>A <see cref="CataProTrainedModels"/> bundle containing the trained heads, or an R# error object when feature extraction or training fails.</returns>
     <ExportAPI("train_pairs")>
     <RApiReturn(GetType(CataProTrainedModels))>
     Public Function cataproTrainPairs(t5 As CataProT5Model,
@@ -304,7 +389,12 @@ Public Module catapro_tools
                             epochs, learningRate, batchSize, alpha, seed, env)
     End Function
 
-    ''' <summary>从目录加载已训练的 kcat / Km / activity 头。</summary>
+    ''' <summary>
+    ''' Loads the trained kcat, Km, and activity heads from a directory containing <c>kcat.json</c>, <c>km.json</c>, and <c>activity.json</c>.
+    ''' </summary>
+    ''' <param name="directory">Directory containing the trained model files.</param>
+    ''' <param name="env">Optional R# runtime environment used for reporting errors.</param>
+    ''' <returns>A <see cref="CataProTrainedModels"/> bundle restored from disk, or an R# error object when the directory is incomplete or loading fails.</returns>
     <ExportAPI("model_load")>
     <RApiReturn(GetType(CataProTrainedModels))>
     Public Function cataproModelLoad(directory As String,
@@ -336,7 +426,13 @@ Public Module catapro_tools
         End Try
     End Function
 
-    ''' <summary>把已训练的三个头写入目录。</summary>
+    ''' <summary>
+    ''' Saves the trained kcat, Km, and activity heads to a directory as <c>kcat.json</c>, <c>km.json</c>, and <c>activity.json</c>.
+    ''' </summary>
+    ''' <param name="trained">The trained model bundle to save.</param>
+    ''' <param name="directory">Destination directory; it is created if it does not exist.</param>
+    ''' <param name="env">Optional R# runtime environment used for reporting errors.</param>
+    ''' <returns><c>True</c> on success, or an R# error object when the model is Nothing or saving fails.</returns>
     <ExportAPI("model_save")>
     Public Function cataproModelSave(trained As CataProTrainedModels, directory As String,
                                      Optional env As Environment = Nothing) As Object
