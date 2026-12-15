@@ -2,7 +2,7 @@
 <html>
 
 <head>
-    <title>catapro_predict_trained</title>
+    <title>Runs inference on a feature set using the trained kcat, Km, and activity heads.</title>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
     <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
@@ -18,11 +18,11 @@
             </tr>
         </table>
 
-        <h2>catapro_predict_trained</h2>
+        <h2>Runs inference on a feature set using the trained kcat, Km, and activity heads.</h2>
 
         <h3>Description</h3>
 
-        catapro_predict_trained
+        
 
         <h3>Usage</h3>
 
@@ -34,6 +34,17 @@
 
         <table>
             
+<dt>trained</dt>
+<dd><p>The trained model bundle returned by training or loading functions. [as <a href="/vignettes/clr/SMRUCC/genomics/Analysis/CataPro/CataProTrainedModels.html">CataProTrainedModels</a>]</p></dd>
+
+
+<dt>features</dt>
+<dd><p>The feature set to predict on. [as <a href="/vignettes/clr/SMRUCC/genomics/Analysis/CataPro/CataProFeatureSet.html">CataProFeatureSet</a>]</p></dd>
+
+
+<dt>env</dt>
+<dd><p>Optional R# runtime environment used for reporting errors. [as <a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Environment.html">Environment</a>]</p></dd>
+
         </table>
 
 
@@ -47,7 +58,7 @@
 
         <h3>Value</h3>
 
-        this function returns data object of type <a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Internal/Object/dataframe.html">dataframe</a>.<h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Internal/Object/dataframe.html">dataframe</a></li></ul>
+        <p>A data.frame with columns <code>fasta_id</code>, <code>smiles</code>, <code>kcat</code>, <code>Km</code>, and <code>kcat_over_Km</code>, or an R# error object when an argument is Nothing.</p><h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Internal/Object/dataframe.html">dataframe</a></li></ul>
 
         <h3 style="display: none;">Examples</h3>
 

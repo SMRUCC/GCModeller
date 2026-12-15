@@ -2,7 +2,7 @@
 <html>
 
 <head>
-    <title>t5_info</title>
+    <title>Queries basic information about a loaded T5 encoder handle.</title>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
     <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
@@ -18,11 +18,11 @@
             </tr>
         </table>
 
-        <h2>t5_info</h2>
+        <h2>Queries basic information about a loaded T5 encoder handle.</h2>
 
         <h3>Description</h3>
 
-        t5_info
+        
 
         <h3>Usage</h3>
 
@@ -34,6 +34,13 @@
 
         <table>
             
+<dt>t5</dt>
+<dd><p>The T5 encoder handle returned by <code>catapro_t5_load</code>. [as <a href="/vignettes/clr/SMRUCC/genomics/Analysis/CataPro/CataProT5Model.html">CataProT5Model</a>]</p></dd>
+
+
+<dt>env</dt>
+<dd><p>Optional R# runtime environment used for reporting errors. [as <a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Environment.html">Environment</a>]</p></dd>
+
         </table>
 
 
@@ -47,7 +54,7 @@
 
         <h3>Value</h3>
 
-        this function returns data object of type <a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Internal/Object/dataframe.html">dataframe</a>.<h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Internal/Object/dataframe.html">dataframe</a></li></ul>
+        <p>A data.frame with the columns <code>encoder</code>, <code>directory</code>, and <code>dimension</code> describing the ProtT5 and MolT5 encoders, or an R# error object when the handle is Nothing.</p><h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Internal/Object/dataframe.html">dataframe</a></li></ul>
 
         <h3 style="display: none;">Examples</h3>
 

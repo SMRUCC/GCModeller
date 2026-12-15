@@ -1,10 +1,25 @@
 .\" man page create by R# package system.
 .TH PROTEIN_OPTIMIZER 2 2000-1月 "best" "best"
 .SH NAME
-best \- 
+best \- Returns the variant with the highest kcat/Km (activity) on the Pareto front.
 .SH SYNOPSIS
 \fIbest(\fBsession\fR as <generic> ProteinOptimizerSession, 
 [\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+Returns the variant with the highest kcat/Km (activity) on the Pareto front.
+.PP
+.SH OPTIONS
+.PP
+\fBsession\fB \fR\- The protein optimizer session to query.. 
+.PP
+.PP
+\fBenv\fB \fR\- Optional R# runtime environment used for reporting errors.. 
+.PP
+.SH VALUE
+.PP
+A one-row data.frame describing the best variant by activity, or an empty table when no best variant is available; returns an R# error object when the session is Nothing.
+.PP
 .SH SEE ALSO
 protein_optimizer
 .SH FILES

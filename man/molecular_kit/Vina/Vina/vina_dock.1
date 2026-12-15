@@ -1,7 +1,7 @@
 .\" man page create by R# package system.
 .TH VINA 2 2000-1月 "vina_dock" "vina_dock"
 .SH NAME
-vina_dock \- 
+vina_dock \- run the AutoDock Vina scoring based molecular docking between the given
 .SH SYNOPSIS
 \fIvina_dock(\fBreceptor\fR as <generic> VinaMolecule, 
 \fBligand\fR as <generic> VinaMolecule, 
@@ -17,6 +17,73 @@ vina_dock \-
 \fBnwat\fR as integer = 0, 
 \fBmmgbsa_top\fR as integer = 3, 
 [\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+run the AutoDock Vina scoring based molecular docking between the given 
+ receptor and ligand molecules
+.PP
+.SH OPTIONS
+.PP
+\fBreceptor\fB \fR\- 
+ the receptor molecule object that created by the \fBread.receptor\fR function.
+. 
+.PP
+.PP
+\fBligand\fB \fR\- 
+ the ligand molecule object that created by the \fBread.ligand\fR or 
+ \fBligand_from_smiles\fR function.
+. 
+.PP
+.PP
+\fBoptions\fB \fR\- 
+ the docking search options object that created by the \fBdock_options\fR 
+ function; when this argument is not NULL, all of the inline options 
+ arguments below will be ignored.
+. 
+.PP
+.PP
+\fBbox_center\fB \fR\- the search box center, a numeric vector of length 3. 
+.PP
+.PP
+\fBbox_half\fB \fR\- the half size of the search box in Å, default is 12. 
+.PP
+.PP
+\fBexhaustiveness\fB \fR\- the independent search runs number, default is 8. 
+.PP
+.PP
+\fBsteps_per_run\fB \fR\- the monte-carlo steps number of each search run, default is 30. 
+.PP
+.PP
+\fBnum_modes\fB \fR\- the number of the output poses, default is 9. 
+.PP
+.PP
+\fBmin_rmsd\fB \fR\- the RMSD threshold in Å for the pose duplicates removing, default is 1.5. 
+.PP
+.PP
+\fBseed\fB \fR\- the random seed value, 0 means random. 
+.PP
+.PP
+\fBmmgbsa\fB \fR\- run the MM-GBSA re-scoring on the best poses? default is FALSE. 
+.PP
+.PP
+\fBnwat\fB \fR\- the interface water number that kept in the Nwat-MMGBSA re-scoring, default is 0. 
+.PP
+.PP
+\fBmmgbsa_top\fB \fR\- the top N poses that run the MM-GBSA re-scoring, default is 3. 
+.PP
+.PP
+\fBenv\fB \fR\- the R# runtime environment. 
+.PP
+.SH VALUE
+.PP
+a [LigandResult](cref:T:SMRUCC.genomics.Molecule.VinaDock.Model.LigandResult) object which contains the docking 
+ poses; or a [Message](cref:T:SMRUCC.Rsharp.Runtime.Components.Message) error object if the docking is failed.
+.PP
+.SH EXAMPLES
+.PP
+let result = vina_dock(receptor, ligand, box_center = c(10, 20, 30), mmgbsa = TRUE, nwat = 10);
+ print(as.data.frame(result));
+.PP
 .SH SEE ALSO
 Vina
 .SH FILES

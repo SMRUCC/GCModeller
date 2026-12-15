@@ -10,7 +10,7 @@
     <meta name="keywords" content="R#; CataPro; molecular_kit" />
     <meta name="generator" content="https://github.com/rsharp-lang" />
     <meta name="theme-color" content="#333" />
-    <meta name="description" content="..." />
+    <meta name="description" content="CataPro Predicting enzyme kinetic parameters is a crucial task i..." />
     <meta class="foundation-data-attribute-namespace" />
     <meta class="foundation-mq-xxlarge" />
     <meta class="foundation-mq-xlarge" />
@@ -63,10 +63,12 @@ table caption {font-size:14px;font-weight:bolder;}
     <p style="     font-size: 1.125em;     line-height: .8em;     margin-left: 0.5%;     background-color: #fbfbfb;     padding: 24px; ">
       <code>
         <span style="color: blue;">require</span>(<span style="color: black; font-weight: bold;">GCModeller</span>);
-                               <br /><br /><span style="color: green;">{$desc_comments}</span><br /><span style="color: blue;">imports</span><span style="color: brown"> "CataPro"</span><span style="color: blue;"> from</span><span style="color: brown"> "molecular_kit"</span>;
+                               <br /><br /><span style="color: green;">#' CataPro</span><br /><span style="color: blue;">imports</span><span style="color: brown"> "CataPro"</span><span style="color: blue;"> from</span><span style="color: brown"> "molecular_kit"</span>;
                            </code>
     </p>
-    <p></p>
+    <p><h2>CataPro</h2>
+
+<p>Predicting enzyme kinetic parameters is a crucial task in enzyme discovery and enzyme engineering. Here, we propose a new enzyme kinetic parameter prediction algorithm called CataPro, based on protein language models, small molecule language models, and molecular fingerprints. We collected the latest turnover number (kcat), Michaelis constant (Km), and catalytic efficiency (kcat/Km) data from the BRENDA and SABIO-RK databases. By clustering these data based on 0.4 protein sequence similarity, we obtained the corresponding 10-fold cross-validation datasets. CataPro was trained on these unbiased 10-fold cross-validation datasets, demonstrating superior performance compared to previous predictors in predicting kcat, Km, and kcat/Km.</p></p>
     <blockquote>
       <p style="font-style: italic; font-size: 0.9em;">
                            
@@ -85,85 +87,85 @@ table caption {font-size:14px;font-weight:bolder;}
   <td id="t5_load">
     <a href="./CataPro/t5_load.html">t5_load</a>
   </td>
-  <td></td>
+  <td><p>Loads the ProtT5 and MolT5 encoders and returns a reusable T5 handle.</p></td>
 </tr>
 <tr>
   <td id="t5_info">
     <a href="./CataPro/t5_info.html">t5_info</a>
   </td>
-  <td></td>
+  <td><p>Queries basic information about a loaded T5 encoder handle.</p></td>
 </tr>
 <tr>
   <td id="catapro_features">
     <a href="./CataPro/catapro_features.html">catapro_features</a>
   </td>
-  <td></td>
+  <td><p>Encodes enzyme sequence and substrate SMILES pairs into 1959-dimensional feature vectors.</p></td>
 </tr>
 <tr>
   <td id="feature_info">
     <a href="./CataPro/feature_info.html">feature_info</a>
   </td>
-  <td></td>
+  <td><p>Queries the row count and feature dimension of a CataPro feature set.</p></td>
 </tr>
 <tr>
   <td id="features_table">
     <a href="./CataPro/features_table.html">features_table</a>
   </td>
-  <td></td>
+  <td><p>Exports a CataPro feature set as a data.frame with columns <code>fasta_id</code>, <code>smiles</code>, and <code>f0</code> ... <code>f1958</code>.</p></td>
 </tr>
 <tr>
   <td id="catapro_official_load">
     <a href="./CataPro/catapro_official_load.html">catapro_official_load</a>
   </td>
-  <td></td>
+  <td><p>Loads the official CataPro 10-fold model set from a directory.</p></td>
 </tr>
 <tr>
   <td id="catapro_predict">
     <a href="./CataPro/catapro_predict.html">catapro_predict</a>
   </td>
-  <td></td>
+  <td><p>Predicts log-scale kinetic parameters directly from protein sequences and substrate SMILES using the official CataPro model weights.</p></td>
 </tr>
 <tr>
   <td id="catapro_predict_official">
     <a href="./CataPro/catapro_predict_official.html">catapro_predict_official</a>
   </td>
-  <td></td>
+  <td><p>Runs inference on a precomputed feature set using an already loaded official CataPro model set.</p></td>
 </tr>
 <tr>
   <td id="catapro_predict_trained">
     <a href="./CataPro/catapro_predict_trained.html">catapro_predict_trained</a>
   </td>
-  <td></td>
+  <td><p>Runs inference on a feature set using the trained kcat, Km, and activity heads.</p></td>
 </tr>
 <tr>
   <td id="train_kinetic">
     <a href="./CataPro/train_kinetic.html">train_kinetic</a>
   </td>
-  <td></td>
+  <td><p>Trains a single kinetic parameter head (kcat, Km, or activity) from a feature set and saves it as JSON.</p></td>
 </tr>
 <tr>
   <td id="train">
     <a href="./CataPro/train.html">train</a>
   </td>
-  <td></td>
+  <td><p>Trains the kcat, Km, and activity heads and saves them to the output directory as <code>kcat.json</code>, <code>km.json</code>, and <code>activity.json</code>.</p></td>
 </tr>
 <tr>
   <td id="train_pairs">
     <a href="./CataPro/train_pairs.html">train_pairs</a>
   </td>
-  <td></td>
+  <td><p>Performs feature extraction and training in one step from protein sequences, substrate SMILES, and kinetic labels.</p></td>
 </tr>
 <tr>
   <td id="model_load">
     <a href="./CataPro/model_load.html">model_load</a>
   </td>
-  <td></td>
+  <td><p>Loads the trained kcat, Km, and activity heads from a directory containing <code>kcat.json</code>, <code>km.json</code>, and <code>activity.json</code>.</p></td>
 </tr>
 <tr>
   <td id="model_save">
     <a href="./CataPro/model_save.html">model_save</a>
   </td>
-  <td></td>
+  <td><p>Saves the trained kcat, Km, and activity heads to a directory as <code>kcat.json</code>, <code>km.json</code>, and <code>activity.json</code>.</p></td>
 </tr></tbody>
       </table>
     </div>

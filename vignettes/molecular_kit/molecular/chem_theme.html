@@ -2,7 +2,7 @@
 <html>
 
 <head>
-    <title>chem_theme</title>
+    <title>create a molecule structure plot theme object which can be reused by the</title>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
     <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
@@ -18,11 +18,11 @@
             </tr>
         </table>
 
-        <h2>chem_theme</h2>
+        <h2>create a molecule structure plot theme object which can be reused by the</h2>
 
         <h3>Description</h3>
 
-        chem_theme
+        <p><code>plot</code>, <code>save_png</code> and <code>save_svg</code> function via the <code>theme</code> argument</p>
 
         <h3>Usage</h3>
 
@@ -55,6 +55,93 @@
 
         <table>
             
+<dt>bg</dt>
+<dd><p>the canvas background color, default is <code>white</code></p></dd>
+
+
+<dt>bond.color</dt>
+<dd><p>the chemical bond color, default is <code>#222222</code></p></dd>
+
+
+<dt>bond.width</dt>
+<dd><p>the chemical bond line width in pixel, default is 2. [as double]</p></dd>
+
+
+<dt>bond.separation</dt>
+<dd><p>the parallel line spacing of the double/triple bond in pixel, default is 4. [as double]</p></dd>
+
+
+<dt>font</dt>
+<dd><p>the atom label font name, default is <code>Arial</code>. [as string]</p></dd>
+
+
+<dt>atom.font.size</dt>
+<dd><p>the atom label font size in pixel, default is 16. [as double]</p></dd>
+
+
+<dt>title.font.size</dt>
+<dd><p>the title font size in pixel, default is 15. [as double]</p></dd>
+
+
+<dt>padding</dt>
+<dd><p>the canvas padding in pixel, default is 28. [as integer]</p></dd>
+
+
+<dt>show.title</dt>
+<dd><p>draw the structure text title on the top of the image? default is TRUE. [as boolean]</p></dd>
+
+
+<dt>title.color</dt>
+<dd><p>the title text color, default is <code>#808080</code></p></dd>
+
+
+<dt>hide.carbon</dt>
+<dd><p>hide the carbon atom label? default is TRUE. [as boolean]</p></dd>
+
+
+<dt>ball.scale</dt>
+<dd><p>the atom ball radius scale of the ball and stick model, default is 0.5. [as double]</p></dd>
+
+
+<dt>spacefill.scale</dt>
+<dd><p>the atom ball radius scale of the space filling model, default is 1.0. [as double]</p></dd>
+
+
+<dt>bond.radius</dt>
+<dd><p>the bond cylinder radius in the 3D model, default is 0.13. [as double]</p></dd>
+
+
+<dt>auto.orient</dt>
+<dd><p>auto orient the molecule principal plane to the screen in the 3D plot? default is TRUE. [as boolean]</p></dd>
+
+
+<dt>angle.x</dt>
+<dd><p>the 3D camera euler angle X in degree, default is 12. [as double]</p></dd>
+
+
+<dt>angle.y</dt>
+<dd><p>the 3D camera euler angle Y in degree, default is -8. [as double]</p></dd>
+
+
+<dt>angle.z</dt>
+<dd><p>the 3D camera euler angle Z in degree, default is 0. [as double]</p></dd>
+
+
+<dt>fov</dt>
+<dd><p>the 3D camera field of view, default is 320. [as double]</p></dd>
+
+
+<dt>sphere.stacks</dt>
+<dd><p>the 3D sphere latitude segments, default is 10. [as integer]</p></dd>
+
+
+<dt>sphere.slices</dt>
+<dd><p>the 3D sphere longitude segments, default is 16. [as integer]</p></dd>
+
+
+<dt>env</dt>
+<dd><p>the R# runtime environment. [as <a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Environment.html">Environment</a>]</p></dd>
+
         </table>
 
 
@@ -68,11 +155,11 @@
 
         <h3>Value</h3>
 
-        this function returns data object of type <a href="/vignettes/clr/SMRUCC/genomics/Molecule/SMILES/Styling/ChemTheme.html">ChemTheme</a>.<h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/genomics/Molecule/SMILES/Styling/ChemTheme.html">ChemTheme</a></li></ul>
+        <p>a molecule structure plot theme object</p><h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/genomics/Molecule/SMILES/Styling/ChemTheme.html">ChemTheme</a></li></ul>
 
-        <h3 style="display: none;">Examples</h3>
+        <h3 style="display: block;">Examples</h3>
 
-        
+        <pre><code id="example_r"> plot(parse_smiles("c1ccccc1O"), theme = chem_theme(bg = "black", bond_color = "white"));</code></pre>
 
         <hr />
         <div style="text-align: center;">[Package <em>molecular</em> version 1.0.0.0 <a

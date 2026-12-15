@@ -1,7 +1,7 @@
 .\" man page create by R# package system.
 .TH MOLECULAR 2 2000-1月 "write.pdb" "write.pdb"
 .SH NAME
-write.pdb \- 
+write.pdb \- convert the given molecule graph as the PDB structure file and then save
 .SH SYNOPSIS
 \fIwrite.pdb(\fBmol\fR as <generic> MoleculeGraph, 
 \fBfile\fR as string, 
@@ -13,6 +13,50 @@ write.pdb \-
 \fBensure_3d\fR as boolean = TRUE, 
 \fBtitle\fR as string = \fB<NULL>\fR, 
 [\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+convert the given molecule graph as the PDB structure file and then save 
+ it to the given file path
+.PP
+.SH OPTIONS
+.PP
+\fBmol\fB \fR\- the target molecule graph object. 
+.PP
+.PP
+\fBfile\fB \fR\- the output PDB file path, the directory will be created automatically. 
+.PP
+.PP
+\fBres_name\fB \fR\- the residue name, default is \fBUNL\fR. 
+.PP
+.PP
+\fBchain\fB \fR\- the chain identifier, default is \fBA\fR. 
+.PP
+.PP
+\fBres_seq\fB \fR\- the residue sequence number, default is 1. 
+.PP
+.PP
+\fBhetatm\fB \fR\- write the atom data as the \fBHETATM\fR record? default is TRUE. 
+.PP
+.PP
+\fBinclude_h\fB \fR\- keep the hydrogen atoms in the exported structure? default is TRUE. 
+.PP
+.PP
+\fBensure_3d\fB \fR\- auto run the 3D coordinates embedding if the coordinates is missing? default is TRUE. 
+.PP
+.PP
+\fBtitle\fB \fR\- the structure title, a NULL value means use the molecular formula. 
+.PP
+.PP
+\fBenv\fB \fR\- the R# runtime environment. 
+.PP
+.SH VALUE
+.PP
+the full file path of the generated PDB file
+.PP
+.SH EXAMPLES
+.PP
+write.pdb(parse_smiles("c1ccccc1O"), "./phenol.pdb");
+.PP
 .SH SEE ALSO
 molecular
 .SH FILES

@@ -22,7 +22,7 @@
 
         <h3>Description</h3>
 
-        
+        <p>优化结束后的完整结果。</p>
 
         <h3>Declare</h3>        
 
@@ -30,6 +30,7 @@
             <code id="clr_ts">
 # namespace SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Reporting
 export class ProteinOptimizationResult {
+   # 前沿中 <code>log10(kcat/Km)</code> 最大的方案。
    BestByActivity: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/ProteinTools/ProteinOptimizer/Reporting/ProteinVariantResult.html">ProteinVariantResult</a>;
    CacheHits: integer;
    Elapsed: double;

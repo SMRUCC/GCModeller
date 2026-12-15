@@ -2,7 +2,7 @@
 <html>
 
 <head>
-    <title>new</title>
+    <title>Creates a protein sequence optimization session by binding the ProtT5/MolT5 encoders, the official CataPro models, the wild-type sequence, and a fixed substrate SMILES.</title>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
     <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
@@ -18,11 +18,11 @@
             </tr>
         </table>
 
-        <h2>new</h2>
+        <h2>Creates a protein sequence optimization session by binding the ProtT5/MolT5 encoders, the official CataPro models, the wild-type sequence, and a fixed substrate SMILES.</h2>
 
         <h3>Description</h3>
 
-        new
+        
 
         <h3>Usage</h3>
 
@@ -43,6 +43,61 @@
 
         <table>
             
+<dt>t5.models</dt>
+<dd><p>The loaded CataPro T5 encoder handle used to encode sequences and substrate molecules. [as <a href="/vignettes/clr/SMRUCC/genomics/Analysis/CataPro/CataProT5Model.html">CataProT5Model</a>]</p></dd>
+
+
+<dt>models</dt>
+<dd><p>Directory containing the official CataPro model files. [as string]</p></dd>
+
+
+<dt>sequence</dt>
+<dd><p>Wild-type protein amino acid sequence to optimize. [as string]</p></dd>
+
+
+<dt>smiles</dt>
+<dd><p>SMILES string of the fixed substrate. [as string]</p></dd>
+
+
+<dt>name</dt>
+<dd><p>Optional session and result label; defaults to <code>optimized</code>. [as string]</p></dd>
+
+
+<dt>population</dt>
+<dd><p>Population size of the optimizer; defaults to 4. [as integer]</p></dd>
+
+
+<dt>generations</dt>
+<dd><p>Default number of generations for the optimization run; defaults to 2. [as integer]</p></dd>
+
+
+<dt>max.evaluations</dt>
+<dd><p>Maximum number of fitness evaluations allowed; defaults to 20. [as integer]</p></dd>
+
+
+<dt>max.mutations</dt>
+<dd><p>Maximum number of mutations introduced per variant; defaults to 2. [as integer]</p></dd>
+
+
+<dt>seed</dt>
+<dd><p>Random seed for reproducible optimization; defaults to 42. [as integer]</p></dd>
+
+
+<dt>uniprot.xml</dt>
+<dd><p>Optional UniProt XML file used to exclude annotated functional sites such as active, binding, and disulfide sites from mutation. [as string]</p></dd>
+
+
+<dt>mask</dt>
+<dd><p>Optional Boolean residue mask aligned with <strong>sequence</strong>; <code>True</code> marks a position as mutable. [as boolean]</p></dd>
+
+
+<dt>algorithm</dt>
+<dd><p>Optimization algorithm to use; defaults to <a href="cref:F:SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Algorithms.ProteinOptimizerAlgorithm.NSGA2">ProteinOptimizerAlgorithm.NSGA2</a>. [as <a href="/vignettes/clr/SMRUCC/genomics/Analysis/ProteinTools/ProteinOptimizer/Algorithms/ProteinOptimizerAlgorithm.html">ProteinOptimizerAlgorithm</a>]</p></dd>
+
+
+<dt>env</dt>
+<dd><p>Optional R# runtime environment used for reporting errors. [as <a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Environment.html">Environment</a>]</p></dd>
+
         </table>
 
 
@@ -56,7 +111,7 @@
 
         <h3>Value</h3>
 
-        this function returns data object of type <a href="/vignettes/clr/SMRUCC/genomics/Analysis/ProteinTools/ProteinOptimizer/ProteinOptimizerSession.html">ProteinOptimizerSession</a>.<h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/genomics/Analysis/ProteinTools/ProteinOptimizer/ProteinOptimizerSession.html">ProteinOptimizerSession</a></li></ul>
+        <p>A <a href="cref:T:SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.ProteinOptimizerSession">ProteinOptimizerSession</a> instance, or an R# error object when required arguments are missing or session creation fails.</p><h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/genomics/Analysis/ProteinTools/ProteinOptimizer/ProteinOptimizerSession.html">ProteinOptimizerSession</a></li></ul>
 
         <h3 style="display: none;">Examples</h3>
 

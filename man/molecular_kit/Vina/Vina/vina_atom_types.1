@@ -1,9 +1,27 @@
 .\" man page create by R# package system.
 .TH VINA 2 2000-1月 "vina_atom_types" "vina_atom_types"
 .SH NAME
-vina_atom_types \- 
+vina_atom_types \- get the AutoDock Vina atom type parameter table which is used by the
 .SH SYNOPSIS
 \fIvina_atom_types([\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+get the AutoDock Vina atom type parameter table which is used by the 
+ scoring function
+.PP
+.SH OPTIONS
+.PP
+\fBenv\fB \fR\- the R# runtime environment. 
+.PP
+.SH VALUE
+.PP
+a dataframe object with the data fields: code, name, radius, hydrophobic, 
+ donor and acceptor.
+.PP
+.SH EXAMPLES
+.PP
+print(vina_atom_types());
+.PP
 .SH SEE ALSO
 Vina
 .SH FILES

@@ -1,10 +1,25 @@
 .\" man page create by R# package system.
 .TH CATAPRO 2 2000-1月 "catapro_official_load" "catapro_official_load"
 .SH NAME
-catapro_official_load \- 
+catapro_official_load \- Loads the official CataPro 10-fold model set from a directory.
 .SH SYNOPSIS
 \fIcatapro_official_load(\fBmodels\fR as string, 
 [\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+Loads the official CataPro 10-fold model set from a directory.
+.PP
+.SH OPTIONS
+.PP
+\fBmodels\fB \fR\- Directory containing the official CataPro 10-fold model files.. 
+.PP
+.PP
+\fBenv\fB \fR\- Optional R# runtime environment used for reporting errors.. 
+.PP
+.SH VALUE
+.PP
+An [OfficialModelSet](cref:T:SMRUCC.genomics.Analysis.CataPro.Models.Official.OfficialModelSet) instance, or an R# error object when the directory is invalid or loading fails.
+.PP
 .SH SEE ALSO
 CataPro
 .SH FILES

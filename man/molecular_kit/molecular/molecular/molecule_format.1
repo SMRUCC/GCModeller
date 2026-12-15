@@ -1,9 +1,25 @@
 .\" man page create by R# package system.
 .TH MOLECULAR 2 2000-1月 "molecule_format" "molecule_format"
 .SH NAME
-molecule_format \- 
+molecule_format \- get the structure text format of the given molecule graph
 .SH SYNOPSIS
 \fImolecule_format(\fBmol\fR as <generic> MoleculeGraph);\fR
+.SH DESCRIPTION
+.PP
+get the structure text format of the given molecule graph
+.PP
+.SH OPTIONS
+.PP
+\fBmol\fB \fR\- the target molecule graph object. 
+.PP
+.SH VALUE
+.PP
+the format name: \fBsmiles\fR, \fBinchi\fR or \fBunknown\fR
+.PP
+.SH EXAMPLES
+.PP
+print(molecule_format(parse_smiles("CCO")));   # [1] "smiles"
+.PP
 .SH SEE ALSO
 molecular
 .SH FILES

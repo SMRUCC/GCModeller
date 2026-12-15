@@ -1,10 +1,30 @@
 .\" man page create by R# package system.
 .TH MOLECULAR 2 2000-1月 "remove_hydrogens" "remove_hydrogens"
 .SH NAME
-remove_hydrogens \- 
+remove_hydrogens \- remove all of the hydrogen atoms from the given molecule graph and keep
 .SH SYNOPSIS
 \fIremove_hydrogens(\fBmol\fR as <generic> MoleculeGraph, 
 [\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+remove all of the hydrogen atoms from the given molecule graph and keep 
+ the heavy atom skeleton only
+.PP
+.SH OPTIONS
+.PP
+\fBmol\fB \fR\- the target molecule graph object. 
+.PP
+.PP
+\fBenv\fB \fR\- the R# runtime environment. 
+.PP
+.SH VALUE
+.PP
+the given molecule graph object without the hydrogen atoms
+.PP
+.SH EXAMPLES
+.PP
+let mol = remove_hydrogens(parse_smiles("CCO"));
+.PP
 .SH SEE ALSO
 molecular
 .SH FILES

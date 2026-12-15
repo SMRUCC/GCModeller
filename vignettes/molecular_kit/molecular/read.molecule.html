@@ -2,7 +2,7 @@
 <html>
 
 <head>
-    <title>read.molecule</title>
+    <title>read the structure text from a given text file(or a stream) and then</title>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
     <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
@@ -18,11 +18,11 @@
             </tr>
         </table>
 
-        <h2>read.molecule</h2>
+        <h2>read the structure text from a given text file(or a stream) and then</h2>
 
         <h3>Description</h3>
 
-        read.molecule
+        <p>parse it as a molecule graph object</p>
 
         <h3>Usage</h3>
 
@@ -35,6 +35,17 @@
 
         <table>
             
+<dt>file</dt>
+<dd><p>a file path string or a <a href="cref:T:System.IO.Stream">Stream</a> object which contains the SMILES or InChI text data.</p></dd>
+
+
+<dt>format</dt>
+<dd><p>the structure text format: <code>smiles</code> or <code>inchi</code>; a NULL value means auto detect the text format. [as string]</p></dd>
+
+
+<dt>env</dt>
+<dd><p>the R# runtime environment. [as <a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Environment.html">Environment</a>]</p></dd>
+
         </table>
 
 
@@ -48,11 +59,11 @@
 
         <h3>Value</h3>
 
-        this function returns data object of type <a href="/vignettes/clr/SMRUCC/genomics/Molecule/SMILES/Graph/MoleculeGraph.html">MoleculeGraph</a>.<h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/genomics/Molecule/SMILES/Graph/MoleculeGraph.html">MoleculeGraph</a></li></ul>
+        <p>a <a href="cref:T:SMRUCC.genomics.Molecule.SMILES.Graph.MoleculeGraph">MoleculeGraph</a> object, or a <a href="cref:T:SMRUCC.Rsharp.Runtime.Components.Message">Message</a> error object if the file could not be read or parsed.</p><h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/genomics/Molecule/SMILES/Graph/MoleculeGraph.html">MoleculeGraph</a></li></ul>
 
-        <h3 style="display: none;">Examples</h3>
+        <h3 style="display: block;">Examples</h3>
 
-        
+        <pre><code id="example_r"> let mol = read.molecule("./phenol.smiles");</code></pre>
 
         <hr />
         <div style="text-align: center;">[Package <em>molecular</em> version 1.0.0.0 <a

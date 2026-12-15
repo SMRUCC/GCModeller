@@ -1,7 +1,7 @@
 .\" man page create by R# package system.
 .TH MOLECULAR 2 2000-1月 "chem_theme" "chem_theme"
 .SH NAME
-chem_theme \- 
+chem_theme \- create a molecule structure plot theme object which can be reused by the
 .SH SYNOPSIS
 \fIchem_theme(\fBbg\fR as any = "white", 
 \fBbond_color\fR as any = "#222222", 
@@ -25,6 +25,86 @@ chem_theme \-
 \fBsphere_stacks\fR as integer = 10, 
 \fBsphere_slices\fR as integer = 16, 
 [\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+create a molecule structure plot theme object which can be reused by the 
+ \fBplot\fR, \fBsave_png\fR and \fBsave_svg\fR function via the \fBtheme\fR argument
+.PP
+.SH OPTIONS
+.PP
+\fBbg\fB \fR\- the canvas background color, default is \fBwhite\fR. 
+.PP
+.PP
+\fBbond_color\fB \fR\- the chemical bond color, default is \fB#222222\fR. 
+.PP
+.PP
+\fBbond_width\fB \fR\- the chemical bond line width in pixel, default is 2. 
+.PP
+.PP
+\fBbond_separation\fB \fR\- the parallel line spacing of the double/triple bond in pixel, default is 4. 
+.PP
+.PP
+\fBfont\fB \fR\- the atom label font name, default is \fBArial\fR. 
+.PP
+.PP
+\fBatom_font_size\fB \fR\- the atom label font size in pixel, default is 16. 
+.PP
+.PP
+\fBtitle_font_size\fB \fR\- the title font size in pixel, default is 15. 
+.PP
+.PP
+\fBpadding\fB \fR\- the canvas padding in pixel, default is 28. 
+.PP
+.PP
+\fBshow_title\fB \fR\- draw the structure text title on the top of the image? default is TRUE. 
+.PP
+.PP
+\fBtitle_color\fB \fR\- the title text color, default is \fB#808080\fR. 
+.PP
+.PP
+\fBhide_carbon\fB \fR\- hide the carbon atom label? default is TRUE. 
+.PP
+.PP
+\fBball_scale\fB \fR\- the atom ball radius scale of the ball and stick model, default is 0.5. 
+.PP
+.PP
+\fBspacefill_scale\fB \fR\- the atom ball radius scale of the space filling model, default is 1.0. 
+.PP
+.PP
+\fBbond_radius\fB \fR\- the bond cylinder radius in the 3D model, default is 0.13. 
+.PP
+.PP
+\fBauto_orient\fB \fR\- auto orient the molecule principal plane to the screen in the 3D plot? default is TRUE. 
+.PP
+.PP
+\fBangle_x\fB \fR\- the 3D camera euler angle X in degree, default is 12. 
+.PP
+.PP
+\fBangle_y\fB \fR\- the 3D camera euler angle Y in degree, default is -8. 
+.PP
+.PP
+\fBangle_z\fB \fR\- the 3D camera euler angle Z in degree, default is 0. 
+.PP
+.PP
+\fBfov\fB \fR\- the 3D camera field of view, default is 320. 
+.PP
+.PP
+\fBsphere_stacks\fB \fR\- the 3D sphere latitude segments, default is 10. 
+.PP
+.PP
+\fBsphere_slices\fB \fR\- the 3D sphere longitude segments, default is 16. 
+.PP
+.PP
+\fBenv\fB \fR\- the R# runtime environment. 
+.PP
+.SH VALUE
+.PP
+a molecule structure plot theme object
+.PP
+.SH EXAMPLES
+.PP
+plot(parse_smiles("c1ccccc1O"), theme = chem_theme(bg = "black", bond_color = "white"));
+.PP
 .SH SEE ALSO
 molecular
 .SH FILES

@@ -1,10 +1,32 @@
 .\" man page create by R# package system.
 .TH VINA 2 2000-1月 "read.receptor" "read.receptor"
 .SH NAME
-read.receptor \- 
+read.receptor \- read the receptor protein structure from a given PDB file, and then
 .SH SYNOPSIS
 \fIread.receptor(\fBfile\fR as string, 
 [\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+read the receptor protein structure from a given PDB file, and then 
+ prepare it for the docking: the Vina atom type and the PEOE partial 
+ charge are assigned automatically.
+.PP
+.SH OPTIONS
+.PP
+\fBfile\fB \fR\- the file path of the receptor PDB structure file. 
+.PP
+.PP
+\fBenv\fB \fR\- the R# runtime environment. 
+.PP
+.SH VALUE
+.PP
+a [VinaMolecule](cref:T:SMRUCC.genomics.Molecule.VinaDock.Core.VinaMolecule) object, or a [Message](cref:T:SMRUCC.Rsharp.Runtime.Components.Message) 
+ error object if the given file is not exists or the structure is invalid.
+.PP
+.SH EXAMPLES
+.PP
+let receptor = read.receptor("./1abc.pdb");
+.PP
 .SH SEE ALSO
 Vina
 .SH FILES

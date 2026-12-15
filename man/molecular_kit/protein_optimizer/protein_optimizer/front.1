@@ -1,10 +1,25 @@
 .\" man page create by R# package system.
 .TH PROTEIN_OPTIMIZER 2 2000-1月 "front" "front"
 .SH NAME
-front \- 
+front \- Returns the current Pareto front table of the optimization session.
 .SH SYNOPSIS
 \fIfront(\fBsession\fR as <generic> ProteinOptimizerSession, 
 [\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+Returns the current Pareto front table of the optimization session.
+.PP
+.SH OPTIONS
+.PP
+\fBsession\fB \fR\- The protein optimizer session to query.. 
+.PP
+.PP
+\fBenv\fB \fR\- Optional R# runtime environment used for reporting errors.. 
+.PP
+.SH VALUE
+.PP
+A data.frame describing the variants on the current Pareto front, or an R# error object when the session is Nothing.
+.PP
 .SH SEE ALSO
 protein_optimizer
 .SH FILES

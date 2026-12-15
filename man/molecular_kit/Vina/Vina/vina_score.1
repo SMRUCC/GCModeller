@@ -1,12 +1,44 @@
 .\" man page create by R# package system.
 .TH VINA 2 2000-1月 "vina_score" "vina_score"
 .SH NAME
-vina_score \- 
+vina_score \- evaluate the AutoDock Vina scoring function value of the given receptor
 .SH SYNOPSIS
 \fIvina_score(\fBreceptor\fR as <generic> VinaMolecule, 
 \fBligand\fR as <generic> VinaMolecule, 
 \fBrotatable\fR as boolean = TRUE, 
 [\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+evaluate the AutoDock Vina scoring function value of the given receptor 
+ and ligand complex, the ligand atoms are used as the fixed final pose 
+ coordinates directly
+.PP
+.SH OPTIONS
+.PP
+\fBreceptor\fB \fR\- the receptor molecule object. 
+.PP
+.PP
+\fBligand\fB \fR\- 
+ the ligand molecule object which contains the final pose coordinates.
+. 
+.PP
+.PP
+\fBrotatable\fB \fR\- 
+ add the rotatable bond penalty term(\fB0.0585 × N_rot\fR) into the score 
+ value? default is TRUE.
+. 
+.PP
+.PP
+\fBenv\fB \fR\- the R# runtime environment. 
+.PP
+.SH VALUE
+.PP
+the vina score value in kcal/mol, or a [Message](cref:T:SMRUCC.Rsharp.Runtime.Components.Message) error object
+.PP
+.SH EXAMPLES
+.PP
+let score = vina_score(receptor, ligand);
+.PP
 .SH SEE ALSO
 Vina
 .SH FILES

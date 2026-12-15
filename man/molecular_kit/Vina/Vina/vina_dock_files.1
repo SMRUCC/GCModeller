@@ -1,7 +1,7 @@
 .\" man page create by R# package system.
 .TH VINA 2 2000-1月 "vina_dock_files" "vina_dock_files"
 .SH NAME
-vina_dock_files \- 
+vina_dock_files \- run the molecular docking pipeline directly from the given receptor file
 .SH SYNOPSIS
 \fIvina_dock_files(\fBreceptor\fR as string, 
 \fBligand\fR as string, 
@@ -18,6 +18,73 @@ vina_dock_files \-
 \fBmmgbsa_top\fR as integer = 3, 
 \fBtarget_charge\fR as double = 0, 
 [\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+run the molecular docking pipeline directly from the given receptor file 
+ and ligand file(input text) in a single call: the structures are read and 
+ prepared automatically before the docking
+.PP
+.SH OPTIONS
+.PP
+\fBreceptor\fB \fR\- the file path of the receptor PDB structure file. 
+.PP
+.PP
+\fBligand\fB \fR\- 
+ the file path of the ligand structure file(\fB.sdf\fR/\fB.mol\fR/\fB.pdb\fR); 
+ if the given text value is not exists as a file path, then it will be 
+ treated as the SMILES/InChI structure text of the small molecule ligand.
+. 
+.PP
+.PP
+\fBoptions\fB \fR\- the docking search options object that created by the \fBdock_options\fR function. 
+.PP
+.PP
+\fBbox_center\fB \fR\- the search box center, a numeric vector of length 3. 
+.PP
+.PP
+\fBbox_half\fB \fR\- the half size of the search box in Å, default is 12. 
+.PP
+.PP
+\fBexhaustiveness\fB \fR\- the independent search runs number, default is 8. 
+.PP
+.PP
+\fBsteps_per_run\fB \fR\- the monte-carlo steps number of each search run, default is 30. 
+.PP
+.PP
+\fBnum_modes\fB \fR\- the number of the output poses, default is 9. 
+.PP
+.PP
+\fBmin_rmsd\fB \fR\- the RMSD threshold in Å for the pose duplicates removing, default is 1.5. 
+.PP
+.PP
+\fBseed\fB \fR\- the random seed value, 0 means random. 
+.PP
+.PP
+\fBmmgbsa\fB \fR\- run the MM-GBSA re-scoring on the best poses? default is FALSE. 
+.PP
+.PP
+\fBnwat\fB \fR\- the interface water number that kept in the Nwat-MMGBSA re-scoring, default is 0. 
+.PP
+.PP
+\fBmmgbsa_top\fB \fR\- the top N poses that run the MM-GBSA re-scoring, default is 3. 
+.PP
+.PP
+\fBtarget_charge\fB \fR\- the net charge value of the small molecule ligand for the PEOE charge correction. 
+.PP
+.PP
+\fBenv\fB \fR\- the R# runtime environment. 
+.PP
+.SH VALUE
+.PP
+a [LigandResult](cref:T:SMRUCC.genomics.Molecule.VinaDock.Model.LigandResult) object which contains the docking 
+ poses; or a [Message](cref:T:SMRUCC.Rsharp.Runtime.Components.Message) error object if any step of the pipeline 
+ is failed.
+.PP
+.SH EXAMPLES
+.PP
+let result = vina_dock_files("./1abc.pdb", "./ligand.sdf", box_half = 10);
+ let result = vina_dock_files("./1abc.pdb", "Cn1cnc2c1c(=O)n(C)c(=O)n2C", mmgbsa = TRUE);
+.PP
 .SH SEE ALSO
 Vina
 .SH FILES

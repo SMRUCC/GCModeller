@@ -22,7 +22,7 @@
 
         <h3>Description</h3>
 
-        
+        <p>相对野生型的一个残基替换。</p>
 
         <h3>Declare</h3>        
 
@@ -31,6 +31,7 @@
 # namespace SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Optimization
 export class ResidueMutation {
    FromResidue: string;
+   # 1-based 位点。
    Position: integer;
    ToResidue: string;
 }

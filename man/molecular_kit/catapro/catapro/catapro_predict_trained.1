@@ -1,11 +1,29 @@
 .\" man page create by R# package system.
 .TH CATAPRO 2 2000-1月 "catapro_predict_trained" "catapro_predict_trained"
 .SH NAME
-catapro_predict_trained \- 
+catapro_predict_trained \- Runs inference on a feature set using the trained kcat, Km, and activity heads.
 .SH SYNOPSIS
 \fIcatapro_predict_trained(\fBtrained\fR as <generic> CataProTrainedModels, 
 \fBfeatures\fR as <generic> CataProFeatureSet, 
 [\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+Runs inference on a feature set using the trained kcat, Km, and activity heads.
+.PP
+.SH OPTIONS
+.PP
+\fBtrained\fB \fR\- The trained model bundle returned by training or loading functions.. 
+.PP
+.PP
+\fBfeatures\fB \fR\- The feature set to predict on.. 
+.PP
+.PP
+\fBenv\fB \fR\- Optional R# runtime environment used for reporting errors.. 
+.PP
+.SH VALUE
+.PP
+A data.frame with columns `fasta_id`, `smiles`, `kcat`, `Km`, and `kcat_over_Km`, or an R# error object when an argument is Nothing.
+.PP
 .SH SEE ALSO
 CataPro
 .SH FILES

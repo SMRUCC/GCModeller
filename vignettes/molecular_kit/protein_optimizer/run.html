@@ -2,7 +2,7 @@
 <html>
 
 <head>
-    <title>run</title>
+    <title>Runs the optimizer until the generation budget, evaluation budget, or a stagnation condition is reached, then returns the Pareto front table.</title>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
     <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
@@ -18,11 +18,11 @@
             </tr>
         </table>
 
-        <h2>run</h2>
+        <h2>Runs the optimizer until the generation budget, evaluation budget, or a stagnation condition is reached, then returns the Pareto front table.</h2>
 
         <h3>Description</h3>
 
-        run
+        
 
         <h3>Usage</h3>
 
@@ -36,6 +36,21 @@
 
         <table>
             
+<dt>session</dt>
+<dd><p>The protein optimizer session to run. [as <a href="/vignettes/clr/SMRUCC/genomics/Analysis/ProteinTools/ProteinOptimizer/ProteinOptimizerSession.html">ProteinOptimizerSession</a>]</p></dd>
+
+
+<dt>generations</dt>
+<dd><p>Maximum number of generations to run; use -1 to rely on the configured budget or stopping conditions. [as integer]</p></dd>
+
+
+<dt>max.evaluations</dt>
+<dd><p>Maximum number of evaluations for this run; use -1 to rely on the configured budget. [as integer]</p></dd>
+
+
+<dt>env</dt>
+<dd><p>Optional R# runtime environment used for reporting errors. [as <a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Environment.html">Environment</a>]</p></dd>
+
         </table>
 
 
@@ -49,7 +64,7 @@
 
         <h3>Value</h3>
 
-        this function returns data object of type <a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Internal/Object/dataframe.html">dataframe</a>.<h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Internal/Object/dataframe.html">dataframe</a></li></ul>
+        <p>A data.frame describing the variants on the final Pareto front, or an R# error object when the session is Nothing or the run fails.</p><h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Internal/Object/dataframe.html">dataframe</a></li></ul>
 
         <h3 style="display: none;">Examples</h3>
 

@@ -1,9 +1,25 @@
 .\" man page create by R# package system.
 .TH MOLECULAR 2 2000-1月 "molecule_weight" "molecule_weight"
 .SH NAME
-molecule_weight \- 
+molecule_weight \- get the relative molecular weight of the given molecule graph
 .SH SYNOPSIS
 \fImolecule_weight(\fBmol\fR as <generic> MoleculeGraph);\fR
+.SH DESCRIPTION
+.PP
+get the relative molecular weight of the given molecule graph
+.PP
+.SH OPTIONS
+.PP
+\fBmol\fB \fR\- the target molecule graph object. 
+.PP
+.SH VALUE
+.PP
+the relative molecular weight value
+.PP
+.SH EXAMPLES
+.PP
+print(molecule_weight(parse_smiles("c1ccccc1O")));
+.PP
 .SH SEE ALSO
 molecular
 .SH FILES

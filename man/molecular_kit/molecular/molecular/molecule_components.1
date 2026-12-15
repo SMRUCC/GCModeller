@@ -1,9 +1,27 @@
 .\" man page create by R# package system.
 .TH MOLECULAR 2 2000-1月 "molecule_components" "molecule_components"
 .SH NAME
-molecule_components \- 
+molecule_components \- get the connected components of the given molecule graph, this function
 .SH SYNOPSIS
 \fImolecule_components(\fBmol\fR as <generic> MoleculeGraph);\fR
+.SH DESCRIPTION
+.PP
+get the connected components of the given molecule graph, this function 
+ is useful for splitting the multiple component molecule data, example 
+ as the salt form \fBA.B\fR.
+.PP
+.SH OPTIONS
+.PP
+\fBmol\fB \fR\- the target molecule graph object. 
+.PP
+.SH VALUE
+.PP
+a list object which contains the atom index vector of each component
+.PP
+.SH EXAMPLES
+.PP
+print(molecule_components(parse_smiles("CCO.CC")));
+.PP
 .SH SEE ALSO
 molecular
 .SH FILES

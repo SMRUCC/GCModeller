@@ -2,7 +2,7 @@
 <html>
 
 <head>
-    <title>vina_atom_types</title>
+    <title>get the AutoDock Vina atom type parameter table which is used by the</title>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
     <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
@@ -18,11 +18,11 @@
             </tr>
         </table>
 
-        <h2>vina_atom_types</h2>
+        <h2>get the AutoDock Vina atom type parameter table which is used by the</h2>
 
         <h3>Description</h3>
 
-        vina_atom_types
+        <p>scoring function</p>
 
         <h3>Usage</h3>
 
@@ -34,6 +34,9 @@
 
         <table>
             
+<dt>env</dt>
+<dd><p>the R# runtime environment. [as <a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Environment.html">Environment</a>]</p></dd>
+
         </table>
 
 
@@ -47,11 +50,11 @@
 
         <h3>Value</h3>
 
-        this function returns data object of type <a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Internal/Object/dataframe.html">dataframe</a>.<h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Internal/Object/dataframe.html">dataframe</a></li></ul>
+        <p>a dataframe object with the data fields: code, name, radius, hydrophobic, donor and acceptor.</p><h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Internal/Object/dataframe.html">dataframe</a></li></ul>
 
-        <h3 style="display: none;">Examples</h3>
+        <h3 style="display: block;">Examples</h3>
 
-        
+        <pre><code id="example_r"> print(vina_atom_types());</code></pre>
 
         <hr />
         <div style="text-align: center;">[Package <em>Vina</em> version 1.0.0.0 <a

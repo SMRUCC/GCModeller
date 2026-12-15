@@ -1,7 +1,7 @@
 .\" man page create by R# package system.
 .TH ENZYME 2 2000-1月 "kcat_dataset_build" "kcat_dataset_build"
 .SH NAME
-kcat_dataset_build \- 
+kcat_dataset_build \- 从 BRENDA、ChEBI 与 UniProt 构建 kcat 训练数据集。
 .SH SYNOPSIS
 \fIkcat_dataset_build(\fBbrenda\fR as string, 
 \fBchebi\fR as string, 
@@ -17,6 +17,65 @@ kcat_dataset_build \-
 \fBepochs\fR as integer = 25, 
 \fBindex\fR as <generic> ChebiCompoundIndex = \fB<NULL>\fR, 
 [\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+从 BRENDA、ChEBI 与 UniProt 构建 kcat 训练数据集。
+.PP
+.SH OPTIONS
+.PP
+\fBbrenda\fB \fR\- BRENDA 数据文件路径。. 
+.PP
+.PP
+\fBchebi\fB \fR\- chebi.obo 文件路径。. 
+.PP
+.PP
+\fBchebi_cache\fB \fR\- ChEBI 索引缓存文件路径。. 
+.PP
+.PP
+\fBuniprot_cache\fB \fR\- UniProt 序列缓存目录。. 
+.PP
+.PP
+\fBsample_size\fB \fR\- 分层抽样后的样本上限；0 表示全量。. 
+.PP
+.PP
+\fBtrain_ratio\fB \fR\- 训练集占比。. 
+.PP
+.PP
+\fBseed\fB \fR\- 随机种子。. 
+.PP
+.PP
+\fBbrenda_take\fB \fR\- 只解析前多少个 EC 条目；0 表示全量。. 
+.PP
+.PP
+\fBconcurrency\fB \fR\- UniProt 并发下载数。. 
+.PP
+.PP
+\fBtimeout_ms\fB \fR\- 单条序列下载超时（毫秒）。. 
+.PP
+.PP
+\fBgrid\fB \fR\- 模型输入网格边长（写入数据集参数，供后续训练复用）。. 
+.PP
+.PP
+\fBepochs\fB \fR\- 三路 CNN 训练轮数（写入数据集参数，供后续训练复用）。. 
+.PP
+.PP
+\fBindex\fB \fR\- 可复用的 ChEBI 索引对象。. 
+.PP
+.PP
+\fBenv\fB \fR\- R# 运行时环境。. 
+.PP
+.SH VALUE
+.PP
+数据集结果对象，或错误信息。
+.PP
+.SH EXAMPLES
+.PP
+let dataset = kcat_dataset_build(
+     brenda = "F:/brenda/brenda_2026_1.json",
+     chebi = "F:/brenda/chebi.obo",
+     uniprot_cache = "F:/brenda/uniprot-cache",
+     sample_size = 600, brenda_take = 0, grid = 20, epochs = 8);
+.PP
 .SH SEE ALSO
 enzyme
 .SH FILES

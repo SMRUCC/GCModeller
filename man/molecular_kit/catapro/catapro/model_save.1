@@ -1,11 +1,29 @@
 .\" man page create by R# package system.
 .TH CATAPRO 2 2000-1月 "model_save" "model_save"
 .SH NAME
-model_save \- 
+model_save \- Saves the trained kcat, Km, and activity heads to a directory as `kcat.json`, `km.json`, and `activity.json`.
 .SH SYNOPSIS
 \fImodel_save(\fBtrained\fR as <generic> CataProTrainedModels, 
 \fBdirectory\fR as string, 
 [\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+Saves the trained kcat, Km, and activity heads to a directory as `kcat.json`, `km.json`, and `activity.json`.
+.PP
+.SH OPTIONS
+.PP
+\fBtrained\fB \fR\- The trained model bundle to save.. 
+.PP
+.PP
+\fBdirectory\fB \fR\- Destination directory; it is created if it does not exist.. 
+.PP
+.PP
+\fBenv\fB \fR\- Optional R# runtime environment used for reporting errors.. 
+.PP
+.SH VALUE
+.PP
+`True` on success, or an R# error object when the model is Nothing or saving fails.
+.PP
 .SH SEE ALSO
 CataPro
 .SH FILES

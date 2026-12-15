@@ -1,9 +1,26 @@
 .\" man page create by R# package system.
 .TH MOLECULAR 2 2000-1月 "molecule_bonds" "molecule_bonds"
 .SH NAME
-molecule_bonds \- 
+molecule_bonds \- get the chemical bond table of the given molecule graph
 .SH SYNOPSIS
 \fImolecule_bonds(\fBmol\fR as <generic> MoleculeGraph);\fR
+.SH DESCRIPTION
+.PP
+get the chemical bond table of the given molecule graph
+.PP
+.SH OPTIONS
+.PP
+\fBmol\fB \fR\- the target molecule graph object. 
+.PP
+.SH VALUE
+.PP
+a dataframe object with the data fields: a, b, order, aromatic, stereo 
+ and ring. the atom index value in the \fBa\fR and \fBb\fR field is 0 based.
+.PP
+.SH EXAMPLES
+.PP
+print(molecule_bonds(parse_smiles("c1ccccc1O")));
+.PP
 .SH SEE ALSO
 molecular
 .SH FILES

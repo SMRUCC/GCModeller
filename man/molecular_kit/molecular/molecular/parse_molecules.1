@@ -1,10 +1,30 @@
 .\" man page create by R# package system.
 .TH MOLECULAR 2 2000-1月 "parse_molecules" "parse_molecules"
 .SH NAME
-parse_molecules \- 
+parse_molecules \- parse a vector of the structure text as a molecule graph collection
 .SH SYNOPSIS
 \fIparse_molecules(\fBtext\fR as string, 
 [\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+parse a vector of the structure text as a molecule graph collection
+.PP
+.SH OPTIONS
+.PP
+\fBtext\fB \fR\- the SMILES or InChI string vector. 
+.PP
+.PP
+\fBenv\fB \fR\- the R# runtime environment. 
+.PP
+.SH VALUE
+.PP
+a vector of the [MoleculeGraph](cref:T:SMRUCC.genomics.Molecule.SMILES.Graph.MoleculeGraph) object which can be 
+ used by the \fBplot\fR function directly.
+.PP
+.SH EXAMPLES
+.PP
+plot(parse_molecules(c("CCO", "c1ccccc1O")), ncol = 2);
+.PP
 .SH SEE ALSO
 molecular
 .SH FILES

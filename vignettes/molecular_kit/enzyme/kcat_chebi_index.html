@@ -2,7 +2,7 @@
 <html>
 
 <head>
-    <title>kcat_chebi_index</title>
+    <title>装载 ChEBI 的「化合物名称 → SMILES」索引；存在缓存文件时直接读取缓存。</title>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
     <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
@@ -18,11 +18,11 @@
             </tr>
         </table>
 
-        <h2>kcat_chebi_index</h2>
+        <h2>装载 ChEBI 的「化合物名称 → SMILES」索引；存在缓存文件时直接读取缓存。</h2>
 
         <h3>Description</h3>
 
-        kcat_chebi_index
+        
 
         <h3>Usage</h3>
 
@@ -36,6 +36,21 @@
 
         <table>
             
+<dt>obo</dt>
+<dd><p>chebi.obo 文件路径。. [as string]</p></dd>
+
+
+<dt>cache</dt>
+<dd><p>索引缓存文件路径；为 NULL 时不使用缓存。. [as string]</p></dd>
+
+
+<dt>rebuild</dt>
+<dd><p>是否强制重新解析 obo。. [as boolean]</p></dd>
+
+
+<dt>env</dt>
+<dd><p>R# 运行时环境。. [as <a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Environment.html">Environment</a>]</p></dd>
+
         </table>
 
 
@@ -49,11 +64,11 @@
 
         <h3>Value</h3>
 
-        this function returns data object of type <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/Dataset/ChebiCompoundIndex.html">ChebiCompoundIndex</a>.<h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/Dataset/ChebiCompoundIndex.html">ChebiCompoundIndex</a></li></ul>
+        <p>索引对象，或错误信息。</p><h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/Dataset/ChebiCompoundIndex.html">ChebiCompoundIndex</a></li></ul>
 
-        <h3 style="display: none;">Examples</h3>
+        <h3 style="display: block;">Examples</h3>
 
-        
+        <pre><code id="example_r"> let chebi = kcat_chebi_index("F:/brenda/chebi.obo", cache = "F:/brenda/chebi-smiles.tsv");</code></pre>
 
         <hr />
         <div style="text-align: center;">[Package <em>enzyme</em> version 1.0.0.0 <a

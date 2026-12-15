@@ -1,7 +1,7 @@
 .\" man page create by R# package system.
 .TH CATAPRO 2 2000-1月 "catapro_predict" "catapro_predict"
 .SH NAME
-catapro_predict \- 
+catapro_predict \- Predicts log-scale kinetic parameters directly from protein sequences and substrate SMILES using the official CataPro model weights.
 .SH SYNOPSIS
 \fIcatapro_predict(\fBt5\fR as <generic> CataProT5Model, 
 \fBsequences\fR as string, 
@@ -9,6 +9,33 @@ catapro_predict \-
 \fBmodels\fR as string, 
 \fBids\fR as string = \fB<NULL>\fR, 
 [\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+Predicts log-scale kinetic parameters directly from protein sequences and substrate SMILES using the official CataPro model weights.
+.PP
+.SH OPTIONS
+.PP
+\fBt5\fB \fR\- The T5 encoder handle used for feature extraction.. 
+.PP
+.PP
+\fBsequences\fB \fR\- Enzyme amino acid sequences.. 
+.PP
+.PP
+\fBsmiles\fB \fR\- Substrate SMILES strings aligned with **sequences**.. 
+.PP
+.PP
+\fBmodels\fB \fR\- Directory containing the official CataPro 10-fold model files.. 
+.PP
+.PP
+\fBids\fB \fR\- Optional sample identifiers; defaults to `sample1` ... `sampleN` when omitted or mismatched in length.. 
+.PP
+.PP
+\fBenv\fB \fR\- Optional R# runtime environment used for reporting errors.. 
+.PP
+.SH VALUE
+.PP
+A data.frame with columns `fasta_id`, `smiles`, `kcat`, `Km`, and `kcat_over_Km` holding the predicted log kinetic values, or an R# error object on failure.
+.PP
 .SH SEE ALSO
 CataPro
 .SH FILES

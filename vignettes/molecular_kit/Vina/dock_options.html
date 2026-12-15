@@ -2,7 +2,7 @@
 <html>
 
 <head>
-    <title>dock_options</title>
+    <title>create the docking search options object which can be reused by the</title>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
     <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
@@ -18,11 +18,11 @@
             </tr>
         </table>
 
-        <h2>dock_options</h2>
+        <h2>create the docking search options object which can be reused by the</h2>
 
         <h3>Description</h3>
 
-        dock_options
+        <p><code>vina_dock</code> and <code>write_dock_report</code> function via the <code>options</code> argument</p>
 
         <h3>Usage</h3>
 
@@ -44,6 +44,49 @@
 
         <table>
             
+<dt>exhaustiveness</dt>
+<dd><p>the independent search runs number, default is 8. [as integer]</p></dd>
+
+
+<dt>steps.per.run</dt>
+<dd><p>the monte-carlo steps number of each search run, default is 30. [as integer]</p></dd>
+
+
+<dt>num.modes</dt>
+<dd><p>the number of the output poses, default is 9. [as integer]</p></dd>
+
+
+<dt>min.rmsd</dt>
+<dd><p>the RMSD threshold in Å for the pose duplicates removing, default is 1.5. [as double]</p></dd>
+
+
+<dt>box.center</dt>
+<dd><p>the numeric vector of the search box center coordinates, example as <code>c(x, y, z)</code>; a NULL value means the geometric center of the receptor.</p></dd>
+
+
+<dt>box.half</dt>
+<dd><p>the half size of the search box in Å, default is 12. [as double]</p></dd>
+
+
+<dt>seed</dt>
+<dd><p>the random seed value, 0 means random. [as integer]</p></dd>
+
+
+<dt>mmgbsa</dt>
+<dd><p>run the MM-GBSA re-scoring on the best poses? default is FALSE. [as boolean]</p></dd>
+
+
+<dt>nwat</dt>
+<dd><p>the interface water number that kept in the Nwat-MMGBSA re-scoring, default is 0. [as integer]</p></dd>
+
+
+<dt>mmgbsa.top</dt>
+<dd><p>the top N poses that run the MM-GBSA re-scoring, default is 3. [as integer]</p></dd>
+
+
+<dt>env</dt>
+<dd><p>the R# runtime environment. [as <a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Environment.html">Environment</a>]</p></dd>
+
         </table>
 
 
@@ -57,11 +100,12 @@
 
         <h3>Value</h3>
 
-        this function returns data object of type <a href="/vignettes/clr/SMRUCC/genomics/Molecule/VinaDock/Core/DockOptions.html">DockOptions</a>.<h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/genomics/Molecule/VinaDock/Core/DockOptions.html">DockOptions</a></li></ul>
+        <p>a docking search options object</p><h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/genomics/Molecule/VinaDock/Core/DockOptions.html">DockOptions</a></li></ul>
 
-        <h3 style="display: none;">Examples</h3>
+        <h3 style="display: block;">Examples</h3>
 
-        
+        <pre><code id="example_r"> let opts = dock_options(exhaustiveness = 16, box_center = c(12.3, 4.5, 6.7), box_half = 10);
+ let result = vina_dock(receptor, ligand, options = opts);</code></pre>
 
         <hr />
         <div style="text-align: center;">[Package <em>Vina</em> version 1.0.0.0 <a

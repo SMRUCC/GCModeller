@@ -1,13 +1,41 @@
 .\" man page create by R# package system.
 .TH ENZYME 2 2000-1月 "kcat_predict" "kcat_predict"
 .SH NAME
-kcat_predict \- 
+kcat_predict \- 对一条「酶序列 + 底物 SMILES + 产物 SMILES」做预测。
 .SH SYNOPSIS
 \fIkcat_predict(\fBmodel\fR as <generic> KcatFusionModel, 
 \fBsequence\fR as string, 
 \fBsmiles\fR as string, 
 \fBproduct_smiles\fR as string = \fB<NULL>\fR, 
 [\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+对一条「酶序列 + 底物 SMILES + 产物 SMILES」做预测。
+.PP
+.SH OPTIONS
+.PP
+\fBmodel\fB \fR\- 已训练或已装载的模型对象。. 
+.PP
+.PP
+\fBsequence\fB \fR\- 酶的氨基酸序列。. 
+.PP
+.PP
+\fBsmiles\fB \fR\- 底物 SMILES。. 
+.PP
+.PP
+\fBproduct_smiles\fB \fR\- 产物 SMILES。. 
+.PP
+.PP
+\fBenv\fB \fR\- R# 运行时环境。. 
+.PP
+.SH VALUE
+.PP
+单行预测表（kcat/vmax/km/direction/ec_level1）。
+.PP
+.SH EXAMPLES
+.PP
+print(kcat_predict(result$Model, seq, smiles, product_smiles));
+.PP
 .SH SEE ALSO
 enzyme
 .SH FILES

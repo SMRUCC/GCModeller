@@ -2,7 +2,7 @@
 <html>
 
 <head>
-    <title>remove_hydrogens</title>
+    <title>remove all of the hydrogen atoms from the given molecule graph and keep</title>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
     <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
@@ -18,11 +18,11 @@
             </tr>
         </table>
 
-        <h2>remove_hydrogens</h2>
+        <h2>remove all of the hydrogen atoms from the given molecule graph and keep</h2>
 
         <h3>Description</h3>
 
-        remove_hydrogens
+        <p>the heavy atom skeleton only</p>
 
         <h3>Usage</h3>
 
@@ -34,6 +34,13 @@
 
         <table>
             
+<dt>mol</dt>
+<dd><p>the target molecule graph object. [as <a href="/vignettes/clr/SMRUCC/genomics/Molecule/SMILES/Graph/MoleculeGraph.html">MoleculeGraph</a>]</p></dd>
+
+
+<dt>env</dt>
+<dd><p>the R# runtime environment. [as <a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Environment.html">Environment</a>]</p></dd>
+
         </table>
 
 
@@ -47,11 +54,11 @@
 
         <h3>Value</h3>
 
-        this function returns data object of type <a href="/vignettes/clr/SMRUCC/genomics/Molecule/SMILES/Graph/MoleculeGraph.html">MoleculeGraph</a>.<h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/genomics/Molecule/SMILES/Graph/MoleculeGraph.html">MoleculeGraph</a></li></ul>
+        <p>the given molecule graph object without the hydrogen atoms</p><h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/genomics/Molecule/SMILES/Graph/MoleculeGraph.html">MoleculeGraph</a></li></ul>
 
-        <h3 style="display: none;">Examples</h3>
+        <h3 style="display: block;">Examples</h3>
 
-        
+        <pre><code id="example_r"> let mol = remove_hydrogens(parse_smiles("CCO"));</code></pre>
 
         <hr />
         <div style="text-align: center;">[Package <em>molecular</em> version 1.0.0.0 <a

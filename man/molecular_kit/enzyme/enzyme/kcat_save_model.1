@@ -1,11 +1,29 @@
 .\" man page create by R# package system.
 .TH ENZYME 2 2000-1月 "kcat_save_model" "kcat_save_model"
 .SH NAME
-kcat_save_model \- 
+kcat_save_model \- 保存模型到目录。
 .SH SYNOPSIS
 \fIkcat_save_model(\fBmodel\fR as <generic> KcatFusionModel, 
 \fBoutputDir\fR as string, 
 [\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+保存模型到目录。
+.PP
+.SH OPTIONS
+.PP
+\fBmodel\fB \fR\- 模型对象。. 
+.PP
+.PP
+\fBoutputDir\fB \fR\- 输出目录。. 
+.PP
+.PP
+\fBenv\fB \fR\- R# 运行时环境。. 
+.PP
+.SH VALUE
+.PP
+成功时返回模型目录，失败返回错误信息。
+.PP
 .SH SEE ALSO
 enzyme
 .SH FILES

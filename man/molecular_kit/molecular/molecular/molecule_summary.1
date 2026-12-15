@@ -1,9 +1,26 @@
 .\" man page create by R# package system.
 .TH MOLECULAR 2 2000-1月 "molecule_summary" "molecule_summary"
 .SH NAME
-molecule_summary \- 
+molecule_summary \- get the basic structure summary of the given molecule graph
 .SH SYNOPSIS
 \fImolecule_summary(\fBmol\fR as <generic> MoleculeGraph);\fR
+.SH DESCRIPTION
+.PP
+get the basic structure summary of the given molecule graph
+.PP
+.SH OPTIONS
+.PP
+\fBmol\fB \fR\- the target molecule graph object. 
+.PP
+.SH VALUE
+.PP
+a dataframe object with a single data row and the data fields: formula, 
+ weight, atoms, bonds, rings, components and warnings.
+.PP
+.SH EXAMPLES
+.PP
+print(molecule_summary(parse_smiles("c1ccccc1O")));
+.PP
 .SH SEE ALSO
 molecular
 .SH FILES

@@ -2,7 +2,7 @@
 <html>
 
 <head>
-    <title>kcat_chebi_smiles</title>
+    <title>查询一批化合物名称对应的 SMILES；未命中的位置返回空字符串。</title>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
     <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
@@ -18,11 +18,11 @@
             </tr>
         </table>
 
-        <h2>kcat_chebi_smiles</h2>
+        <h2>查询一批化合物名称对应的 SMILES；未命中的位置返回空字符串。</h2>
 
         <h3>Description</h3>
 
-        kcat_chebi_smiles
+        
 
         <h3>Usage</h3>
 
@@ -34,6 +34,17 @@
 
         <table>
             
+<dt>index</dt>
+<dd><p>由 <code>kcat_chebi_index</code> 创建的索引对象。. [as <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/Dataset/ChebiCompoundIndex.html">ChebiCompoundIndex</a>]</p></dd>
+
+
+<dt>names</dt>
+<dd><p>化合物名称向量。. [as string]</p></dd>
+
+
+<dt>env</dt>
+<dd><p>R# 运行时环境。. [as <a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Environment.html">Environment</a>]</p></dd>
+
         </table>
 
 
@@ -47,11 +58,11 @@
 
         <h3>Value</h3>
 
-        this function returns data object of type string.<h4>clr value class</h4><ul><li>string</li></ul>
+        <p>与输入等长的 SMILES 字符向量。</p><h4>clr value class</h4><ul><li>string</li></ul>
 
-        <h3 style="display: none;">Examples</h3>
+        <h3 style="display: block;">Examples</h3>
 
-        
+        <pre><code id="example_r"> print(kcat_chebi_smiles(chebi, c("ethanol", "NAD+", "pyruvate")));</code></pre>
 
         <hr />
         <div style="text-align: center;">[Package <em>enzyme</em> version 1.0.0.0 <a

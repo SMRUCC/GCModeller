@@ -2,7 +2,7 @@
 <html>
 
 <head>
-    <title>vina_dock_files</title>
+    <title>run the molecular docking pipeline directly from the given receptor file</title>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
     <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
@@ -18,11 +18,11 @@
             </tr>
         </table>
 
-        <h2>vina_dock_files</h2>
+        <h2>run the molecular docking pipeline directly from the given receptor file</h2>
 
         <h3>Description</h3>
 
-        vina_dock_files
+        <p>and ligand file(input text) in a single call: the structures are read and &lt;br /&gt; prepared automatically before the docking</p>
 
         <h3>Usage</h3>
 
@@ -46,6 +46,65 @@
 
         <table>
             
+<dt>receptor</dt>
+<dd><p>the file path of the receptor PDB structure file. [as string]</p></dd>
+
+
+<dt>ligand</dt>
+<dd><p>the file path of the ligand structure file(<code>.sdf</code>/<code>.mol</code>/<code>.pdb</code>); if the given text value is not exists as a file path, then it will be treated as the SMILES/InChI structure text of the small molecule ligand. [as string]</p></dd>
+
+
+<dt>options</dt>
+<dd><p>the docking search options object that created by the <code>dock_options</code> function</p></dd>
+
+
+<dt>box.center</dt>
+<dd><p>the search box center, a numeric vector of length 3</p></dd>
+
+
+<dt>box.half</dt>
+<dd><p>the half size of the search box in Å, default is 12. [as double]</p></dd>
+
+
+<dt>exhaustiveness</dt>
+<dd><p>the independent search runs number, default is 8. [as integer]</p></dd>
+
+
+<dt>steps.per.run</dt>
+<dd><p>the monte-carlo steps number of each search run, default is 30. [as integer]</p></dd>
+
+
+<dt>num.modes</dt>
+<dd><p>the number of the output poses, default is 9. [as integer]</p></dd>
+
+
+<dt>min.rmsd</dt>
+<dd><p>the RMSD threshold in Å for the pose duplicates removing, default is 1.5. [as double]</p></dd>
+
+
+<dt>seed</dt>
+<dd><p>the random seed value, 0 means random. [as integer]</p></dd>
+
+
+<dt>mmgbsa</dt>
+<dd><p>run the MM-GBSA re-scoring on the best poses? default is FALSE. [as boolean]</p></dd>
+
+
+<dt>nwat</dt>
+<dd><p>the interface water number that kept in the Nwat-MMGBSA re-scoring, default is 0. [as integer]</p></dd>
+
+
+<dt>mmgbsa.top</dt>
+<dd><p>the top N poses that run the MM-GBSA re-scoring, default is 3. [as integer]</p></dd>
+
+
+<dt>target.charge</dt>
+<dd><p>the net charge value of the small molecule ligand for the PEOE charge correction. [as double]</p></dd>
+
+
+<dt>env</dt>
+<dd><p>the R# runtime environment. [as <a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Environment.html">Environment</a>]</p></dd>
+
         </table>
 
 
@@ -59,11 +118,12 @@
 
         <h3>Value</h3>
 
-        this function returns data object of type <a href="/vignettes/clr/SMRUCC/genomics/Molecule/VinaDock/Model/LigandResult.html">LigandResult</a>.<h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/genomics/Molecule/VinaDock/Model/LigandResult.html">LigandResult</a></li></ul>
+        <p>a <a href="cref:T:SMRUCC.genomics.Molecule.VinaDock.Model.LigandResult">LigandResult</a> object which contains the docking poses; or a <a href="cref:T:SMRUCC.Rsharp.Runtime.Components.Message">Message</a> error object if any step of the pipeline is failed.</p><h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/genomics/Molecule/VinaDock/Model/LigandResult.html">LigandResult</a></li></ul>
 
-        <h3 style="display: none;">Examples</h3>
+        <h3 style="display: block;">Examples</h3>
 
-        
+        <pre><code id="example_r"> let result = vina_dock_files("./1abc.pdb", "./ligand.sdf", box_half = 10);
+ let result = vina_dock_files("./1abc.pdb", "Cn1cnc2c1c(=O)n(C)c(=O)n2C", mmgbsa = TRUE);</code></pre>
 
         <hr />
         <div style="text-align: center;">[Package <em>Vina</em> version 1.0.0.0 <a

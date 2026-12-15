@@ -2,7 +2,7 @@
 <html>
 
 <head>
-    <title>embed3d</title>
+    <title>rebuild the 3D stereo coordinates of the given molecule graph, the</title>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
     <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
@@ -18,11 +18,11 @@
             </tr>
         </table>
 
-        <h2>embed3d</h2>
+        <h2>rebuild the 3D stereo coordinates of the given molecule graph, the</h2>
 
         <h3>Description</h3>
 
-        embed3d
+        <p>coordinate value is written into the <code>x</code>, <code>y</code> and <code>z</code> data field &lt;br /&gt; of the atom object directly</p>
 
         <h3>Usage</h3>
 
@@ -38,6 +38,29 @@
 
         <table>
             
+<dt>mol</dt>
+<dd><p>the target molecule graph object. [as <a href="/vignettes/clr/SMRUCC/genomics/Molecule/SMILES/Graph/MoleculeGraph.html">MoleculeGraph</a>]</p></dd>
+
+
+<dt>iterations</dt>
+<dd><p>the force field relaxation iteration rounds, default is 600. [as integer]</p></dd>
+
+
+<dt>add.hydrogens</dt>
+<dd><p>expand the implicit hydrogens as the explicit hydrogen atoms before the coordinates rebuilding? default is TRUE. [as boolean]</p></dd>
+
+
+<dt>respect.stereo</dt>
+<dd><p>correct the stereo configuration by the chirality marker? default is TRUE. [as boolean]</p></dd>
+
+
+<dt>seed</dt>
+<dd><p>the random seed value for the deterministic embedding result. [as integer]</p></dd>
+
+
+<dt>env</dt>
+<dd><p>the R# runtime environment. [as <a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Environment.html">Environment</a>]</p></dd>
+
         </table>
 
 
@@ -51,11 +74,11 @@
 
         <h3>Value</h3>
 
-        this function returns data object of type <a href="/vignettes/clr/SMRUCC/genomics/Molecule/SMILES/Graph/MoleculeGraph.html">MoleculeGraph</a>.<h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/genomics/Molecule/SMILES/Graph/MoleculeGraph.html">MoleculeGraph</a></li></ul>
+        <p>the given molecule graph object with the 3D coordinates updated</p><h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/genomics/Molecule/SMILES/Graph/MoleculeGraph.html">MoleculeGraph</a></li></ul>
 
-        <h3 style="display: none;">Examples</h3>
+        <h3 style="display: block;">Examples</h3>
 
-        
+        <pre><code id="example_r"> let mol = embed3d(parse_smiles("c1ccccc1O"));</code></pre>
 
         <hr />
         <div style="text-align: center;">[Package <em>molecular</em> version 1.0.0.0 <a

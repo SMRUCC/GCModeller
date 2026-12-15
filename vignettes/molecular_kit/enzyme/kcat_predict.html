@@ -2,7 +2,7 @@
 <html>
 
 <head>
-    <title>kcat_predict</title>
+    <title>对一条「酶序列 + 底物 SMILES + 产物 SMILES」做预测。</title>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
     <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
@@ -18,11 +18,11 @@
             </tr>
         </table>
 
-        <h2>kcat_predict</h2>
+        <h2>对一条「酶序列 + 底物 SMILES + 产物 SMILES」做预测。</h2>
 
         <h3>Description</h3>
 
-        kcat_predict
+        
 
         <h3>Usage</h3>
 
@@ -35,6 +35,25 @@
 
         <table>
             
+<dt>model</dt>
+<dd><p>已训练或已装载的模型对象。. [as <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/KcatFusionModel.html">KcatFusionModel</a>]</p></dd>
+
+
+<dt>sequence</dt>
+<dd><p>酶的氨基酸序列。. [as string]</p></dd>
+
+
+<dt>smiles</dt>
+<dd><p>底物 SMILES。. [as string]</p></dd>
+
+
+<dt>product.smiles</dt>
+<dd><p>产物 SMILES。. [as string]</p></dd>
+
+
+<dt>env</dt>
+<dd><p>R# 运行时环境。. [as <a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Environment.html">Environment</a>]</p></dd>
+
         </table>
 
 
@@ -48,11 +67,11 @@
 
         <h3>Value</h3>
 
-        this function returns data object of type <a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Internal/Object/dataframe.html">dataframe</a>.<h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Internal/Object/dataframe.html">dataframe</a></li></ul>
+        <p>单行预测表（kcat/vmax/km/direction/ec_level1）。</p><h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Internal/Object/dataframe.html">dataframe</a></li></ul>
 
-        <h3 style="display: none;">Examples</h3>
+        <h3 style="display: block;">Examples</h3>
 
-        
+        <pre><code id="example_r"> print(kcat_predict(result$Model, seq, smiles, product_smiles));</code></pre>
 
         <hr />
         <div style="text-align: center;">[Package <em>enzyme</em> version 1.0.0.0 <a

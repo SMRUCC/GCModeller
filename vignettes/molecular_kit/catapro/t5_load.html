@@ -2,7 +2,7 @@
 <html>
 
 <head>
-    <title>t5_load</title>
+    <title>Loads the ProtT5 and MolT5 encoders and returns a reusable T5 handle.</title>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
     <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
@@ -18,11 +18,11 @@
             </tr>
         </table>
 
-        <h2>t5_load</h2>
+        <h2>Loads the ProtT5 and MolT5 encoders and returns a reusable T5 handle.</h2>
 
         <h3>Description</h3>
 
-        t5_load
+        
 
         <h3>Usage</h3>
 
@@ -34,6 +34,17 @@
 
         <table>
             
+<dt>prot.t5</dt>
+<dd><p>Directory of the ProtT5 encoder model (config.json, pytorch_model.bin, and spiece.model). [as string]</p></dd>
+
+
+<dt>molt5</dt>
+<dd><p>Directory of the MolT5 encoder model (config.json, pytorch_model.bin, and tokenizer.json). [as string]</p></dd>
+
+
+<dt>env</dt>
+<dd><p>Optional R# runtime environment used for reporting errors. [as <a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Environment.html">Environment</a>]</p></dd>
+
         </table>
 
 
@@ -47,11 +58,13 @@
 
         <h3>Value</h3>
 
-        this function returns data object of type <a href="/vignettes/clr/SMRUCC/genomics/Analysis/CataPro/CataProT5Model.html">CataProT5Model</a>.<h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/genomics/Analysis/CataPro/CataProT5Model.html">CataProT5Model</a></li></ul>
+        <p>A <a href="cref:T:SMRUCC.genomics.Analysis.CataPro.CataProT5Model">CataProT5Model</a> handle on success, or an R# error object when the model directories are missing or cannot be loaded.</p><h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/genomics/Analysis/CataPro/CataProT5Model.html">CataProT5Model</a></li></ul>
 
-        <h3 style="display: none;">Examples</h3>
+        <h3 style="display: block;">Examples</h3>
 
-        
+        <pre><code id="example_r"> ```
+let t5 = catapro_t5_load("K:/prot_t5_xl_half_uniref50-enc", "K:/molt5-base-smiles2caption");
+```</code></pre>
 
         <hr />
         <div style="text-align: center;">[Package <em>CataPro</em> version 1.0.0.0 <a

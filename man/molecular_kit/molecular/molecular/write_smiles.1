@@ -1,10 +1,29 @@
 .\" man page create by R# package system.
 .TH MOLECULAR 2 2000-1月 "write_smiles" "write_smiles"
 .SH NAME
-write_smiles \- 
+write_smiles \- write the given molecule graph as a SMILES string(Kekulé form)
 .SH SYNOPSIS
 \fIwrite_smiles(\fBmol\fR as <generic> MoleculeGraph, 
 [\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+write the given molecule graph as a SMILES string(Kekulé form)
+.PP
+.SH OPTIONS
+.PP
+\fBmol\fB \fR\- the target molecule graph object. 
+.PP
+.PP
+\fBenv\fB \fR\- the R# runtime environment. 
+.PP
+.SH VALUE
+.PP
+the SMILES string text
+.PP
+.SH EXAMPLES
+.PP
+print(write_smiles(parse_smiles("c1ccccc1O")));
+.PP
 .SH SEE ALSO
 molecular
 .SH FILES

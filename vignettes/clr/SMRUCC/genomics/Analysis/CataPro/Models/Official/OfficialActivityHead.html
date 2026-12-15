@@ -22,7 +22,9 @@
 
         <h3>Description</h3>
 
-        
+        <p>CataPro 官方 <code>kcat/Km</code> 校正头：嵌套的 kcat/Km 预测 + 特征注意力校正。</p>
+
+<p><code>activity = (kcat - Km) × (1 - α) + correction × α</code>，官方默认 <code>α = 0.4</code>。 嵌套的 <code>kcat_model</code> / <code>Km_model</code> 权重来自 act 文件本身，而不是另外两个折文件。</p>
 
         <h3>Declare</h3>        
 

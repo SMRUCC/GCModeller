@@ -1,7 +1,7 @@
 .\" man page create by R# package system.
 .TH MOLECULAR 2 2000-1月 "save_png" "save_png"
 .SH NAME
-save_png \- 
+save_png \- render the molecule structure as a PNG image file and then save it to
 .SH SYNOPSIS
 \fIsave_png(\fBmol\fR as <generic> MoleculeGraph, 
 \fBfile\fR as string, 
@@ -10,6 +10,42 @@ save_png \-
 \fBsize\fR as any = "1200,1000", 
 \fBtheme\fR as any = \fB<NULL>\fR, 
 [\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+render the molecule structure as a PNG image file and then save it to 
+ the given file path
+.PP
+.SH OPTIONS
+.PP
+\fBmol\fB \fR\- the target molecule graph object. 
+.PP
+.PP
+\fBfile\fB \fR\- the output png image file path, the directory will be created automatically. 
+.PP
+.PP
+\fBdim\fB \fR\- the plot dimension: 2 for the 2D skeleton formula, 3 for the 3D model. 
+.PP
+.PP
+\fBmode\fB \fR\- the 3D render mode: \fBball_and_stick\fR or \fBspace_filling\fR. 
+.PP
+.PP
+\fBsize\fB \fR\- the image size, example as \fB1600,1200\fR. 
+.PP
+.PP
+\fBtheme\fB \fR\- the plot theme object that created by the \fBchem_theme\fR function. 
+.PP
+.PP
+\fBenv\fB \fR\- the R# runtime environment. 
+.PP
+.SH VALUE
+.PP
+TRUE if the image file is saved successfully
+.PP
+.SH EXAMPLES
+.PP
+save_png(parse_smiles("c1ccccc1O"), "./phenol-2d.png");
+ save_png(embed3d(parse_smiles("c1ccccc1O")), "./phenol-3d.png", dim = 3);
+.PP
 .SH SEE ALSO
 molecular
 .SH FILES

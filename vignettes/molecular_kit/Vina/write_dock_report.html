@@ -2,7 +2,7 @@
 <html>
 
 <head>
-    <title>write_dock_report</title>
+    <title>write the docking result as a JSON report file, the report format is</title>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
     <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
@@ -18,11 +18,11 @@
             </tr>
         </table>
 
-        <h2>write_dock_report</h2>
+        <h2>write the docking result as a JSON report file, the report format is</h2>
 
         <h3>Description</h3>
 
-        write_dock_report
+        <p>compatible with the <code>MiniDock</code> commandline program output.</p>
 
         <h3>Usage</h3>
 
@@ -38,6 +38,33 @@
 
         <table>
             
+<dt>result</dt>
+<dd><p>the docking result object that created by the <code>vina_dock</code> function. [as <a href="/vignettes/clr/SMRUCC/genomics/Molecule/VinaDock/Model/LigandResult.html">LigandResult</a>]</p></dd>
+
+
+<dt>file</dt>
+<dd><p>the output JSON file path, the directory will be created automatically. [as string]</p></dd>
+
+
+<dt>receptor.atoms</dt>
+<dd><p>the receptor atom counts for the report metadata, a negative value means unknown. [as integer]</p></dd>
+
+
+<dt>mode</dt>
+<dd><p>the docking mode: <code>ligand</code> or <code>protein-protein</code>. [as string]</p></dd>
+
+
+<dt>options</dt>
+<dd><p>the docking search options object that used in the docking</p></dd>
+
+
+<dt>pretty</dt>
+<dd><p>write the indented JSON text? default is TRUE. [as boolean]</p></dd>
+
+
+<dt>env</dt>
+<dd><p>the R# runtime environment. [as <a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Environment.html">Environment</a>]</p></dd>
+
         </table>
 
 
@@ -51,11 +78,11 @@
 
         <h3>Value</h3>
 
-        this function returns data object of type string.<h4>clr value class</h4><ul><li>string</li></ul>
+        <p>the full file path of the generated JSON file, or a <a href="cref:T:SMRUCC.Rsharp.Runtime.Components.Message">Message</a> error object</p><h4>clr value class</h4><ul><li>string</li></ul>
 
-        <h3 style="display: none;">Examples</h3>
+        <h3 style="display: block;">Examples</h3>
 
-        
+        <pre><code id="example_r"> write_dock_report(result, "./dock_report.json", receptor_atoms = 2456, mode = "ligand");</code></pre>
 
         <hr />
         <div style="text-align: center;">[Package <em>Vina</em> version 1.0.0.0 <a

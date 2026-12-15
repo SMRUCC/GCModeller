@@ -1,12 +1,46 @@
 .\" man page create by R# package system.
 .TH VINA 2 2000-1月 "mmgbsa_score" "mmgbsa_score"
 .SH NAME
-mmgbsa_score \- 
+mmgbsa_score \- evaluate the MM-GBSA binding free energy of the given receptor and ligand
 .SH SYNOPSIS
 \fImmgbsa_score(\fBreceptor\fR as <generic> VinaMolecule, 
 \fBligand\fR as <generic> VinaMolecule, 
 \fBnwat\fR as integer = 0, 
 [\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+evaluate the MM-GBSA binding free energy of the given receptor and ligand 
+ complex, the Nwat-MMGBSA mode is enabled when the \fBnwat\fR value is 
+ greater than zero
+.PP
+.SH OPTIONS
+.PP
+\fBreceptor\fB \fR\- 
+ the receptor molecule object, the water atoms inside the receptor are 
+ treated as the interface water candidates.
+. 
+.PP
+.PP
+\fBligand\fB \fR\- the ligand molecule object which contains the final pose coordinates. 
+.PP
+.PP
+\fBnwat\fB \fR\- 
+ the interface water number that kept in the Nwat-MMGBSA calculation, 
+ default is 0 which means no water is kept.
+. 
+.PP
+.PP
+\fBenv\fB \fR\- the R# runtime environment. 
+.PP
+.SH VALUE
+.PP
+a [MmGbsaResult](cref:T:SMRUCC.genomics.Molecule.VinaDock.Core.MmGbsaResult) object which contains the binding free 
+ energy and its decomposition terms; or a [Message](cref:T:SMRUCC.Rsharp.Runtime.Components.Message) error object.
+.PP
+.SH EXAMPLES
+.PP
+print(mmgbsa_score(receptor, ligand, nwat = 10));
+.PP
 .SH SEE ALSO
 Vina
 .SH FILES

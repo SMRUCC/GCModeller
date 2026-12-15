@@ -1,11 +1,29 @@
 .\" man page create by R# package system.
 .TH ENZYME 2 2000-1月 "kcat_roundtrip_drift" "kcat_roundtrip_drift"
 .SH NAME
-kcat_roundtrip_drift \- 
+kcat_roundtrip_drift \- 把训练结果中的模型保存后重新装载，返回两次预测之间的最大相对漂移。
 .SH SYNOPSIS
 \fIkcat_roundtrip_drift(\fBresult\fR as <generic> KcatTrainingResult, 
 \fBmodelDir\fR as string, 
 [\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+把训练结果中的模型保存后重新装载，返回两次预测之间的最大相对漂移。
+.PP
+.SH OPTIONS
+.PP
+\fBresult\fB \fR\- 训练结果对象。. 
+.PP
+.PP
+\fBmodelDir\fB \fR\- 模型落盘目录。. 
+.PP
+.PP
+\fBenv\fB \fR\- R# 运行时环境。. 
+.PP
+.SH VALUE
+.PP
+最大相对漂移；方向或 EC 分类不一致时返回 Inf。
+.PP
 .SH SEE ALSO
 enzyme
 .SH FILES

@@ -1,13 +1,49 @@
 .\" man page create by R# package system.
 .TH VINA 2 2000-1月 "mmgbsa_complex" "mmgbsa_complex"
 .SH NAME
-mmgbsa_complex \- 
+mmgbsa_complex \- evaluate the MM-GBSA binding free energy for each \fBMODEL\fR frame of the
 .SH SYNOPSIS
 \fImmgbsa_complex(\fBfile\fR as string, 
 \fBligand_chain\fR as string = \fB<NULL>\fR, 
 \fBligand_resname\fR as string = \fB<NULL>\fR, 
 \fBnwat\fR as integer = 0, 
 [\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+evaluate the MM-GBSA binding free energy for each \fBMODEL\fR frame of the 
+ given complex PDB structure file
+.PP
+.SH OPTIONS
+.PP
+\fBfile\fB \fR\- the file path of the complex PDB structure file. 
+.PP
+.PP
+\fBligand_chain\fB \fR\- 
+ the chain identifier of the ligand atoms, the atoms in this chain will be 
+ treated as the ligand side.
+. 
+.PP
+.PP
+\fBligand_resname\fB \fR\- 
+ the residue name of the ligand atoms, the atoms with this residue name 
+ will be treated as the ligand side.
+. 
+.PP
+.PP
+\fBnwat\fB \fR\- the interface water number that kept in the Nwat-MMGBSA calculation, default is 0. 
+.PP
+.PP
+\fBenv\fB \fR\- the R# runtime environment. 
+.PP
+.SH VALUE
+.PP
+a dataframe object with the data fields: model, delta_g, vdw, elec, 
+ gb_polar, sas_nonpolar, nwat_selected, receptor_atoms and ligand_atoms.
+.PP
+.SH EXAMPLES
+.PP
+print(mmgbsa_complex("./complex.pdb", ligand_chain = "L", nwat = 10));
+.PP
 .SH SEE ALSO
 Vina
 .SH FILES

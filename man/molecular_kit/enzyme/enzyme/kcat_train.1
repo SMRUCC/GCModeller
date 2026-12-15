@@ -1,7 +1,7 @@
 .\" man page create by R# package system.
 .TH ENZYME 2 2000-1月 "kcat_train" "kcat_train"
 .SH NAME
-kcat_train \- 
+kcat_train \- 用数据集训练三路 CNN + Ensemble 模型，并在测试集上评估。
 .SH SYNOPSIS
 \fIkcat_train(\fBdataset\fR as <generic> KcatDatasetResult, 
 \fBgrid\fR as integer = 0, 
@@ -11,6 +11,34 @@ kcat_train \-
 \fBepoch_sample_size\fR as integer = 0, 
 \fBmax_kernel_samples\fR as integer = 1200, 
 [\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+用数据集训练三路 CNN + Ensemble 模型，并在测试集上评估。
+.PP
+.SH OPTIONS
+.PP
+\fBdataset\fB \fR\- 数据集结果。. 
+.PP
+.PP
+\fBgrid\fB \fR\- 输入网格边长；小于等于 0 时沿用数据集参数。. 
+.PP
+.PP
+\fBepochs\fB \fR\- CNN 训练轮数；小于等于 0 时沿用数据集参数。. 
+.PP
+.PP
+\fBseed\fB \fR\- 随机种子；小于 0 时沿用数据集参数。. 
+.PP
+.PP
+\fBenv\fB \fR\- R# 运行时环境。. 
+.PP
+.SH VALUE
+.PP
+训练结果对象，或错误信息。
+.PP
+.SH EXAMPLES
+.PP
+let result = kcat_train(dataset, grid = 20, epochs = 8);
+.PP
 .SH SEE ALSO
 enzyme
 .SH FILES

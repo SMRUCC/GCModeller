@@ -1,9 +1,25 @@
 .\" man page create by R# package system.
 .TH MOLECULAR 2 2000-1月 "molecule_coordinates" "molecule_coordinates"
 .SH NAME
-molecule_coordinates \- 
+molecule_coordinates \- get the 3D coordinates table of the atoms in the given molecule graph
 .SH SYNOPSIS
 \fImolecule_coordinates(\fBmol\fR as <generic> MoleculeGraph);\fR
+.SH DESCRIPTION
+.PP
+get the 3D coordinates table of the atoms in the given molecule graph
+.PP
+.SH OPTIONS
+.PP
+\fBmol\fB \fR\- the target molecule graph object. 
+.PP
+.SH VALUE
+.PP
+a dataframe object with the data fields: index, element, x, y and z
+.PP
+.SH EXAMPLES
+.PP
+print(molecule_coordinates(embed3d(parse_smiles("c1ccccc1O"))));
+.PP
 .SH SEE ALSO
 molecular
 .SH FILES

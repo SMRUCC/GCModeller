@@ -1,10 +1,25 @@
 .\" man page create by R# package system.
 .TH CATAPRO 2 2000-1月 "t5_info" "t5_info"
 .SH NAME
-t5_info \- 
+t5_info \- Queries basic information about a loaded T5 encoder handle.
 .SH SYNOPSIS
 \fIt5_info(\fBt5\fR as <generic> CataProT5Model, 
 [\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+Queries basic information about a loaded T5 encoder handle.
+.PP
+.SH OPTIONS
+.PP
+\fBt5\fB \fR\- The T5 encoder handle returned by `catapro_t5_load`.. 
+.PP
+.PP
+\fBenv\fB \fR\- Optional R# runtime environment used for reporting errors.. 
+.PP
+.SH VALUE
+.PP
+A data.frame with the columns `encoder`, `directory`, and `dimension` describing the ProtT5 and MolT5 encoders, or an R# error object when the handle is Nothing.
+.PP
 .SH SEE ALSO
 CataPro
 .SH FILES

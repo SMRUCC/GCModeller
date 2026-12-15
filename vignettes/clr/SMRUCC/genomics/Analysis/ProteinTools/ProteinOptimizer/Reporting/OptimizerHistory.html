@@ -22,7 +22,7 @@
 
         <h3>Description</h3>
 
-        
+        <p>一代进化的摘要。</p>
 
         <h3>Declare</h3>        
 
@@ -30,8 +30,11 @@
             <code id="clr_ts">
 # namespace SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Reporting
 export class OptimizerHistory {
+   # 前沿中最大的 <code>log10(kcat/Km)</code>。
    BestLogActivity: double;
+   # 前沿中最大的 <code>log10(kcat)</code>。
    BestLogKcat: double;
+   # 前沿中最小的 <code>log10(Km)</code>。
    BestLogKm: double;
    CacheHits: integer;
    Elapsed: double;

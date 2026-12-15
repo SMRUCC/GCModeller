@@ -22,7 +22,7 @@
 
         <h3>Description</h3>
 
-        
+        <p>CataPro 官方 kcat / Km 预测头：<code>BN(1024) + BN(768) → Linear(1959,256) → BN(256) → ReLU → Linear(256,1)</code>。</p>
 
         <h3>Declare</h3>        
 
@@ -32,9 +32,11 @@
 export class OfficialKineticHead {
    HiddenBias: double;
    HiddenNorm: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/Transformer/BatchNorm1d.html">BatchNorm1d</a>;
+   # <code>decoder.0.weight</code>，形状 <code>[256, 1959]</code>。
    HiddenWeight: double;
    Molt5Norm: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/Transformer/BatchNorm1d.html">BatchNorm1d</a>;
    OutputBias: double;
+   # <code>out.0.weight</code>，形状 <code>[1, 256]</code>。
    OutputWeight: double;
    ProtNorm: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/Transformer/BatchNorm1d.html">BatchNorm1d</a>;
 }

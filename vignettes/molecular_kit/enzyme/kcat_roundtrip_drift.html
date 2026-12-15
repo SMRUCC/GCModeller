@@ -2,7 +2,7 @@
 <html>
 
 <head>
-    <title>kcat_roundtrip_drift</title>
+    <title>把训练结果中的模型保存后重新装载，返回两次预测之间的最大相对漂移。</title>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
     <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
@@ -18,11 +18,11 @@
             </tr>
         </table>
 
-        <h2>kcat_roundtrip_drift</h2>
+        <h2>把训练结果中的模型保存后重新装载，返回两次预测之间的最大相对漂移。</h2>
 
         <h3>Description</h3>
 
-        kcat_roundtrip_drift
+        
 
         <h3>Usage</h3>
 
@@ -34,6 +34,17 @@
 
         <table>
             
+<dt>result</dt>
+<dd><p>训练结果对象。. [as <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/Dataset/KcatTrainingResult.html">KcatTrainingResult</a>]</p></dd>
+
+
+<dt>modelDir</dt>
+<dd><p>模型落盘目录。. [as string]</p></dd>
+
+
+<dt>env</dt>
+<dd><p>R# 运行时环境。. [as <a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Environment.html">Environment</a>]</p></dd>
+
         </table>
 
 
@@ -47,7 +58,7 @@
 
         <h3>Value</h3>
 
-        this function returns data object of type double.<h4>clr value class</h4><ul><li>double</li></ul>
+        <p>最大相对漂移；方向或 EC 分类不一致时返回 Inf。</p><h4>clr value class</h4><ul><li>double</li></ul>
 
         <h3 style="display: none;">Examples</h3>
 

@@ -2,7 +2,7 @@
 <html>
 
 <head>
-    <title>kcat_brenda_measurements</title>
+    <title>读取 BRENDA 的 kcat 测量表（供检查数据质量与调试用）。</title>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
     <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
@@ -18,11 +18,11 @@
             </tr>
         </table>
 
-        <h2>kcat_brenda_measurements</h2>
+        <h2>读取 BRENDA 的 kcat 测量表（供检查数据质量与调试用）。</h2>
 
         <h3>Description</h3>
 
-        kcat_brenda_measurements
+        
 
         <h3>Usage</h3>
 
@@ -36,6 +36,21 @@
 
         <table>
             
+<dt>brenda</dt>
+<dd><p>BRENDA 数据文件路径（JSON 或 TXT）。. [as string]</p></dd>
+
+
+<dt>take</dt>
+<dd><p>只解析前多少个 EC 条目；0 表示全量。. [as integer]</p></dd>
+
+
+<dt>require.accession</dt>
+<dd><p>是否只保留带 UniProt 登录号的记录。. [as boolean]</p></dd>
+
+
+<dt>env</dt>
+<dd><p>R# 运行时环境。. [as <a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Environment.html">Environment</a>]</p></dd>
+
         </table>
 
 
@@ -49,11 +64,11 @@
 
         <h3>Value</h3>
 
-        this function returns data object of type <a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Internal/Object/dataframe.html">dataframe</a>.<h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Internal/Object/dataframe.html">dataframe</a></li></ul>
+        <p>测量表的 dataframe 视图。</p><h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Internal/Object/dataframe.html">dataframe</a></li></ul>
 
-        <h3 style="display: none;">Examples</h3>
+        <h3 style="display: block;">Examples</h3>
 
-        
+        <pre><code id="example_r"> let table = kcat_brenda_measurements("F:/brenda/brenda_2026_1.json", take = 200);</code></pre>
 
         <hr />
         <div style="text-align: center;">[Package <em>enzyme</em> version 1.0.0.0 <a

@@ -1,9 +1,21 @@
 .\" man page create by R# package system.
 .TH ENZYME 2 2000-1月 "kcat_chebi_unmatched" "kcat_chebi_unmatched"
 .SH NAME
-kcat_chebi_unmatched \- 
+kcat_chebi_unmatched \- 取出索引中已经查询过但没有命中的化合物名称。
 .SH SYNOPSIS
 \fIkcat_chebi_unmatched(\fBindex\fR as <generic> ChebiCompoundIndex);\fR
+.SH DESCRIPTION
+.PP
+取出索引中已经查询过但没有命中的化合物名称。
+.PP
+.SH OPTIONS
+.PP
+\fBindex\fB \fR\- 由 `kcat_chebi_index` 创建的索引对象。. 
+.PP
+.SH VALUE
+.PP
+未命中的名称向量。
+.PP
 .SH SEE ALSO
 enzyme
 .SH FILES

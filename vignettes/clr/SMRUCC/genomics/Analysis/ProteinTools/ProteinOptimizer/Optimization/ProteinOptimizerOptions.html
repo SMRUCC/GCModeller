@@ -22,7 +22,7 @@
 
         <h3>Description</h3>
 
-        
+        <p>蛋白序列优化器的运行参数。</p>
 
         <h3>Declare</h3>        
 
@@ -30,14 +30,20 @@
             <code id="clr_ts">
 # namespace SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Optimization
 export class ProteinOptimizerOptions {
+   # 目标向量缓存容量，建议大于预计唯一评估数的 1.5–2 倍。
    CacheSize: integer;
+   # 最大进化代数。
    Generations: integer;
+   # 最大唯一 CataPro 评估次数（预算停止）。
    MaxEvaluations: integer;
    MaxMutations: integer;
    MinMutations: integer;
+   # BLOSUM62 温度；越小越保守。
    MutationTemperature: double;
+   # 种群大小（建议 6–16）。
    PopulationSize: integer;
    Seed: integer;
+   # 连续多少代 Pareto 前沿无变化后停止。
    StagnationGenerations: integer;
 }
 </code>

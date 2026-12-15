@@ -1,11 +1,33 @@
 .\" man page create by R# package system.
 .TH ENZYME 2 2000-1月 "kcat_dataset_frame" "kcat_dataset_frame"
 .SH NAME
-kcat_dataset_frame \- 
+kcat_dataset_frame \- 把数据集结果投影成 dataframe（列名与 `KcatSample` 一致）。
 .SH SYNOPSIS
 \fIkcat_dataset_frame(\fBdataset\fR as <generic> KcatDatasetResult, 
 \fBpart\fR as string = "all", 
 [\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+把数据集结果投影成 dataframe（列名与 `KcatSample` 一致）。
+.PP
+.SH OPTIONS
+.PP
+\fBdataset\fB \fR\- 数据集结果。. 
+.PP
+.PP
+\fBpart\fB \fR\- 取哪一部分：`all`、`train` 或 `test`。. 
+.PP
+.PP
+\fBenv\fB \fR\- R# 运行时环境。. 
+.PP
+.SH VALUE
+.PP
+样本表。
+.PP
+.SH EXAMPLES
+.PP
+print(kcat_dataset_frame(dataset, part = "train"));
+.PP
 .SH SEE ALSO
 enzyme
 .SH FILES

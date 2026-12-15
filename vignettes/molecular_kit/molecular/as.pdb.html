@@ -2,7 +2,7 @@
 <html>
 
 <head>
-    <title>as.pdb</title>
+    <title>convert the given molecule graph as the PDB molecule structure object</title>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
     <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
@@ -18,11 +18,11 @@
             </tr>
         </table>
 
-        <h2>as.pdb</h2>
+        <h2>convert the given molecule graph as the PDB molecule structure object</h2>
 
         <h3>Description</h3>
 
-        as.pdb
+        
 
         <h3>Usage</h3>
 
@@ -41,6 +41,41 @@
 
         <table>
             
+<dt>mol</dt>
+<dd><p>the target molecule graph object. [as <a href="/vignettes/clr/SMRUCC/genomics/Molecule/SMILES/Graph/MoleculeGraph.html">MoleculeGraph</a>]</p></dd>
+
+
+<dt>res.name</dt>
+<dd><p>the residue name, default is <code>UNL</code>. [as string]</p></dd>
+
+
+<dt>chain</dt>
+<dd><p>the chain identifier, default is <code>A</code>. [as string]</p></dd>
+
+
+<dt>res.seq</dt>
+<dd><p>the residue sequence number, default is 1. [as integer]</p></dd>
+
+
+<dt>hetatm</dt>
+<dd><p>write the atom data as the <code>HETATM</code> record? default is TRUE, a FALSE value means the <code>ATOM</code> record will be used. [as boolean]</p></dd>
+
+
+<dt>include.h</dt>
+<dd><p>keep the hydrogen atoms in the exported structure? default is TRUE. [as boolean]</p></dd>
+
+
+<dt>ensure.3d</dt>
+<dd><p>auto run the 3D coordinates embedding when the molecule graph has no 3D coordinates? default is TRUE. [as boolean]</p></dd>
+
+
+<dt>title</dt>
+<dd><p>the structure title, a NULL value means use the molecular formula. [as string]</p></dd>
+
+
+<dt>env</dt>
+<dd><p>the R# runtime environment. [as <a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Environment.html">Environment</a>]</p></dd>
+
         </table>
 
 
@@ -54,11 +89,11 @@
 
         <h3>Value</h3>
 
-        this function returns data object of type <a href="/vignettes/clr/SMRUCC/genomics/Data/RCSB/PDB/Structures/Molecule`1.html">Molecule`1</a>.<h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/genomics/Data/RCSB/PDB/Structures/Molecule`1.html">Molecule`1</a></li></ul>
+        <p>a PDB molecule structure object</p><h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/genomics/Data/RCSB/PDB/Structures/Molecule`1.html">Molecule`1</a></li></ul>
 
-        <h3 style="display: none;">Examples</h3>
+        <h3 style="display: block;">Examples</h3>
 
-        
+        <pre><code id="example_r"> let pdb = as.pdb(parse_smiles("c1ccccc1O"));</code></pre>
 
         <hr />
         <div style="text-align: center;">[Package <em>molecular</em> version 1.0.0.0 <a

@@ -2,7 +2,7 @@
 <html>
 
 <head>
-    <title>train_kinetic</title>
+    <title>Trains a single kinetic parameter head (kcat, Km, or activity) from a feature set and saves it as JSON.</title>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
     <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
@@ -18,11 +18,11 @@
             </tr>
         </table>
 
-        <h2>train_kinetic</h2>
+        <h2>Trains a single kinetic parameter head (kcat, Km, or activity) from a feature set and saves it as JSON.</h2>
 
         <h3>Description</h3>
 
-        train_kinetic
+        
 
         <h3>Usage</h3>
 
@@ -39,6 +39,41 @@
 
         <table>
             
+<dt>features</dt>
+<dd><p>The training feature set. [as <a href="/vignettes/clr/SMRUCC/genomics/Analysis/CataPro/CataProFeatureSet.html">CataProFeatureSet</a>]</p></dd>
+
+
+<dt>labels</dt>
+<dd><p>Target label values; the length must equal <code>features.Rows</code>. [as double]</p></dd>
+
+
+<dt>output</dt>
+<dd><p>Output directory where the trained head is written as <code>{target}.json</code>. [as string]</p></dd>
+
+
+<dt>target</dt>
+<dd><p>Name of the target head, typically <code>kcat</code>, <code>km</code>, or <code>activity</code>; defaults to <code>kcat</code>. [as string]</p></dd>
+
+
+<dt>epochs</dt>
+<dd><p>Number of training epochs; defaults to 150. [as integer]</p></dd>
+
+
+<dt>learningRate</dt>
+<dd><p>Learning rate used by the optimizer; defaults to 0.001. [as double]</p></dd>
+
+
+<dt>batchSize</dt>
+<dd><p>Mini-batch size used during training; defaults to 64. [as integer]</p></dd>
+
+
+<dt>seed</dt>
+<dd><p>Random seed for model initialization and training; defaults to 42. [as integer]</p></dd>
+
+
+<dt>env</dt>
+<dd><p>Optional R# runtime environment used for reporting errors. [as <a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Environment.html">Environment</a>]</p></dd>
+
         </table>
 
 
@@ -52,7 +87,7 @@
 
         <h3>Value</h3>
 
-        this function returns data object of type <a href="/vignettes/clr/SMRUCC/genomics/Analysis/CataPro/Models/KineticMlp.html">KineticMlp</a>.<h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/genomics/Analysis/CataPro/Models/KineticMlp.html">KineticMlp</a></li></ul>
+        <p>The trained <a href="cref:T:SMRUCC.genomics.Analysis.CataPro.Models.KineticMlp">KineticMlp</a> model, or an R# error object when inputs are invalid or training fails.</p><h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/genomics/Analysis/CataPro/Models/KineticMlp.html">KineticMlp</a></li></ul>
 
         <h3 style="display: none;">Examples</h3>
 

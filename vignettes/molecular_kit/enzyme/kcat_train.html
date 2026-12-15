@@ -2,7 +2,7 @@
 <html>
 
 <head>
-    <title>kcat_train</title>
+    <title>用数据集训练三路 CNN + Ensemble 模型，并在测试集上评估。</title>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
     <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
@@ -18,11 +18,11 @@
             </tr>
         </table>
 
-        <h2>kcat_train</h2>
+        <h2>用数据集训练三路 CNN + Ensemble 模型，并在测试集上评估。</h2>
 
         <h3>Description</h3>
 
-        kcat_train
+        
 
         <h3>Usage</h3>
 
@@ -40,6 +40,25 @@
 
         <table>
             
+<dt>dataset</dt>
+<dd><p>数据集结果。. [as <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/Dataset/KcatDatasetResult.html">KcatDatasetResult</a>]</p></dd>
+
+
+<dt>grid</dt>
+<dd><p>输入网格边长；小于等于 0 时沿用数据集参数。. [as integer]</p></dd>
+
+
+<dt>epochs</dt>
+<dd><p>CNN 训练轮数；小于等于 0 时沿用数据集参数。. [as integer]</p></dd>
+
+
+<dt>seed</dt>
+<dd><p>随机种子；小于 0 时沿用数据集参数。. [as integer]</p></dd>
+
+
+<dt>env</dt>
+<dd><p>R# 运行时环境。. [as <a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Environment.html">Environment</a>]</p></dd>
+
         </table>
 
 
@@ -53,11 +72,11 @@
 
         <h3>Value</h3>
 
-        this function returns data object of type <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/Dataset/KcatTrainingResult.html">KcatTrainingResult</a>.<h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/Dataset/KcatTrainingResult.html">KcatTrainingResult</a></li></ul>
+        <p>训练结果对象，或错误信息。</p><h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/Dataset/KcatTrainingResult.html">KcatTrainingResult</a></li></ul>
 
-        <h3 style="display: none;">Examples</h3>
+        <h3 style="display: block;">Examples</h3>
 
-        
+        <pre><code id="example_r"> let result = kcat_train(dataset, grid = 20, epochs = 8);</code></pre>
 
         <hr />
         <div style="text-align: center;">[Package <em>enzyme</em> version 1.0.0.0 <a

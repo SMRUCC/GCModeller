@@ -1,10 +1,30 @@
 .\" man page create by R# package system.
 .TH MOLECULAR 2 2000-1月 "parse_smiles" "parse_smiles"
 .SH NAME
-parse_smiles \- 
+parse_smiles \- parse the given SMILES string as a molecule graph object
 .SH SYNOPSIS
 \fIparse_smiles(\fBsmiles\fR as string, 
 [\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+parse the given SMILES string as a molecule graph object
+.PP
+.SH OPTIONS
+.PP
+\fBsmiles\fB \fR\- the SMILES string text. 
+.PP
+.PP
+\fBenv\fB \fR\- the R# runtime environment. 
+.PP
+.SH VALUE
+.PP
+a [MoleculeGraph](cref:T:SMRUCC.genomics.Molecule.SMILES.Graph.MoleculeGraph) object, or a [Message](cref:T:SMRUCC.Rsharp.Runtime.Components.Message) 
+ error object if the given SMILES text is invalid.
+.PP
+.SH EXAMPLES
+.PP
+let phenol = parse_smiles("c1ccccc1O");
+.PP
 .SH SEE ALSO
 molecular
 .SH FILES

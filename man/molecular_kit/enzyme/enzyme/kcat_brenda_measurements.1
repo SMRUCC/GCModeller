@@ -1,12 +1,37 @@
 .\" man page create by R# package system.
 .TH ENZYME 2 2000-1月 "kcat_brenda_measurements" "kcat_brenda_measurements"
 .SH NAME
-kcat_brenda_measurements \- 
+kcat_brenda_measurements \- 读取 BRENDA 的 kcat 测量表（供检查数据质量与调试用）。
 .SH SYNOPSIS
 \fIkcat_brenda_measurements(\fBbrenda\fR as string, 
 \fBtake\fR as integer = 0, 
 \fBrequire_accession\fR as boolean = TRUE, 
 [\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+读取 BRENDA 的 kcat 测量表（供检查数据质量与调试用）。
+.PP
+.SH OPTIONS
+.PP
+\fBbrenda\fB \fR\- BRENDA 数据文件路径（JSON 或 TXT）。. 
+.PP
+.PP
+\fBtake\fB \fR\- 只解析前多少个 EC 条目；0 表示全量。. 
+.PP
+.PP
+\fBrequire_accession\fB \fR\- 是否只保留带 UniProt 登录号的记录。. 
+.PP
+.PP
+\fBenv\fB \fR\- R# 运行时环境。. 
+.PP
+.SH VALUE
+.PP
+测量表的 dataframe 视图。
+.PP
+.SH EXAMPLES
+.PP
+let table = kcat_brenda_measurements("F:/brenda/brenda_2026_1.json", take = 200);
+.PP
 .SH SEE ALSO
 enzyme
 .SH FILES

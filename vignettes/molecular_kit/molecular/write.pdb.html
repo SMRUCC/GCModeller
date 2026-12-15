@@ -2,7 +2,7 @@
 <html>
 
 <head>
-    <title>write.pdb</title>
+    <title>convert the given molecule graph as the PDB structure file and then save</title>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
     <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
@@ -18,11 +18,11 @@
             </tr>
         </table>
 
-        <h2>write.pdb</h2>
+        <h2>convert the given molecule graph as the PDB structure file and then save</h2>
 
         <h3>Description</h3>
 
-        write.pdb
+        <p>it to the given file path</p>
 
         <h3>Usage</h3>
 
@@ -41,6 +41,45 @@
 
         <table>
             
+<dt>mol</dt>
+<dd><p>the target molecule graph object. [as <a href="/vignettes/clr/SMRUCC/genomics/Molecule/SMILES/Graph/MoleculeGraph.html">MoleculeGraph</a>]</p></dd>
+
+
+<dt>file</dt>
+<dd><p>the output PDB file path, the directory will be created automatically. [as string]</p></dd>
+
+
+<dt>res.name</dt>
+<dd><p>the residue name, default is <code>UNL</code>. [as string]</p></dd>
+
+
+<dt>chain</dt>
+<dd><p>the chain identifier, default is <code>A</code>. [as string]</p></dd>
+
+
+<dt>res.seq</dt>
+<dd><p>the residue sequence number, default is 1. [as integer]</p></dd>
+
+
+<dt>hetatm</dt>
+<dd><p>write the atom data as the <code>HETATM</code> record? default is TRUE. [as boolean]</p></dd>
+
+
+<dt>include.h</dt>
+<dd><p>keep the hydrogen atoms in the exported structure? default is TRUE. [as boolean]</p></dd>
+
+
+<dt>ensure.3d</dt>
+<dd><p>auto run the 3D coordinates embedding if the coordinates is missing? default is TRUE. [as boolean]</p></dd>
+
+
+<dt>title</dt>
+<dd><p>the structure title, a NULL value means use the molecular formula. [as string]</p></dd>
+
+
+<dt>env</dt>
+<dd><p>the R# runtime environment. [as <a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Environment.html">Environment</a>]</p></dd>
+
         </table>
 
 
@@ -54,11 +93,11 @@
 
         <h3>Value</h3>
 
-        this function returns data object of type string.<h4>clr value class</h4><ul><li>string</li></ul>
+        <p>the full file path of the generated PDB file</p><h4>clr value class</h4><ul><li>string</li></ul>
 
-        <h3 style="display: none;">Examples</h3>
+        <h3 style="display: block;">Examples</h3>
 
-        
+        <pre><code id="example_r"> write.pdb(parse_smiles("c1ccccc1O"), "./phenol.pdb");</code></pre>
 
         <hr />
         <div style="text-align: center;">[Package <em>molecular</em> version 1.0.0.0 <a

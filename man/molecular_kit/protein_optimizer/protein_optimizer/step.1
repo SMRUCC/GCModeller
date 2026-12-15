@@ -1,11 +1,29 @@
 .\" man page create by R# package system.
 .TH PROTEIN_OPTIMIZER 2 2000-1月 "step" "step"
 .SH NAME
-step \- 
+step \- Advances the optimizer by a specified number of generations and returns the complete per-generation history table.
 .SH SYNOPSIS
 \fIstep(\fBsession\fR as <generic> ProteinOptimizerSession, 
 \fBgenerations\fR as integer = 1, 
 [\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+Advances the optimizer by a specified number of generations and returns the complete per-generation history table.
+.PP
+.SH OPTIONS
+.PP
+\fBsession\fB \fR\- The protein optimizer session to advance.. 
+.PP
+.PP
+\fBgenerations\fB \fR\- Number of generations to advance; defaults to 1.. 
+.PP
+.PP
+\fBenv\fB \fR\- Optional R# runtime environment used for reporting errors.. 
+.PP
+.SH VALUE
+.PP
+A data.frame containing the optimization history for every generation, or an R# error object when the session is Nothing or advancing fails.
+.PP
 .SH SEE ALSO
 protein_optimizer
 .SH FILES

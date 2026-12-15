@@ -2,7 +2,7 @@
 <html>
 
 <head>
-    <title>step</title>
+    <title>Advances the optimizer by a specified number of generations and returns the complete per-generation history table.</title>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
     <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
@@ -18,11 +18,11 @@
             </tr>
         </table>
 
-        <h2>step</h2>
+        <h2>Advances the optimizer by a specified number of generations and returns the complete per-generation history table.</h2>
 
         <h3>Description</h3>
 
-        step
+        
 
         <h3>Usage</h3>
 
@@ -35,6 +35,17 @@
 
         <table>
             
+<dt>session</dt>
+<dd><p>The protein optimizer session to advance. [as <a href="/vignettes/clr/SMRUCC/genomics/Analysis/ProteinTools/ProteinOptimizer/ProteinOptimizerSession.html">ProteinOptimizerSession</a>]</p></dd>
+
+
+<dt>generations</dt>
+<dd><p>Number of generations to advance; defaults to 1. [as integer]</p></dd>
+
+
+<dt>env</dt>
+<dd><p>Optional R# runtime environment used for reporting errors. [as <a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Environment.html">Environment</a>]</p></dd>
+
         </table>
 
 
@@ -48,7 +59,7 @@
 
         <h3>Value</h3>
 
-        this function returns data object of type <a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Internal/Object/dataframe.html">dataframe</a>.<h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Internal/Object/dataframe.html">dataframe</a></li></ul>
+        <p>A data.frame containing the optimization history for every generation, or an R# error object when the session is Nothing or advancing fails.</p><h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Internal/Object/dataframe.html">dataframe</a></li></ul>
 
         <h3 style="display: none;">Examples</h3>
 

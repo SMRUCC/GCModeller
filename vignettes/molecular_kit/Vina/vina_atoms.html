@@ -2,7 +2,7 @@
 <html>
 
 <head>
-    <title>vina_atoms</title>
+    <title>get the atom table of the given docking molecule object</title>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
     <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
@@ -18,11 +18,11 @@
             </tr>
         </table>
 
-        <h2>vina_atoms</h2>
+        <h2>get the atom table of the given docking molecule object</h2>
 
         <h3>Description</h3>
 
-        vina_atoms
+        
 
         <h3>Usage</h3>
 
@@ -34,6 +34,9 @@
 
         <table>
             
+<dt>mol</dt>
+<dd><p>the receptor or ligand molecule object. [as <a href="/vignettes/clr/SMRUCC/genomics/Molecule/VinaDock/Core/VinaMolecule.html">VinaMolecule</a>]</p></dd>
+
         </table>
 
 
@@ -47,11 +50,11 @@
 
         <h3>Value</h3>
 
-        this function returns data object of type <a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Internal/Object/dataframe.html">dataframe</a>.<h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Internal/Object/dataframe.html">dataframe</a></li></ul>
+        <p>a dataframe object with the data fields: index, element, vina_type, charge, lj_eps, lj_rmin, x, y, z, chain, res_name, res_seq, atom_name, from_receptor and is_water.</p><h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Internal/Object/dataframe.html">dataframe</a></li></ul>
 
-        <h3 style="display: none;">Examples</h3>
+        <h3 style="display: block;">Examples</h3>
 
-        
+        <pre><code id="example_r"> print(as.data.frame(read.receptor("./1abc.pdb")));</code></pre>
 
         <hr />
         <div style="text-align: center;">[Package <em>Vina</em> version 1.0.0.0 <a

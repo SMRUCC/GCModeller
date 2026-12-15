@@ -1,9 +1,26 @@
 .\" man page create by R# package system.
 .TH MOLECULAR 2 2000-1月 "molecule_formula" "molecule_formula"
 .SH NAME
-molecule_formula \- 
+molecule_formula \- get the molecular formula of the given molecule graph(Hill notation,
 .SH SYNOPSIS
 \fImolecule_formula(\fBmol\fR as <generic> MoleculeGraph);\fR
+.SH DESCRIPTION
+.PP
+get the molecular formula of the given molecule graph(Hill notation, 
+ implicit hydrogens are included)
+.PP
+.SH OPTIONS
+.PP
+\fBmol\fB \fR\- the target molecule graph object. 
+.PP
+.SH VALUE
+.PP
+the molecular formula string, example as \fBC6H6O\fR
+.PP
+.SH EXAMPLES
+.PP
+print(molecule_formula(parse_smiles("c1ccccc1O")));   # [1] "C6H6O"
+.PP
 .SH SEE ALSO
 molecular
 .SH FILES

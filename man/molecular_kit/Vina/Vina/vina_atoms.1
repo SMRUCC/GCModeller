@@ -1,9 +1,27 @@
 .\" man page create by R# package system.
 .TH VINA 2 2000-1月 "vina_atoms" "vina_atoms"
 .SH NAME
-vina_atoms \- 
+vina_atoms \- get the atom table of the given docking molecule object
 .SH SYNOPSIS
 \fIvina_atoms(\fBmol\fR as <generic> VinaMolecule);\fR
+.SH DESCRIPTION
+.PP
+get the atom table of the given docking molecule object
+.PP
+.SH OPTIONS
+.PP
+\fBmol\fB \fR\- the receptor or ligand molecule object. 
+.PP
+.SH VALUE
+.PP
+a dataframe object with the data fields: index, element, vina_type, charge, 
+ lj_eps, lj_rmin, x, y, z, chain, res_name, res_seq, atom_name, from_receptor 
+ and is_water.
+.PP
+.SH EXAMPLES
+.PP
+print(as.data.frame(read.receptor("./1abc.pdb")));
+.PP
 .SH SEE ALSO
 Vina
 .SH FILES

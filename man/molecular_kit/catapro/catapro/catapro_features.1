@@ -1,13 +1,37 @@
 .\" man page create by R# package system.
 .TH CATAPRO 2 2000-1月 "catapro_features" "catapro_features"
 .SH NAME
-catapro_features \- 
+catapro_features \- Encodes enzyme sequence and substrate SMILES pairs into 1959-dimensional feature vectors.
 .SH SYNOPSIS
 \fIcatapro_features(\fBt5\fR as <generic> CataProT5Model, 
 \fBsequences\fR as string, 
 \fBsmiles\fR as string, 
 \fBids\fR as string = \fB<NULL>\fR, 
 [\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+Encodes enzyme sequence and substrate SMILES pairs into 1959-dimensional feature vectors.
+.PP
+.SH OPTIONS
+.PP
+\fBt5\fB \fR\- The T5 encoder handle used to encode protein sequences and substrate molecules.. 
+.PP
+.PP
+\fBsequences\fB \fR\- Wild-type or variant enzyme amino acid sequences.. 
+.PP
+.PP
+\fBsmiles\fB \fR\- Substrate SMILES strings; the length must equal the length of **sequences**.. 
+.PP
+.PP
+\fBids\fB \fR\- Optional sample identifiers; defaults to `sample1` ... `sampleN` when omitted or mismatched in length.. 
+.PP
+.PP
+\fBenv\fB \fR\- Optional R# runtime environment used for reporting errors.. 
+.PP
+.SH VALUE
+.PP
+A [CataProFeatureSet](cref:T:SMRUCC.genomics.Analysis.CataPro.CataProFeatureSet) containing the encoded features, or an R# error object when encoding fails.
+.PP
 .SH SEE ALSO
 CataPro
 .SH FILES

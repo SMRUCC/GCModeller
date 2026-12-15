@@ -10,7 +10,7 @@
     <meta name="keywords" content="R#; molecular; molecular_kit" />
     <meta name="generator" content="https://github.com/rsharp-lang" />
     <meta name="theme-color" content="#333" />
-    <meta name="description" content="..." />
+    <meta name="description" content="molecule structure toolkit for the R# scripting language: SMILES..." />
     <meta class="foundation-data-attribute-namespace" />
     <meta class="foundation-mq-xxlarge" />
     <meta class="foundation-mq-xlarge" />
@@ -63,13 +63,13 @@ table caption {font-size:14px;font-weight:bolder;}
     <p style="     font-size: 1.125em;     line-height: .8em;     margin-left: 0.5%;     background-color: #fbfbfb;     padding: 24px; ">
       <code>
         <span style="color: blue;">require</span>(<span style="color: black; font-weight: bold;">GCModeller</span>);
-                               <br /><br /><span style="color: green;">{$desc_comments}</span><br /><span style="color: blue;">imports</span><span style="color: brown"> "molecular"</span><span style="color: blue;"> from</span><span style="color: brown"> "molecular_kit"</span>;
+                               <br /><br /><span style="color: green;">#' molecule structure toolkit for the R# scripting language: SMILES/InChI parsing, molecular graph query, 2D/3D coordinates calculation, PDB structure export and the 2D/3D molecule structure plot.</span><br /><span style="color: blue;">imports</span><span style="color: brown"> "molecular"</span><span style="color: blue;"> from</span><span style="color: brown"> "molecular_kit"</span>;
                            </code>
     </p>
-    <p></p>
+    <p><p>molecule structure toolkit for the R# scripting language: SMILES/InChI parsing, molecular graph query, 2D/3D coordinates calculation, PDB structure export and the 2D/3D molecule structure plot.</p></p>
     <blockquote>
       <p style="font-style: italic; font-size: 0.9em;">
-                           
+                           <p>the <code>plot</code> function overloading of the <a href="cref:T:SMRUCC.genomics.Molecule.SMILES.Graph.MoleculeGraph">MoleculeGraph</a> and <a href="cref:T:SMRUCC.genomics.Molecule.SMILES.Graph.MoleculeGraph">MoleculeGraph</a> array is attached in the <code>Main</code> function of current package module.</p>
                            </p>
     </blockquote>
     <div id="main-wrapper">
@@ -85,151 +85,151 @@ table caption {font-size:14px;font-weight:bolder;}
   <td id="parse_smiles">
     <a href="./molecular/parse_smiles.html">parse_smiles</a>
   </td>
-  <td></td>
+  <td><p>parse the given SMILES string as a molecule graph object</p></td>
 </tr>
 <tr>
   <td id="parse_inchi">
     <a href="./molecular/parse_inchi.html">parse_inchi</a>
   </td>
-  <td></td>
+  <td><p>parse the given InChI string as a molecule graph object</p></td>
 </tr>
 <tr>
   <td id="parse_molecule">
     <a href="./molecular/parse_molecule.html">parse_molecule</a>
   </td>
-  <td></td>
+  <td><p>parse the given structure text as a molecule graph object, the text format(SMILES/InChI) is auto detected by default</p></td>
 </tr>
 <tr>
   <td id="parse_molecules">
     <a href="./molecular/parse_molecules.html">parse_molecules</a>
   </td>
-  <td></td>
+  <td><p>parse a vector of the structure text as a molecule graph collection</p></td>
 </tr>
 <tr>
   <td id="read.molecule">
     <a href="./molecular/read.molecule.html">read.molecule</a>
   </td>
-  <td></td>
+  <td><p>read the structure text from a given text file(or a stream) and then parse it as a molecule graph object</p></td>
 </tr>
 <tr>
   <td id="write_smiles">
     <a href="./molecular/write_smiles.html">write_smiles</a>
   </td>
-  <td></td>
+  <td><p>write the given molecule graph as a SMILES string(Kekulé form)</p></td>
 </tr>
 <tr>
   <td id="molecule_format">
     <a href="./molecular/molecule_format.html">molecule_format</a>
   </td>
-  <td></td>
+  <td><p>get the structure text format of the given molecule graph</p></td>
 </tr>
 <tr>
   <td id="molecule_formula">
     <a href="./molecular/molecule_formula.html">molecule_formula</a>
   </td>
-  <td></td>
+  <td><p>get the molecular formula of the given molecule graph(Hill notation, implicit hydrogens are included)</p></td>
 </tr>
 <tr>
   <td id="molecule_weight">
     <a href="./molecular/molecule_weight.html">molecule_weight</a>
   </td>
-  <td></td>
+  <td><p>get the relative molecular weight of the given molecule graph</p></td>
 </tr>
 <tr>
   <td id="molecule_atoms">
     <a href="./molecular/molecule_atoms.html">molecule_atoms</a>
   </td>
-  <td></td>
+  <td><p>get the atom table of the given molecule graph</p></td>
 </tr>
 <tr>
   <td id="molecule_bonds">
     <a href="./molecular/molecule_bonds.html">molecule_bonds</a>
   </td>
-  <td></td>
+  <td><p>get the chemical bond table of the given molecule graph</p></td>
 </tr>
 <tr>
   <td id="molecule_rings">
     <a href="./molecular/molecule_rings.html">molecule_rings</a>
   </td>
-  <td></td>
+  <td><p>get the minimum ring basis(SSSR) of the given molecule graph</p></td>
 </tr>
 <tr>
   <td id="molecule_components">
     <a href="./molecular/molecule_components.html">molecule_components</a>
   </td>
-  <td></td>
+  <td><p>get the connected components of the given molecule graph, this function is useful for splitting the multiple component molecule data, example as the salt form <code>A.B</code>.</p></td>
 </tr>
 <tr>
   <td id="molecule_warnings">
     <a href="./molecular/molecule_warnings.html">molecule_warnings</a>
   </td>
-  <td></td>
+  <td><p>get the non-fatal warning messages that generated during the molecule graph parsing and the coordinates rebuilding</p></td>
 </tr>
 <tr>
   <td id="molecule_summary">
     <a href="./molecular/molecule_summary.html">molecule_summary</a>
   </td>
-  <td></td>
+  <td><p>get the basic structure summary of the given molecule graph</p></td>
 </tr>
 <tr>
   <td id="layout2d">
     <a href="./molecular/layout2d.html">layout2d</a>
   </td>
-  <td></td>
+  <td><p>rebuild the 2D plane coordinates of the given molecule graph, the coordinate value is written into the <code>x</code> and <code>y</code> data field of the atom object directly</p></td>
 </tr>
 <tr>
   <td id="embed3d">
     <a href="./molecular/embed3d.html">embed3d</a>
   </td>
-  <td></td>
+  <td><p>rebuild the 3D stereo coordinates of the given molecule graph, the coordinate value is written into the <code>x</code>, <code>y</code> and <code>z</code> data field of the atom object directly</p></td>
 </tr>
 <tr>
   <td id="add_hydrogens">
     <a href="./molecular/add_hydrogens.html">add_hydrogens</a>
   </td>
-  <td></td>
+  <td><p>expand all of the implicit hydrogens of the given molecule graph as the explicit hydrogen atoms</p></td>
 </tr>
 <tr>
   <td id="remove_hydrogens">
     <a href="./molecular/remove_hydrogens.html">remove_hydrogens</a>
   </td>
-  <td></td>
+  <td><p>remove all of the hydrogen atoms from the given molecule graph and keep the heavy atom skeleton only</p></td>
 </tr>
 <tr>
   <td id="molecule_coordinates">
     <a href="./molecular/molecule_coordinates.html">molecule_coordinates</a>
   </td>
-  <td></td>
+  <td><p>get the 3D coordinates table of the atoms in the given molecule graph</p></td>
 </tr>
 <tr>
   <td id="as.pdb">
     <a href="./molecular/as.pdb.html">as.pdb</a>
   </td>
-  <td></td>
+  <td><p>convert the given molecule graph as the PDB molecule structure object</p></td>
 </tr>
 <tr>
   <td id="write.pdb">
     <a href="./molecular/write.pdb.html">write.pdb</a>
   </td>
-  <td></td>
+  <td><p>convert the given molecule graph as the PDB structure file and then save it to the given file path</p></td>
 </tr>
 <tr>
   <td id="chem_theme">
     <a href="./molecular/chem_theme.html">chem_theme</a>
   </td>
-  <td></td>
+  <td><p>create a molecule structure plot theme object which can be reused by the <code>plot</code>, <code>save_png</code> and <code>save_svg</code> function via the <code>theme</code> argument</p></td>
 </tr>
 <tr>
   <td id="save_png">
     <a href="./molecular/save_png.html">save_png</a>
   </td>
-  <td></td>
+  <td><p>render the molecule structure as a PNG image file and then save it to the given file path</p></td>
 </tr>
 <tr>
   <td id="save_svg">
     <a href="./molecular/save_svg.html">save_svg</a>
   </td>
-  <td></td>
+  <td><p>render the molecule structure as a SVG vector image file and then save it to the given file path</p></td>
 </tr></tbody>
       </table>
     </div>

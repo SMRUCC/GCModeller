@@ -2,7 +2,7 @@
 <html>
 
 <head>
-    <title>mmgbsa_score</title>
+    <title>evaluate the MM-GBSA binding free energy of the given receptor and ligand</title>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
     <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
@@ -18,11 +18,11 @@
             </tr>
         </table>
 
-        <h2>mmgbsa_score</h2>
+        <h2>evaluate the MM-GBSA binding free energy of the given receptor and ligand</h2>
 
         <h3>Description</h3>
 
-        mmgbsa_score
+        <p>complex, the Nwat-MMGBSA mode is enabled when the <code>nwat</code> value is &lt;br /&gt; greater than zero</p>
 
         <h3>Usage</h3>
 
@@ -35,6 +35,21 @@
 
         <table>
             
+<dt>receptor</dt>
+<dd><p>the receptor molecule object, the water atoms inside the receptor are treated as the interface water candidates. [as <a href="/vignettes/clr/SMRUCC/genomics/Molecule/VinaDock/Core/VinaMolecule.html">VinaMolecule</a>]</p></dd>
+
+
+<dt>ligand</dt>
+<dd><p>the ligand molecule object which contains the final pose coordinates. [as <a href="/vignettes/clr/SMRUCC/genomics/Molecule/VinaDock/Core/VinaMolecule.html">VinaMolecule</a>]</p></dd>
+
+
+<dt>nwat</dt>
+<dd><p>the interface water number that kept in the Nwat-MMGBSA calculation, default is 0 which means no water is kept. [as integer]</p></dd>
+
+
+<dt>env</dt>
+<dd><p>the R# runtime environment. [as <a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Environment.html">Environment</a>]</p></dd>
+
         </table>
 
 
@@ -48,11 +63,11 @@
 
         <h3>Value</h3>
 
-        this function returns data object of type <a href="/vignettes/clr/SMRUCC/genomics/Molecule/VinaDock/Core/MmGbsaResult.html">MmGbsaResult</a>.<h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/genomics/Molecule/VinaDock/Core/MmGbsaResult.html">MmGbsaResult</a></li></ul>
+        <p>a <a href="cref:T:SMRUCC.genomics.Molecule.VinaDock.Core.MmGbsaResult">MmGbsaResult</a> object which contains the binding free energy and its decomposition terms; or a <a href="cref:T:SMRUCC.Rsharp.Runtime.Components.Message">Message</a> error object.</p><h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/genomics/Molecule/VinaDock/Core/MmGbsaResult.html">MmGbsaResult</a></li></ul>
 
-        <h3 style="display: none;">Examples</h3>
+        <h3 style="display: block;">Examples</h3>
 
-        
+        <pre><code id="example_r"> print(mmgbsa_score(receptor, ligand, nwat = 10));</code></pre>
 
         <hr />
         <div style="text-align: center;">[Package <em>Vina</em> version 1.0.0.0 <a

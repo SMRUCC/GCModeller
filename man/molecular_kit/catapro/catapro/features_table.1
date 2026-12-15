@@ -1,10 +1,25 @@
 .\" man page create by R# package system.
 .TH CATAPRO 2 2000-1月 "features_table" "features_table"
 .SH NAME
-features_table \- 
+features_table \- Exports a CataPro feature set as a data.frame with columns `fasta_id`, `smiles`, and `f0` ... `f1958`.
 .SH SYNOPSIS
 \fIfeatures_table(\fBfeatures\fR as <generic> CataProFeatureSet, 
 [\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+Exports a CataPro feature set as a data.frame with columns `fasta_id`, `smiles`, and `f0` ... `f1958`.
+.PP
+.SH OPTIONS
+.PP
+\fBfeatures\fB \fR\- The feature set to export.. 
+.PP
+.PP
+\fBenv\fB \fR\- Optional R# runtime environment used for reporting errors.. 
+.PP
+.SH VALUE
+.PP
+A data.frame whose rows correspond to samples and whose columns contain identifiers, SMILES strings, and individual feature values; or an R# error object when the feature set is Nothing.
+.PP
 .SH SEE ALSO
 CataPro
 .SH FILES

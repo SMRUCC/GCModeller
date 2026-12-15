@@ -1,7 +1,7 @@
 .\" man page create by R# package system.
 .TH VINA 2 2000-1月 "write_dock_report" "write_dock_report"
 .SH NAME
-write_dock_report \- 
+write_dock_report \- write the docking result as a JSON report file, the report format is
 .SH SYNOPSIS
 \fIwrite_dock_report(\fBresult\fR as <generic> LigandResult, 
 \fBfile\fR as string, 
@@ -10,6 +10,41 @@ write_dock_report \-
 \fBoptions\fR as any = \fB<NULL>\fR, 
 \fBpretty\fR as boolean = TRUE, 
 [\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+write the docking result as a JSON report file, the report format is 
+ compatible with the \fBMiniDock\fR commandline program output.
+.PP
+.SH OPTIONS
+.PP
+\fBresult\fB \fR\- the docking result object that created by the \fBvina_dock\fR function. 
+.PP
+.PP
+\fBfile\fB \fR\- the output JSON file path, the directory will be created automatically. 
+.PP
+.PP
+\fBreceptor_atoms\fB \fR\- the receptor atom counts for the report metadata, a negative value means unknown. 
+.PP
+.PP
+\fBmode\fB \fR\- the docking mode: \fBligand\fR or \fBprotein-protein\fR. 
+.PP
+.PP
+\fBoptions\fB \fR\- the docking search options object that used in the docking. 
+.PP
+.PP
+\fBpretty\fB \fR\- write the indented JSON text? default is TRUE. 
+.PP
+.PP
+\fBenv\fB \fR\- the R# runtime environment. 
+.PP
+.SH VALUE
+.PP
+the full file path of the generated JSON file, or a [Message](cref:T:SMRUCC.Rsharp.Runtime.Components.Message) error object
+.PP
+.SH EXAMPLES
+.PP
+write_dock_report(result, "./dock_report.json", receptor_atoms = 2456, mode = "ligand");
+.PP
 .SH SEE ALSO
 Vina
 .SH FILES

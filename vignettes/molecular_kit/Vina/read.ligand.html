@@ -2,7 +2,7 @@
 <html>
 
 <head>
-    <title>read.ligand</title>
+    <title>read the ligand structure from a given file and then prepare it for the</title>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
     <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
@@ -18,11 +18,11 @@
             </tr>
         </table>
 
-        <h2>read.ligand</h2>
+        <h2>read the ligand structure from a given file and then prepare it for the</h2>
 
         <h3>Description</h3>
 
-        read.ligand
+        <p>docking: the <code>.sdf</code>/<code>.mol</code> file is treated as a small molecule ligand, &lt;br /&gt; other file(<code>.pdb</code>) is treated as a protein ligand for the &lt;br /&gt; protein-protein docking mode.</p>
 
         <h3>Usage</h3>
 
@@ -35,6 +35,17 @@
 
         <table>
             
+<dt>file</dt>
+<dd><p>the file path of the ligand structure file. [as string]</p></dd>
+
+
+<dt>target.charge</dt>
+<dd><p>the net charge value of the ligand molecule, this value is only used for the PEOE partial charge correction of the small molecule ligand. [as double]</p></dd>
+
+
+<dt>env</dt>
+<dd><p>the R# runtime environment. [as <a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Environment.html">Environment</a>]</p></dd>
+
         </table>
 
 
@@ -48,11 +59,12 @@
 
         <h3>Value</h3>
 
-        this function returns data object of type <a href="/vignettes/clr/SMRUCC/genomics/Molecule/VinaDock/Core/VinaMolecule.html">VinaMolecule</a>.<h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/genomics/Molecule/VinaDock/Core/VinaMolecule.html">VinaMolecule</a></li></ul>
+        <p>a <a href="cref:T:SMRUCC.genomics.Molecule.VinaDock.Core.VinaMolecule">VinaMolecule</a> object, or a <a href="cref:T:SMRUCC.Rsharp.Runtime.Components.Message">Message</a> error object if the given file is not exists or the structure is invalid.</p><h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/genomics/Molecule/VinaDock/Core/VinaMolecule.html">VinaMolecule</a></li></ul>
 
-        <h3 style="display: none;">Examples</h3>
+        <h3 style="display: block;">Examples</h3>
 
-        
+        <pre><code id="example_r"> let ligand = read.ligand("./caffeine.sdf");
+ let protein = read.ligand("./peptide.pdb");</code></pre>
 
         <hr />
         <div style="text-align: center;">[Package <em>Vina</em> version 1.0.0.0 <a

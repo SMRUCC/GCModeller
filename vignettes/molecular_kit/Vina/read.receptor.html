@@ -2,7 +2,7 @@
 <html>
 
 <head>
-    <title>read.receptor</title>
+    <title>read the receptor protein structure from a given PDB file, and then</title>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
     <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
@@ -18,11 +18,11 @@
             </tr>
         </table>
 
-        <h2>read.receptor</h2>
+        <h2>read the receptor protein structure from a given PDB file, and then</h2>
 
         <h3>Description</h3>
 
-        read.receptor
+        <p>prepare it for the docking: the Vina atom type and the PEOE partial &lt;br /&gt; charge are assigned automatically.</p>
 
         <h3>Usage</h3>
 
@@ -34,6 +34,13 @@
 
         <table>
             
+<dt>file</dt>
+<dd><p>the file path of the receptor PDB structure file. [as string]</p></dd>
+
+
+<dt>env</dt>
+<dd><p>the R# runtime environment. [as <a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Environment.html">Environment</a>]</p></dd>
+
         </table>
 
 
@@ -47,11 +54,11 @@
 
         <h3>Value</h3>
 
-        this function returns data object of type <a href="/vignettes/clr/SMRUCC/genomics/Molecule/VinaDock/Core/VinaMolecule.html">VinaMolecule</a>.<h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/genomics/Molecule/VinaDock/Core/VinaMolecule.html">VinaMolecule</a></li></ul>
+        <p>a <a href="cref:T:SMRUCC.genomics.Molecule.VinaDock.Core.VinaMolecule">VinaMolecule</a> object, or a <a href="cref:T:SMRUCC.Rsharp.Runtime.Components.Message">Message</a> error object if the given file is not exists or the structure is invalid.</p><h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/genomics/Molecule/VinaDock/Core/VinaMolecule.html">VinaMolecule</a></li></ul>
 
-        <h3 style="display: none;">Examples</h3>
+        <h3 style="display: block;">Examples</h3>
 
-        
+        <pre><code id="example_r"> let receptor = read.receptor("./1abc.pdb");</code></pre>
 
         <hr />
         <div style="text-align: center;">[Package <em>Vina</em> version 1.0.0.0 <a

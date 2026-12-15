@@ -1,11 +1,33 @@
 .\" man page create by R# package system.
 .TH ENZYME 2 2000-1月 "kcat_chebi_smiles" "kcat_chebi_smiles"
 .SH NAME
-kcat_chebi_smiles \- 
+kcat_chebi_smiles \- 查询一批化合物名称对应的 SMILES；未命中的位置返回空字符串。
 .SH SYNOPSIS
 \fIkcat_chebi_smiles(\fBindex\fR as <generic> ChebiCompoundIndex, 
 \fBnames\fR as string, 
 [\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+查询一批化合物名称对应的 SMILES；未命中的位置返回空字符串。
+.PP
+.SH OPTIONS
+.PP
+\fBindex\fB \fR\- 由 `kcat_chebi_index` 创建的索引对象。. 
+.PP
+.PP
+\fBnames\fB \fR\- 化合物名称向量。. 
+.PP
+.PP
+\fBenv\fB \fR\- R# 运行时环境。. 
+.PP
+.SH VALUE
+.PP
+与输入等长的 SMILES 字符向量。
+.PP
+.SH EXAMPLES
+.PP
+print(kcat_chebi_smiles(chebi, c("ethanol", "NAD+", "pyruvate")));
+.PP
 .SH SEE ALSO
 enzyme
 .SH FILES

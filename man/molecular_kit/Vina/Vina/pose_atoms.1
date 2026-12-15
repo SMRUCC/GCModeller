@@ -1,11 +1,35 @@
 .\" man page create by R# package system.
 .TH VINA 2 2000-1月 "pose_atoms" "pose_atoms"
 .SH NAME
-pose_atoms \- 
+pose_atoms \- get the atom coordinates table of the given docking pose
 .SH SYNOPSIS
 \fIpose_atoms(\fBresult\fR as <generic> LigandResult, 
 \fBrank\fR as integer = 1, 
 [\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+get the atom coordinates table of the given docking pose
+.PP
+.SH OPTIONS
+.PP
+\fBresult\fB \fR\- the docking result object that created by the \fBvina_dock\fR function. 
+.PP
+.PP
+\fBrank\fB \fR\- the rank number of the target pose, the first pose is 1. 
+.PP
+.PP
+\fBenv\fB \fR\- the R# runtime environment. 
+.PP
+.SH VALUE
+.PP
+a dataframe object with the data fields: element, x, y, z, chain, res_name, 
+ res_seq and atom_name; or a [Message](cref:T:SMRUCC.Rsharp.Runtime.Components.Message) error object if the given 
+ pose is not exists.
+.PP
+.SH EXAMPLES
+.PP
+print(pose_atoms(result, rank = 1));
+.PP
 .SH SEE ALSO
 Vina
 .SH FILES

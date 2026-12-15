@@ -2,7 +2,7 @@
 <html>
 
 <head>
-    <title>save_png</title>
+    <title>render the molecule structure as a PNG image file and then save it to</title>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
     <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
@@ -18,11 +18,11 @@
             </tr>
         </table>
 
-        <h2>save_png</h2>
+        <h2>render the molecule structure as a PNG image file and then save it to</h2>
 
         <h3>Description</h3>
 
-        save_png
+        <p>the given file path</p>
 
         <h3>Usage</h3>
 
@@ -38,6 +38,33 @@
 
         <table>
             
+<dt>mol</dt>
+<dd><p>the target molecule graph object. [as <a href="/vignettes/clr/SMRUCC/genomics/Molecule/SMILES/Graph/MoleculeGraph.html">MoleculeGraph</a>]</p></dd>
+
+
+<dt>file</dt>
+<dd><p>the output png image file path, the directory will be created automatically. [as string]</p></dd>
+
+
+<dt>dim</dt>
+<dd><p>the plot dimension: 2 for the 2D skeleton formula, 3 for the 3D model. [as integer]</p></dd>
+
+
+<dt>mode</dt>
+<dd><p>the 3D render mode: <code>ball_and_stick</code> or <code>space_filling</code>. [as string]</p></dd>
+
+
+<dt>size</dt>
+<dd><p>the image size, example as <code>1600,1200</code></p></dd>
+
+
+<dt>theme</dt>
+<dd><p>the plot theme object that created by the <code>chem_theme</code> function</p></dd>
+
+
+<dt>env</dt>
+<dd><p>the R# runtime environment. [as <a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Environment.html">Environment</a>]</p></dd>
+
         </table>
 
 
@@ -51,11 +78,12 @@
 
         <h3>Value</h3>
 
-        this function returns data object of type boolean.<h4>clr value class</h4><ul><li>boolean</li></ul>
+        <p>TRUE if the image file is saved successfully</p><h4>clr value class</h4><ul><li>boolean</li></ul>
 
-        <h3 style="display: none;">Examples</h3>
+        <h3 style="display: block;">Examples</h3>
 
-        
+        <pre><code id="example_r"> save_png(parse_smiles("c1ccccc1O"), "./phenol-2d.png");
+ save_png(embed3d(parse_smiles("c1ccccc1O")), "./phenol-3d.png", dim = 3);</code></pre>
 
         <hr />
         <div style="text-align: center;">[Package <em>molecular</em> version 1.0.0.0 <a

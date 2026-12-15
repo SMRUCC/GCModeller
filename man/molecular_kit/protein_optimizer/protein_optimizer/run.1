@@ -1,12 +1,33 @@
 .\" man page create by R# package system.
 .TH PROTEIN_OPTIMIZER 2 2000-1月 "run" "run"
 .SH NAME
-run \- 
+run \- Runs the optimizer until the generation budget, evaluation budget, or a stagnation condition is reached, then returns the Pareto front table.
 .SH SYNOPSIS
 \fIrun(\fBsession\fR as <generic> ProteinOptimizerSession, 
 \fBgenerations\fR as integer = -1, 
 \fBmax_evaluations\fR as integer = -1, 
 [\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+Runs the optimizer until the generation budget, evaluation budget, or a stagnation condition is reached, then returns the Pareto front table.
+.PP
+.SH OPTIONS
+.PP
+\fBsession\fB \fR\- The protein optimizer session to run.. 
+.PP
+.PP
+\fBgenerations\fB \fR\- Maximum number of generations to run; use -1 to rely on the configured budget or stopping conditions.. 
+.PP
+.PP
+\fBmax_evaluations\fB \fR\- Maximum number of evaluations for this run; use -1 to rely on the configured budget.. 
+.PP
+.PP
+\fBenv\fB \fR\- Optional R# runtime environment used for reporting errors.. 
+.PP
+.SH VALUE
+.PP
+A data.frame describing the variants on the final Pareto front, or an R# error object when the session is Nothing or the run fails.
+.PP
 .SH SEE ALSO
 protein_optimizer
 .SH FILES

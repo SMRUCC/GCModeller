@@ -1,9 +1,26 @@
 .\" man page create by R# package system.
 .TH MOLECULAR 2 2000-1月 "molecule_warnings" "molecule_warnings"
 .SH NAME
-molecule_warnings \- 
+molecule_warnings \- get the non-fatal warning messages that generated during the molecule
 .SH SYNOPSIS
 \fImolecule_warnings(\fBmol\fR as <generic> MoleculeGraph);\fR
+.SH DESCRIPTION
+.PP
+get the non-fatal warning messages that generated during the molecule 
+ graph parsing and the coordinates rebuilding
+.PP
+.SH OPTIONS
+.PP
+\fBmol\fB \fR\- the target molecule graph object. 
+.PP
+.SH VALUE
+.PP
+a character vector of the warning messages
+.PP
+.SH EXAMPLES
+.PP
+print(molecule_warnings(parse_smiles("CCO")));
+.PP
 .SH SEE ALSO
 molecular
 .SH FILES

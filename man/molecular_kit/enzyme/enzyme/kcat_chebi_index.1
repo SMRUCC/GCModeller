@@ -1,12 +1,37 @@
 .\" man page create by R# package system.
 .TH ENZYME 2 2000-1月 "kcat_chebi_index" "kcat_chebi_index"
 .SH NAME
-kcat_chebi_index \- 
+kcat_chebi_index \- 装载 ChEBI 的「化合物名称 → SMILES」索引；存在缓存文件时直接读取缓存。
 .SH SYNOPSIS
 \fIkcat_chebi_index(\fBobo\fR as string, 
 \fBcache\fR as string = \fB<NULL>\fR, 
 \fBrebuild\fR as boolean = FALSE, 
 [\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+装载 ChEBI 的「化合物名称 → SMILES」索引；存在缓存文件时直接读取缓存。
+.PP
+.SH OPTIONS
+.PP
+\fBobo\fB \fR\- chebi.obo 文件路径。. 
+.PP
+.PP
+\fBcache\fB \fR\- 索引缓存文件路径；为 NULL 时不使用缓存。. 
+.PP
+.PP
+\fBrebuild\fB \fR\- 是否强制重新解析 obo。. 
+.PP
+.PP
+\fBenv\fB \fR\- R# 运行时环境。. 
+.PP
+.SH VALUE
+.PP
+索引对象，或错误信息。
+.PP
+.SH EXAMPLES
+.PP
+let chebi = kcat_chebi_index("F:/brenda/chebi.obo", cache = "F:/brenda/chebi-smiles.tsv");
+.PP
 .SH SEE ALSO
 enzyme
 .SH FILES

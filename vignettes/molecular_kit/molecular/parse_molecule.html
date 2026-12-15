@@ -2,7 +2,7 @@
 <html>
 
 <head>
-    <title>parse_molecule</title>
+    <title>parse the given structure text as a molecule graph object, the text</title>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
     <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
@@ -18,11 +18,11 @@
             </tr>
         </table>
 
-        <h2>parse_molecule</h2>
+        <h2>parse the given structure text as a molecule graph object, the text</h2>
 
         <h3>Description</h3>
 
-        parse_molecule
+        <p>format(SMILES/InChI) is auto detected by default</p>
 
         <h3>Usage</h3>
 
@@ -35,6 +35,17 @@
 
         <table>
             
+<dt>text</dt>
+<dd><p>the SMILES or InChI string text. [as string]</p></dd>
+
+
+<dt>format</dt>
+<dd><p>the structure text format: <code>smiles</code> or <code>inchi</code>; a NULL value means auto detect the text format. [as string]</p></dd>
+
+
+<dt>env</dt>
+<dd><p>the R# runtime environment. [as <a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Environment.html">Environment</a>]</p></dd>
+
         </table>
 
 
@@ -48,11 +59,12 @@
 
         <h3>Value</h3>
 
-        this function returns data object of type <a href="/vignettes/clr/SMRUCC/genomics/Molecule/SMILES/Graph/MoleculeGraph.html">MoleculeGraph</a>.<h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/genomics/Molecule/SMILES/Graph/MoleculeGraph.html">MoleculeGraph</a></li></ul>
+        <p>a <a href="cref:T:SMRUCC.genomics.Molecule.SMILES.Graph.MoleculeGraph">MoleculeGraph</a> object, or a <a href="cref:T:SMRUCC.Rsharp.Runtime.Components.Message">Message</a> error object if the given text is invalid.</p><h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/genomics/Molecule/SMILES/Graph/MoleculeGraph.html">MoleculeGraph</a></li></ul>
 
-        <h3 style="display: none;">Examples</h3>
+        <h3 style="display: block;">Examples</h3>
 
-        
+        <pre><code id="example_r"> let mol = parse_molecule("c1ccccc1O");
+ let mol = parse_molecule("InChI=1S/CH4/h1H4", format = "inchi");</code></pre>
 
         <hr />
         <div style="text-align: center;">[Package <em>molecular</em> version 1.0.0.0 <a

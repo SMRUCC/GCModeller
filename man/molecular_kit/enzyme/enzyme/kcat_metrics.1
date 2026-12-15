@@ -1,11 +1,33 @@
 .\" man page create by R# package system.
 .TH ENZYME 2 2000-1月 "kcat_metrics" "kcat_metrics"
 .SH NAME
-kcat_metrics \- 
+kcat_metrics \- 把训练结果的指标整理成一行一个目标的表格。
 .SH SYNOPSIS
 \fIkcat_metrics(\fBresult\fR as <generic> KcatTrainingResult, 
 \fBpart\fR as string = "test", 
 [\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+把训练结果的指标整理成一行一个目标的表格。
+.PP
+.SH OPTIONS
+.PP
+\fBresult\fB \fR\- 训练结果对象。. 
+.PP
+.PP
+\fBpart\fB \fR\- 取哪一部分：`test`（默认）或 `train`。. 
+.PP
+.PP
+\fBenv\fB \fR\- R# 运行时环境。. 
+.PP
+.SH VALUE
+.PP
+指标表，列包括 target/n/R2/RMSE/MAE/accuracy/top3。
+.PP
+.SH EXAMPLES
+.PP
+print(kcat_metrics(result));
+.PP
 .SH SEE ALSO
 enzyme
 .SH FILES

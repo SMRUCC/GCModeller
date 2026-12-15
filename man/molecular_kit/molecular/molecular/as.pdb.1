@@ -1,7 +1,7 @@
 .\" man page create by R# package system.
 .TH MOLECULAR 2 2000-1月 "as.pdb" "as.pdb"
 .SH NAME
-as.pdb \- 
+as.pdb \- convert the given molecule graph as the PDB molecule structure object
 .SH SYNOPSIS
 \fIas.pdb(\fBmol\fR as <generic> MoleculeGraph, 
 \fBres_name\fR as string = "UNL", 
@@ -12,6 +12,52 @@ as.pdb \-
 \fBensure_3d\fR as boolean = TRUE, 
 \fBtitle\fR as string = \fB<NULL>\fR, 
 [\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+convert the given molecule graph as the PDB molecule structure object
+.PP
+.SH OPTIONS
+.PP
+\fBmol\fB \fR\- the target molecule graph object. 
+.PP
+.PP
+\fBres_name\fB \fR\- the residue name, default is \fBUNL\fR. 
+.PP
+.PP
+\fBchain\fB \fR\- the chain identifier, default is \fBA\fR. 
+.PP
+.PP
+\fBres_seq\fB \fR\- the residue sequence number, default is 1. 
+.PP
+.PP
+\fBhetatm\fB \fR\- 
+ write the atom data as the \fBHETATM\fR record? default is TRUE, a FALSE 
+ value means the \fBATOM\fR record will be used.
+. 
+.PP
+.PP
+\fBinclude_h\fB \fR\- keep the hydrogen atoms in the exported structure? default is TRUE. 
+.PP
+.PP
+\fBensure_3d\fB \fR\- 
+ auto run the 3D coordinates embedding when the molecule graph has no 3D 
+ coordinates? default is TRUE
+. 
+.PP
+.PP
+\fBtitle\fB \fR\- the structure title, a NULL value means use the molecular formula. 
+.PP
+.PP
+\fBenv\fB \fR\- the R# runtime environment. 
+.PP
+.SH VALUE
+.PP
+a PDB molecule structure object
+.PP
+.SH EXAMPLES
+.PP
+let pdb = as.pdb(parse_smiles("c1ccccc1O"));
+.PP
 .SH SEE ALSO
 molecular
 .SH FILES

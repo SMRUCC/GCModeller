@@ -1,11 +1,29 @@
 .\" man page create by R# package system.
 .TH ENZYME 2 2000-1月 "kcat_dataset_export" "kcat_dataset_export"
 .SH NAME
-kcat_dataset_export \- 
+kcat_dataset_export \- 把数据集与统计写入目录（数据集 CSV 的列名与 `KcatSample` 完全一致）。
 .SH SYNOPSIS
 \fIkcat_dataset_export(\fBdataset\fR as <generic> KcatDatasetResult, 
 \fBoutputDir\fR as string, 
 [\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+把数据集与统计写入目录（数据集 CSV 的列名与 `KcatSample` 完全一致）。
+.PP
+.SH OPTIONS
+.PP
+\fBdataset\fB \fR\- 数据集结果。. 
+.PP
+.PP
+\fBoutputDir\fB \fR\- 输出目录。. 
+.PP
+.PP
+\fBenv\fB \fR\- R# 运行时环境。. 
+.PP
+.SH VALUE
+.PP
+写出的完整数据集 CSV 路径。
+.PP
 .SH SEE ALSO
 enzyme
 .SH FILES

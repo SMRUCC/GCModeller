@@ -1,7 +1,7 @@
 .\" man page create by R# package system.
 .TH CATAPRO 2 2000-1月 "train" "train"
 .SH NAME
-train \- 
+train \- Trains the kcat, Km, and activity heads and saves them to the output directory as `kcat.json`, `km.json`, and `activity.json`.
 .SH SYNOPSIS
 \fItrain(\fBfeatures\fR as <generic> CataProFeatureSet, 
 \fBkcat\fR as double, 
@@ -14,6 +14,48 @@ train \-
 \fBalpha\fR as double = 0.4, 
 \fBseed\fR as integer = 42, 
 [\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+Trains the kcat, Km, and activity heads and saves them to the output directory as `kcat.json`, `km.json`, and `activity.json`.
+.PP
+.SH OPTIONS
+.PP
+\fBfeatures\fB \fR\- The training feature set.. 
+.PP
+.PP
+\fBkcat\fB \fR\- Turnover number labels; the length must equal `features.Rows`.. 
+.PP
+.PP
+\fBkm\fB \fR\- Michaelis constant labels; the length must equal `features.Rows`.. 
+.PP
+.PP
+\fBactivity\fB \fR\- Catalytic efficiency (kcat/Km) labels; the length must equal `features.Rows`.. 
+.PP
+.PP
+\fBoutput\fB \fR\- Output directory where the three trained heads are saved.. 
+.PP
+.PP
+\fBepochs\fB \fR\- Number of training epochs; defaults to 150.. 
+.PP
+.PP
+\fBlearningRate\fB \fR\- Learning rate used by the optimizer; defaults to 0.001.. 
+.PP
+.PP
+\fBbatchSize\fB \fR\- Mini-batch size used during training; defaults to 64.. 
+.PP
+.PP
+\fBalpha\fB \fR\- Weight of the activity correction term; defaults to 0.4.. 
+.PP
+.PP
+\fBseed\fB \fR\- Random seed for model initialization and training; defaults to 42.. 
+.PP
+.PP
+\fBenv\fB \fR\- Optional R# runtime environment used for reporting errors.. 
+.PP
+.SH VALUE
+.PP
+A [CataProTrainedModels](cref:T:SMRUCC.genomics.Analysis.CataPro.CataProTrainedModels) bundle containing the trained heads, or an R# error object when inputs are invalid or training fails.
+.PP
 .SH SEE ALSO
 CataPro
 .SH FILES

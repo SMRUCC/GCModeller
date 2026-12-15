@@ -1,11 +1,41 @@
 .\" man page create by R# package system.
 .TH VINA 2 2000-1月 "read.ligand" "read.ligand"
 .SH NAME
-read.ligand \- 
+read.ligand \- read the ligand structure from a given file and then prepare it for the
 .SH SYNOPSIS
 \fIread.ligand(\fBfile\fR as string, 
 \fBtarget_charge\fR as double = 0, 
 [\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+read the ligand structure from a given file and then prepare it for the 
+ docking: the \fB.sdf\fR/\fB.mol\fR file is treated as a small molecule ligand, 
+ other file(\fB.pdb\fR) is treated as a protein ligand for the 
+ protein-protein docking mode.
+.PP
+.SH OPTIONS
+.PP
+\fBfile\fB \fR\- the file path of the ligand structure file. 
+.PP
+.PP
+\fBtarget_charge\fB \fR\- 
+ the net charge value of the ligand molecule, this value is only used for 
+ the PEOE partial charge correction of the small molecule ligand.
+. 
+.PP
+.PP
+\fBenv\fB \fR\- the R# runtime environment. 
+.PP
+.SH VALUE
+.PP
+a [VinaMolecule](cref:T:SMRUCC.genomics.Molecule.VinaDock.Core.VinaMolecule) object, or a [Message](cref:T:SMRUCC.Rsharp.Runtime.Components.Message) 
+ error object if the given file is not exists or the structure is invalid.
+.PP
+.SH EXAMPLES
+.PP
+let ligand = read.ligand("./caffeine.sdf");
+ let protein = read.ligand("./peptide.pdb");
+.PP
 .SH SEE ALSO
 Vina
 .SH FILES

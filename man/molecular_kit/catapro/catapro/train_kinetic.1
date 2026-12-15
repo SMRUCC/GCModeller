@@ -1,7 +1,7 @@
 .\" man page create by R# package system.
 .TH CATAPRO 2 2000-1月 "train_kinetic" "train_kinetic"
 .SH NAME
-train_kinetic \- 
+train_kinetic \- Trains a single kinetic parameter head (kcat, Km, or activity) from a feature set and saves it as JSON.
 .SH SYNOPSIS
 \fItrain_kinetic(\fBfeatures\fR as <generic> CataProFeatureSet, 
 \fBlabels\fR as double, 
@@ -12,6 +12,42 @@ train_kinetic \-
 \fBbatchSize\fR as integer = 64, 
 \fBseed\fR as integer = 42, 
 [\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+Trains a single kinetic parameter head (kcat, Km, or activity) from a feature set and saves it as JSON.
+.PP
+.SH OPTIONS
+.PP
+\fBfeatures\fB \fR\- The training feature set.. 
+.PP
+.PP
+\fBlabels\fB \fR\- Target label values; the length must equal `features.Rows`.. 
+.PP
+.PP
+\fBoutput\fB \fR\- Output directory where the trained head is written as `{target}.json`.. 
+.PP
+.PP
+\fBtarget\fB \fR\- Name of the target head, typically `kcat`, `km`, or `activity`; defaults to `kcat`.. 
+.PP
+.PP
+\fBepochs\fB \fR\- Number of training epochs; defaults to 150.. 
+.PP
+.PP
+\fBlearningRate\fB \fR\- Learning rate used by the optimizer; defaults to 0.001.. 
+.PP
+.PP
+\fBbatchSize\fB \fR\- Mini-batch size used during training; defaults to 64.. 
+.PP
+.PP
+\fBseed\fB \fR\- Random seed for model initialization and training; defaults to 42.. 
+.PP
+.PP
+\fBenv\fB \fR\- Optional R# runtime environment used for reporting errors.. 
+.PP
+.SH VALUE
+.PP
+The trained [KineticMlp](cref:T:SMRUCC.genomics.Analysis.CataPro.Models.KineticMlp) model, or an R# error object when inputs are invalid or training fails.
+.PP
 .SH SEE ALSO
 CataPro
 .SH FILES

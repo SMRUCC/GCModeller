@@ -1,7 +1,7 @@
 .\" man page create by R# package system.
 .TH MOLECULAR 2 2000-1月 "embed3d" "embed3d"
 .SH NAME
-embed3d \- 
+embed3d \- rebuild the 3D stereo coordinates of the given molecule graph, the
 .SH SYNOPSIS
 \fIembed3d(\fBmol\fR as <generic> MoleculeGraph, 
 \fBiterations\fR as integer = 600, 
@@ -9,6 +9,44 @@ embed3d \-
 \fBrespect_stereo\fR as boolean = TRUE, 
 \fBseed\fR as integer = 20240101, 
 [\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+rebuild the 3D stereo coordinates of the given molecule graph, the 
+ coordinate value is written into the \fBx\fR, \fBy\fR and \fBz\fR data field 
+ of the atom object directly
+.PP
+.SH OPTIONS
+.PP
+\fBmol\fB \fR\- the target molecule graph object. 
+.PP
+.PP
+\fBiterations\fB \fR\- the force field relaxation iteration rounds, default is 600. 
+.PP
+.PP
+\fBadd_hydrogens\fB \fR\- 
+ expand the implicit hydrogens as the explicit hydrogen atoms before 
+ the coordinates rebuilding? default is TRUE
+. 
+.PP
+.PP
+\fBrespect_stereo\fB \fR\- 
+ correct the stereo configuration by the chirality marker? default is TRUE
+. 
+.PP
+.PP
+\fBseed\fB \fR\- the random seed value for the deterministic embedding result. 
+.PP
+.PP
+\fBenv\fB \fR\- the R# runtime environment. 
+.PP
+.SH VALUE
+.PP
+the given molecule graph object with the 3D coordinates updated
+.PP
+.SH EXAMPLES
+.PP
+let mol = embed3d(parse_smiles("c1ccccc1O"));
+.PP
 .SH SEE ALSO
 molecular
 .SH FILES

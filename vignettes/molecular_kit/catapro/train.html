@@ -2,7 +2,7 @@
 <html>
 
 <head>
-    <title>train</title>
+    <title>Trains the kcat, Km, and activity heads and saves them to the output directory as `kcat.json`, `km.json`, and `activity.json`.</title>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
     <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
@@ -18,11 +18,11 @@
             </tr>
         </table>
 
-        <h2>train</h2>
+        <h2>Trains the kcat, Km, and activity heads and saves them to the output directory as `kcat.json`, `km.json`, and `activity.json`.</h2>
 
         <h3>Description</h3>
 
-        train
+        
 
         <h3>Usage</h3>
 
@@ -39,6 +39,49 @@
 
         <table>
             
+<dt>features</dt>
+<dd><p>The training feature set. [as <a href="/vignettes/clr/SMRUCC/genomics/Analysis/CataPro/CataProFeatureSet.html">CataProFeatureSet</a>]</p></dd>
+
+
+<dt>kcat</dt>
+<dd><p>Turnover number labels; the length must equal <code>features.Rows</code>. [as double]</p></dd>
+
+
+<dt>km</dt>
+<dd><p>Michaelis constant labels; the length must equal <code>features.Rows</code>. [as double]</p></dd>
+
+
+<dt>activity</dt>
+<dd><p>Catalytic efficiency (kcat/Km) labels; the length must equal <code>features.Rows</code>. [as double]</p></dd>
+
+
+<dt>output</dt>
+<dd><p>Output directory where the three trained heads are saved. [as string]</p></dd>
+
+
+<dt>epochs</dt>
+<dd><p>Number of training epochs; defaults to 150. [as integer]</p></dd>
+
+
+<dt>learningRate</dt>
+<dd><p>Learning rate used by the optimizer; defaults to 0.001. [as double]</p></dd>
+
+
+<dt>batchSize</dt>
+<dd><p>Mini-batch size used during training; defaults to 64. [as integer]</p></dd>
+
+
+<dt>alpha</dt>
+<dd><p>Weight of the activity correction term; defaults to 0.4. [as double]</p></dd>
+
+
+<dt>seed</dt>
+<dd><p>Random seed for model initialization and training; defaults to 42. [as integer]</p></dd>
+
+
+<dt>env</dt>
+<dd><p>Optional R# runtime environment used for reporting errors. [as <a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Environment.html">Environment</a>]</p></dd>
+
         </table>
 
 
@@ -52,7 +95,7 @@
 
         <h3>Value</h3>
 
-        this function returns data object of type <a href="/vignettes/clr/SMRUCC/genomics/Analysis/CataPro/CataProTrainedModels.html">CataProTrainedModels</a>.<h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/genomics/Analysis/CataPro/CataProTrainedModels.html">CataProTrainedModels</a></li></ul>
+        <p>A <a href="cref:T:SMRUCC.genomics.Analysis.CataPro.CataProTrainedModels">CataProTrainedModels</a> bundle containing the trained heads, or an R# error object when inputs are invalid or training fails.</p><h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/genomics/Analysis/CataPro/CataProTrainedModels.html">CataProTrainedModels</a></li></ul>
 
         <h3 style="display: none;">Examples</h3>
 

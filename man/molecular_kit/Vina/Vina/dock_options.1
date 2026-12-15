@@ -1,7 +1,7 @@
 .\" man page create by R# package system.
 .TH VINA 2 2000-1月 "dock_options" "dock_options"
 .SH NAME
-dock_options \- 
+dock_options \- create the docking search options object which can be reused by the
 .SH SYNOPSIS
 \fIdock_options(\fBexhaustiveness\fR as integer = 8, 
 \fBsteps_per_run\fR as integer = 30, 
@@ -14,6 +14,57 @@ dock_options \-
 \fBnwat\fR as integer = 0, 
 \fBmmgbsa_top\fR as integer = 3, 
 [\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+create the docking search options object which can be reused by the 
+ \fBvina_dock\fR and \fBwrite_dock_report\fR function via the \fBoptions\fR argument
+.PP
+.SH OPTIONS
+.PP
+\fBexhaustiveness\fB \fR\- the independent search runs number, default is 8. 
+.PP
+.PP
+\fBsteps_per_run\fB \fR\- the monte-carlo steps number of each search run, default is 30. 
+.PP
+.PP
+\fBnum_modes\fB \fR\- the number of the output poses, default is 9. 
+.PP
+.PP
+\fBmin_rmsd\fB \fR\- the RMSD threshold in Å for the pose duplicates removing, default is 1.5. 
+.PP
+.PP
+\fBbox_center\fB \fR\- 
+ the numeric vector of the search box center coordinates, example as 
+ \fBc(x, y, z)\fR; a NULL value means the geometric center of the receptor.
+. 
+.PP
+.PP
+\fBbox_half\fB \fR\- the half size of the search box in Å, default is 12. 
+.PP
+.PP
+\fBseed\fB \fR\- the random seed value, 0 means random. 
+.PP
+.PP
+\fBmmgbsa\fB \fR\- run the MM-GBSA re-scoring on the best poses? default is FALSE. 
+.PP
+.PP
+\fBnwat\fB \fR\- the interface water number that kept in the Nwat-MMGBSA re-scoring, default is 0. 
+.PP
+.PP
+\fBmmgbsa_top\fB \fR\- the top N poses that run the MM-GBSA re-scoring, default is 3. 
+.PP
+.PP
+\fBenv\fB \fR\- the R# runtime environment. 
+.PP
+.SH VALUE
+.PP
+a docking search options object
+.PP
+.SH EXAMPLES
+.PP
+let opts = dock_options(exhaustiveness = 16, box_center = c(12.3, 4.5, 6.7), box_half = 10);
+ let result = vina_dock(receptor, ligand, options = opts);
+.PP
 .SH SEE ALSO
 Vina
 .SH FILES

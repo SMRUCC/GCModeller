@@ -1,11 +1,35 @@
 .\" man page create by R# package system.
 .TH CATAPRO 2 2000-1月 "t5_load" "t5_load"
 .SH NAME
-t5_load \- 
+t5_load \- Loads the ProtT5 and MolT5 encoders and returns a reusable T5 handle.
 .SH SYNOPSIS
 \fIt5_load(\fBprot_t5\fR as string, 
 \fBmolt5\fR as string, 
 [\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+Loads the ProtT5 and MolT5 encoders and returns a reusable T5 handle.
+.PP
+.SH OPTIONS
+.PP
+\fBprot_t5\fB \fR\- Directory of the ProtT5 encoder model (config.json, pytorch_model.bin, and spiece.model).. 
+.PP
+.PP
+\fBmolt5\fB \fR\- Directory of the MolT5 encoder model (config.json, pytorch_model.bin, and tokenizer.json).. 
+.PP
+.PP
+\fBenv\fB \fR\- Optional R# runtime environment used for reporting errors.. 
+.PP
+.SH VALUE
+.PP
+A [CataProT5Model](cref:T:SMRUCC.genomics.Analysis.CataPro.CataProT5Model) handle on success, or an R# error object when the model directories are missing or cannot be loaded.
+.PP
+.SH EXAMPLES
+.PP
+```
+let t5 = catapro_t5_load("K:/prot_t5_xl_half_uniref50-enc", "K:/molt5-base-smiles2caption");
+```
+.PP
 .SH SEE ALSO
 CataPro
 .SH FILES

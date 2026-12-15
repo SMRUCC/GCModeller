@@ -1,10 +1,25 @@
 .\" man page create by R# package system.
 .TH CATAPRO 2 2000-1月 "model_load" "model_load"
 .SH NAME
-model_load \- 
+model_load \- Loads the trained kcat, Km, and activity heads from a directory containing `kcat.json`, `km.json`, and `activity.json`.
 .SH SYNOPSIS
 \fImodel_load(\fBdirectory\fR as string, 
 [\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+Loads the trained kcat, Km, and activity heads from a directory containing `kcat.json`, `km.json`, and `activity.json`.
+.PP
+.SH OPTIONS
+.PP
+\fBdirectory\fB \fR\- Directory containing the trained model files.. 
+.PP
+.PP
+\fBenv\fB \fR\- Optional R# runtime environment used for reporting errors.. 
+.PP
+.SH VALUE
+.PP
+A [CataProTrainedModels](cref:T:SMRUCC.genomics.Analysis.CataPro.CataProTrainedModels) bundle restored from disk, or an R# error object when the directory is incomplete or loading fails.
+.PP
 .SH SEE ALSO
 CataPro
 .SH FILES

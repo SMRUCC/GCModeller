@@ -2,7 +2,7 @@
 <html>
 
 <head>
-    <title>kcat_dataset_build</title>
+    <title>从 BRENDA、ChEBI 与 UniProt 构建 kcat 训练数据集。</title>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
     <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
@@ -18,11 +18,11 @@
             </tr>
         </table>
 
-        <h2>kcat_dataset_build</h2>
+        <h2>从 BRENDA、ChEBI 与 UniProt 构建 kcat 训练数据集。</h2>
 
         <h3>Description</h3>
 
-        kcat_dataset_build
+        
 
         <h3>Usage</h3>
 
@@ -45,6 +45,61 @@
 
         <table>
             
+<dt>brenda</dt>
+<dd><p>BRENDA 数据文件路径。. [as string]</p></dd>
+
+
+<dt>chebi</dt>
+<dd><p>chebi.obo 文件路径。. [as string]</p></dd>
+
+
+<dt>chebi.cache</dt>
+<dd><p>ChEBI 索引缓存文件路径。. [as string]</p></dd>
+
+
+<dt>uniprot.cache</dt>
+<dd><p>UniProt 序列缓存目录。. [as string]</p></dd>
+
+
+<dt>sample.size</dt>
+<dd><p>分层抽样后的样本上限；0 表示全量。. [as integer]</p></dd>
+
+
+<dt>train.ratio</dt>
+<dd><p>训练集占比。. [as double]</p></dd>
+
+
+<dt>seed</dt>
+<dd><p>随机种子。. [as integer]</p></dd>
+
+
+<dt>brenda.take</dt>
+<dd><p>只解析前多少个 EC 条目；0 表示全量。. [as integer]</p></dd>
+
+
+<dt>concurrency</dt>
+<dd><p>UniProt 并发下载数。. [as integer]</p></dd>
+
+
+<dt>timeout.ms</dt>
+<dd><p>单条序列下载超时（毫秒）。. [as integer]</p></dd>
+
+
+<dt>grid</dt>
+<dd><p>模型输入网格边长（写入数据集参数，供后续训练复用）。. [as integer]</p></dd>
+
+
+<dt>epochs</dt>
+<dd><p>三路 CNN 训练轮数（写入数据集参数，供后续训练复用）。. [as integer]</p></dd>
+
+
+<dt>index</dt>
+<dd><p>可复用的 ChEBI 索引对象。. [as <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/Dataset/ChebiCompoundIndex.html">ChebiCompoundIndex</a>]</p></dd>
+
+
+<dt>env</dt>
+<dd><p>R# 运行时环境。. [as <a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Environment.html">Environment</a>]</p></dd>
+
         </table>
 
 
@@ -58,11 +113,15 @@
 
         <h3>Value</h3>
 
-        this function returns data object of type <a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/Dataset/KcatDatasetResult.html">KcatDatasetResult</a>.<h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/Dataset/KcatDatasetResult.html">KcatDatasetResult</a></li></ul>
+        <p>数据集结果对象，或错误信息。</p><h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/genomics/Model/MotifGraph/ProteinStructure/Kcat/Dataset/KcatDatasetResult.html">KcatDatasetResult</a></li></ul>
 
-        <h3 style="display: none;">Examples</h3>
+        <h3 style="display: block;">Examples</h3>
 
-        
+        <pre><code id="example_r"> let dataset = kcat_dataset_build(
+     brenda = "F:/brenda/brenda_2026_1.json",
+     chebi = "F:/brenda/chebi.obo",
+     uniprot_cache = "F:/brenda/uniprot-cache",
+     sample_size = 600, brenda_take = 0, grid = 20, epochs = 8);</code></pre>
 
         <hr />
         <div style="text-align: center;">[Package <em>enzyme</em> version 1.0.0.0 <a

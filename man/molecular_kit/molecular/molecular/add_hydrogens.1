@@ -1,10 +1,30 @@
 .\" man page create by R# package system.
 .TH MOLECULAR 2 2000-1月 "add_hydrogens" "add_hydrogens"
 .SH NAME
-add_hydrogens \- 
+add_hydrogens \- expand all of the implicit hydrogens of the given molecule graph as the
 .SH SYNOPSIS
 \fIadd_hydrogens(\fBmol\fR as <generic> MoleculeGraph, 
 [\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+expand all of the implicit hydrogens of the given molecule graph as the 
+ explicit hydrogen atoms
+.PP
+.SH OPTIONS
+.PP
+\fBmol\fB \fR\- the target molecule graph object. 
+.PP
+.PP
+\fBenv\fB \fR\- the R# runtime environment. 
+.PP
+.SH VALUE
+.PP
+the given molecule graph object with the explicit hydrogen atoms
+.PP
+.SH EXAMPLES
+.PP
+let mol = add_hydrogens(parse_smiles("CCO"));
+.PP
 .SH SEE ALSO
 molecular
 .SH FILES
