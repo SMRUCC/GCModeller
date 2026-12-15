@@ -22,7 +22,7 @@ Namespace Models
         Public Const HiddenDimension As Integer = 256
 
         ''' <summary>
-        The underlying multilayer perceptron implementing the regression model.
+        ''' The underlying multilayer perceptron implementing the regression model.
         ''' </summary>
         Private ReadOnly model As MlpModel
 

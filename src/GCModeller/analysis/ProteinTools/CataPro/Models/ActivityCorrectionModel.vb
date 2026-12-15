@@ -12,31 +12,31 @@ Namespace Models
     Public Class ActivityCorrectionModel
 
         ''' <summary>
-        The frozen kcat prediction head providing the base numerator of the ratio.
+        ''' The frozen kcat prediction head providing the base numerator of the ratio.
         ''' </summary>
         Private ReadOnly kcatModel As KineticMlp
         ''' <summary>
-        The frozen Km prediction head providing the base denominator of the ratio.
+        ''' The frozen Km prediction head providing the base denominator of the ratio.
         ''' </summary>
         Private ReadOnly kmModel As KineticMlp
         ''' <summary>
-        The hidden dense layer that projects the 1959-dimensional features to 256 dimensions.
+        ''' The hidden dense layer that projects the 1959-dimensional features to 256 dimensions.
         ''' </summary>
         Private ReadOnly hidden As DenseLayer
         ''' <summary>
-        The dense layer that produces attention scores over the hidden features.
+        ''' The dense layer that produces attention scores over the hidden features.
         ''' </summary>
         Private ReadOnly attention As DenseLayer
         ''' <summary>
-        The output dense layer that produces the scalar correction value.
+        ''' The output dense layer that produces the scalar correction value.
         ''' </summary>
         Private ReadOnly outputLayer As DenseLayer
         ''' <summary>
-        The blending weight of the attention correction term.
+        ''' The blending weight of the attention correction term.
         ''' </summary>
         Private ReadOnly alpha As Double
         ''' <summary>
-        The random seed used for layer initialization and shuffling.
+        ''' The random seed used for layer initialization and shuffling.
         ''' </summary>
         Private ReadOnly seed As Integer
 

@@ -10,7 +10,7 @@ Namespace Algorithms
     Public Class NSGA2OptimizerAdapter : Implements IProteinOptimizer
 
         ''' <summary>
-        The wrapped NSGA-II optimizer engine.
+        ''' The wrapped NSGA-II optimizer engine.
         ''' </summary>
         Private ReadOnly _engine As ProteinOptimizerEngine
 

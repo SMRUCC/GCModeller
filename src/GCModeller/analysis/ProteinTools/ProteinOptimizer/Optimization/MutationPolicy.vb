@@ -39,7 +39,7 @@ Namespace Optimization
         Public ReadOnly Property Whitelist As MutationSiteWhitelist
 
         ''' <summary>
-        The BLOSUM62 substitution score matrix used to weight residue replacements.
+        ''' The BLOSUM62 substitution score matrix used to weight residue replacements.
         ''' </summary>
         Private ReadOnly _matrix As Blosum
 

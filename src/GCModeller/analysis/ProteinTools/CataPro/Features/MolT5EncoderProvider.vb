@@ -14,11 +14,11 @@ Namespace Features
         Implements IFeatureProvider(Of String)
 
         ''' <summary>
-        The loaded MolT5 model used for SMILES encoding.
+        ''' The loaded MolT5 model used for SMILES encoding.
         ''' </summary>
         Private ReadOnly model As T5Model
         ''' <summary>
-        The MolT5 tokenizer used to convert SMILES strings into token identifiers.
+        ''' The MolT5 tokenizer used to convert SMILES strings into token identifiers.
         ''' </summary>
         Private ReadOnly tokenizer As MolT5Tokenizer
 

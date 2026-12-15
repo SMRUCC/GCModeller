@@ -11,11 +11,11 @@ Namespace Features
         Implements IFeatureProvider(Of String)
 
         ''' <summary>
-        The loaded T5 trainer holding the model and tokenizer.
+        ''' The loaded T5 trainer holding the model and tokenizer.
         ''' </summary>
         Protected ReadOnly Trainer As T5Trainer
         ''' <summary>
-        The expected output hidden dimension of the T5 encoder.
+        ''' The expected output hidden dimension of the T5 encoder.
         ''' </summary>
         Private ReadOnly outputDimension As Integer
 

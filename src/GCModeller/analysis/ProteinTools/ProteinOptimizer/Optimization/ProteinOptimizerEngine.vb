@@ -18,60 +18,60 @@ Namespace Optimization
     Public Class ProteinOptimizerEngine
 
         ''' <summary>
-        The optimizer configuration options.
+        ''' The optimizer configuration options.
         ''' </summary>
         Private ReadOnly _options As ProteinOptimizerOptions
         ''' <summary>
-        The scorer used to evaluate candidate sequences.
+        ''' The scorer used to evaluate candidate sequences.
         ''' </summary>
         Private ReadOnly _scorer As CataProScorer
         ''' <summary>
-        The mutation policy applied to chromosomes.
+        ''' The mutation policy applied to chromosomes.
         ''' </summary>
         Private ReadOnly _policy As MutationPolicy
         ''' <summary>
-        The wild-type chromosome.
+        ''' The wild-type chromosome.
         ''' </summary>
         Private ReadOnly _wild As ProteinChromosome
         ''' <summary>
-        The cached multi-objective function used by NSGA-II.
+        ''' The cached multi-objective function used by NSGA-II.
         ''' </summary>
         Private ReadOnly _objective As CataProObjective
         ''' <summary>
-        The underlying NSGA-II engine.
+        ''' The underlying NSGA-II engine.
         ''' </summary>
         Private ReadOnly _engine As NSGA2Engine(Of ProteinChromosome)
         ''' <summary>
-        The recorded per-generation history entries.
+        ''' The recorded per-generation history entries.
         ''' </summary>
         Private ReadOnly _history As New List(Of OptimizerHistory)
         ''' <summary>
-        The stopwatch measuring elapsed optimization time.
+        ''' The stopwatch measuring elapsed optimization time.
         ''' </summary>
         Private ReadOnly _watch As Stopwatch
         ''' <summary>
-        The random number generator seeded from the optimizer options.
+        ''' The random number generator seeded from the optimizer options.
         ''' </summary>
         Private ReadOnly _rnd As Random
 
         ''' <summary>
-        The remaining evaluation budget before stopping.
+        ''' The remaining evaluation budget before stopping.
         ''' </summary>
         Private _budget As Integer
         ''' <summary>
-        Indicates whether a stop request has been issued.
+        ''' Indicates whether a stop request has been issued.
         ''' </summary>
         Private _stopped As Boolean
         ''' <summary>
-        The signature of the previous Pareto front used to detect stagnation.
+        ''' The signature of the previous Pareto front used to detect stagnation.
         ''' </summary>
         Private _lastSignature As String
         ''' <summary>
-        The number of consecutive generations without Pareto front changes.
+        ''' The number of consecutive generations without Pareto front changes.
         ''' </summary>
         Private _stagnant As Integer
         ''' <summary>
-        The result produced by the latest completed run.
+        ''' The result produced by the latest completed run.
         ''' </summary>
         Private _lastResult As ProteinOptimizationResult
 

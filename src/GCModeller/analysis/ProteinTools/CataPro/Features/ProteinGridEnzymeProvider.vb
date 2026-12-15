@@ -13,11 +13,11 @@ Namespace Features
     Public Class ProteinGridEnzymeProvider : Implements IFeatureProvider(Of String)
 
         ''' <summary>
-        The underlying ProteinGrid encoder that produces raw sequence graph features.
+        ''' The underlying ProteinGrid encoder that produces raw sequence graph features.
         ''' </summary>
         Private ReadOnly encoder As ProteinKcat.ProteinGridEncoder
         ''' <summary>
-        The raw feature dimension produced by the ProteinGrid encoder before channel averaging.
+        ''' The raw feature dimension produced by the ProteinGrid encoder before channel averaging.
         ''' </summary>
         Private ReadOnly sourceDimension As Integer
 

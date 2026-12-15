@@ -16,11 +16,11 @@ Namespace Features
         Public Const Dimension As Integer = 1959
 
         ''' <summary>
-        The enzyme sequence feature provider (1024 dimensions).
+        ''' The enzyme sequence feature provider (1024 dimensions).
         ''' </summary>
         Private ReadOnly enzyme As IFeatureProvider(Of String)
         ''' <summary>
-        The substrate molecule feature provider (768 dimensions).
+        ''' The substrate molecule feature provider (768 dimensions).
         ''' </summary>
         Private ReadOnly substrate As IFeatureProvider(Of String)
 

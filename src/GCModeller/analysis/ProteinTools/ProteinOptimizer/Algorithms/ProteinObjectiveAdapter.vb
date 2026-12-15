@@ -11,7 +11,7 @@ Namespace Algorithms
     Public Class ProteinObjectiveAdapter : Implements IObjectiveFunction(Of ProteinChromosome)
 
         ''' <summary>
-        The adapted CataPro multi-objective function.
+        ''' The adapted CataPro multi-objective function.
         ''' </summary>
         Private ReadOnly _inner As CataProObjective
 

@@ -23,28 +23,28 @@ Namespace Fitness
         Public Const Penalty As Double = 1000000.0
 
         ''' <summary>
-        The scorer used to predict kinetic parameters of candidate sequences.
+        ''' The scorer used to predict kinetic parameters of candidate sequences.
         ''' </summary>
         Private ReadOnly _scorer As CataProScorer
         ''' <summary>
-        The sequence-keyed cache of objective vectors.
+        ''' The sequence-keyed cache of objective vectors.
         ''' </summary>
         Private ReadOnly _cache As New Dictionary(Of String, Double())
         ''' <summary>
-        The synchronization object guarding access to the objective cache and counters.
+        ''' The synchronization object guarding access to the objective cache and counters.
         ''' </summary>
         Private ReadOnly _sync As New Object()
 
         ''' <summary>
-        The number of objective evaluation requests.
+        ''' The number of objective evaluation requests.
         ''' </summary>
         Private _requests As Long
         ''' <summary>
-        The number of evaluation requests served from the cache.
+        ''' The number of evaluation requests served from the cache.
         ''' </summary>
         Private _hits As Long
         ''' <summary>
-        The number of actual CataPro model calls.
+        ''' The number of actual CataPro model calls.
         ''' </summary>
         Private _calls As Long
 

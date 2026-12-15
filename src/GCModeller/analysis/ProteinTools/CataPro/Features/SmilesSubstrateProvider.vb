@@ -21,7 +21,7 @@ Namespace Features
     Public Class SmilesTransformerSubstrateProvider : Implements IFeatureProvider(Of String)
 
         ''' <summary>
-        The SMILES Transformer fingerprint extractor.
+        ''' The SMILES Transformer fingerprint extractor.
         ''' </summary>
         Private ReadOnly extractor As SmilesTransformerFingerprint
 
@@ -126,11 +126,11 @@ Namespace Features
     Public Class HashedSmilesSubstrateProvider : Implements IFeatureProvider(Of String)
 
         ''' <summary>
-        The number of hash buckets used for hashed token and Morgan rank features.
+        ''' The number of hash buckets used for hashed token and Morgan rank features.
         ''' </summary>
         Private Const Buckets As Integer = 736
         ''' <summary>
-        The total output feature dimension of the hashed fallback provider.
+        ''' The total output feature dimension of the hashed fallback provider.
         ''' </summary>
         Private Const FeatureCount As Integer = 768
 

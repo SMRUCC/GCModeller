@@ -14,11 +14,11 @@ Namespace Features
         Implements IFeatureProvider(Of String)
 
         ''' <summary>
-        The loaded ProtT5 model used for protein sequence encoding.
+        ''' The loaded ProtT5 model used for protein sequence encoding.
         ''' </summary>
         Private ReadOnly model As T5Model
         ''' <summary>
-        The SentencePiece tokenizer used to convert protein sequences into token identifiers.
+        ''' The SentencePiece tokenizer used to convert protein sequences into token identifiers.
         ''' </summary>
         Private ReadOnly tokenizer As SentencePieceModel
 

@@ -132,7 +132,7 @@ Namespace Search
         Public ReadOnly Property MaxMutations As Integer
 
         ''' <summary>
-        The optional ProteinGrid encoder used when grid-based features are requested.
+        ''' The optional ProteinGrid encoder used when grid-based features are requested.
         ''' </summary>
         Private ReadOnly _grid As ProteinGridEnzymeProvider
 
@@ -259,35 +259,35 @@ Namespace Search
     Public Class ProteinMutationDistribution : Implements IDistributionModel(Of ProteinChromosome)
 
         ''' <summary>
-        The search space defining the wild type and mutation policy.
+        ''' The search space defining the wild type and mutation policy.
         ''' </summary>
         Private ReadOnly _space As ProteinSearchSpace
         ''' <summary>
-        The wild-type chromosome used as the mutation template.
+        ''' The wild-type chromosome used as the mutation template.
         ''' </summary>
         Private ReadOnly _wild As ProteinChromosome
         ''' <summary>
-        The mutation policy applied to sampled variants.
+        ''' The mutation policy applied to sampled variants.
         ''' </summary>
         Private ReadOnly _policy As MutationPolicy
         ''' <summary>
-        The zero-based positions that are allowed to mutate.
+        ''' The zero-based positions that are allowed to mutate.
         ''' </summary>
         Private ReadOnly _sites As Integer()
         ''' <summary>
-        The normalized probability weights for selecting each mutable site.
+        ''' The normalized probability weights for selecting each mutable site.
         ''' </summary>
         Private ReadOnly _siteWeight As Double()
         ''' <summary>
-        The per-site normalized probability weights for choosing each replacement residue.
+        ''' The per-site normalized probability weights for choosing each replacement residue.
         ''' </summary>
         Private ReadOnly _residueWeight As Double()()
         ''' <summary>
-        The normalized probability weights for the number of mutations per variant.
+        ''' The normalized probability weights for the number of mutations per variant.
         ''' </summary>
         Private ReadOnly _countWeight As Double()
         ''' <summary>
-        The maximum number of mutations modeled by the distribution.
+        ''' The maximum number Of mutations modeled by the distribution.
         ''' </summary>
         Private ReadOnly _maxMutations As Integer
 

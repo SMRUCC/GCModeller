@@ -73,7 +73,7 @@ Namespace Training
     Public Class Trainer
 
         ''' <summary>
-        The root directory where per-target model folders and reports are written.
+        ''' The root directory where per-target model folders and reports are written.
         ''' </summary>
         Private ReadOnly outputRoot As String
 

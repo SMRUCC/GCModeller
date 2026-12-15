@@ -9,7 +9,7 @@ Namespace Inference
     Public Class OfficialCataProPipeline
 
         ''' <summary>
-        The loaded official model set used for ten-fold ensemble inference.
+        ''' The loaded official model set used for ten-fold ensemble inference.
         ''' </summary>
         Private ReadOnly models As OfficialModelSet
 

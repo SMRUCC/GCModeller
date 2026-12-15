@@ -62,24 +62,24 @@ Namespace Fitness
         Public Const FeatureDimension As Integer = 1959
 
         ''' <summary>
-        The enzyme sequence feature provider (1024 dimensions).
+        ''' The enzyme sequence feature provider (1024 dimensions).
         ''' </summary>
         Private ReadOnly _enzyme As IFeatureProvider(Of String)
         ''' <summary>
-        The official model set used for kinetic parameter prediction.
+        ''' The official model set used for kinetic parameter prediction.
         ''' </summary>
         Private ReadOnly _official As OfficialModelSet
         ''' <summary>
-        The precomputed substrate embedding and MACCS fingerprint concatenated into one block.
+        ''' The precomputed substrate embedding and MACCS fingerprint concatenated into one block.
         ''' </summary>
         Private ReadOnly _substrateBlock As Double()
         ''' <summary>
-        The synchronization object serializing access to the T5 encoder state.
+        ''' The synchronization object serializing access to the T5 encoder state.
         ''' </summary>
         Private ReadOnly _sync As New Object()
 
         ''' <summary>
-        The number of actual model evaluations performed.
+        ''' The number of actual model evaluations performed.
         ''' </summary>
         Private _evaluations As Long
 

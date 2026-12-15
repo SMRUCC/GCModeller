@@ -16,48 +16,48 @@ Namespace Algorithms
     Public Class ProteinAlgorithmOptimizer : Implements IProteinOptimizer
 
         ''' <summary>
-        The selected optimization algorithm.
+        ''' The selected optimization algorithm.
         ''' </summary>
         Private ReadOnly _algorithm As ProteinOptimizerAlgorithm
         ''' <summary>
-        The optimizer configuration options.
+        ''' The optimizer configuration options.
         ''' </summary>
         Private ReadOnly _options As ProteinOptimizerOptions
         ''' <summary>
-        The scorer used to evaluate candidate sequences.
+        ''' The scorer used to evaluate candidate sequences.
         ''' </summary>
         Private ReadOnly _scorer As CataProScorer
         ''' <summary>
-        The wild-type chromosome at the center of the search.
+        ''' The wild-type chromosome at the center of the search.
         ''' </summary>
         Private ReadOnly _wild As ProteinChromosome
         ''' <summary>
-        The protein sequence search space.
+        ''' The protein sequence search space.
         ''' </summary>
         Private ReadOnly _space As ProteinSearchSpace
         ''' <summary>
-        The adapted multi-objective function.
+        ''' The adapted multi-objective function.
         ''' </summary>
         Private ReadOnly _objective As ProteinObjectiveAdapter
         ''' <summary>
-        The optimization algorithm context shared by all generic algorithms.
+        ''' The optimization algorithm context shared by all generic algorithms.
         ''' </summary>
         Private ReadOnly _ctx As AlgorithmContext(Of ProteinChromosome)
         ''' <summary>
-        The featurizer used by Bayesian optimization algorithms.
+        ''' The featurizer used by Bayesian optimization algorithms.
         ''' </summary>
         Private ReadOnly _featurizer As ProteinFeaturizer
         ''' <summary>
-        The candidate pool generator used by Bayesian optimization algorithms.
+        ''' The candidate pool generator used by Bayesian optimization algorithms.
         ''' </summary>
         Private ReadOnly _generator As ProteinCandidateGenerator
 
         ''' <summary>
-        The stepwise runner that drives advanced algorithms one generation at a time.
+        ''' The stepwise runner that drives advanced algorithms one generation at a time.
         ''' </summary>
         Private ReadOnly _runner As IIterativeOptimizer(Of ProteinChromosome)
         ''' <summary>
-        The cached result of the latest completed run.
+        ''' The cached result of the latest completed run.
         ''' </summary>
         Private _result As ProteinOptimizationResult
 

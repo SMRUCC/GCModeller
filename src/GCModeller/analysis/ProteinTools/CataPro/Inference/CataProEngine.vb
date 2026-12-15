@@ -41,11 +41,11 @@ Namespace Inference
     Public Class CataProEngine
 
         ''' <summary>
-        The root directory containing the per-fold model folders.
+        ''' The root directory containing the per-fold model folders.
         ''' </summary>
         Private ReadOnly modelRoot As String
         ''' <summary>
-        The sorted fold indices available for ensemble prediction.
+        ''' The sorted fold indices available for ensemble prediction.
         ''' </summary>
         Private ReadOnly foldIds As Integer()
 

@@ -17,7 +17,7 @@ Namespace Optimization
     Public Class MutationSiteWhitelist
 
         ''' <summary>
-        The normalized UniProt feature types whose positions are excluded from mutation.
+        ''' The normalized UniProt feature types whose positions are excluded from mutation.
         ''' </summary>
         Private Shared ReadOnly ProtectedFeatures As String() = {
             "active site",
@@ -29,7 +29,7 @@ Namespace Optimization
         }
 
         ''' <summary>
-        The zero-based Boolean mask where True indicates that mutation is allowed.
+        ''' The zero-based Boolean mask where True indicates that mutation is allowed.
         ''' </summary>
         Private ReadOnly _allowed As Boolean()
 
