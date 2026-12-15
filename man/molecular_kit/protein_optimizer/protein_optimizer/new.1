@@ -3,8 +3,7 @@
 .SH NAME
 new \- 
 .SH SYNOPSIS
-\fInew(\fBprot_t5\fR as string, 
-\fBmolt5\fR as string, 
+\fInew(\fBt5_models\fR as <generic> CataProT5Model, 
 \fBmodels\fR as string, 
 \fBsequence\fR as string, 
 \fBsmiles\fR as string, 
@@ -16,7 +15,7 @@ new \-
 \fBseed\fR as integer = 42, 
 \fBuniprot_xml\fR as string = \fB<NULL>\fR, 
 \fBmask\fR as boolean = \fB<NULL>\fR, 
-\fBalgorithm\fR as string = "nsga2", 
+\fBalgorithm\fR as <integer> ProteinOptimizerAlgorithm = [NSGA2], 
 [\fB<Environment>\fR]);\fR
 .SH SEE ALSO
 protein_optimizer

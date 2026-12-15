@@ -28,10 +28,10 @@ declare namespace protein_optimizer {
      * @param seed default value Is ``42``.
      * @param uniprot_xml default value Is ``null``.
      * @param mask default value Is ``null``.
-     * @param algorithm default value Is ``'nsga2'``.
+     * @param algorithm default value Is ``null``.
      * @param env default value Is ``null``.
    */
-   function new(prot_t5: string, molt5: string, models: string, sequence: string, smiles: string, name?: string, population?: object, generations?: object, max_evaluations?: object, max_mutations?: object, seed?: object, uniprot_xml?: string, mask?: boolean, algorithm?: string, env?: object): object;
+   function new(t5_models: object, models: string, sequence: string, smiles: string, name?: string, population?: object, generations?: object, max_evaluations?: object, max_mutations?: object, seed?: object, uniprot_xml?: string, mask?: boolean, algorithm?: object, env?: object): object;
    /**
      * @param generations default value Is ``-1``.
      * @param max_evaluations default value Is ``-1``.
@@ -39,9 +39,10 @@ declare namespace protein_optimizer {
    */
    function run(session: object, generations?: object, max_evaluations?: object, env?: object): object;
    /**
+     * @param args default value Is ``null``.
      * @param env default value Is ``null``.
    */
-   function status(session: object, env?: object): object;
+   function status(session: object, args?: object, env?: object): object;
    /**
      * @param generations default value Is ``1``.
      * @param env default value Is ``null``.

@@ -1,12 +1,12 @@
 ﻿// export R# package module type define for javascript/typescript language
 //
-//    imports "catapro" from "molecular_kit";
+//    imports "CataPro" from "molecular_kit";
 //
 // ref=molecular_kit.catapro_tools@molecular_kit, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null
 
 /**
 */
-declare namespace catapro {
+declare namespace CataPro {
    /**
      * @param ids default value Is ``null``.
      * @param env default value Is ``null``.
