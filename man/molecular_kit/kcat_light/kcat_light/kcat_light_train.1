@@ -1,0 +1,34 @@
+.\" man page create by R# package system.
+.TH KCAT_LIGHT 2 2000-1月 "kcat_light_train" "kcat_light_train"
+.SH NAME
+kcat_light_train \- Trains the LightKcat model from the three CataPro kinetic CSV files in a directory.
+.SH SYNOPSIS
+\fIkcat_light_train(\fBdata_dir\fR as string, 
+\fBoutput\fR as string, 
+\fBfold\fR as integer = 0, 
+\fBrounds\fR as integer = 80, 
+\fBmax_depth\fR as integer = 4, 
+\fBseed\fR as integer = 42, 
+[\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+Trains the LightKcat model from the three CataPro kinetic CSV files in a directory.
+.PP
+.SH OPTIONS
+.PP
+\fBdata_dir\fB \fR\- Directory containing the kcat, Km and kcat/Km CSV datasets.. 
+.PP
+.PP
+\fBoutput\fB \fR\- Directory where the trained model is saved.. 
+.PP
+.PP
+\fBfold\fB \fR\- Hold-out fold used for evaluation; use -1 to train on all rows.. 
+.PP
+.SH SEE ALSO
+kcat_light
+.SH FILES
+.PP
+molecular_kit.dll
+.PP
+.SH AUTHOR
+Written by \fBxie.guigang@gcmodeller.org\fR

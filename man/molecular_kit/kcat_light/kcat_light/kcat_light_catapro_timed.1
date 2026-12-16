@@ -1,0 +1,25 @@
+.\" man page create by R# package system.
+.TH KCAT_LIGHT 2 2000-1月 "kcat_light_catapro_timed" "kcat_light_catapro_timed"
+.SH NAME
+kcat_light_catapro_timed \- Runs a timed CataPro prediction with an official fold sub-model and returns the
+.SH SYNOPSIS
+\fIkcat_light_catapro_timed(\fBt5\fR as <generic> CataProT5Model, 
+\fBofficial\fR as any, 
+\fBsequences\fR as string, 
+\fBsmiles\fR as string, 
+\fBids\fR as string = \fB<NULL>\fR, 
+\fBfold\fR as integer = 0, 
+[\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+Runs a timed CataPro prediction with an official fold sub-model and returns the
+ prediction table with total, feature extraction and inference timings.
+.PP
+.SH SEE ALSO
+kcat_light
+.SH FILES
+.PP
+molecular_kit.dll
+.PP
+.SH AUTHOR
+Written by \fBxie.guigang@gcmodeller.org\fR

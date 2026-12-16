@@ -1,0 +1,38 @@
+.\" man page create by R# package system.
+.TH CATAPRO 2 2000-1月 "catapro_predict_official_fold" "catapro_predict_official_fold"
+.SH NAME
+catapro_predict_official_fold \- Runs inference with a single fold-specific official CataPro sub-model.
+.SH SYNOPSIS
+\fIcatapro_predict_official_fold(\fBofficial\fR as <generic> OfficialModelSet, 
+\fBfeatures\fR as <generic> CataProFeatureSet, 
+\fBfold\fR as integer, 
+[\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+Runs inference with a single fold-specific official CataPro sub-model.
+.PP
+.SH OPTIONS
+.PP
+\fBofficial\fB \fR\- The official model set returned by `catapro_official_load`.. 
+.PP
+.PP
+\fBfeatures\fB \fR\- The CataPro feature set.. 
+.PP
+.PP
+\fBfold\fB \fR\- Zero-based fold index; only the corresponding fold sub-model is used.. 
+.PP
+.PP
+\fBenv\fB \fR\- Optional R# runtime environment.. 
+.PP
+.SH VALUE
+.PP
+A data.frame with columns `fasta_id`, `smiles`, `kcat`, `Km`, and `kcat_over_Km`.
+.PP
+.SH SEE ALSO
+CataPro
+.SH FILES
+.PP
+molecular_kit.dll
+.PP
+.SH AUTHOR
+Written by \fBxie.guigang@gcmodeller.org\fR

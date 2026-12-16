@@ -1,0 +1,23 @@
+.\" man page create by R# package system.
+.TH KCAT_LIGHT 2 2000-1月 "kcat_light_predict_timed" "kcat_light_predict_timed"
+.SH NAME
+kcat_light_predict_timed \- Runs a timed LightKcat prediction and returns the prediction table with elapsed_ms
+.SH SYNOPSIS
+\fIkcat_light_predict_timed(\fBmodel\fR as <generic> LightKcatModel, 
+\fBsequences\fR as string, 
+\fBsmiles\fR as string, 
+\fBids\fR as string = \fB<NULL>\fR, 
+[\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+Runs a timed LightKcat prediction and returns the prediction table with elapsed_ms
+ and per_sample_ms columns.
+.PP
+.SH SEE ALSO
+kcat_light
+.SH FILES
+.PP
+molecular_kit.dll
+.PP
+.SH AUTHOR
+Written by \fBxie.guigang@gcmodeller.org\fR

@@ -52,7 +52,7 @@ declare namespace CataPro {
      * @param t5 The T5 encoder handle used for feature extraction.
      * @param sequences Enzyme amino acid sequences.
      * @param smiles Substrate SMILES strings aligned with **sequences**.
-     * @param models Directory containing the official CataPro 10-fold model files.
+     * @param model Directory containing the official CataPro 10-fold model files.
      * @param ids Optional sample identifiers; defaults to `sample1` ... `sampleN` when omitted or mismatched in length.
      * 
      * + default value Is ``null``.
@@ -61,19 +61,28 @@ declare namespace CataPro {
      * + default value Is ``null``.
      * @return A data.frame with columns `fasta_id`, `smiles`, `kcat`, `Km`, and `kcat_over_Km` holding the predicted log kinetic values, or an R# error object on failure.
    */
-   function catapro_predict(t5: object, sequences: string, smiles: string, models: string, ids?: string, env?: object): object;
+   function catapro_predict(t5: object, sequences: string, smiles: string, model: any, ids?: string, env?: object): object;
    /**
     * Runs inference on a precomputed feature set using an already loaded official CataPro model set.
     * 
     * 
-     * @param official The official CataPro model set returned by `catapro_official_load`.
-     * @param features The feature set to predict on.
-     * @param env Optional R# runtime environment used for reporting errors.
-     * 
+     * @param env 
      * + default value Is ``null``.
-     * @return A data.frame with columns `fasta_id`, `smiles`, `kcat`, `Km`, and `kcat_over_Km`, or an R# error object when an argument is Nothing or inference fails.
    */
    function catapro_predict_official(official: object, features: object, env?: object): object;
+   /**
+    * Runs inference with a single fold-specific official CataPro sub-model.
+    * 
+    * 
+     * @param official The official model set returned by `catapro_official_load`.
+     * @param features The CataPro feature set.
+     * @param fold Zero-based fold index; only the corresponding fold sub-model is used.
+     * @param env Optional R# runtime environment.
+     * 
+     * + default value Is ``null``.
+     * @return A data.frame with columns `fasta_id`, `smiles`, `kcat`, `Km`, and `kcat_over_Km`.
+   */
+   function catapro_predict_official_fold(official: object, features: object, fold: object, env?: object): object;
    /**
     * Runs inference on a feature set using the trained kcat, Km, and activity heads.
     * 

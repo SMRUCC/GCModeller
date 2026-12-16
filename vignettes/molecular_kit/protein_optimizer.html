@@ -85,7 +85,7 @@ table caption {font-size:14px;font-weight:bolder;}
   <td id="new">
     <a href="./protein_optimizer/new.html">new</a>
   </td>
-  <td><p>Creates a protein sequence optimization session by binding the ProtT5/MolT5 encoders, the official CataPro models, the wild-type sequence, and a fixed substrate SMILES.</p></td>
+  <td><p>Creates a protein sequence optimization session with a configurable kinetic scoring backend. The <code>catapro</code> backend uses ProtT5/MolT5 plus official CataPro fold models; the <code>light</code> backend uses the lightweight LightKcat model and does not need a T5 handle.</p></td>
 </tr>
 <tr>
   <td id="step">

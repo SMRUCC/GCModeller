@@ -1,0 +1,48 @@
+.\" man page create by R# package system.
+.TH KCAT_LIGHT 2 2000-1月 "kinetic_predict" "kinetic_predict"
+.SH NAME
+kinetic_predict \- Unified kinetic prediction entry point. Use `backend = "catapro"` or
+.SH SYNOPSIS
+\fIkinetic_predict(\fBsequences\fR as string, 
+\fBsmiles\fR as string, 
+\fBbackend\fR as string = "catapro", 
+\fBmodel\fR as any = \fB<NULL>\fR, 
+\fBt5\fR as any = \fB<NULL>\fR, 
+\fBids\fR as string = \fB<NULL>\fR, 
+\fBfold\fR as integer = -1, 
+[\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+Unified kinetic prediction entry point. Use `backend = "catapro"` or
+ `backend = "light"` to switch the predictor without changing the result table schema.
+.PP
+.SH OPTIONS
+.PP
+\fBsequences\fB \fR\- Protein sequences.. 
+.PP
+.PP
+\fBsmiles\fB \fR\- Substrate SMILES strings aligned with sequences.. 
+.PP
+.PP
+\fBbackend\fB \fR\- Backend name: catapro or light.. 
+.PP
+.PP
+\fBmodel\fB \fR\- LightKcat model/directory, or CataPro official model set/directory.. 
+.PP
+.PP
+\fBt5\fB \fR\- Loaded CataPro T5 handle, required only by the catapro backend.. 
+.PP
+.PP
+\fBids\fB \fR\- Optional sample identifiers.. 
+.PP
+.PP
+\fBfold\fB \fR\- For catapro, use one fold sub-model when >= 0; otherwise average all folds.. 
+.PP
+.SH SEE ALSO
+kcat_light
+.SH FILES
+.PP
+molecular_kit.dll
+.PP
+.SH AUTHOR
+Written by \fBxie.guigang@gcmodeller.org\fR

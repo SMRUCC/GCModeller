@@ -2,7 +2,7 @@
 <html>
 
 <head>
-    <title>Creates a protein sequence optimization session by binding the ProtT5/MolT5 encoders, the official CataPro models, the wild-type sequence, and a fixed substrate SMILES.</title>
+    <title>Creates a protein sequence optimization session with a configurable kinetic scoring backend.</title>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
     <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
@@ -18,16 +18,20 @@
             </tr>
         </table>
 
-        <h2>Creates a protein sequence optimization session by binding the ProtT5/MolT5 encoders, the official CataPro models, the wild-type sequence, and a fixed substrate SMILES.</h2>
+        <h2>Creates a protein sequence optimization session with a configurable kinetic scoring backend.</h2>
 
         <h3>Description</h3>
 
-        
+        <p>The <code>catapro</code> backend uses ProtT5/MolT5 plus official CataPro fold models; the <code>light</code>&lt;br /&gt; backend uses the lightweight LightKcat model and does not need a T5 handle.</p>
 
         <h3>Usage</h3>
 
         <div style="width: 100%; padding-left: 3%; color: black;">
-            <pre><code class='language-R' style="color: black; font-weight:normal;"><strong>new</strong>(<i>t5.models</i>, <i>models</i>, <i>sequence</i>, <i>smiles</i>,
+            <pre><code class='language-R' style="color: black; font-weight:normal;"><strong>new</strong>(
+    <i>t5.models</i> = <span style='color: blue !important;'>NULL</span>,
+    <i>models</i> = <span style='color: blue !important;'>NULL</span>,
+    <i>sequence</i> = <span style='color: blue !important;'>NULL</span>,
+    <i>smiles</i> = <span style='color: blue !important;'>NULL</span>,
     <i>name</i> = <span style='color: blue !important;'>NULL</span>,
     <i>population</i> = <span style='color: green;'>4</span>,
     <i>generations</i> = <span style='color: green;'>2</span>,
@@ -36,7 +40,8 @@
     <i>seed</i> = <span style='color: green;'>42</span>,
     <i>uniprot.xml</i> = <span style='color: blue !important;'>NULL</span>,
     <i>mask</i> = <span style='color: blue !important;'>NULL</span>,
-    <i>algorithm</i> = NSGA2);</code></pre>
+    <i>algorithm</i> = NSGA2,
+    <i>backend</i> = <span style='color: brown;'><strong>"catapro"</strong></span>);</code></pre>
         </div>
 
         <h3>Arguments</h3>
@@ -44,11 +49,11 @@
         <table>
             
 <dt>t5.models</dt>
-<dd><p>The loaded CataPro T5 encoder handle used to encode sequences and substrate molecules. [as <a href="/vignettes/clr/SMRUCC/genomics/Analysis/CataPro/CataProT5Model.html">CataProT5Model</a>]</p></dd>
+<dd><p>The loaded CataPro T5 encoder handle; required only when <strong>backend</strong> is <code>catapro</code>.</p></dd>
 
 
 <dt>models</dt>
-<dd><p>Directory containing the official CataPro model files. [as string]</p></dd>
+<dd><p>CataPro official model directory for the catapro backend, or LightKcat model directory for the light backend. [as string]</p></dd>
 
 
 <dt>sequence</dt>
@@ -93,6 +98,10 @@
 
 <dt>algorithm</dt>
 <dd><p>Optimization algorithm to use; defaults to <a href="cref:F:SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Algorithms.ProteinOptimizerAlgorithm.NSGA2">ProteinOptimizerAlgorithm.NSGA2</a>. [as <a href="/vignettes/clr/SMRUCC/genomics/Analysis/ProteinTools/ProteinOptimizer/Algorithms/ProteinOptimizerAlgorithm.html">ProteinOptimizerAlgorithm</a>]</p></dd>
+
+
+<dt>backend</dt>
+<dd><p>Scoring backend name: <code>catapro</code> (default) or <code>light</code> (aliases: <code>kcat_light</code>, <code>lightkcat</code>). [as string]</p></dd>
 
 
 <dt>env</dt>

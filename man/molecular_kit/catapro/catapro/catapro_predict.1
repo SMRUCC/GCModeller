@@ -6,7 +6,7 @@ catapro_predict \- Predicts log-scale kinetic parameters directly from protein s
 \fIcatapro_predict(\fBt5\fR as <generic> CataProT5Model, 
 \fBsequences\fR as string, 
 \fBsmiles\fR as string, 
-\fBmodels\fR as string, 
+\fBmodel\fR as any, 
 \fBids\fR as string = \fB<NULL>\fR, 
 [\fB<Environment>\fR]);\fR
 .SH DESCRIPTION
@@ -24,7 +24,7 @@ Predicts log-scale kinetic parameters directly from protein sequences and substr
 \fBsmiles\fB \fR\- Substrate SMILES strings aligned with **sequences**.. 
 .PP
 .PP
-\fBmodels\fB \fR\- Directory containing the official CataPro 10-fold model files.. 
+\fBmodel\fB \fR\- Directory containing the official CataPro 10-fold model files.. 
 .PP
 .PP
 \fBids\fB \fR\- Optional sample identifiers; defaults to `sample1` ... `sampleN` when omitted or mismatched in length.. 

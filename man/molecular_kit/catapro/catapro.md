@@ -18,6 +18,7 @@
 + [features_table](CataPro/features_table.1) Exports a CataPro feature set as a data.frame with columns `fasta_id`, `smiles`, and `f0` ... `f1958`.
 + [catapro_official_load](CataPro/catapro_official_load.1) Loads the official CataPro 10-fold model set from a directory.
 + [catapro_predict](CataPro/catapro_predict.1) Predicts log-scale kinetic parameters directly from protein sequences and substrate SMILES using the official CataPro model weights.
++ [catapro_predict_official_fold](CataPro/catapro_predict_official_fold.1) Runs inference with a single fold-specific official CataPro sub-model.
 + [catapro_predict_official](CataPro/catapro_predict_official.1) Runs inference on a precomputed feature set using an already loaded official CataPro model set.
 + [catapro_predict_trained](CataPro/catapro_predict_trained.1) Runs inference on a feature set using the trained kcat, Km, and activity heads.
 + [train_kinetic](CataPro/train_kinetic.1) Trains a single kinetic parameter head (kcat, Km, or activity) from a feature set and saves it as JSON.

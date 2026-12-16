@@ -30,6 +30,8 @@
             <code id="clr_ts">
 # namespace SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer
 export class ProteinOptimizerSession {
+   # The normalized scoring backend name, such as <code>catapro</code> or <code>light</code>.
+   Backend: string;
    # Indicates whether the optimization run has finished.
    Completed: boolean;
    # The underlying optimizer engine implementing the selected algorithm.

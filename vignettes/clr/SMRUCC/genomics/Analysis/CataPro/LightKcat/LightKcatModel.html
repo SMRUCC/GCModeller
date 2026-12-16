@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SMRUCC.genomics.Analysis.CataPro.LightKcat.LightKcatModel</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>LightKcatModel {SMRUCC.genomics.Analysis.CataPro.LightKcat}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>LightKcatModel</h2>
+
+        <h3>Description</h3>
+
+        <p>轻量酶动力学模型：使用紧凑序列/分子特征和三个独立的 XGBoost 回归头， 输出与 CataPro 相同量纲的 log10 kcat、log10 Km(mM) 和 log10 activity。</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace SMRUCC.genomics.Analysis.CataPro.LightKcat
+export class LightKcatModel {
+   # 特征编码器。
+   Encoder: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/CataPro/LightKcat/LightKcatFeatureEncoder.html">LightKcatFeatureEncoder</a>;
+   # 已训练的目标头。
+   Heads: list;
+   # 是否三个目标头均已训练或装载。
+   IsTrained: boolean;
+   # 模型参数。
+   Options: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/CataPro/LightKcat/LightKcatOptions.html">LightKcatOptions</a>;
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        <ol>
+<li>use by <i>property</i> member <code>Encoder</code>: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/CataPro/LightKcat/LightKcatFeatureEncoder.html">LightKcatFeatureEncoder</a></li>
+<li>use by <i>property</i> member <code>Heads</code>: list</li>
+<li>use by <i>property</i> member <code>Options</code>: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/CataPro/LightKcat/LightKcatOptions.html">LightKcatOptions</a></li>
+</ol>
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>

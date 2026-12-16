@@ -42,13 +42,23 @@ declare namespace protein_optimizer {
    */
    function history(session: object, env?: object): object;
    /**
-    * Creates a protein sequence optimization session by binding the ProtT5/MolT5 encoders, the official CataPro models, the wild-type sequence, and a fixed substrate SMILES.
+    * Creates a protein sequence optimization session with a configurable kinetic scoring backend.
+    *  The `catapro` backend uses ProtT5/MolT5 plus official CataPro fold models; the `light`
+    *  backend uses the lightweight LightKcat model and does not need a T5 handle.
     * 
     * 
-     * @param t5_models The loaded CataPro T5 encoder handle used to encode sequences and substrate molecules.
-     * @param models Directory containing the official CataPro model files.
+     * @param t5_models The loaded CataPro T5 encoder handle; required only when **backend** is `catapro`.
+     * 
+     * + default value Is ``null``.
+     * @param models CataPro official model directory for the catapro backend, or LightKcat model directory for the light backend.
+     * 
+     * + default value Is ``null``.
      * @param sequence Wild-type protein amino acid sequence to optimize.
+     * 
+     * + default value Is ``null``.
      * @param smiles SMILES string of the fixed substrate.
+     * 
+     * + default value Is ``null``.
      * @param name Optional session and result label; defaults to `optimized`.
      * 
      * + default value Is ``null``.
@@ -76,12 +86,15 @@ declare namespace protein_optimizer {
      * @param algorithm Optimization algorithm to use; defaults to [ProteinOptimizerAlgorithm.NSGA2](cref:F:SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Algorithms.ProteinOptimizerAlgorithm.NSGA2).
      * 
      * + default value Is ``null``.
+     * @param backend Scoring backend name: `catapro` (default) or `light` (aliases: `kcat_light`, `lightkcat`).
+     * 
+     * + default value Is ``'catapro'``.
      * @param env Optional R# runtime environment used for reporting errors.
      * 
      * + default value Is ``null``.
      * @return A [ProteinOptimizerSession](cref:T:SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.ProteinOptimizerSession) instance, or an R# error object when required arguments are missing or session creation fails.
    */
-   function new(t5_models: object, models: string, sequence: string, smiles: string, name?: string, population?: object, generations?: object, max_evaluations?: object, max_mutations?: object, seed?: object, uniprot_xml?: string, mask?: boolean, algorithm?: object, env?: object): object;
+   function new(t5_models?: any, models?: string, sequence?: string, smiles?: string, name?: string, population?: object, generations?: object, max_evaluations?: object, max_mutations?: object, seed?: object, uniprot_xml?: string, mask?: boolean, algorithm?: object, backend?: string, env?: object): object;
    /**
     * Runs the optimizer until the generation budget, evaluation budget, or a stagnation condition is reached, then returns the Pareto front table.
     * 
@@ -109,7 +122,7 @@ declare namespace protein_optimizer {
      * @param env Optional R# runtime environment used for reporting errors.
      * 
      * + default value Is ``null``.
-     * @return A data.frame with columns `name`, `algorithm`, `generation`, `front_size`, `unique_evaluations`, `total_evaluations`, `cache_hits`, and `completed`, or an R# error object when the session is Nothing.
+     * @return A data.frame with columns `name`, `backend`, `algorithm`, `generation`, `front_size`, `unique_evaluations`, `total_evaluations`, `cache_hits`, and `completed`, or an R# error object when the session is Nothing.
    */
    function status(session: object, args?: object, env?: object): object;
    /**

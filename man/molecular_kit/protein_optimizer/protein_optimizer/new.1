@@ -1,12 +1,12 @@
 .\" man page create by R# package system.
 .TH PROTEIN_OPTIMIZER 2 2000-1月 "new" "new"
 .SH NAME
-new \- Creates a protein sequence optimization session by binding the ProtT5/MolT5 encoders, the official CataPro models, the wild-type sequence, and a fixed substrate SMILES.
+new \- Creates a protein sequence optimization session with a configurable kinetic scoring backend.
 .SH SYNOPSIS
-\fInew(\fBt5_models\fR as <generic> CataProT5Model, 
-\fBmodels\fR as string, 
-\fBsequence\fR as string, 
-\fBsmiles\fR as string, 
+\fInew(\fBt5_models\fR as any = \fB<NULL>\fR, 
+\fBmodels\fR as string = \fB<NULL>\fR, 
+\fBsequence\fR as string = \fB<NULL>\fR, 
+\fBsmiles\fR as string = \fB<NULL>\fR, 
 \fBname\fR as string = \fB<NULL>\fR, 
 \fBpopulation\fR as integer = 4, 
 \fBgenerations\fR as integer = 2, 
@@ -16,17 +16,20 @@ new \- Creates a protein sequence optimization session by binding the ProtT5/Mol
 \fBuniprot_xml\fR as string = \fB<NULL>\fR, 
 \fBmask\fR as boolean = \fB<NULL>\fR, 
 \fBalgorithm\fR as <integer> ProteinOptimizerAlgorithm = [NSGA2], 
+\fBbackend\fR as string = "catapro", 
 [\fB<Environment>\fR]);\fR
 .SH DESCRIPTION
 .PP
-Creates a protein sequence optimization session by binding the ProtT5/MolT5 encoders, the official CataPro models, the wild-type sequence, and a fixed substrate SMILES.
+Creates a protein sequence optimization session with a configurable kinetic scoring backend.
+ The `catapro` backend uses ProtT5/MolT5 plus official CataPro fold models; the `light`
+ backend uses the lightweight LightKcat model and does not need a T5 handle.
 .PP
 .SH OPTIONS
 .PP
-\fBt5_models\fB \fR\- The loaded CataPro T5 encoder handle used to encode sequences and substrate molecules.. 
+\fBt5_models\fB \fR\- The loaded CataPro T5 encoder handle; required only when **backend** is `catapro`.. 
 .PP
 .PP
-\fBmodels\fB \fR\- Directory containing the official CataPro model files.. 
+\fBmodels\fB \fR\- CataPro official model directory for the catapro backend, or LightKcat model directory for the light backend.. 
 .PP
 .PP
 \fBsequence\fB \fR\- Wild-type protein amino acid sequence to optimize.. 
@@ -60,6 +63,9 @@ Creates a protein sequence optimization session by binding the ProtT5/MolT5 enco
 .PP
 .PP
 \fBalgorithm\fB \fR\- Optimization algorithm to use; defaults to [ProteinOptimizerAlgorithm.NSGA2](cref:F:SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Algorithms.ProteinOptimizerAlgorithm.NSGA2).. 
+.PP
+.PP
+\fBbackend\fB \fR\- Scoring backend name: `catapro` (default) or `light` (aliases: `kcat_light`, `lightkcat`).. 
 .PP
 .PP
 \fBenv\fB \fR\- Optional R# runtime environment used for reporting errors.. 
