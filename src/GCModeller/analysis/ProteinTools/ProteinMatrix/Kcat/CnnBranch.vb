@@ -1,9 +1,6 @@
-Imports System.Diagnostics
 Imports System.IO
-Imports System.Linq
 Imports Microsoft.VisualBasic.MachineLearning.CNN
 Imports Microsoft.VisualBasic.MachineLearning.CNN.data
-Imports Microsoft.VisualBasic.MachineLearning.CNN.layers
 Imports Microsoft.VisualBasic.MachineLearning.CNN.trainers
 
 Namespace Kcat
