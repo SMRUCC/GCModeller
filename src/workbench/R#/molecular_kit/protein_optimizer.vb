@@ -23,10 +23,12 @@ Public Module protein_optimizer_tools
     End Sub
 
     ''' <summary>
-    ''' Creates a protein sequence optimization session by binding the ProtT5/MolT5 encoders, the official CataPro models, the wild-type sequence, and a fixed substrate SMILES.
+    ''' Creates a protein sequence optimization session with a configurable kinetic scoring backend.
+    ''' The <c>catapro</c> backend uses ProtT5/MolT5 plus official CataPro fold models; the <c>light</c>
+    ''' backend uses the lightweight LightKcat model and does not need a T5 handle.
     ''' </summary>
-    ''' <param name="t5_models">The loaded CataPro T5 encoder handle used to encode sequences and substrate molecules.</param>
-    ''' <param name="models">Directory containing the official CataPro model files.</param>
+    ''' <param name="t5_models">The loaded CataPro T5 encoder handle; required only when <paramref name="backend"/> is <c>catapro</c>.</param>
+    ''' <param name="models">CataPro official model directory for the catapro backend, or LightKcat model directory for the light backend.</param>
     ''' <param name="sequence">Wild-type protein amino acid sequence to optimize.</param>
     ''' <param name="smiles">SMILES string of the fixed substrate.</param>
     ''' <param name="name">Optional session and result label; defaults to <c>optimized</c>.</param>
@@ -38,12 +40,15 @@ Public Module protein_optimizer_tools
     ''' <param name="uniprot_xml">Optional UniProt XML file used to exclude annotated functional sites such as active, binding, and disulfide sites from mutation.</param>
     ''' <param name="mask">Optional Boolean residue mask aligned with <paramref name="sequence"/>; <c>True</c> marks a position as mutable.</param>
     ''' <param name="algorithm">Optimization algorithm to use; defaults to <see cref="ProteinOptimizerAlgorithm.NSGA2"/>.</param>
+    ''' <param name="backend">Scoring backend name: <c>catapro</c> (default) or <c>light</c> (aliases: <c>kcat_light</c>, <c>lightkcat</c>).</param>
     ''' <param name="env">Optional R# runtime environment used for reporting errors.</param>
     ''' <returns>A <see cref="ProteinOptimizerSession"/> instance, or an R# error object when required arguments are missing or session creation fails.</returns>
     <ExportAPI("new")>
     <RApiReturn(GetType(ProteinOptimizerSession))>
-    Public Function proteinOptimizerNew(t5_models As CataProT5Model, models As String,
-                                        sequence As String, smiles As String,
+    Public Function proteinOptimizerNew(Optional t5_models As Object = Nothing,
+                                        Optional models As String = Nothing,
+                                        Optional sequence As String = Nothing,
+                                        Optional smiles As String = Nothing,
                                         Optional name As String = Nothing,
                                         Optional population As Integer = 4,
                                         Optional generations As Integer = 2,
@@ -53,16 +58,23 @@ Public Module protein_optimizer_tools
                                         Optional uniprot_xml As String = Nothing,
                                         Optional mask As Boolean() = Nothing,
                                         Optional algorithm As ProteinOptimizerAlgorithm = ProteinOptimizerAlgorithm.NSGA2,
+                                        Optional backend As String = "catapro",
                                         Optional env As Environment = Nothing) As Object
 
         If String.IsNullOrWhiteSpace(models) Then
-            Return RInternal.debug.stop("the official CataPro model directory is required!", env)
+            Return RInternal.debug.stop("the CataPro or LightKcat model directory is required!", env)
         End If
         If String.IsNullOrWhiteSpace(sequence) Then
             Return RInternal.debug.stop("the wild type protein sequence is required!", env)
         End If
         If String.IsNullOrWhiteSpace(smiles) Then
             Return RInternal.debug.stop("the substrate SMILES is required!", env)
+        End If
+
+        Dim backendName As String = normalizeBackend(backend)
+
+        If backendName Is Nothing Then
+            Return RInternal.debug.stop($"unknown scoring backend: {backend}", env)
         End If
 
         Try
@@ -75,19 +87,45 @@ Public Module protein_optimizer_tools
                 .Seed = seed
             }
 
-            Dim scorer As IScorer = New CataProScorer(t5_models, models, smiles)
+            Dim scorer As IScorer
+
+            Select Case backendName
+                Case "catapro"
+                    Dim t5 As CataProT5Model = TryCast(t5_models, CataProT5Model)
+
+                    If t5 Is Nothing Then
+                        Return RInternal.debug.stop("the catapro backend requires a loaded CataPro T5 handle!", env)
+                    End If
+
+                    scorer = New CataProScorer(t5, models, smiles)
+                Case Else
+                    scorer = New LightKcatScorer(models, smiles)
+            End Select
+
             Dim engine As IProteinOptimizer = ProteinOptimizerFactory.Create(sequence, options, scorer, algorithm, uniprot_xml, mask)
 
-            Call $"make a new protein optmization session with algorithm: {algorithm.Description}".info
+            Call $"make a new protein optmization session with algorithm: {algorithm.Description} (backend: {backendName})".info
 
             Return New ProteinOptimizerSession With {
                 .Name = If(String.IsNullOrWhiteSpace(name), "optimized", name),
                 .Options = options,
-                .Engine = engine
+                .Engine = engine,
+                .Backend = backendName
             }
         Catch ex As Exception
             Return RInternal.debug.stop($"failed to create the protein optimizer session: {ex.Message}", env)
         End Try
+    End Function
+
+    Private Function normalizeBackend(backend As String) As String
+        Select Case If(backend, "").Trim().ToLowerInvariant()
+            Case "", "catapro", "cata_pro", "t5"
+                Return "catapro"
+            Case "light", "kcat_light", "lightkcat"
+                Return "light"
+            Case Else
+                Return Nothing
+        End Select
     End Function
 
     ''' <summary>
@@ -212,7 +250,7 @@ Public Module protein_optimizer_tools
     ''' </summary>
     ''' <param name="session">The protein optimizer session to query.</param>
     ''' <param name="env">Optional R# runtime environment used for reporting errors.</param>
-    ''' <returns>A data.frame with columns <c>name</c>, <c>algorithm</c>, <c>generation</c>, <c>front_size</c>, <c>unique_evaluations</c>, <c>total_evaluations</c>, <c>cache_hits</c>, and <c>completed</c>, or an R# error object when the session is Nothing.</returns>
+    ''' <returns>A data.frame with columns <c>name</c>, <c>backend</c>, <c>algorithm</c>, <c>generation</c>, <c>front_size</c>, <c>unique_evaluations</c>, <c>total_evaluations</c>, <c>cache_hits</c>, and <c>completed</c>, or an R# error object when the session is Nothing.</returns>
     <ExportAPI("status")>
     <RApiReturn(GetType(dataframe))>
     Public Function proteinOptimizeStatus(session As ProteinOptimizerSession, <RListObjectArgument> Optional args As list = Nothing, Optional env As Environment = Nothing) As Object
@@ -223,6 +261,7 @@ Public Module protein_optimizer_tools
         }
 
         Call table.columns.Add("name", New String() {session.Name})
+        Call table.columns.Add("backend", New String() {If(String.IsNullOrWhiteSpace(session.Backend), "catapro", session.Backend)})
         Call table.columns.Add("algorithm", New String() {session.Engine.Algorithm})
         Call table.columns.Add("generation", New Integer() {session.Engine.Generation})
         Call table.columns.Add("front_size", New Integer() {session.Front.Length})

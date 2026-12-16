@@ -24,6 +24,10 @@ Public Class ProteinOptimizerSession
     ''' </summary>
     Public Property LastResult As ProteinOptimizationResult
     ''' <summary>
+    ''' The normalized scoring backend name, such as <c>catapro</c> or <c>light</c>.
+    ''' </summary>
+    Public Property Backend As String = "catapro"
+    ''' <summary>
     ''' Indicates whether the optimization run has finished.
     ''' </summary>
     Public Property Completed As Boolean

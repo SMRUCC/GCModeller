@@ -17,8 +17,12 @@ Namespace LightKcat
 
         Private Const ProteinHeader As Integer = 80
         Private Const MoleculeDescriptors As Integer = 24
-        Private Const ProteinDimension As Integer = ProteinHeader + KmerBits
-        Private Const MoleculeDimension As Integer = MoleculeDescriptors + FingerprintBits
+        ''' <summary>蛋白序列特征维度。</summary>
+        Public Const ProteinFeatureDimension As Integer = ProteinHeader + KmerBits
+        ''' <summary>底物分子特征维度。</summary>
+        Public Const MoleculeFeatureDimension As Integer = MoleculeDescriptors + FingerprintBits
+        Private Const ProteinDimension As Integer = ProteinFeatureDimension
+        Private Const MoleculeDimension As Integer = MoleculeFeatureDimension
 
         ''' <summary>编码后的总特征维度。</summary>
         Public Const Dimension As Integer = ProteinDimension + MoleculeDimension
@@ -45,6 +49,20 @@ Namespace LightKcat
         Public Sub New(Optional options As LightKcatFeatureOptions = Nothing)
             Me.Options = If(options, New LightKcatFeatureOptions())
         End Sub
+
+        ''' <summary>
+        ''' 仅编码蛋白序列特征，供固定底物的批量评分复用。
+        ''' </summary>
+        Public Function EncodeProteinFeature(sequence As String, ByRef [error] As String) As Double()
+            Return encodeProtein(sequence, [error])
+        End Function
+
+        ''' <summary>
+        ''' 仅编码底物分子特征，供固定底物的批量评分预先计算一次。
+        ''' </summary>
+        Public Function EncodeMoleculeFeature(smiles As String, ByRef [error] As String) As Double()
+            Return encodeMolecule(smiles, [error])
+        End Function
 
         ''' <summary>
         ''' 同时编码蛋白序列和底物 SMILES；任一解析失败时返回 False。

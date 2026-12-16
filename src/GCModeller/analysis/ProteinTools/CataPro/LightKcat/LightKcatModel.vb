@@ -209,17 +209,11 @@ Namespace LightKcat
 
                 If Not Encoder.TryEncode(sequences(i), smiles(i), vector, [error]) Then Continue For
 
-                Dim head As LightKcatHead = Nothing
+                Dim values As Double() = predictFromVector(vector)
 
-                If Heads.TryGetValue(KcatTarget, head) Then
-                    kcat(i) = head.Model.Predict(head.Scaler.Transform(vector))
-                End If
-                If Heads.TryGetValue(KmTarget, head) Then
-                    km(i) = head.Model.Predict(head.Scaler.Transform(vector))
-                End If
-                If Heads.TryGetValue(ActivityTarget, head) Then
-                    activity(i) = head.Model.Predict(head.Scaler.Transform(vector))
-                End If
+                kcat(i) = values(0)
+                km(i) = values(1)
+                activity(i) = values(2)
             Next
 
             Return New SMRUCC.genomics.Analysis.CataPro.CataProPredictionSet With {
@@ -229,6 +223,81 @@ Namespace LightKcat
                 .Km = km,
                 .Activity = activity
             }
+        End Function
+
+        ''' <summary>
+        ''' 只编码一条蛋白序列特征，用于固定底物的优化评分循环。
+        ''' </summary>
+        ''' <param name="sequence">酶氨基酸序列。</param>
+        ''' <param name="error">编码失败时的错误说明。</param>
+        ''' <returns>蛋白特征向量；编码失败时返回 <c>Nothing</c>。</returns>
+        Public Function EncodeProteinFeature(sequence As String, ByRef [error] As String) As Double()
+            If Encoder Is Nothing Then
+                Encoder = New LightKcatFeatureEncoder(Options.Features)
+            End If
+
+            Return Encoder.EncodeProteinFeature(sequence, [error])
+        End Function
+
+        ''' <summary>
+        ''' 只编码一个底物 SMILES 特征，可在固定底物的批量评分中预先计算一次。
+        ''' </summary>
+        ''' <param name="smiles">底物 SMILES 字符串。</param>
+        ''' <param name="error">编码失败时的错误说明。</param>
+        ''' <returns>底物特征向量；编码失败时返回 <c>Nothing</c>。</returns>
+        Public Function EncodeSubstrateFeature(smiles As String, ByRef [error] As String) As Double()
+            If Encoder Is Nothing Then
+                Encoder = New LightKcatFeatureEncoder(Options.Features)
+            End If
+
+            Return Encoder.EncodeMoleculeFeature(smiles, [error])
+        End Function
+
+        ''' <summary>
+        ''' 使用已编码的蛋白和底物特征预测三项 log10 动力学参数。
+        ''' </summary>
+        ''' <param name="proteinFeature">长度为 <see cref="LightKcatFeatureEncoder.ProteinFeatureDimension"/> 的蛋白特征。</param>
+        ''' <param name="substrateFeature">长度为 <see cref="LightKcatFeatureEncoder.MoleculeFeatureDimension"/> 的底物特征。</param>
+        ''' <returns>依次为 log10 kcat、log10 Km 和 log10 activity 的长度 3 数组。</returns>
+        Public Function PredictEncoded(proteinFeature As Double(), substrateFeature As Double()) As Double()
+            If proteinFeature Is Nothing OrElse proteinFeature.Length <> LightKcatFeatureEncoder.ProteinFeatureDimension Then
+                Throw New ArgumentException(
+                    $"蛋白特征维度应为 {LightKcatFeatureEncoder.ProteinFeatureDimension}",
+                    NameOf(proteinFeature))
+            End If
+            If substrateFeature Is Nothing OrElse substrateFeature.Length <> LightKcatFeatureEncoder.MoleculeFeatureDimension Then
+                Throw New ArgumentException(
+                    $"底物特征维度应为 {LightKcatFeatureEncoder.MoleculeFeatureDimension}",
+                    NameOf(substrateFeature))
+            End If
+
+            Dim vector(LightKcatFeatureEncoder.Dimension - 1) As Double
+
+            Call Array.Copy(proteinFeature, 0, vector, 0, LightKcatFeatureEncoder.ProteinFeatureDimension)
+            Call Array.Copy(substrateFeature, 0, vector,
+                            LightKcatFeatureEncoder.ProteinFeatureDimension,
+                            LightKcatFeatureEncoder.MoleculeFeatureDimension)
+
+            Return predictFromVector(vector)
+        End Function
+
+        Private Function predictFromVector(vector As Double()) As Double()
+            If Heads.Count = 0 Then Throw New InvalidOperationException("轻量模型尚未训练或装载")
+
+            Dim values As Double() = {Double.NaN, Double.NaN, Double.NaN}
+            Dim head As LightKcatHead = Nothing
+
+            If Heads.TryGetValue(KcatTarget, head) Then
+                values(0) = head.Model.Predict(head.Scaler.Transform(vector))
+            End If
+            If Heads.TryGetValue(KmTarget, head) Then
+                values(1) = head.Model.Predict(head.Scaler.Transform(vector))
+            End If
+            If Heads.TryGetValue(ActivityTarget, head) Then
+                values(2) = head.Model.Predict(head.Scaler.Transform(vector))
+            End If
+
+            Return values
         End Function
 
         ''' <summary>把模型写入目录，包括特征参数、标准化器和三个树模型。</summary>
