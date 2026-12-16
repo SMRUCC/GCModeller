@@ -25,7 +25,7 @@ Namespace Fitness
         ''' <summary>
         ''' The scorer used to predict kinetic parameters of candidate sequences.
         ''' </summary>
-        Private ReadOnly _scorer As CataProScorer
+        Private ReadOnly _scorer As IScorer
         ''' <summary>
         ''' The sequence-keyed cache of objective vectors.
         ''' </summary>
@@ -53,10 +53,12 @@ Namespace Fitness
         ''' </summary>
         ''' <param name="scorer">The scorer used to predict kinetic parameters of candidate sequences.</param>
         ''' <exception cref="ArgumentNullException">Thrown when <paramref name="scorer"/> is Nothing.</exception>
-        Public Sub New(scorer As CataProScorer)
-            If scorer Is Nothing Then Throw New ArgumentNullException(NameOf(scorer))
-
-            _scorer = scorer
+        Public Sub New(scorer As IScorer)
+            If scorer Is Nothing Then
+                Throw New ArgumentNullException(NameOf(scorer))
+            Else
+                _scorer = scorer
+            End If
         End Sub
 
         ''' <summary>

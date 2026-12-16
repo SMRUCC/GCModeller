@@ -26,7 +26,7 @@ Namespace Algorithms
         ''' <summary>
         ''' The scorer used to evaluate candidate sequences.
         ''' </summary>
-        Private ReadOnly _scorer As CataProScorer
+        Private ReadOnly _scorer As IScorer
         ''' <summary>
         ''' The wild-type chromosome at the center of the search.
         ''' </summary>
@@ -70,7 +70,7 @@ Namespace Algorithms
         ''' <param name="algorithm">The optimization algorithm to use.</param>
         ''' <param name="uniprotXml">Optional UniProt XML file used to exclude annotated functional sites from mutation.</param>
         ''' <param name="userMask">Optional Boolean residue mask aligned with the wild-type sequence; <c>True</c> marks a mutable position.</param>
-        Public Sub New(wildType As String, options As ProteinOptimizerOptions, scorer As CataProScorer,
+        Public Sub New(wildType As String, options As ProteinOptimizerOptions, scorer As IScorer,
                        algorithm As ProteinOptimizerAlgorithm,
                        Optional uniprotXml As String = Nothing,
                        Optional userMask As Boolean() = Nothing)

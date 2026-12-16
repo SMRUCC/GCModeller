@@ -31,6 +31,24 @@ Namespace Fitness
 
     End Class
 
+    Public Interface IScorer
+
+        ''' <summary>
+        ''' Gets the number of actual CataPro model calls performed (cache misses only).
+        ''' </summary>
+        ReadOnly Property Evaluations As Long
+
+        ''' <summary>
+        ''' Scores a single protein sequence against the fixed substrate.
+        ''' </summary>
+        ''' <param name="sequence">The protein amino acid sequence to score.</param>
+        ''' <returns>A <see cref="CataProScore"/> containing the predicted log kinetic values.</returns>
+        ''' <exception cref="ArgumentException">Thrown when <paramref name="sequence"/> is empty.</exception>
+        ''' <exception cref="InvalidOperationException">Thrown when the enzyme embedding dimension is not 1024.</exception>
+        Function Score(sequence As String) As CataProScore
+
+    End Interface
+
     ''' <summary>
     ''' A CataPro scorer for a fixed substrate that computes the 768-dimensional substrate embedding and 167-bit MACCS fingerprint only once, and only recomputes the 1024-dimensional protein embedding for each candidate sequence to assemble a 1959-dimensional row.
     ''' </summary>
@@ -42,7 +60,7 @@ Namespace Fitness
     ''' ProtT5/T5 models store <c>LastCache</c> on instance fields and cannot run forward passes concurrently; this class serializes scoring internally with a sync lock, and callers should still remain single-threaded.
     ''' </para>
     ''' </remarks>
-    Public Class CataProScorer
+    Public Class CataProScorer : Implements IScorer
 
         ''' <summary>
         ''' The enzyme embedding dimension (1024).
@@ -86,7 +104,7 @@ Namespace Fitness
         ''' <summary>
         ''' Gets the number of actual CataPro model calls performed (cache misses only).
         ''' </summary>
-        Public ReadOnly Property Evaluations As Long
+        Public ReadOnly Property Evaluations As Long Implements IScorer.Evaluations
             Get
                 Return _evaluations
             End Get
@@ -158,7 +176,7 @@ Namespace Fitness
         ''' <returns>A <see cref="CataProScore"/> containing the predicted log kinetic values.</returns>
         ''' <exception cref="ArgumentException">Thrown when <paramref name="sequence"/> is empty.</exception>
         ''' <exception cref="InvalidOperationException">Thrown when the enzyme embedding dimension is not 1024.</exception>
-        Public Function Score(sequence As String) As CataProScore
+        Public Function Score(sequence As String) As CataProScore Implements IScorer.Score
             If String.IsNullOrWhiteSpace(sequence) Then
                 Throw New ArgumentException("蛋白序列不能为空", NameOf(sequence))
             End If

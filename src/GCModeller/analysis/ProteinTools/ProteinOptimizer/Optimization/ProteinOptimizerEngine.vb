@@ -24,7 +24,7 @@ Namespace Optimization
         ''' <summary>
         ''' The scorer used to evaluate candidate sequences.
         ''' </summary>
-        Private ReadOnly _scorer As CataProScorer
+        Private ReadOnly _scorer As IScorer
         ''' <summary>
         ''' The mutation policy applied to chromosomes.
         ''' </summary>
@@ -149,7 +149,7 @@ Namespace Optimization
         ''' <exception cref="ArgumentException">Thrown when <paramref name="wildType"/> is empty or invalid.</exception>
         ''' <exception cref="ArgumentNullException">Thrown when <paramref name="options"/> or <paramref name="scorer"/> is Nothing.</exception>
         Public Sub New(wildType As String, options As ProteinOptimizerOptions,
-                       scorer As CataProScorer,
+                       scorer As IScorer,
                        Optional uniprotXml As String = Nothing,
                        Optional userMask As Boolean() = Nothing)
             If String.IsNullOrWhiteSpace(wildType) Then Throw New ArgumentException("野生型序列不能为空", NameOf(wildType))

@@ -50,7 +50,7 @@ Namespace Algorithms
         ''' <param name="uniprotXml">Optional UniProt XML file used to exclude annotated functional sites from mutation.</param>
         ''' <param name="userMask">Optional Boolean residue mask aligned with the wild-type sequence; <c>True</c> marks a mutable position.</param>
         ''' <returns>An optimizer implementation for the requested algorithm; NSGA-II uses the dedicated engine adapter.</returns>
-        Public Function Create(wildType As String, options As ProteinOptimizerOptions, scorer As CataProScorer,
+        Public Function Create(wildType As String, options As ProteinOptimizerOptions, scorer As IScorer,
                                algorithm As ProteinOptimizerAlgorithm,
                                Optional uniprotXml As String = Nothing,
                                Optional userMask As Boolean() = Nothing) As IProteinOptimizer
