@@ -31,7 +31,11 @@
     <i>fold</i> = <span style='color: green;'>0</span>,
     <i>rounds</i> = <span style='color: green;'>80</span>,
     <i>max.depth</i> = <span style='color: green;'>4</span>,
-    <i>seed</i> = <span style='color: green;'>42</span>);</code></pre>
+    <i>seed</i> = <span style='color: green;'>42</span>,
+    <i>feature.profile</i> = <span style='color: brown;'><strong>"rich"</strong></span>,
+    <i>ensemble</i> = <span style='color: green;'>3</span>,
+    <i>derive.activity</i> = <span style='color: blue !important;'>TRUE</span>,
+    <i>regressors</i> = <span style='color: blue !important;'>NULL</span>);</code></pre>
         </div>
 
         <h3>Arguments</h3>
@@ -48,6 +52,34 @@
 
 <dt>fold</dt>
 <dd><p>Hold-out fold used for evaluation; use -1 to train on all rows. [as integer]</p></dd>
+
+
+<dt>rounds</dt>
+<dd><p>Number of boosting rounds per regression head; defaults to 80. [as integer]</p></dd>
+
+
+<dt>max.depth</dt>
+<dd><p>Maximum depth of each regression tree; defaults to 4. [as integer]</p></dd>
+
+
+<dt>seed</dt>
+<dd><p>Random seed; defaults to 42. [as integer]</p></dd>
+
+
+<dt>feature.profile</dt>
+<dd><p>Feature preset: <code>rich</code>/<code>v2</code> (default, 2207 dimensions), <code>balanced</code> (1039 dimensions), or <code>legacy</code>/<code>v1</code> (616 dimensions). [as string]</p></dd>
+
+
+<dt>ensemble</dt>
+<dd><p>Number of XGBoost models per target averaged by the ensemble; defaults to 3. [as integer]</p></dd>
+
+
+<dt>derive.activity</dt>
+<dd><p>If TRUE (default), activity is derived as log10 kcat - log10 Km at prediction time instead of using the separate activity head. [as boolean]</p></dd>
+
+
+<dt>regressors</dt>
+<dd><p>Optional subset of base regressors, e.g. c("xgboost", "random_forest", "svr", "bayesian", "mlr", "lasso", "ridge"); defaults to all except ridge. [as string]</p></dd>
 
         </table>
 

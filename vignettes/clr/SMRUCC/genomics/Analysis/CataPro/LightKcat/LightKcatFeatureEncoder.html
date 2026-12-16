@@ -22,7 +22,7 @@
 
         <h3>Description</h3>
 
-        <p>把蛋白序列和底物 SMILES 编码为固定长度的紧凑特征向量。 该编码器不依赖 T5、Torch 或产物的 SMILES，适合大批量快速推理。</p>
+        <p>把蛋白序列和底物 SMILES 编码为固定长度的特征向量。 该编码器不依赖 T5、Torch 或产物的 SMILES，特征维度由 <a href="cref:T:SMRUCC.genomics.Analysis.CataPro.LightKcat.LightKcatFeatureOptions">LightKcatFeatureOptions</a> 决定。</p>
 
         <h3>Declare</h3>        
 
@@ -30,8 +30,14 @@
             <code id="clr_ts">
 # namespace SMRUCC.genomics.Analysis.CataPro.LightKcat
 export class LightKcatFeatureEncoder {
+   # 编码后的总特征维度。
+   FeatureDimension: integer;
+   # 底物分子特征维度。
+   MoleculeDimension: integer;
    # 编码配置。
    Options: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/CataPro/LightKcat/LightKcatFeatureOptions.html">LightKcatFeatureOptions</a>;
+   # 蛋白序列特征维度。
+   ProteinDimension: integer;
 }
 </code>
         </pre>

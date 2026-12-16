@@ -22,7 +22,7 @@
 
         <h3>Description</h3>
 
-        <p>固定维度的蛋白序列与底物 SMILES 特征配置。</p>
+        <p>蛋白序列与底物 SMILES 的特征配置。 默认值保持旧版 lightkcat-v1 的 616 维布局，以兼容已训练模型； 新训练可通过 <a href="cref:M:SMRUCC.genomics.Analysis.CataPro.LightKcat.LightKcatFeatureOptions.CreateRich">LightKcatFeatureOptions.CreateRich()</a> 使用更高容量的 lightkcat-v2 特征。</p>
 
         <h3>Declare</h3>        
 
@@ -34,9 +34,15 @@ export class LightKcatFeatureOptions {
    FingerprintBits: integer;
    # 分子圆形指纹半径。
    FingerprintRadius: integer;
-   # 蛋白 3-mer 哈希特征维度。
+   # 是否加入完整的 20×20 氨基酸二肽组成特征（400 维）。
+   IncludeFullDipeptide: boolean;
+   # 是否加入 167 位 MACCS 风格分子指纹。
+   IncludeMaccs: boolean;
+   # 蛋白 k-mer 哈希特征维度。
    KmerBits: integer;
-   # 特征版本，用于模型装载时校验。
+   # 蛋白 k-mer 长度，默认 3。
+   KmerSize: integer;
+   # 特征版本标识。
    Version: string;
 }
 </code>

@@ -30,14 +30,50 @@
             <code id="clr_ts">
 # namespace SMRUCC.genomics.Analysis.CataPro.LightKcat
 export class LightKcatOptions {
+   # 贝叶斯回归分箱数。
+   BayesianBins: integer;
+   # 贝叶斯回归使用的相关性筛选特征数量。
+   BayesianFeatures: integer;
+   # 贝叶斯回归训练样本上限。
+   BayesianMaxSamples: integer;
+   # 是否直接由 kcat 与 Km 预测值的差得到 activity（log10 kcat - log10 Km）。 由于 activity = kcat/Km，通常比独立 activity 回归头更稳定；默认关闭以兼容旧模型。
+   DeriveActivity: boolean;
+   # 集成回归器的数量；大于 1 时使用子采样训练多个 XGBoost 模型并平均预测。
+   EnsembleSize: integer;
    # 紧凑特征编码配置。
    Features: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/CataPro/LightKcat/LightKcatFeatureOptions.html">LightKcatFeatureOptions</a>;
+   # MLR / Lasso / Ridge 使用的相关性筛选特征数量。
+   LinearFeatures: integer;
+   # MLR / Lasso / Ridge 训练样本上限。
+   LinearMaxSamples: integer;
    # XGBoost 单棵树的最大深度。
    MaxDepth: integer;
+   # 随机森林使用的相关性筛选特征数量。
+   RandomForestFeatures: integer;
+   # 随机森林单棵树最大分支数。
+   RandomForestMaxBranch: integer;
+   # 随机森林训练样本上限。
+   RandomForestMaxSamples: integer;
+   # 随机森林树数量。
+   RandomForestTrees: integer;
+   # 参与加权融合的回归器名称列表。支持 xgboost、random_forest、svr、bayesian、mlr、lasso、ridge。
+   Regressors: string;
    # XGBoost 回归树的数量。
    Rounds: integer;
    # 随机种子。
    Seed: integer;
+   # SVR 惩罚系数 C。
+   SvrC: double;
+   # SVR 不敏感带 epsilon。
+   SvrEpsilon: double;
+   # SVR 使用的相关性筛选特征数量。
+   SvrFeatures: integer;
+   # SVR RBF gamma；小于等于 0 时自动。
+   SvrGamma: double;
+   # SVR 训练样本上限。
+   SvrMaxSamples: integer;
+   # 从训练集中划出用于学习融合权重的验证集比例。
+   ValidationRatio: double;
 }
 </code>
         </pre>

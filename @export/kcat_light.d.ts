@@ -27,6 +27,14 @@ declare namespace kcat_light {
    */
    function kcat_light_catapro_timed(t5: object, official: any, sequences: string, smiles: string, ids?: string, fold?: object, env?: object): object;
    /**
+    * Queries the feature and model configuration of a LightKcat model.
+    * 
+    * 
+     * @param env 
+     * + default value Is ``null``.
+   */
+   function kcat_light_config(model: object, env?: object): object;
+   /**
     * Exports one fold of a CataPro kinetic dataset as a normalized data.frame with
     *  columns id, sequence, smiles and log10 label.
     * 
@@ -103,16 +111,31 @@ declare namespace kcat_light {
      * @param fold Hold-out fold used for evaluation; use -1 to train on all rows.
      * 
      * + default value Is ``0``.
-     * @param rounds 
+     * @param rounds Number of boosting rounds per regression head; defaults to 80.
+     * 
      * + default value Is ``80``.
-     * @param max_depth 
+     * @param max_depth Maximum depth of each regression tree; defaults to 4.
+     * 
      * + default value Is ``4``.
-     * @param seed 
+     * @param seed Random seed; defaults to 42.
+     * 
      * + default value Is ``42``.
+     * @param feature_profile Feature preset: `rich`/`v2` (default, 2207 dimensions), `balanced` (1039 dimensions), or `legacy`/`v1` (616 dimensions).
+     * 
+     * + default value Is ``'rich'``.
+     * @param ensemble Number of XGBoost models per target averaged by the ensemble; defaults to 3.
+     * 
+     * + default value Is ``3``.
+     * @param derive_activity If TRUE (default), activity is derived as log10 kcat - log10 Km at prediction time instead of using the separate activity head.
+     * 
+     * + default value Is ``true``.
+     * @param regressors Optional subset of base regressors, e.g. c("xgboost", "random_forest", "svr", "bayesian", "mlr", "lasso", "ridge"); defaults to all except ridge.
+     * 
+     * + default value Is ``null``.
      * @param env 
      * + default value Is ``null``.
    */
-   function kcat_light_train(data_dir: string, output: string, fold?: object, rounds?: object, max_depth?: object, seed?: object, env?: object): object;
+   function kcat_light_train(data_dir: string, output: string, fold?: object, rounds?: object, max_depth?: object, seed?: object, feature_profile?: string, ensemble?: object, derive_activity?: boolean, regressors?: string, env?: object): object;
    /**
     * Unified kinetic prediction entry point. Use `backend = "catapro"` or
     *  `backend = "light"` to switch the predictor without changing the result table schema.

@@ -10,6 +10,7 @@
 + [kcat_light_load](kcat_light/kcat_light_load.1) Loads a saved LightKcat model directory.
 + [kcat_light_dataset](kcat_light/kcat_light_dataset.1) Exports one fold of a CataPro kinetic dataset as a normalized data.frame with
 + [kcat_light_info](kcat_light/kcat_light_info.1) Queries the target metrics stored in a LightKcat model.
++ [kcat_light_config](kcat_light/kcat_light_config.1) Queries the feature and model configuration of a LightKcat model.
 + [kcat_light_predict](kcat_light/kcat_light_predict.1) Predicts kinetic parameters and returns the shared `CataProPredictionSet` object.
 + [kcat_light_predict_table](kcat_light/kcat_light_predict_table.1) Predicts kinetic parameters and returns a data.frame with the same columns as CataPro.
 + [kcat_light_predict_timed](kcat_light/kcat_light_predict_timed.1) Runs a timed LightKcat prediction and returns the prediction table with elapsed_ms

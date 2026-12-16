@@ -9,6 +9,10 @@ kcat_light_train \- Trains the LightKcat model from the three CataPro kinetic CS
 \fBrounds\fR as integer = 80, 
 \fBmax_depth\fR as integer = 4, 
 \fBseed\fR as integer = 42, 
+\fBfeature_profile\fR as string = "rich", 
+\fBensemble\fR as integer = 3, 
+\fBderive_activity\fR as boolean = TRUE, 
+\fBregressors\fR as string = \fB<NULL>\fR, 
 [\fB<Environment>\fR]);\fR
 .SH DESCRIPTION
 .PP
@@ -23,6 +27,27 @@ Trains the LightKcat model from the three CataPro kinetic CSV files in a directo
 .PP
 .PP
 \fBfold\fB \fR\- Hold-out fold used for evaluation; use -1 to train on all rows.. 
+.PP
+.PP
+\fBrounds\fB \fR\- Number of boosting rounds per regression head; defaults to 80.. 
+.PP
+.PP
+\fBmax_depth\fB \fR\- Maximum depth of each regression tree; defaults to 4.. 
+.PP
+.PP
+\fBseed\fB \fR\- Random seed; defaults to 42.. 
+.PP
+.PP
+\fBfeature_profile\fB \fR\- Feature preset: `rich`/`v2` (default, 2207 dimensions), `balanced` (1039 dimensions), or `legacy`/`v1` (616 dimensions).. 
+.PP
+.PP
+\fBensemble\fB \fR\- Number of XGBoost models per target averaged by the ensemble; defaults to 3.. 
+.PP
+.PP
+\fBderive_activity\fB \fR\- If TRUE (default), activity is derived as log10 kcat - log10 Km at prediction time instead of using the separate activity head.. 
+.PP
+.PP
+\fBregressors\fB \fR\- Optional subset of base regressors, e.g. c("xgboost", "random_forest", "svr", "bayesian", "mlr", "lasso", "ridge"); defaults to all except ridge.. 
 .PP
 .SH SEE ALSO
 kcat_light
