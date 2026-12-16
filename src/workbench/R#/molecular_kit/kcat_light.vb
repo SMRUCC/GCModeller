@@ -35,6 +35,7 @@ Public Module kcat_light_tools
     ''' <param name="feature_profile">Feature preset: <c>rich</c>/<c>v2</c> (default, 2207 dimensions), <c>balanced</c> (1039 dimensions), or <c>legacy</c>/<c>v1</c> (616 dimensions).</param>
     ''' <param name="ensemble">Number of XGBoost models per target averaged by the ensemble; defaults to 3.</param>
     ''' <param name="derive_activity">If TRUE (default), activity is derived as log10 kcat - log10 Km at prediction time instead of using the separate activity head.</param>
+    ''' <param name="regressors">Optional subset of base regressors, e.g. c("xgboost", "random_forest", "svr", "bayesian", "mlr", "lasso", "ridge"); defaults to all except ridge.</param>
     <ExportAPI("kcat_light_train")>
     <RApiReturn(GetType(dataframe))>
     Public Function kcatLightTrain(data_dir As String, output As String,
@@ -45,6 +46,7 @@ Public Module kcat_light_tools
                                    Optional feature_profile As String = "rich",
                                    Optional ensemble As Integer = 3,
                                    Optional derive_activity As Boolean = True,
+                                   Optional regressors As String() = Nothing,
                                    Optional env As Environment = Nothing) As Object
         If String.IsNullOrWhiteSpace(data_dir) OrElse Not Directory.Exists(data_dir) Then
             Return RInternal.debug.stop($"dataset directory not found: {data_dir}", env)
@@ -75,6 +77,11 @@ Public Module kcat_light_tools
                 .EnsembleSize = ensemble,
                 .DeriveActivity = derive_activity
             }
+
+            If regressors IsNot Nothing AndAlso regressors.Length > 0 Then
+                options.Regressors = regressors
+            End If
+
             Dim model As New LightKcatModel(options)
 
             Call model.Fit(CataProTarget.Kcat,
@@ -204,6 +211,8 @@ Public Module kcat_light_tools
         Call table.columns.Add("ensemble", New Integer() {model.Options.EnsembleSize})
         Call table.columns.Add("seed", New Integer() {model.Options.Seed})
         Call table.columns.Add("derive_activity", New Boolean() {model.Options.DeriveActivity})
+        Call table.columns.Add("regressors", New String() {String.Join(",", model.Options.Regressors)})
+        Call table.columns.Add("validation_ratio", New Double() {model.Options.ValidationRatio})
 
         Return table
     End Function
@@ -462,6 +471,8 @@ Public Module kcat_light_tools
 
         Call table.columns.Add("target", info.Select(Function(i) i.Target).ToArray())
         Call table.columns.Add("serving_mode", info.Select(Function(i) servingMode(model, i.Target)).ToArray())
+        Call table.columns.Add("models", info.Select(Function(i) If(i.Regressors Is Nothing, "", String.Join(",", i.Regressors))).ToArray())
+        Call table.columns.Add("weights", info.Select(Function(i) formatWeights(i.Weights)).ToArray())
         Call table.columns.Add("train", info.Select(Function(i) i.TrainCount).ToArray())
         Call table.columns.Add("test", info.Select(Function(i) i.TestCount).ToArray())
         Call table.columns.Add("train_rmse", info.Select(Function(i) i.Train.Rmse).ToArray())
@@ -473,6 +484,12 @@ Public Module kcat_light_tools
         Call table.columns.Add("spearman", info.Select(Function(i) i.Test.Spearman).ToArray())
 
         Return table
+    End Function
+
+    Private Function formatWeights(weights As Double()) As String
+        If weights Is Nothing OrElse weights.Length = 0 Then Return ""
+
+        Return String.Join(",", weights.Select(Function(w) w.ToString("G4", System.Globalization.CultureInfo.InvariantCulture)))
     End Function
 
     Private Function servingMode(model As LightKcatModel, target As String) As String
