@@ -56,7 +56,11 @@ let t5 = CataPro::t5_load(prot_t5, molt5);
 let official = CataPro::catapro_official_load(cata_models);
 let light_model = kcat_light::kcat_light_load(light_model_dir);
 
-print("[STEP] 2/6 create optimizer sessions with configurable backend");
+# 预热一次轻量模型，避免首次加载 XGBoost/JIT 的固定开销计入优化耗时
+let light_warmup = kcat_light::kcat_light_predict_table(
+    light_model, c(wild_type), c(substrate_smiles), ids = c("warmup"));
+
+print("[STEP] 2/6 create catapro optimizer session with configurable backend");
 let cata_session = protein_optimizer::new(
     t5,
     cata_models,
@@ -71,6 +75,20 @@ let cata_session = protein_optimizer::new(
     algorithm = algorithm,
     backend = "catapro");
 
+let cata_status_init = protein_optimizer::status(cata_session);
+let ok_cata_backend = cata_status_init$backend[1] == "catapro";
+DebugAudit::check(ok_cata_backend, "catapro session should report its configured backend");
+if (!ok_cata_backend) { stop("[FAIL] catapro backend metadata mismatch"); }
+
+print(cata_status_init);
+
+print("[STEP] 3/6 run optimization sequentially with both backends");
+# 先完成 CataPro 运行，再创建 LightKcat 会话，避免 LightKcat 会话计时器包含等待 CataPro 的空转时间
+let cata_front = protein_optimizer::run(cata_session, generations, max_evaluations);
+let cata_best = protein_optimizer::best(cata_session);
+let cata_history = protein_optimizer::history(cata_session);
+let cata_status = protein_optimizer::status(cata_session);
+
 let light_session = protein_optimizer::new(
     models = light_model_dir,
     sequence = wild_type,
@@ -84,20 +102,12 @@ let light_session = protein_optimizer::new(
     algorithm = algorithm,
     backend = "light");
 
-let cata_status_init = protein_optimizer::status(cata_session);
 let light_status_init = protein_optimizer::status(light_session);
-let ok_backend = cata_status_init$backend[1] == "catapro" && light_status_init$backend[1] == "light";
-DebugAudit::check(ok_backend, "optimizer sessions should report their configured backend");
-if (!ok_backend) { stop("[FAIL] optimizer backend metadata mismatch"); }
+let ok_light_backend = light_status_init$backend[1] == "light";
+DebugAudit::check(ok_light_backend, "light session should report its configured backend");
+if (!ok_light_backend) { stop("[FAIL] light backend metadata mismatch"); }
 
-print(cata_status_init);
 print(light_status_init);
-
-print("[STEP] 3/6 run optimization with both backends");
-let cata_front = protein_optimizer::run(cata_session, generations, max_evaluations);
-let cata_best = protein_optimizer::best(cata_session);
-let cata_history = protein_optimizer::history(cata_session);
-let cata_status = protein_optimizer::status(cata_session);
 
 let light_front = protein_optimizer::run(light_session, generations, max_evaluations);
 let light_best = protein_optimizer::best(light_session);

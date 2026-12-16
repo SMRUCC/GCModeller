@@ -1,17 +1,17 @@
 ﻿{
   "captures": {
-    "catapro.elapsed_sec": "4.1211617",
-    "light.elapsed_sec": "4.081569",
+    "catapro.elapsed_sec": "4.0263074",
+    "light.elapsed_sec": "0.0160757",
     "candidate.count": "6"
   },
   "failureCount": 0,
   "records": [
     {
-      "time": "2026-12-16T13:57:34.238",
+      "time": "2026-12-16T14:03:03.333",
       "kind": "Mark",
       "level": "infom",
       "expression": null,
-      "message": "catapro.elapsed_sec = 4.1211617",
+      "message": "catapro.elapsed_sec = 4.0263074",
       "sourceFile": "G:\\GCModeller\\src\\R-sharp\\studio\\Rsharp_kit\\devkit\\debugAudit.vb",
       "line": 405,
       "member": "mark",
@@ -20,11 +20,11 @@
       "succeeded": true
     },
     {
-      "time": "2026-12-16T13:57:34.239",
+      "time": "2026-12-16T14:03:03.335",
       "kind": "Mark",
       "level": "infom",
       "expression": null,
-      "message": "light.elapsed_sec = 4.081569",
+      "message": "light.elapsed_sec = 0.0160757",
       "sourceFile": "G:\\GCModeller\\src\\R-sharp\\studio\\Rsharp_kit\\devkit\\debugAudit.vb",
       "line": 405,
       "member": "mark",
@@ -33,7 +33,7 @@
       "succeeded": true
     },
     {
-      "time": "2026-12-16T13:57:34.240",
+      "time": "2026-12-16T14:03:03.335",
       "kind": "Mark",
       "level": "infom",
       "expression": null,
