@@ -1,19 +1,21 @@
 {
   "formatVersion": "1.0",
   "producer": "sciBASIC#/Microsoft.VisualBasic.MachineLearning.Bootstrapping",
-  "created": "2026-12-16T03:31:19.2369925Z",
+  "created": "2026-12-16T10:18:01.6114224Z",
   "kind": "regressor",
   "modelType": "voting",
   "algorithm": "",
-  "featureWidth": 616,
+  "featureWidth": 2207,
   "classes": null,
   "parameters": {},
   "scalars": {},
   "integers": {
-    "modelCount": 1
+    "modelCount": 3
   },
   "vectors": {
     "weights": [
+      1,
+      1,
       1
     ]
   },
@@ -24,11 +26,11 @@
     {
       "formatVersion": "1.0",
       "producer": "sciBASIC#/Microsoft.VisualBasic.MachineLearning.Bootstrapping",
-      "created": "2026-12-16T03:31:19.2370064Z",
+      "created": "2026-12-16T10:18:01.6114750Z",
       "kind": "regressor",
       "modelType": "base",
       "algorithm": "xgboost",
-      "featureWidth": 616,
+      "featureWidth": 2207,
       "classes": null,
       "parameters": {},
       "scalars": {},
@@ -38,6 +40,46 @@
       "texts": {},
       "data": {
         "booster": "base/0/booster.csv"
+      },
+      "children": []
+    },
+    {
+      "formatVersion": "1.0",
+      "producer": "sciBASIC#/Microsoft.VisualBasic.MachineLearning.Bootstrapping",
+      "created": "2026-12-16T10:18:01.6138012Z",
+      "kind": "regressor",
+      "modelType": "base",
+      "algorithm": "xgboost",
+      "featureWidth": 2207,
+      "classes": null,
+      "parameters": {},
+      "scalars": {},
+      "integers": {},
+      "vectors": {},
+      "integerVectors": {},
+      "texts": {},
+      "data": {
+        "booster": "base/1/booster.csv"
+      },
+      "children": []
+    },
+    {
+      "formatVersion": "1.0",
+      "producer": "sciBASIC#/Microsoft.VisualBasic.MachineLearning.Bootstrapping",
+      "created": "2026-12-16T10:18:01.6158975Z",
+      "kind": "regressor",
+      "modelType": "base",
+      "algorithm": "xgboost",
+      "featureWidth": 2207,
+      "classes": null,
+      "parameters": {},
+      "scalars": {},
+      "integers": {},
+      "vectors": {},
+      "integerVectors": {},
+      "texts": {},
+      "data": {
+        "booster": "base/2/booster.csv"
       },
       "children": []
     }

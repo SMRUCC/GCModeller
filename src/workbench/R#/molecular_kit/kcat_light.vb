@@ -29,6 +29,12 @@ Public Module kcat_light_tools
     ''' <param name="data_dir">Directory containing the kcat, Km and kcat/Km CSV datasets.</param>
     ''' <param name="output">Directory where the trained model is saved.</param>
     ''' <param name="fold">Hold-out fold used for evaluation; use -1 to train on all rows.</param>
+    ''' <param name="rounds">Number of boosting rounds per regression head; defaults to 80.</param>
+    ''' <param name="max_depth">Maximum depth of each regression tree; defaults to 4.</param>
+    ''' <param name="seed">Random seed; defaults to 42.</param>
+    ''' <param name="feature_profile">Feature preset: <c>rich</c>/<c>v2</c> (default, 2207 dimensions), <c>balanced</c> (1039 dimensions), or <c>legacy</c>/<c>v1</c> (616 dimensions).</param>
+    ''' <param name="ensemble">Number of XGBoost models per target averaged by the ensemble; defaults to 3.</param>
+    ''' <param name="derive_activity">If TRUE (default), activity is derived as log10 kcat - log10 Km at prediction time instead of using the separate activity head.</param>
     <ExportAPI("kcat_light_train")>
     <RApiReturn(GetType(dataframe))>
     Public Function kcatLightTrain(data_dir As String, output As String,
@@ -36,6 +42,9 @@ Public Module kcat_light_tools
                                    Optional rounds As Integer = 80,
                                    Optional max_depth As Integer = 4,
                                    Optional seed As Integer = 42,
+                                   Optional feature_profile As String = "rich",
+                                   Optional ensemble As Integer = 3,
+                                   Optional derive_activity As Boolean = True,
                                    Optional env As Environment = Nothing) As Object
         If String.IsNullOrWhiteSpace(data_dir) OrElse Not Directory.Exists(data_dir) Then
             Return RInternal.debug.stop($"dataset directory not found: {data_dir}", env)
@@ -44,11 +53,27 @@ Public Module kcat_light_tools
             Return RInternal.debug.stop("the output model directory is required!", env)
         End If
 
+        Dim featureOptions As LightKcatFeatureOptions
+
+        Select Case If(feature_profile, "").Trim().ToLowerInvariant()
+            Case "", "rich", "v2", "complex"
+                featureOptions = LightKcatFeatureOptions.CreateRich()
+            Case "balanced", "molecule", "v2-balanced"
+                featureOptions = LightKcatFeatureOptions.CreateBalanced()
+            Case "legacy", "v1", "standard"
+                featureOptions = LightKcatFeatureOptions.CreateLegacy()
+            Case Else
+                Return RInternal.debug.stop($"unknown feature profile: {feature_profile} (use rich, balanced or legacy)", env)
+        End Select
+
         Try
             Dim options As New LightKcatOptions With {
+                .Features = featureOptions,
                 .Rounds = rounds,
                 .MaxDepth = max_depth,
-                .Seed = seed
+                .Seed = seed,
+                .EnsembleSize = ensemble,
+                .DeriveActivity = derive_activity
             }
             Dim model As New LightKcatModel(options)
 
@@ -150,6 +175,37 @@ Public Module kcat_light_tools
         If model Is Nothing Then Return RInternal.debug.stop("the LightKcat model is nothing!", env)
 
         Return infoTable(model)
+    End Function
+
+    ''' <summary>
+    ''' Queries the feature and model configuration of a LightKcat model.
+    ''' </summary>
+    <ExportAPI("kcat_light_config")>
+    <RApiReturn(GetType(dataframe))>
+    Public Function kcatLightConfig(model As LightKcatModel, Optional env As Environment = Nothing) As Object
+        If model Is Nothing Then Return RInternal.debug.stop("the LightKcat model is nothing!", env)
+        If model.Encoder Is Nothing Then Return RInternal.debug.stop("the LightKcat encoder is nothing!", env)
+
+        Dim features As LightKcatFeatureOptions = model.Encoder.Options
+        Dim table As New dataframe With {.columns = New Dictionary(Of String, Array)}
+
+        Call table.columns.Add("feature_version", New String() {features.Version})
+        Call table.columns.Add("feature_dimension", New Integer() {model.Encoder.FeatureDimension})
+        Call table.columns.Add("protein_dimension", New Integer() {model.Encoder.ProteinDimension})
+        Call table.columns.Add("molecule_dimension", New Integer() {model.Encoder.MoleculeDimension})
+        Call table.columns.Add("kmer_bits", New Integer() {features.KmerBits})
+        Call table.columns.Add("kmer_size", New Integer() {features.KmerSize})
+        Call table.columns.Add("full_dipeptide", New Boolean() {features.IncludeFullDipeptide})
+        Call table.columns.Add("fingerprint_bits", New Integer() {features.FingerprintBits})
+        Call table.columns.Add("fingerprint_radius", New Integer() {features.FingerprintRadius})
+        Call table.columns.Add("maccs", New Boolean() {features.IncludeMaccs})
+        Call table.columns.Add("rounds", New Integer() {model.Options.Rounds})
+        Call table.columns.Add("max_depth", New Integer() {model.Options.MaxDepth})
+        Call table.columns.Add("ensemble", New Integer() {model.Options.EnsembleSize})
+        Call table.columns.Add("seed", New Integer() {model.Options.Seed})
+        Call table.columns.Add("derive_activity", New Boolean() {model.Options.DeriveActivity})
+
+        Return table
     End Function
 
     ''' <summary>
@@ -405,6 +461,7 @@ Public Module kcat_light_tools
         Dim table As New dataframe With {.columns = New Dictionary(Of String, Array)}
 
         Call table.columns.Add("target", info.Select(Function(i) i.Target).ToArray())
+        Call table.columns.Add("serving_mode", info.Select(Function(i) servingMode(model, i.Target)).ToArray())
         Call table.columns.Add("train", info.Select(Function(i) i.TrainCount).ToArray())
         Call table.columns.Add("test", info.Select(Function(i) i.TestCount).ToArray())
         Call table.columns.Add("train_rmse", info.Select(Function(i) i.Train.Rmse).ToArray())
@@ -416,6 +473,14 @@ Public Module kcat_light_tools
         Call table.columns.Add("spearman", info.Select(Function(i) i.Test.Spearman).ToArray())
 
         Return table
+    End Function
+
+    Private Function servingMode(model As LightKcatModel, target As String) As String
+        If model.Options.DeriveActivity AndAlso String.Equals(target, "activity", StringComparison.OrdinalIgnoreCase) Then
+            Return "derived:kcat-Km"
+        End If
+
+        Return "head"
     End Function
 
     Private Function predictionTable(prediction As CataProPredictionSet) As dataframe

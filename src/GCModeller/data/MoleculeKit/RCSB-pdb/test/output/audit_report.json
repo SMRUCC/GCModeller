@@ -1,0 +1,77 @@
+{
+  "captures": {
+    "api base": "\"https://alphafold.com/api\"",
+    "pLDDT": "80.88",
+    "model count": "4",
+    "complex count": "22",
+    "kinase residues": "35"
+  },
+  "failureCount": 0,
+  "records": [
+    {
+      "time": "2026-12-16T18:23:36.865",
+      "kind": "Mark",
+      "level": "infom",
+      "expression": null,
+      "message": "api base = \"https://alphafold.com/api\"",
+      "sourceFile": "g:\\GCModeller\\src\\GCModeller\\data\\MoleculeKit\\RCSB-pdb\\test\\Module1.vb",
+      "line": 16,
+      "member": "Main",
+      "threadId": 2,
+      "elapsedMs": 0,
+      "succeeded": true
+    },
+    {
+      "time": "2026-12-16T18:23:37.916",
+      "kind": "Mark",
+      "level": "infom",
+      "expression": null,
+      "message": "pLDDT = 80.88",
+      "sourceFile": "g:\\GCModeller\\src\\GCModeller\\data\\MoleculeKit\\RCSB-pdb\\test\\Module1.vb",
+      "line": 31,
+      "member": "Main",
+      "threadId": 2,
+      "elapsedMs": 0,
+      "succeeded": true
+    },
+    {
+      "time": "2026-12-16T18:23:38.200",
+      "kind": "Mark",
+      "level": "infom",
+      "expression": null,
+      "message": "model count = 4",
+      "sourceFile": "g:\\GCModeller\\src\\GCModeller\\data\\MoleculeKit\\RCSB-pdb\\test\\Module1.vb",
+      "line": 40,
+      "member": "Main",
+      "threadId": 2,
+      "elapsedMs": 0,
+      "succeeded": true
+    },
+    {
+      "time": "2026-12-16T18:23:38.472",
+      "kind": "Mark",
+      "level": "infom",
+      "expression": null,
+      "message": "complex count = 22",
+      "sourceFile": "g:\\GCModeller\\src\\GCModeller\\data\\MoleculeKit\\RCSB-pdb\\test\\Module1.vb",
+      "line": 50,
+      "member": "Main",
+      "threadId": 2,
+      "elapsedMs": 0,
+      "succeeded": true
+    },
+    {
+      "time": "2026-12-16T18:23:44.569",
+      "kind": "Mark",
+      "level": "infom",
+      "expression": null,
+      "message": "kinase residues = 35",
+      "sourceFile": "g:\\GCModeller\\src\\GCModeller\\data\\MoleculeKit\\RCSB-pdb\\test\\Module1.vb",
+      "line": 87,
+      "member": "Main",
+      "threadId": 2,
+      "elapsedMs": 0,
+      "succeeded": true
+    }
+  ]
+}

@@ -133,25 +133,45 @@ Namespace LightKcat
 
             Call log?.Invoke($"[{targetName}] encoding done: train={trainRows.Count} test={testRows.Count} skipped={skipped}")
 
-            Dim dims As Integer = LightKcatFeatureEncoder.Dimension
+            Dim dims As Integer = Encoder.FeatureDimension
             Dim scaler As New FeatureScaler(dims)
             Call scaler.Fit(trainRows.Select(Function(r) r.Features).ToArray())
 
             Dim xTrain As Double()() = trainRows.Select(Function(r) scaler.Transform(r.Features)).ToArray()
             Dim yTrain As Double() = trainRows.Select(Function(r) r.Label).ToArray()
 
-            Call log?.Invoke($"[{targetName}] training xgboost rounds={Options.Rounds} depth={Options.MaxDepth}")
+            Call log?.Invoke($"[{targetName}] training xgboost rounds={Options.Rounds} depth={Options.MaxDepth} ensemble={Options.EnsembleSize} features={dims}")
 
-            Dim learner As New Ens.XGBoostRegressorLearner With {
-                .Rounds = Options.Rounds,
-                .MaxDepth = Options.MaxDepth,
-                .Seed = Options.Seed
-            }
-            Dim baseModel As Ens.IRegressor = learner.Fit(xTrain, yTrain)
-            Dim model As New Ens.VotingRegressor(
-                New Ens.IRegressor() {baseModel},
-                New Double() {1.0},
-                dims)
+            Dim ensembleSize As Integer = Math.Max(1, Options.EnsembleSize)
+            Dim fitted As New List(Of Ens.IRegressor)
+
+            For m As Integer = 0 To ensembleSize - 1
+                Dim fitX As Double()() = xTrain
+                Dim fitY As Double() = yTrain
+
+                If m > 0 Then
+                    Dim random As New Random(Options.Seed + m * 7919)
+                    Dim count As Integer = Math.Max(8, CInt(Math.Round(xTrain.Length * 0.85)))
+                    Dim indices As Integer() = Enumerable.Range(0, xTrain.Length).
+                        OrderBy(Function(i) random.Next()).
+                        Take(Math.Min(count, xTrain.Length)).
+                        ToArray()
+
+                    fitX = indices.Select(Function(i) xTrain(i)).ToArray()
+                    fitY = indices.Select(Function(i) yTrain(i)).ToArray()
+                End If
+
+                Dim learner As New Ens.XGBoostRegressorLearner With {
+                    .Rounds = Options.Rounds,
+                    .MaxDepth = Options.MaxDepth,
+                    .Seed = Options.Seed + m * 131
+                }
+
+                Call fitted.Add(learner.Fit(fitX, fitY))
+            Next
+
+            Dim weights As Double() = Enumerable.Repeat(1.0, fitted.Count).ToArray()
+            Dim model As New Ens.VotingRegressor(fitted.ToArray(), weights, dims)
 
             Dim trainPred As Double() = xTrain.Select(Function(x) model.Predict(x)).ToArray()
             Dim info As New LightKcatHeadInfo With {
@@ -256,27 +276,31 @@ Namespace LightKcat
         ''' <summary>
         ''' 使用已编码的蛋白和底物特征预测三项 log10 动力学参数。
         ''' </summary>
-        ''' <param name="proteinFeature">长度为 <see cref="LightKcatFeatureEncoder.ProteinFeatureDimension"/> 的蛋白特征。</param>
-        ''' <param name="substrateFeature">长度为 <see cref="LightKcatFeatureEncoder.MoleculeFeatureDimension"/> 的底物特征。</param>
+        ''' <param name="proteinFeature">长度为 <see cref="LightKcatFeatureEncoder.ProteinDimension"/> 的蛋白特征。</param>
+        ''' <param name="substrateFeature">长度为 <see cref="LightKcatFeatureEncoder.MoleculeDimension"/> 的底物特征。</param>
         ''' <returns>依次为 log10 kcat、log10 Km 和 log10 activity 的长度 3 数组。</returns>
         Public Function PredictEncoded(proteinFeature As Double(), substrateFeature As Double()) As Double()
-            If proteinFeature Is Nothing OrElse proteinFeature.Length <> LightKcatFeatureEncoder.ProteinFeatureDimension Then
+            If Encoder Is Nothing Then
+                Encoder = New LightKcatFeatureEncoder(Options.Features)
+            End If
+
+            If proteinFeature Is Nothing OrElse proteinFeature.Length <> Encoder.ProteinDimension Then
                 Throw New ArgumentException(
-                    $"蛋白特征维度应为 {LightKcatFeatureEncoder.ProteinFeatureDimension}",
+                    $"蛋白特征维度应为 {Encoder.ProteinDimension}",
                     NameOf(proteinFeature))
             End If
-            If substrateFeature Is Nothing OrElse substrateFeature.Length <> LightKcatFeatureEncoder.MoleculeFeatureDimension Then
+            If substrateFeature Is Nothing OrElse substrateFeature.Length <> Encoder.MoleculeDimension Then
                 Throw New ArgumentException(
-                    $"底物特征维度应为 {LightKcatFeatureEncoder.MoleculeFeatureDimension}",
+                    $"底物特征维度应为 {Encoder.MoleculeDimension}",
                     NameOf(substrateFeature))
             End If
 
-            Dim vector(LightKcatFeatureEncoder.Dimension - 1) As Double
+            Dim vector(Encoder.FeatureDimension - 1) As Double
 
-            Call Array.Copy(proteinFeature, 0, vector, 0, LightKcatFeatureEncoder.ProteinFeatureDimension)
+            Call Array.Copy(proteinFeature, 0, vector, 0, Encoder.ProteinDimension)
             Call Array.Copy(substrateFeature, 0, vector,
-                            LightKcatFeatureEncoder.ProteinFeatureDimension,
-                            LightKcatFeatureEncoder.MoleculeFeatureDimension)
+                            Encoder.ProteinDimension,
+                            Encoder.MoleculeDimension)
 
             Return predictFromVector(vector)
         End Function
@@ -293,7 +317,15 @@ Namespace LightKcat
             If Heads.TryGetValue(KmTarget, head) Then
                 values(1) = head.Model.Predict(head.Scaler.Transform(vector))
             End If
-            If Heads.TryGetValue(ActivityTarget, head) Then
+
+            Dim kcatValid As Boolean = Not Double.IsNaN(values(0)) AndAlso Not Double.IsInfinity(values(0))
+            Dim kmValid As Boolean = Not Double.IsNaN(values(1)) AndAlso Not Double.IsInfinity(values(1))
+
+            If Options.DeriveActivity Then
+                If kcatValid AndAlso kmValid Then
+                    values(2) = values(0) - values(1)
+                End If
+            ElseIf Heads.TryGetValue(ActivityTarget, head) Then
                 values(2) = head.Model.Predict(head.Scaler.Transform(vector))
             End If
 

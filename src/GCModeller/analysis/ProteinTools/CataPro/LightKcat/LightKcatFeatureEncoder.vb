@@ -1,31 +1,25 @@
 Imports System.Globalization
 Imports System.Linq
+Imports System.Text
+Imports SMRUCC.genomics.Analysis.CataPro.Features
 Imports SMRUCC.genomics.Molecule.SMILES
 Imports SMRUCC.genomics.Molecule.SMILES.Graph
 
 Namespace LightKcat
 
     ''' <summary>
-    ''' 把蛋白序列和底物 SMILES 编码为固定长度的紧凑特征向量。
-    ''' 该编码器不依赖 T5、Torch 或产物的 SMILES，适合大批量快速推理。
+    ''' 把蛋白序列和底物 SMILES 编码为固定长度的特征向量。
+    ''' 该编码器不依赖 T5、Torch 或产物的 SMILES，特征维度由 <see cref="LightKcatFeatureOptions"/> 决定。
     ''' </summary>
     Public Class LightKcatFeatureEncoder
 
         Public Const AminoAcidAlphabet As String = "ARNDCQEGHILKMFPSTWYV"
-        Public Const KmerBits As Integer = 256
-        Public Const FingerprintBits As Integer = 256
 
         Private Const ProteinHeader As Integer = 80
+        Private Const ReducedDipeptides As Integer = 49
+        Private Const FullDipeptides As Integer = 400
         Private Const MoleculeDescriptors As Integer = 24
-        ''' <summary>蛋白序列特征维度。</summary>
-        Public Const ProteinFeatureDimension As Integer = ProteinHeader + KmerBits
-        ''' <summary>底物分子特征维度。</summary>
-        Public Const MoleculeFeatureDimension As Integer = MoleculeDescriptors + FingerprintBits
-        Private Const ProteinDimension As Integer = ProteinFeatureDimension
-        Private Const MoleculeDimension As Integer = MoleculeFeatureDimension
-
-        ''' <summary>编码后的总特征维度。</summary>
-        Public Const Dimension As Integer = ProteinDimension + MoleculeDimension
+        Private Const MoleculeCacheCapacity As Integer = 8192
 
         Private Shared ReadOnly Hydrophobicity As Double() =
             New Double() {1.8, -4.5, -3.5, -3.5, 2.5, -3.5, -3.5, -0.4, -3.2, 4.5, 3.8, -3.9, 1.9, 2.8, -1.6, -0.8, -0.7, -0.9, -1.3, 4.2}
@@ -45,9 +39,31 @@ Namespace LightKcat
         ''' <summary>编码配置。</summary>
         Public ReadOnly Property Options As LightKcatFeatureOptions
 
+        ''' <summary>蛋白序列特征维度。</summary>
+        Public ReadOnly Property ProteinDimension As Integer
+
+        ''' <summary>底物分子特征维度。</summary>
+        Public ReadOnly Property MoleculeDimension As Integer
+
+        ''' <summary>编码后的总特征维度。</summary>
+        Public ReadOnly Property FeatureDimension As Integer
+
+        Private ReadOnly _moleculeCache As New Dictionary(Of String, Double())()
+
         ''' <summary>创建特征编码器。</summary>
         Public Sub New(Optional options As LightKcatFeatureOptions = Nothing)
             Me.Options = If(options, New LightKcatFeatureOptions())
+
+            Dim [error] As String = Nothing
+            If Not Me.Options.Validate([error]) Then Throw New ArgumentException([error])
+
+            Me.ProteinDimension = ProteinHeader +
+                                  If(Me.Options.IncludeFullDipeptide, FullDipeptides, 0) +
+                                  Me.Options.KmerBits
+            Me.MoleculeDimension = MoleculeDescriptors +
+                                   Me.Options.FingerprintBits +
+                                   If(Me.Options.IncludeMaccs, MaccsFingerprint.Dimension, 0)
+            Me.FeatureDimension = Me.ProteinDimension + Me.MoleculeDimension
         End Sub
 
         ''' <summary>
@@ -75,7 +91,7 @@ Namespace LightKcat
             Dim molecule As Double() = encodeMolecule(smiles, [error])
             If molecule Is Nothing Then Return False
 
-            vector = New Double(Dimension - 1) {}
+            vector = New Double(FeatureDimension - 1) {}
             Array.Copy(protein, 0, vector, 0, ProteinDimension)
             Array.Copy(molecule, 0, vector, ProteinDimension, MoleculeDimension)
             Return True
@@ -103,7 +119,14 @@ Namespace LightKcat
             Return result
         End Function
 
-        Private Shared Function encodeProtein(sequence As String, ByRef [error] As String) As Double()
+        ''' <summary>清空底物特征缓存。</summary>
+        Public Sub ClearCache()
+            SyncLock _moleculeCache
+                _moleculeCache.Clear()
+            End SyncLock
+        End Sub
+
+        Private Function encodeProtein(sequence As String, ByRef [error] As String) As Double()
             If String.IsNullOrWhiteSpace(sequence) Then
                 [error] = "蛋白质序列为空"
                 Return Nothing
@@ -148,8 +171,6 @@ Namespace LightKcat
                 features(1 + i) = counts(i) / valid
             Next
 
-            Dim propertyMeans(4) As Double
-            Dim propertyStd(4) As Double
             Dim propertyValues As Double()() = {Hydrophobicity, ResidueVolume, Polarity, ResidueCharge, Aromaticity}
 
             For p As Integer = 0 To 4
@@ -172,13 +193,11 @@ Namespace LightKcat
                     End If
                 Next
 
-                propertyMeans(p) = mean
-                propertyStd(p) = If(count > 0, Math.Sqrt(acc / count), 0.0)
-                features(21 + p) = propertyMeans(p)
-                features(26 + p) = propertyStd(p)
+                features(21 + p) = mean
+                features(26 + p) = If(count > 0, Math.Sqrt(acc / count), 0.0)
             Next
 
-            Dim dipeptides(48) As Double
+            Dim dipeptides(ReducedDipeptides - 1) As Double
             Dim pairs As Integer = 0
 
             For i As Integer = 0 To values.Count - 2
@@ -191,29 +210,64 @@ Namespace LightKcat
                 End If
             Next
 
-            For i As Integer = 0 To 48
+            For i As Integer = 0 To ReducedDipeptides - 1
                 features(31 + i) = If(pairs > 0, dipeptides(i) / pairs, 0.0)
             Next
 
+            Dim offset As Integer = ProteinHeader
+
+            If Options.IncludeFullDipeptide Then
+                Dim full(FullDipeptides - 1) As Double
+                Dim fullPairs As Integer = 0
+
+                For i As Integer = 0 To values.Count - 2
+                    Dim a As Integer = values(i)
+                    Dim b As Integer = values(i + 1)
+
+                    If a >= 0 AndAlso b >= 0 Then
+                        full(a * 20 + b) += 1.0
+                        fullPairs += 1
+                    End If
+                Next
+
+                For i As Integer = 0 To FullDipeptides - 1
+                    features(offset + i) = If(fullPairs > 0, full(i) / fullPairs, 0.0)
+                Next
+
+                offset += FullDipeptides
+            End If
+
+            Dim kmerSize As Integer = Options.KmerSize
             Dim kmerCount As Integer = 0
 
-            For i As Integer = 0 To values.Count - 3
-                If values(i) < 0 OrElse values(i + 1) < 0 OrElse values(i + 2) < 0 Then Continue For
+            For i As Integer = 0 To values.Count - kmerSize
+                Dim ok As Boolean = True
+                Dim key As New StringBuilder(kmerSize)
 
-                Dim key As String = AminoAcidAlphabet(values(i)) &
-                                    AminoAcidAlphabet(values(i + 1)) &
-                                    AminoAcidAlphabet(values(i + 2))
-                Dim h As Long = stableHash(key)
-                Dim bucket As Integer = CInt(h Mod KmerBits)
-                Dim sign As Double = If(((h \ KmerBits) Mod 2) = 0, 1.0, -1.0)
+                For j As Integer = 0 To kmerSize - 1
+                    Dim index As Integer = values(i + j)
 
-                features(ProteinHeader + bucket) += sign
+                    If index < 0 Then
+                        ok = False
+                        Exit For
+                    End If
+
+                    Call key.Append(AminoAcidAlphabet(index))
+                Next
+
+                If Not ok Then Continue For
+
+                Dim h As Long = stableHash(key.ToString())
+                Dim bucket As Integer = CInt(h Mod Options.KmerBits)
+                Dim sign As Double = If(((h \ Options.KmerBits) Mod 2) = 0, 1.0, -1.0)
+
+                features(offset + bucket) += sign
                 kmerCount += 1
             Next
 
             If kmerCount > 0 Then
-                For i As Integer = 0 To KmerBits - 1
-                    features(ProteinHeader + i) /= kmerCount
+                For i As Integer = 0 To Options.KmerBits - 1
+                    features(offset + i) /= kmerCount
                 Next
             End If
 
@@ -226,10 +280,33 @@ Namespace LightKcat
                 Return Nothing
             End If
 
+            Dim key As String = smiles.Trim()
+
+            SyncLock _moleculeCache
+                Dim cached As Double() = Nothing
+
+                If _moleculeCache.TryGetValue(key, cached) Then
+                    Return DirectCast(cached.Clone(), Double())
+                End If
+            End SyncLock
+
+            Dim computed As Double() = computeMolecule(key, [error])
+
+            If computed IsNot Nothing Then
+                SyncLock _moleculeCache
+                    If _moleculeCache.Count >= MoleculeCacheCapacity Then _moleculeCache.Clear()
+                    _moleculeCache(key) = DirectCast(computed.Clone(), Double())
+                End SyncLock
+            End If
+
+            Return computed
+        End Function
+
+        Private Function computeMolecule(smiles As String, ByRef [error] As String) As Double()
             Dim mol As MoleculeGraph
 
             Try
-                mol = MoleculeIO.ParseSmiles(smiles.Trim())
+                mol = MoleculeIO.ParseSmiles(smiles)
             Catch ex As Exception
                 [error] = $"SMILES 解析失败：{ex.Message}"
                 Return Nothing
@@ -395,7 +472,7 @@ Namespace LightKcat
                         Call neighbors.Sort()
                         Dim key As String = labels(i) & "[" & String.Join(",", neighbors) & "]"
                         Dim h As Long = stableHash(key)
-                        Dim bit As Integer = CInt(h Mod FingerprintBits)
+                        Dim bit As Integer = CInt(h Mod Options.FingerprintBits)
 
                         features(MoleculeDescriptors + bit) = 1.0
                         nextLabels(i) = h.ToString(CultureInfo.InvariantCulture)
@@ -403,6 +480,13 @@ Namespace LightKcat
 
                     labels = nextLabels
                 Next
+
+                If Options.IncludeMaccs Then
+                    Dim maccs As Double() = MaccsFingerprint.Compute(smiles)
+                    Call Array.Copy(maccs, 0, features,
+                                    MoleculeDescriptors + Options.FingerprintBits,
+                                    MaccsFingerprint.Dimension)
+                End If
 
                 Return features
             Catch ex As Exception

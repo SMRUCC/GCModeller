@@ -52,6 +52,8 @@
 
 #End Region
 
+Imports System.IO
+
 Namespace WebServices
 
     Public Module PDBEntry
@@ -75,6 +77,64 @@ Namespace WebServices
             Dim SavedFile As String = String.Format("{0}/{1}.xml", savedDir, Entry)
             Call String.Format(PDBML_NOATOM, Entry).DownloadFile(SavedFile)
             Return SavedFile
+        End Function
+
+        ''' <summary>
+        ''' RCSB 数据文件服务：下载经典的 PDB 固定列格式结构文件。
+        ''' </summary>
+        Public Const RCSB_PDB_FILE As String = "https://files.rcsb.org/download/{0}.pdb"
+
+        ''' <summary>
+        ''' RCSB 序列服务：下载某个 PDB 条目全部链的 FASTA 文本。
+        ''' </summary>
+        Public Const RCSB_FASTA_FILE As String = "https://www.rcsb.org/fasta/entry/{0}/download"
+
+        ''' <summary>
+        ''' RCSB 数据 API：获取条目元数据（JSON）。
+        ''' </summary>
+        Public Const RCSB_REST_ENTRY As String = "https://data.rcsb.org/rest/v1/core/entry/{0}"
+
+        ''' <summary>
+        ''' 从 RCSB 下载 PDB 结构文件，返回本地保存路径。
+        ''' </summary>
+        ''' <param name="Entry">PDB entry id，例如 1CRN。</param>
+        ''' <param name="savedDir">保存目录，调用方需确保目录存在。</param>
+        ''' <param name="fileName">可选的本地文件名，默认使用 {Entry}.pdb。</param>
+        Public Function DownloadPDBStructure(Entry As String, savedDir As String,
+                                             Optional fileName As String = Nothing) As String
+            Dim savedFile As String = Path.Combine(savedDir, If(fileName, Entry & ".pdb"))
+            Dim content As String = String.Format(RCSB_PDB_FILE, Entry).GET
+
+            If String.IsNullOrEmpty(content) Then
+                Throw New IOException($"failed to download PDB entry '{Entry}' from RCSB")
+            End If
+
+            Call File.WriteAllText(savedFile, content)
+
+            Return savedFile
+        End Function
+
+        ''' <summary>
+        ''' 从 RCSB 下载 PDB 条目的 FASTA 序列文件，返回本地保存路径。
+        ''' </summary>
+        Public Function DownloadRCSBFasta(Entry As String, savedDir As String) As String
+            Dim savedFile As String = Path.Combine(savedDir, Entry & ".fasta")
+            Dim content As String = String.Format(RCSB_FASTA_FILE, Entry).GET
+
+            If String.IsNullOrEmpty(content) Then
+                Throw New IOException($"failed to download FASTA of PDB entry '{Entry}' from RCSB")
+            End If
+
+            Call File.WriteAllText(savedFile, content)
+
+            Return savedFile
+        End Function
+
+        ''' <summary>
+        ''' 从 RCSB 数据 API 获取条目元数据的原始 JSON 文本。
+        ''' </summary>
+        Public Function GetRCSBEntryMetadata(Entry As String) As String
+            Return String.Format(RCSB_REST_ENTRY, Entry).GET
         End Function
     End Module
 End Namespace

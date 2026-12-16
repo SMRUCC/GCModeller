@@ -29,4 +29,12 @@
     <BuildType Solution="Rsharp_app_release|*" Project="Release" />
     <Platform Solution="Debug|x64" Project="x64" />
   </Project>
+  <Project Path="ProteinStructurePredictor/ProteinStructurePredictor.vbproj">
+    <Platform Solution="*|x64" Project="x64" />
+  </Project>
+  <Project Path="ProteinStructurePredictor/test/ProteinStructurePredictor.Test.vbproj">
+    <BuildType Solution="nuget_release|*" Project="Release" />
+    <BuildType Solution="Rsharp_app_release|*" Project="Release" />
+    <Platform Solution="Debug|x64" Project="x64" />
+  </Project>
 </Solution>

@@ -1,0 +1,69 @@
+{
+  "captures": {
+    "workspace": "\"G:\\\\GCModeller\\\\src\\\\GCModeller\\\\data\\\\MoleculeKit\\\\ProteinStructurePredictor\\\\test\\\\working\"",
+    "pdbEntry": "\"1CRN\"",
+    "nativeChainLength": "46",
+    "fastaLength": "46",
+    "nativeSequence": "\"TTCCPSIVARSNFNVCRLPGTPEAICATYTGCIIIPGATCPGDYAN\"",
+    "downloadedFastaSequence": "\"TTCCPSIVARSNFNVCRLPGTPEAICATYTGCIIIPGATCPGDYAN\"",
+    "predictedAtomCount": "225",
+    "predictedBondCount": "224",
+    "distanceRestraints": "168",
+    "finalEnergy": "53.630702925623005",
+    "energyBond": "3.9404708680166682",
+    "energyAngle": "16.757386993835162",
+    "energyRestraint": "44.822107283804854",
+    "energyRepulsion": "28.44677615356138",
+    "energyElectrostatic": "-40.33603837359506",
+    "energyCompactness": "0",
+    "saEvaluations": "1002",
+    "elapsedSeconds": "1.9184726",
+    "gpuAvailable": "true",
+    "superimposedCaRmsd": "7.655703794140989",
+    "distanceMatrixRmsd": "5.654018466781826",
+    "predictedPdb": "\"G:\\\\GCModeller\\\\src\\\\GCModeller\\\\data\\\\MoleculeKit\\\\ProteinStructurePredictor\\\\test\\\\working\\\\1CRN.predicted.pdb\"",
+    "folding completed": "\"E=53.631, RMSD=7.66 A\""
+  },
+  "failureCount": 0,
+  "records": [
+    {
+      "time": "2026-12-16T18:32:44.487",
+      "kind": "Scope",
+      "level": "debug",
+      "expression": null,
+      "message": "RCSB web api download",
+      "sourceFile": "G:\\GCModeller\\src\\GCModeller\\data\\MoleculeKit\\ProteinStructurePredictor\\test\\Program.vb",
+      "line": 38,
+      "member": "Main",
+      "threadId": 2,
+      "elapsedMs": 2218.154,
+      "succeeded": true
+    },
+    {
+      "time": "2026-12-16T18:32:46.624",
+      "kind": "Scope",
+      "level": "debug",
+      "expression": null,
+      "message": "sequence to structure folding",
+      "sourceFile": "G:\\GCModeller\\src\\GCModeller\\data\\MoleculeKit\\ProteinStructurePredictor\\test\\Program.vb",
+      "line": 74,
+      "member": "Main",
+      "threadId": 2,
+      "elapsedMs": 2068.206,
+      "succeeded": true
+    },
+    {
+      "time": "2026-12-16T18:32:46.641",
+      "kind": "Mark",
+      "level": "infom",
+      "expression": null,
+      "message": "folding completed = \"E=53.631, RMSD=7.66 A\"",
+      "sourceFile": "G:\\GCModeller\\src\\GCModeller\\data\\MoleculeKit\\ProteinStructurePredictor\\test\\Program.vb",
+      "line": 115,
+      "member": "Main",
+      "threadId": 2,
+      "elapsedMs": 0,
+      "succeeded": true
+    }
+  ]
+}

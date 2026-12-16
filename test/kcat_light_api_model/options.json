@@ -1,11 +1,16 @@
 ﻿{
   "Features": {
-    "Version": "lightkcat-v1",
-    "KmerBits": 256,
-    "FingerprintRadius": 2,
-    "FingerprintBits": 256
+    "Version": "lightkcat-v2",
+    "KmerBits": 1024,
+    "KmerSize": 3,
+    "IncludeFullDipeptide": true,
+    "FingerprintRadius": 3,
+    "FingerprintBits": 512,
+    "IncludeMaccs": true
   },
   "Rounds": 2,
   "MaxDepth": 3,
-  "Seed": 42
+  "EnsembleSize": 3,
+  "Seed": 42,
+  "DeriveActivity": true
 }

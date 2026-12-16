@@ -30,7 +30,8 @@ DebugAudit::reset();
 
 print("[STEP] 1/2 train fold-0 hold-out model");
 let fold0_report = kcat_light::kcat_light_train(
-    data_dir, fold0_model, fold = 0, rounds = rounds, max_depth = max_depth, seed = 42);
+    data_dir, fold0_model, fold = 0, rounds = rounds, max_depth = max_depth,
+    feature_profile = "rich", ensemble = 3, derive_activity = TRUE, seed = 42);
 print(fold0_report);
 write.csv(fold0_report, "G:/GCModeller/test/kcat_light_fold0_report.csv", row_names = FALSE);
 let ok_fold0 = nrow(fold0_report) == 3;
@@ -39,7 +40,8 @@ if (!ok_fold0) { stop("[FAIL] fold-0 training did not produce three target rows"
 
 print("[STEP] 2/2 train full-data deployment model");
 let full_report = kcat_light::kcat_light_train(
-    data_dir, full_model, fold = -1, rounds = rounds, max_depth = max_depth, seed = 42);
+    data_dir, full_model, fold = -1, rounds = rounds, max_depth = max_depth,
+    feature_profile = "rich", ensemble = 3, derive_activity = TRUE, seed = 42);
 print(full_report);
 write.csv(full_report, "G:/GCModeller/test/kcat_light_full_report.csv", row_names = FALSE);
 let ok_full = nrow(full_report) == 3;
