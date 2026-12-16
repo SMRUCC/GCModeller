@@ -1,4 +1,6 @@
 ﻿Imports Microsoft.VisualBasic.Math.LinearAlgebra.Matrix
+Imports SMRUCC.genomics.Analysis.CataPro.Data
+Imports SMRUCC.genomics.Analysis.CataPro.Features
 
 ''' <summary>
 ''' A batch of 1959-dimensional CataPro feature vectors computed from enzyme sequence and substrate SMILES pairs.
@@ -46,4 +48,48 @@ Public Class CataProFeatureSet
         Return New NumericMatrix(Values)
     End Function
 
+    Public Shared Function BuildFeatures(t5 As CataProT5Model, sequences As String(), smiles As String(), ids As String(), ByRef errorMessage As String) As CataProFeatureSet
+        If t5 Is Nothing Then
+            errorMessage = "the T5 handle is nothing!"
+            Return Nothing
+        End If
+        If sequences Is Nothing OrElse sequences.Length = 0 Then
+            errorMessage = "the sequence vector is empty!"
+            Return Nothing
+        End If
+        If smiles Is Nothing OrElse smiles.Length <> sequences.Length Then
+            errorMessage = "the SMILES vector length must equal the sequence vector length!"
+            Return Nothing
+        End If
+
+        Dim n As Integer = sequences.Length
+
+        If ids Is Nothing OrElse ids.Length <> n Then
+            ids = Enumerable.Range(1, n).Select(Function(i) "sample" & i).ToArray()
+        End If
+
+        Try
+            Dim samples As New List(Of CataProSample)
+
+            For i As Integer = 0 To n - 1
+                samples.Add(New CataProSample With {
+                    .UniProtID = ids(i),
+                    .EnzymeType = "wild",
+                    .Sequence = sequences(i),
+                    .Smiles = smiles(i)
+                })
+            Next
+
+            Dim builder As New FeatureBuilder(t5.Prot, t5.Molt)
+
+            Return New CataProFeatureSet With {
+                .Ids = ids,
+                .Smiles = smiles,
+                .Values = builder.Build(samples)
+            }
+        Catch ex As Exception
+            errorMessage = $"failed to compute the CataPro features: {ex.Message}"
+            Return Nothing
+        End Try
+    End Function
 End Class

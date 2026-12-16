@@ -1,12 +1,13 @@
 Imports System.IO
+Imports System.Runtime.CompilerServices
 Imports Microsoft.VisualBasic.CommandLine.Reflection
 Imports Microsoft.VisualBasic.Scripting.MetaData
 Imports SMRUCC.genomics.Analysis.CataPro
-Imports SMRUCC.genomics.Analysis.CataPro.Features
+Imports SMRUCC.genomics.Analysis.CataPro.Models.Official
 Imports SMRUCC.Rsharp.Runtime
 Imports SMRUCC.Rsharp.Runtime.Internal.Object
 Imports SMRUCC.Rsharp.Runtime.Interop
-Imports CataProData = SMRUCC.genomics.Analysis.CataPro.Data
+Imports SMRUCC.Rsharp.Runtime.Vectorization
 Imports CataProModels = SMRUCC.genomics.Analysis.CataPro.Models
 Imports CataProOfficial = SMRUCC.genomics.Analysis.CataPro.Models.Official
 Imports RInternal = SMRUCC.Rsharp.Runtime.Internal
@@ -89,7 +90,7 @@ Public Module catapro_tools
         If t5 Is Nothing Then Return RInternal.debug.stop("the T5 handle is nothing!", env)
 
         Dim errorMessage As String = Nothing
-        Dim features = buildFeatures(t5, sequences, smiles, ids, errorMessage)
+        Dim features = CataProFeatureSet.BuildFeatures(t5, sequences, smiles, ids, errorMessage)
 
         If features Is Nothing Then Return RInternal.debug.stop(errorMessage, env)
 
@@ -176,28 +177,34 @@ Public Module catapro_tools
     ''' <param name="t5">The T5 encoder handle used for feature extraction.</param>
     ''' <param name="sequences">Enzyme amino acid sequences.</param>
     ''' <param name="smiles">Substrate SMILES strings aligned with <paramref name="sequences"/>.</param>
-    ''' <param name="models">Directory containing the official CataPro 10-fold model files.</param>
+    ''' <param name="model">Directory containing the official CataPro 10-fold model files.</param>
     ''' <param name="ids">Optional sample identifiers; defaults to <c>sample1</c> ... <c>sampleN</c> when omitted or mismatched in length.</param>
     ''' <param name="env">Optional R# runtime environment used for reporting errors.</param>
     ''' <returns>A data.frame with columns <c>fasta_id</c>, <c>smiles</c>, <c>kcat</c>, <c>Km</c>, and <c>kcat_over_Km</c> holding the predicted log kinetic values, or an R# error object on failure.</returns>
     <ExportAPI("catapro_predict")>
     <RApiReturn(GetType(dataframe))>
     Public Function cataproPredict(t5 As CataProT5Model, sequences As String(), smiles As String(),
-                                   models As String,
+                                   model As Object,
                                    Optional ids As String() = Nothing,
                                    Optional env As Environment = Nothing) As Object
         If t5 Is Nothing Then Return RInternal.debug.stop("the T5 handle is nothing!", env)
 
         Dim errorMessage As String = Nothing
-        Dim features = buildFeatures(t5, sequences, smiles, ids, errorMessage)
+        Dim features As CataProFeatureSet = CataProFeatureSet.BuildFeatures(t5, sequences, smiles, ids, errorMessage)
+        Dim official As OfficialModelSet
 
         If features Is Nothing Then Return RInternal.debug.stop(errorMessage, env)
 
-        Try
-            Dim official = CataProOfficial.OfficialModelSet.Load(models)
-            Dim prediction = predictOfficial(official, features)
+        If TypeOf model Is String Then
+            official = CataProOfficial.OfficialModelSet.Load(CLRVector.asScalarCharacter(model))
+        ElseIf TypeOf model Is OfficialModelSet Then
+            official = DirectCast(model, OfficialModelSet)
+        Else
+            Return RInternal.debug.stop("the given model value is not valid, should be a model directory or model object!", env)
+        End If
 
-            Return predictionTable(prediction)
+        Try
+            Return official.cataproPredictOfficial(features, env)
         Catch ex As Exception
             Return RInternal.debug.stop($"failed to predict the kinetic parameters: {ex.Message}", env)
         End Try
@@ -212,9 +219,8 @@ Public Module catapro_tools
     ''' <returns>A data.frame with columns <c>fasta_id</c>, <c>smiles</c>, <c>kcat</c>, <c>Km</c>, and <c>kcat_over_Km</c>, or an R# error object when an argument is Nothing or inference fails.</returns>
     <ExportAPI("catapro_predict_official")>
     <RApiReturn(GetType(dataframe))>
-    Public Function cataproPredictOfficial(official As CataProOfficial.OfficialModelSet,
-                                          features As CataProFeatureSet,
-                                          Optional env As Environment = Nothing) As Object
+    <Extension>
+    Public Function cataproPredictOfficial(official As OfficialModelSet, features As CataProFeatureSet, Optional env As Environment = Nothing) As Object
         If official Is Nothing Then Return RInternal.debug.stop("the official model is nothing!", env)
         If features Is Nothing Then Return RInternal.debug.stop("the feature set is nothing!", env)
 
@@ -230,9 +236,7 @@ Public Module catapro_tools
     ''' <returns>A data.frame with columns <c>fasta_id</c>, <c>smiles</c>, <c>kcat</c>, <c>Km</c>, and <c>kcat_over_Km</c>, or an R# error object when an argument is Nothing.</returns>
     <ExportAPI("catapro_predict_trained")>
     <RApiReturn(GetType(dataframe))>
-    Public Function cataproPredictTrained(trained As CataProTrainedModels,
-                                          features As CataProFeatureSet,
-                                          Optional env As Environment = Nothing) As Object
+    Public Function cataproPredictTrained(trained As CataProTrainedModels, features As CataProFeatureSet, Optional env As Environment = Nothing) As Object
         If trained Is Nothing Then Return RInternal.debug.stop("the trained model is nothing!", env)
         If features Is Nothing Then Return RInternal.debug.stop("the feature set is nothing!", env)
 
@@ -381,7 +385,7 @@ Public Module catapro_tools
                                       Optional seed As Integer = 42,
                                       Optional env As Environment = Nothing) As Object
         Dim errorMessage As String = Nothing
-        Dim features = buildFeatures(t5, sequences, smiles, ids, errorMessage)
+        Dim features As CataProFeatureSet = CataProFeatureSet.BuildFeatures(t5, sequences, smiles, ids, errorMessage)
 
         If features Is Nothing Then Return RInternal.debug.stop(errorMessage, env)
 
@@ -453,54 +457,7 @@ Public Module catapro_tools
         End Try
     End Function
 
-    Private Function buildFeatures(t5 As CataProT5Model, sequences As String(), smiles As String(),
-                                   ids As String(), ByRef errorMessage As String) As CataProFeatureSet
-        If t5 Is Nothing Then
-            errorMessage = "the T5 handle is nothing!"
-            Return Nothing
-        End If
-        If sequences Is Nothing OrElse sequences.Length = 0 Then
-            errorMessage = "the sequence vector is empty!"
-            Return Nothing
-        End If
-        If smiles Is Nothing OrElse smiles.Length <> sequences.Length Then
-            errorMessage = "the SMILES vector length must equal the sequence vector length!"
-            Return Nothing
-        End If
-
-        Dim n As Integer = sequences.Length
-
-        If ids Is Nothing OrElse ids.Length <> n Then
-            ids = Enumerable.Range(1, n).Select(Function(i) "sample" & i).ToArray()
-        End If
-
-        Try
-            Dim samples As New List(Of CataProData.CataProSample)
-
-            For i As Integer = 0 To n - 1
-                samples.Add(New CataProData.CataProSample With {
-                    .UniProtID = ids(i),
-                    .EnzymeType = "wild",
-                    .Sequence = sequences(i),
-                    .Smiles = smiles(i)
-                })
-            Next
-
-            Dim builder As New FeatureBuilder(t5.Prot, t5.Molt)
-
-            Return New CataProFeatureSet With {
-                .Ids = ids,
-                .Smiles = smiles,
-                .Values = builder.Build(samples)
-            }
-        Catch ex As Exception
-            errorMessage = $"failed to compute the CataPro features: {ex.Message}"
-            Return Nothing
-        End Try
-    End Function
-
-    Private Function predictOfficial(official As CataProOfficial.OfficialModelSet,
-                                     features As CataProFeatureSet) As CataProPredictionSet
+    Private Function predictOfficial(official As OfficialModelSet, features As CataProFeatureSet) As CataProPredictionSet
         Dim kcat(features.Rows - 1) As Double
         Dim km(features.Rows - 1) As Double
         Dim activity(features.Rows - 1) As Double
