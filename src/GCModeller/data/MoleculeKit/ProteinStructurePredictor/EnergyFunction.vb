@@ -24,6 +24,7 @@ Namespace ProteinStructure
         Private ReadOnly restraints As DistanceRestraint()
         Private ReadOnly residues As Integer
         Private ReadOnly charges As Double()
+        Private ReadOnly trRosetta As TrRosettaDistancePotential
 
         Public Property BondWeight As Double = 20.0
         Public Property AngleWeight As Double = 6.0
@@ -34,7 +35,8 @@ Namespace ProteinStructure
 
         ''' <summary>
         ''' Index of the energy terms in the breakdown array:
-        ''' 0 bond, 1 angle, 2 restraints, 3 repulsion, 4 electrostatics, 5 compactness.
+        ''' 0 bond, 1 angle, 2 restraints, 3 repulsion, 4 electrostatics,
+        ''' 5 compactness, 6 trRosetta spline distance potential.
         ''' </summary>
         Public Const BondTerm As Integer = 0
         Public Const AngleTerm As Integer = 1
@@ -42,13 +44,16 @@ Namespace ProteinStructure
         Public Const RepulsionTerm As Integer = 3
         Public Const ElectrostaticTerm As Integer = 4
         Public Const CompactnessTerm As Integer = 5
+        Public Const TrRosettaTerm As Integer = 6
 
-        Public Sub New(sequence As ProteinSequence, restraints As DistanceRestraint())
+        Public Sub New(sequence As ProteinSequence, restraints As DistanceRestraint(),
+                       Optional trRosettaPotential As TrRosettaDistancePotential = Nothing)
             If sequence Is Nothing Then Throw New ArgumentNullException(NameOf(sequence))
             If restraints Is Nothing Then Throw New ArgumentNullException(NameOf(restraints))
 
             Me.sequence = sequence
             Me.restraints = restraints
+            Me.trRosetta = trRosettaPotential
             Me.residues = sequence.Length
             Me.TargetRadiusOfGyration = 2.0 * std.Pow(residues, 1.0 / 3.0) + 2.0
 
@@ -75,7 +80,7 @@ Namespace ProteinStructure
         End Function
 
         Public Function Breakdown(coordinates As Double()) As Double()
-            Dim parts(5) As Double
+            Dim parts(6) As Double
 
             Call EvaluateCore(coordinates, Nothing, parts)
 
@@ -328,6 +333,15 @@ Namespace ProteinStructure
                         gradient(i * 3 + 2) += f * (coordinates(i * 3 + 2) - cz)
                     Next
                 End If
+            End If
+
+            ' ---------------- trRosetta spline distance constraints ----------------
+            If trRosetta IsNot Nothing Then
+                Dim trRosettaEnergy As Double = trRosetta.Evaluate(coordinates, gradient)
+
+                total += trRosettaEnergy
+
+                If parts IsNot Nothing Then parts(TrRosettaTerm) = trRosettaEnergy
             End If
 
             Return total

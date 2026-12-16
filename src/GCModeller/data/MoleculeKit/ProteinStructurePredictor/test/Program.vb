@@ -63,11 +63,30 @@ Namespace ProteinStructurePredictor.Test
                 Call DebugAudit.Test(fastaSequence = nativeSequence,
                     "FASTA sequence agrees with the ATOM records of chain A")
 
+                Dim probe(Distogram.DistanceBins - 1) As Double
+
+                For k As Integer = 0 To Distogram.DistanceBins - 1
+                    probe(k) = Math.Cos(k * 0.3)
+                Next
+
+                Dim spline As New SplinePotential(probe)
+                Dim knotEnergy As Double = 0.0
+                Dim knotSlope As Double = 0.0
+
+                Call spline.Evaluate(Distogram.BinCenter(10), knotEnergy, knotSlope)
+                Call Capture("splineKnotError", Math.Abs(knotEnergy - probe(10)))
+                Call DebugAudit.Test(Math.Abs(knotEnergy - probe(10)) < 0.000001,
+                    "cubic spline reproduces the discrete score at a bin centre")
+
                 Dim options As New FoldingOptions With {
                     .SaIterations = 500,
-                    .Restarts = 2,
+                    .Restarts = 1,
                     .LbfgsIterations = 300,
-                    .RandomSeed = 42
+                    .RandomSeed = 42,
+                    .UseTrRosetta = True,
+                    .TrRosettaWeight = 5.0,
+                    .TrRosettaCutoffs = New Double() {0.05, 0.25},
+                    .TrRosettaStages = New Integer() {1, 2, 3}
                 }
                 Dim model As FoldingResult
 
@@ -90,6 +109,13 @@ Namespace ProteinStructurePredictor.Test
                 Call Capture("energyRepulsion", model.Breakdown(EnergyFunction.RepulsionTerm))
                 Call Capture("energyElectrostatic", model.Breakdown(EnergyFunction.ElectrostaticTerm))
                 Call Capture("energyCompactness", model.Breakdown(EnergyFunction.CompactnessTerm))
+                Call Capture("energyTrRosetta", model.Breakdown(EnergyFunction.TrRosettaTerm))
+                Call Capture("distogramChannels", Distogram.Channels)
+                Call Capture("distogramLength", model.Distogram.Length)
+                Call Capture("trRosettaCutoff", model.ProbabilityCutoff)
+                Call Capture("trRosettaStage", model.Stage)
+                Call Capture("trRosettaConstraints", model.TrRosettaConstraints)
+                Call Capture("trRosettaEnergy", model.TrRosettaEnergy)
                 Call Capture("saEvaluations", model.SaEvaluations)
                 Call Capture("elapsedSeconds", model.ElapsedSeconds)
                 Call Capture("gpuAvailable", model.GpuAvailable)
@@ -111,8 +137,15 @@ Namespace ProteinStructurePredictor.Test
                     "Kabsch superposition RMSD is a finite number")
                 Call DebugAudit.Test(Double.IsFinite(distanceRmsd),
                     "distance matrix RMSD is a finite number")
+                Call DebugAudit.Test(model.Distogram IsNot Nothing AndAlso model.Distogram.Length = nativeCa.Length \ 3,
+                    "trRosetta distogram dimensions match the target sequence")
+                Call DebugAudit.Test(model.TrRosettaConstraints > 0,
+                    "trRosetta spline constraints were generated above the probability cutoff")
+                Call DebugAudit.Test(Double.IsFinite(model.TrRosettaEnergy),
+                    "trRosetta spline energy is a finite number")
 
-                Call DebugAudit.Mark("folding completed", $"E={model.Energy:F3}, RMSD={rmsd:F2} A")
+                Call DebugAudit.Mark("folding completed",
+                    $"E={model.Energy:F3}, trRosetta={model.TrRosettaConstraints} pairs, cutoff={model.ProbabilityCutoff:F2}, stage={model.Stage}, RMSD={rmsd:F2} A")
             Catch ex As Exception
                 Call Capture("exception", ex.ToString())
                 Call DebugAudit.Test(False, "end to end folding failed: " & ex.Message)
