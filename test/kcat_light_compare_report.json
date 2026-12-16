@@ -1,0 +1,49 @@
+﻿{
+  "captures": {
+    "compare.kcat": "32",
+    "compare.km": "32",
+    "compare.activity": "32"
+  },
+  "failureCount": 0,
+  "records": [
+    {
+      "time": "2026-12-16T11:47:31.887",
+      "kind": "Mark",
+      "level": "infom",
+      "expression": null,
+      "message": "compare.kcat = 32",
+      "sourceFile": "G:\\GCModeller\\src\\R-sharp\\studio\\Rsharp_kit\\devkit\\debugAudit.vb",
+      "line": 405,
+      "member": "mark",
+      "threadId": 4,
+      "elapsedMs": 0,
+      "succeeded": true
+    },
+    {
+      "time": "2026-12-16T11:52:08.221",
+      "kind": "Mark",
+      "level": "infom",
+      "expression": null,
+      "message": "compare.km = 32",
+      "sourceFile": "G:\\GCModeller\\src\\R-sharp\\studio\\Rsharp_kit\\devkit\\debugAudit.vb",
+      "line": 405,
+      "member": "mark",
+      "threadId": 4,
+      "elapsedMs": 0,
+      "succeeded": true
+    },
+    {
+      "time": "2026-12-16T11:54:53.142",
+      "kind": "Mark",
+      "level": "infom",
+      "expression": null,
+      "message": "compare.activity = 32",
+      "sourceFile": "G:\\GCModeller\\src\\R-sharp\\studio\\Rsharp_kit\\devkit\\debugAudit.vb",
+      "line": 405,
+      "member": "mark",
+      "threadId": 4,
+      "elapsedMs": 0,
+      "succeeded": true
+    }
+  ]
+}

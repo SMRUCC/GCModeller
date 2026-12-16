@@ -1,0 +1,45 @@
+{
+  "formatVersion": "1.0",
+  "producer": "sciBASIC#/Microsoft.VisualBasic.MachineLearning.Bootstrapping",
+  "created": "2026-12-16T03:31:19.2195993Z",
+  "kind": "regressor",
+  "modelType": "voting",
+  "algorithm": "",
+  "featureWidth": 616,
+  "classes": null,
+  "parameters": {},
+  "scalars": {},
+  "integers": {
+    "modelCount": 1
+  },
+  "vectors": {
+    "weights": [
+      1
+    ]
+  },
+  "integerVectors": {},
+  "texts": {},
+  "data": {},
+  "children": [
+    {
+      "formatVersion": "1.0",
+      "producer": "sciBASIC#/Microsoft.VisualBasic.MachineLearning.Bootstrapping",
+      "created": "2026-12-16T03:31:19.2208031Z",
+      "kind": "regressor",
+      "modelType": "base",
+      "algorithm": "xgboost",
+      "featureWidth": 616,
+      "classes": null,
+      "parameters": {},
+      "scalars": {},
+      "integers": {},
+      "vectors": {},
+      "integerVectors": {},
+      "texts": {},
+      "data": {
+        "booster": "base/0/booster.csv"
+      },
+      "children": []
+    }
+  ]
+}

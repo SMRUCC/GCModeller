@@ -1,0 +1,21 @@
+﻿{
+  "Target": "activity",
+  "TrainCount": 25830,
+  "TestCount": 0,
+  "Train": {
+    "Count": 25830,
+    "Rmse": 1.3715870662719951,
+    "Mae": 1.0787318381884792,
+    "R2": 0.4038437518173753,
+    "Pearson": 0.6549770714801181,
+    "Spearman": 0.6195222015042033
+  },
+  "Test": {
+    "Count": 0,
+    "Rmse": 0,
+    "Mae": 0,
+    "R2": 0,
+    "Pearson": 0,
+    "Spearman": 0
+  }
+}

@@ -1,4 +1,5 @@
 Imports System.IO
+Imports System.Linq
 Imports Microsoft.VisualBasic.MachineLearning.PyTorch.PT
 
 Namespace Models.Official
@@ -108,6 +109,22 @@ Namespace Models.Official
         ''' <param name="features">The 1959-dimensional feature vector to evaluate.</param>
         ''' <returns>An <see cref="OfficialPrediction"/> containing the averaged log10 kinetic predictions.</returns>
         ''' <exception cref="InvalidOperationException">Thrown when no fold models are loaded.</exception>
+        Public Function PredictFold(features As Double(), fold As Integer) As OfficialPrediction
+            If Folds.Count = 0 Then Throw New InvalidOperationException("模型集合为空")
+
+            Dim selected As Fold = Folds.FirstOrDefault(Function(f) f.Index = fold)
+
+            If selected Is Nothing Then
+                Throw New ArgumentOutOfRangeException(NameOf(fold), $"找不到 fold {fold} 的官方 CataPro 子模型")
+            End If
+
+            Return New OfficialPrediction With {
+                .LogKcat = selected.Kcat.Predict(features),
+                .LogKm = selected.Km.Predict(features),
+                .LogActivity = selected.Activity.Predict(features)
+            }
+        End Function
+
         Public Function Predict(features As Double()) As OfficialPrediction
             If Folds.Count = 0 Then Throw New InvalidOperationException("模型集合为空")
 

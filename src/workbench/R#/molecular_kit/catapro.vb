@@ -211,12 +211,30 @@ Public Module catapro_tools
     End Function
 
     ''' <summary>
+    ''' Runs inference with a single fold-specific official CataPro sub-model.
+    ''' </summary>
+    ''' <param name="official">The official model set returned by <c>catapro_official_load</c>.</param>
+    ''' <param name="features">The CataPro feature set.</param>
+    ''' <param name="fold">Zero-based fold index; only the corresponding fold sub-model is used.</param>
+    ''' <param name="env">Optional R# runtime environment.</param>
+    ''' <returns>A data.frame with columns <c>fasta_id</c>, <c>smiles</c>, <c>kcat</c>, <c>Km</c>, and <c>kcat_over_Km</c>.</returns>
+    <ExportAPI("catapro_predict_official_fold")>
+    <RApiReturn(GetType(dataframe))>
+    Public Function cataproPredictOfficialFold(official As OfficialModelSet, features As CataProFeatureSet,
+                                              fold As Integer, Optional env As Environment = Nothing) As Object
+        If official Is Nothing Then Return RInternal.debug.stop("the official model is nothing!", env)
+        If features Is Nothing Then Return RInternal.debug.stop("the feature set is nothing!", env)
+
+        Try
+            Return predictionTable(predictOfficialFold(official, features, fold))
+        Catch ex As Exception
+            Return RInternal.debug.stop($"failed to predict with official fold {fold}: {ex.Message}", env)
+        End Try
+    End Function
+
+    ''' <summary>
     ''' Runs inference on a precomputed feature set using an already loaded official CataPro model set.
     ''' </summary>
-    ''' <param name="official">The official CataPro model set returned by <c>catapro_official_load</c>.</param>
-    ''' <param name="features">The feature set to predict on.</param>
-    ''' <param name="env">Optional R# runtime environment used for reporting errors.</param>
-    ''' <returns>A data.frame with columns <c>fasta_id</c>, <c>smiles</c>, <c>kcat</c>, <c>Km</c>, and <c>kcat_over_Km</c>, or an R# error object when an argument is Nothing or inference fails.</returns>
     <ExportAPI("catapro_predict_official")>
     <RApiReturn(GetType(dataframe))>
     <Extension>
@@ -455,6 +473,34 @@ Public Module catapro_tools
         Catch ex As Exception
             Return RInternal.debug.stop($"failed to save the trained models: {ex.Message}", env)
         End Try
+    End Function
+
+    Private Function predictOfficialFold(official As OfficialModelSet, features As CataProFeatureSet,
+                                         fold As Integer) As CataProPredictionSet
+        Dim kcat(features.Rows - 1) As Double
+        Dim km(features.Rows - 1) As Double
+        Dim activity(features.Rows - 1) As Double
+        Dim values(features.Dimension - 1) As Double
+
+        For i As Integer = 0 To features.Rows - 1
+            For j As Integer = 0 To features.Dimension - 1
+                values(j) = features.Values(i, j)
+            Next
+
+            Dim prediction = official.PredictFold(values, fold)
+
+            kcat(i) = prediction.LogKcat
+            km(i) = prediction.LogKm
+            activity(i) = prediction.LogActivity
+        Next
+
+        Return New CataProPredictionSet With {
+            .Ids = features.Ids,
+            .Smiles = features.Smiles,
+            .Kcat = kcat,
+            .Km = km,
+            .Activity = activity
+        }
     End Function
 
     Private Function predictOfficial(official As OfficialModelSet, features As CataProFeatureSet) As CataProPredictionSet

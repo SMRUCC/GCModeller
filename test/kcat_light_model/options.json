@@ -1,0 +1,11 @@
+﻿{
+  "Features": {
+    "Version": "lightkcat-v1",
+    "KmerBits": 256,
+    "FingerprintRadius": 2,
+    "FingerprintBits": 256
+  },
+  "Rounds": 80,
+  "MaxDepth": 4,
+  "Seed": 42
+}

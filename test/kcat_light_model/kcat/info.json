@@ -1,0 +1,21 @@
+﻿{
+  "Target": "kcat",
+  "TrainCount": 27657,
+  "TestCount": 0,
+  "Train": {
+    "Count": 27657,
+    "Rmse": 1.1185098928462678,
+    "Mae": 0.8552140333501712,
+    "R2": 0.4641047045343972,
+    "Pearson": 0.6978660552912667,
+    "Spearman": 0.6679186524882873
+  },
+  "Test": {
+    "Count": 0,
+    "Rmse": 0,
+    "Mae": 0,
+    "R2": 0,
+    "Pearson": 0,
+    "Spearman": 0
+  }
+}
