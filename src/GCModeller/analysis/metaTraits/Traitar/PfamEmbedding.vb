@@ -26,9 +26,7 @@ Imports Microsoft.VisualBasic.Data.Framework
 Imports Microsoft.VisualBasic.FileIO
 Imports Microsoft.VisualBasic.Linq
 Imports Microsoft.VisualBasic.MachineLearning.SVM
-Imports Microsoft.VisualBasic.MachineLearning.XGBoost.tree
 Imports Microsoft.VisualBasic.Serialization.JSON
-Imports SMRUCC.genomics.Assembly.NCBI.COG.COGs
 Imports SMRUCC.genomics.ProteinModel
 
 Namespace Traitar
@@ -41,12 +39,12 @@ Namespace Traitar
         ''' 默认：以该基因组内的最大出现次数做归一化，
         ''' ``value = count / maxCount``，取值区间 [0,1]
         ''' </summary>
-        NormalizedCount = 0
+        <EnumNames("normalized")> NormalizedCount = 0
         ''' <summary>
         ''' 对照实验用：仅使用存在/缺失信息，
         ''' ``value = If(count > 0, 1.0, 0.0)``
         ''' </summary>
-        Binary = 1
+        <EnumNames("binary", "onehot", "one-hot", "0/1")> Binary = 1
     End Enum
 
     ''' <summary>
@@ -190,15 +188,17 @@ Namespace Traitar
         ''' <param name="minGenomes">词表剪枝阈值，默认为 1（不剪枝）</param>
         ''' <param name="encoding">编码方式</param>
         Public Shared Function BuildVocabularyFromCounts(counts As ProfileMatrix, Optional minGenomes As Integer = 1, Optional encoding As PfamEncoding = PfamEncoding.NormalizedCount) As PfamEmbedding
+            ' 文档频率：某一个 PF 在多少个基因组之中出现过
+            Dim df As New Dictionary(Of String, Integer)
+
             If minGenomes < 1 Then
                 minGenomes = 1
             End If
 
-            ' 文档频率：某一个 PF 在多少个基因组之中出现过
-            Dim df As New Dictionary(Of String, Integer)
-
             If counts IsNot Nothing Then
-                For Each genomeName As String In counts.names
+                Call "make pfam hits embedding...".info
+
+                For Each genomeName As String In TqdmWrapper.Wrap(counts.names.ToArray)
                     Dim genome As Dictionary(Of String, Integer) = counts(genomeName)
 
                     If genome Is Nothing Then
@@ -279,8 +279,10 @@ Namespace Traitar
             Dim degree As Integer = If(threads > 0, Math.Min(threads, Environment.ProcessorCount), Environment.ProcessorCount)
             Dim parsed As ConcurrentDictionary(Of String, Dictionary(Of String, Integer))
 
-            If genomes Is Nothing Then
+            If genomes.IsNullOrEmpty Then
                 Return result
+            Else
+                Call $"there are {genomes.Count} genome was resolved!".debug
             End If
 
             If perSpecies > 0 AndAlso genomes.Count > perSpecies Then
@@ -295,6 +297,8 @@ Namespace Traitar
                 Next
 
                 genomes = sampled
+
+                Call $"{genomes.Count} genomes was sampled from the raw source input.".info
             End If
 
             If maxGenomes > 0 AndAlso genomes.Count > maxGenomes Then
@@ -630,20 +634,21 @@ Namespace Traitar
         ''' <param name="perSpecies">每个物种保留的样本数，小于等于 0 表示不抽样</param>
         ''' <param name="seed">随机种子</param>
         ''' <returns>被选中的名字集合</returns>
-        Public Shared Function SamplePerSpecies(names As IEnumerable(Of String),
-                                                perSpecies As Integer,
-                                                Optional seed As Integer = 1234) As HashSet(Of String)
-
+        Public Shared Function SamplePerSpecies(names As IEnumerable(Of String), perSpecies As Integer, Optional seed As Integer = 1234) As HashSet(Of String)
             Dim selected As New HashSet(Of String)(StringComparer.Ordinal)
 
             If names Is Nothing OrElse perSpecies <= 0 Then
                 Return selected
+            Else
+                Call "make genomes sampling...".info
             End If
 
             ' 先按物种分桶，桶内按名字排序：保证结果与输入顺序无关
             Dim groups As New Dictionary(Of String, List(Of String))(StringComparer.Ordinal)
 
-            For Each name As String In names
+            Call "make species buckets".debug
+
+            For Each name As String In TqdmWrapper.Wrap(names.ToArray)
                 Dim key As String = SpeciesKey(name)
 
                 If key.Length = 0 Then
@@ -661,13 +666,16 @@ Namespace Traitar
             Next
 
             Dim species As String() = groups.Keys.ToArray
+            Dim bar As ProgressBar = Nothing
 
             Call Array.Sort(species, StringComparer.Ordinal)
+            Call $"parsed {species.Length} species data".debug
 
-            For i As Integer = 0 To species.Length - 1
+            For Each i As Integer In TqdmWrapper.Range(0, species.Length, bar:=bar)
                 Dim bucket As List(Of String) = groups(species(i))
 
                 Call bucket.Sort(StringComparer.Ordinal)
+                Call bar.SetLabel(species(i))
 
                 If bucket.Count <= perSpecies Then
                     For Each name As String In bucket

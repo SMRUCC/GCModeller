@@ -190,6 +190,7 @@ Module metaTraitsTool
         Dim list As New List(Of TraitAnnotation)
 
         For Each path As String In CLRVector.asCharacter(file)
+            Call $"load trait annotation data from {path}({StringFormats.Lanudry(path.FileLength)})".debug
             Call list.AddRange(TraitAnnotation.ParseTable(path))
         Next
 
@@ -252,11 +253,11 @@ Module metaTraitsTool
     <RApiReturn(GetType(PfamEmbedding))>
     Public Function pfam_embedding(pfams As ProfileMatrix,
                                    Optional minGenomes As Integer = 1,
-                                   Optional encoding As String = "normalized",
+                                   Optional encoding As PfamEncoding = PfamEncoding.NormalizedCount,
                                    Optional threads As Integer = 0,
                                    Optional env As Environment = Nothing) As Object
 
-        Return TraitProblemBuilder.CreateEmbedding(pfams, minGenomes, getEncoding(encoding))
+        Return TraitProblemBuilder.CreateEmbedding(pfams, minGenomes, encoding)
     End Function
 
     ''' <summary>
@@ -897,19 +898,6 @@ Module metaTraitsTool
     ' ------------------------------------------------------------
     ' 参数与数据转换工具
     ' ------------------------------------------------------------
-
-    Private Function getEncoding(name As String) As PfamEncoding
-        If name Is Nothing Then
-            Return PfamEncoding.NormalizedCount
-        End If
-
-        Select Case name.ToLower
-            Case "binary", "onehot", "one-hot", "0/1"
-                Return PfamEncoding.Binary
-            Case Else
-                Return PfamEncoding.NormalizedCount
-        End Select
-    End Function
 
     Private Function getTuneMode(name As String) As TuneMode
         If name Is Nothing Then
