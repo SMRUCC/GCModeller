@@ -12,8 +12,7 @@
 ' 样本数少于 MinHoldOutSamples 时一律退回交叉验证。
 ' ============================================================================
 
-Imports System
-Imports System.Linq
+Imports Microsoft.VisualBasic.ComponentModel.DataSourceModel
 Imports Microsoft.VisualBasic.MachineLearning.Bootstrapping.Ensemble
 Imports EnsembleCV = Microsoft.VisualBasic.MachineLearning.Bootstrapping.Ensemble.CrossValidation
 
@@ -38,12 +37,12 @@ Namespace Traitar.Modules
         ''' 单次 80/20 留出法（默认）：每个基学习器只训练一次，
         ''' 在留出的 20% 样本上打分。总训练量从 <c>M×F</c> 降到 <c>M</c>。
         ''' </summary>
-        HoldOut = 0
+        <EnumNames("hold-out")> HoldOut = 0
 
         ''' <summary>
         ''' K 折交叉验证：每个基学习器训练 <c>F</c> 次，指标更稳但耗时是留出法的 F 倍。
         ''' </summary>
-        CrossValidation = 1
+        <EnumNames("cv", "crossvalidation", "cross-validation", "kfold", "k-fold")> CrossValidation = 1
 
     End Enum
 

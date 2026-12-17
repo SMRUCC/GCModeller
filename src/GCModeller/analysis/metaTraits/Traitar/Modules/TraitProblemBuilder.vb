@@ -11,6 +11,7 @@
 ' 独立的 Problem 用于训练该表型所对应的 SVM 模型实例。
 ' ============================================================================
 
+Imports Microsoft.VisualBasic.ApplicationServices.Terminal.ProgressBar.Tqdm
 Imports Microsoft.VisualBasic.ComponentModel.DataSourceModel
 Imports Microsoft.VisualBasic.MachineLearning.SVM.StorageProcedure
 Imports SMRUCC.genomics.ProteinModel
@@ -173,6 +174,8 @@ Namespace Traitar.Modules
                 traitTypes(trait.trait_name) = trait.GetDataType()
             Next
 
+            Call "make trait annotation labeling".debug
+
             ' 注意：这里不再要求「该物种在 genomes 之中存在同名行」。
             ' 菌株级样本的行名是「物种名 + 菌株编号」，需要在装配样本行的时候
             ' 用前缀匹配把它归属到物种上（见 resolveTaxonKey）。
@@ -213,7 +216,9 @@ Namespace Traitar.Modules
             ' 前缀匹配的搜索上界：标注键的最大长度（避免对每一行都从全长开始试）
             Dim maxTaxonKey As Integer = If(labels.Count = 0, 0, labels.Keys.Max(Function(k) k.Length))
 
-            For Each genome As KeyValuePair(Of String, String) In genomes
+            Call "make support vectors".debug
+
+            For Each genome As KeyValuePair(Of String, String) In TqdmWrapper.Wrap(genomes)
                 Dim taxonKey As String = resolveTaxonKey(labels, genome.Key, maxTaxonKey)
 
                 If taxonKey Is Nothing Then
