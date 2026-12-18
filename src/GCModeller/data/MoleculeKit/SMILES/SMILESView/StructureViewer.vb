@@ -87,7 +87,7 @@ Public Class StructureViewer
     ''' <param name="size">画布尺寸。</param>
     ''' <param name="mode">渲染模式。</param>
     ''' <param name="camera">相机；为空时自动取景。</param>
-    Public Function Render3D(size As Size, Optional mode As RenderMode = RenderMode.BallAndStick, Optional camera As Camera = Nothing) As IGraphics
+    Public Function Render3D(size As Size, Optional mode As MolRenderMode = MolRenderMode.BallAndStick, Optional camera As Camera = Nothing) As IGraphics
         Dim canvas As IGraphics = DriverLoad.CreateDefaultRasterGraphics(
             size, fill_color:=ElementColors.ParseHex(Theme.BackgroundColor, Color.White))
 
@@ -114,7 +114,7 @@ Public Class StructureViewer
     ''' <param name="mode">渲染模式。</param>
     ''' <param name="camera">相机；为空时自动取景。</param>
     Public Function SavePng3D(path As String, Optional size As Size = Nothing,
-                              Optional mode As RenderMode = RenderMode.BallAndStick,
+                              Optional mode As MolRenderMode = MolRenderMode.BallAndStick,
                               Optional camera As Camera = Nothing) As Boolean
         Return savePng(path, If(size = Nothing, New Size(720, 560), size),
             Sub(canvas) Call New Draw3D.MoleculeDraw3D(Graph, Theme).Draw(canvas, mode, camera))
@@ -138,7 +138,7 @@ Public Class StructureViewer
     ''' <param name="mode">渲染模式。</param>
     ''' <param name="camera">相机；为空时自动取景。</param>
     Public Function SaveSvg3D(path As String, Optional size As Size = Nothing,
-                              Optional mode As RenderMode = RenderMode.BallAndStick,
+                              Optional mode As MolRenderMode = MolRenderMode.BallAndStick,
                               Optional camera As Camera = Nothing) As Boolean
         Return saveSvg(path, If(size = Nothing, New Size(720, 560), size),
             Sub(canvas) Call New Draw3D.MoleculeDraw3D(Graph, Theme).Draw(canvas, mode, camera))

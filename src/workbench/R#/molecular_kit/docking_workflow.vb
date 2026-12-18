@@ -1,28 +1,26 @@
-Imports System.Diagnostics
 Imports System.Drawing
 Imports System.Globalization
 Imports System.IO
-Imports System.Linq
 Imports System.Text
 Imports System.Text.Json
 Imports System.Text.Json.Serialization
 Imports Microsoft.VisualBasic.CommandLine.Reflection
 Imports Microsoft.VisualBasic.Scripting.MetaData
-Imports SMRUCC.Rsharp.Runtime
-Imports SMRUCC.Rsharp.Runtime.Components
-Imports SMRUCC.Rsharp.Runtime.Internal.Object
-Imports SMRUCC.Rsharp.Runtime.Interop
-Imports SMRUCC.Rsharp.Runtime.Vectorization
-Imports SMRUCC.genomics.Data.RCSB.PDB.Structures
-Imports SMRUCC.genomics.MoleculeKit.ProteinStructure
+Imports SMRUCC.genomics.Analysis.DockingReporting.Reporting
+Imports SMRUCC.genomics.Analysis.DockingReporting.Visualization
+Imports SMRUCC.genomics.Analysis.DockingReporting.Workflow
 Imports SMRUCC.genomics.Molecule.SMILES
 Imports SMRUCC.genomics.Molecule.SMILES.Graph
 Imports SMRUCC.genomics.Molecule.SMILES.PDBExport
 Imports SMRUCC.genomics.Molecule.VinaDock.Core
 Imports SMRUCC.genomics.Molecule.VinaDock.Model
-Imports SMRUCC.genomics.Analysis.DockingReporting.Visualization
-Imports SMRUCC.genomics.Analysis.DockingReporting.Reporting
-Imports SMRUCC.genomics.Analysis.DockingReporting.Workflow
+Imports SMRUCC.genomics.MoleculeKit.ProteinStructure
+Imports SMRUCC.genomics.MoleculeKit.ProteinStructureView
+Imports SMRUCC.Rsharp.Runtime
+Imports SMRUCC.Rsharp.Runtime.Components
+Imports SMRUCC.Rsharp.Runtime.Internal.Object
+Imports SMRUCC.Rsharp.Runtime.Interop
+Imports SMRUCC.Rsharp.Runtime.Vectorization
 Imports RInternal = SMRUCC.Rsharp.Runtime.Internal
 
 ''' <summary>
@@ -210,14 +208,14 @@ Public Module docking_workflow_tools
     Public Function plotProteinPdb(pdb_file As String, png_file As String,
                                    Optional width As Integer = 1600, Optional height As Integer = 1200,
                                    Optional ligand_pdb As String = Nothing,
-                                   Optional mode As String = "ribbon",
+                                   Optional mode As RenderMode = RenderMode.Ribbon,
                                    Optional env As Environment = Nothing) As Object
         If String.IsNullOrWhiteSpace(pdb_file) OrElse Not File.Exists(pdb_file) Then
             Return RInternal.debug.stop($"PDB file not found: {pdb_file}", env)
         End If
 
         Try
-            Call DockingPlot.RenderProteinPdb(pdb_file, png_file, width, height, ligand_pdb, mode:=mode)
+            Call DockingPlot.RenderProteinPdb(pdb_file, png_file, width, height, ligand_pdb, renderMode:=mode)
             Return IO.Path.GetFullPath(png_file)
         Catch ex As Exception
             Return RInternal.debug.stop($"failed to plot protein PDB: {ex.Message}", env)
@@ -230,13 +228,13 @@ Public Module docking_workflow_tools
                                 Optional ligand_pdb As String = Nothing,
                                 Optional rank As Integer = 1,
                                 Optional width As Integer = 1600, Optional height As Integer = 1200,
-                                Optional mode As String = "ribbon",
+                                Optional mode As RenderMode = RenderMode.Ribbon,
                                 Optional env As Environment = Nothing) As Object
         Try
             Dim ligand As Object = loadLigand(ligand_pdb, env)
             If TypeOf ligand Is Message Then Return ligand
             Call DockingPlot.RenderComplexOverview(receptor_pdb, result, DirectCast(ligand, VinaMolecule),
-                                                   png_file, rank, width, height, "Receptor-Ligand Docking Complex", mode:=mode)
+                                                   png_file, rank, width, height, "Receptor-Ligand Docking Complex", renderMode:=mode)
             Return IO.Path.GetFullPath(png_file)
         Catch ex As Exception
             Return RInternal.debug.stop($"failed to plot docking complex: {ex.Message}", env)
@@ -250,13 +248,13 @@ Public Module docking_workflow_tools
                                       Optional rank As Integer = 1,
                                       Optional cutoff As Double = 5.0,
                                       Optional width As Integer = 1600, Optional height As Integer = 1200,
-                                      Optional mode As String = "ribbon",
+                                      Optional mode As RenderMode = RenderMode.Ribbon,
                                       Optional env As Environment = Nothing) As Object
         Try
             Dim ligand As Object = loadLigand(ligand_pdb, env)
             If TypeOf ligand Is Message Then Return ligand
             Call DockingPlot.RenderBindingPocket(receptor_pdb, result, DirectCast(ligand, VinaMolecule),
-                                                 png_file, rank, cutoff, width, height, mode:=mode)
+                                                 png_file, rank, cutoff, width, height, renderMode:=mode)
             Return IO.Path.GetFullPath(png_file)
         Catch ex As Exception
             Return RInternal.debug.stop($"failed to plot binding pocket: {ex.Message}", env)
@@ -356,7 +354,7 @@ Public Module docking_workflow_tools
                                      Optional report_title As String = Nothing,
                                      Optional author As String = "GCModeller",
                                      Optional toc As Boolean = True,
-                                     Optional structure_mode As String = "ribbon",
+                                     Optional structure_mode As RenderMode = RenderMode.Ribbon,
                                      Optional width As Integer = 1600,
                                      Optional height As Integer = 1200,
                                      Optional env As Environment = Nothing) As Object
@@ -432,9 +430,9 @@ Public Module docking_workflow_tools
             Dim scoreFig As String = Path.Combine(figuresDir, "docking_scores.png")
             Dim interactionFig As String = Path.Combine(figuresDir, "interactions.png")
 
-            Call DockingPlot.RenderProteinPdb(proteinPdb, proteinFig, width, height, Nothing, mode:=structure_mode)
-            Call DockingPlot.RenderComplexOverview(proteinPdb, result, DirectCast(ligand, VinaMolecule), complexFig, 1, width, height, mode:=structure_mode)
-            Call DockingPlot.RenderBindingPocket(proteinPdb, result, DirectCast(ligand, VinaMolecule), pocketFig, 1, 5.0, width, height, mode:=structure_mode)
+            Call DockingPlot.RenderProteinPdb(proteinPdb, proteinFig, width, height, Nothing, renderMode:=structure_mode)
+            Call DockingPlot.RenderComplexOverview(proteinPdb, result, DirectCast(ligand, VinaMolecule), complexFig, 1, width, height, renderMode:=structure_mode)
+            Call DockingPlot.RenderBindingPocket(proteinPdb, result, DirectCast(ligand, VinaMolecule), pocketFig, 1, 5.0, width, height, renderMode:=structure_mode)
             Call DockingPlot.RenderPoseScores(result, scoreFig, width, CSng(height * 0.75))
             Call DockingPlot.RenderInteractionMap(contacts, findPose(result, 1), DirectCast(ligand, VinaMolecule), interactionFig, width, height)
 

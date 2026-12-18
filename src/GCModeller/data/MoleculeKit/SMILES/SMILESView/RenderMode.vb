@@ -1,7 +1,7 @@
 ﻿''' <summary>
 ''' 3D 分子结构图的渲染模式。
 ''' </summary>
-Public Enum RenderMode
+Public Enum MolRenderMode
 
     ''' <summary>
     ''' 球棍模型：原子画成小球（共价半径缩放），键画成圆柱。

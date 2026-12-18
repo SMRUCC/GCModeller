@@ -48,9 +48,9 @@ Namespace Visualization
         Public Sub RenderProteinPdb(pdbPath As String, pngPath As String,
                                     Optional width As Integer = 1600, Optional height As Integer = 1200,
                                     Optional ligandPdb As String = Nothing, Optional title As String = Nothing,
-                                    Optional mode As String = "ribbon")
+                                    Optional renderMode As RenderMode = RenderMode.Ribbon)
             Call ensureImageDriver()
-            Dim renderMode As RenderMode = parseProteinRenderMode(mode)
+
             Dim hasLigand As Boolean = Not String.IsNullOrWhiteSpace(ligandPdb) AndAlso File.Exists(ligandPdb)
             Dim supportsLigandOverlay As Boolean =
                 renderMode = RenderMode.Ribbon OrElse renderMode = RenderMode.Cartoon OrElse renderMode = RenderMode.Surface
@@ -93,7 +93,7 @@ Namespace Visualization
                                          Optional rank As Integer = 1,
                                          Optional width As Integer = 1600, Optional height As Integer = 1200,
                                          Optional title As String = Nothing,
-                                         Optional mode As String = "ribbon")
+                                         Optional renderMode As RenderMode = RenderMode.Ribbon)
             Call ensureImageDriver()
             Dim mol As Molecule(Of Atom) = ReadPdbMolecule(receptorPdb)
             Dim surfaceAtoms As List(Of Atom) = mol.Atoms.Where(Function(a) Not String.Equals(a.Element, "H", StringComparison.OrdinalIgnoreCase)).ToList()
@@ -106,8 +106,6 @@ Namespace Visualization
             For Each pa As PoseAtom In pose.Atoms
                 Call bounds.Add(New Atom With {.X = pa.X, .Y = pa.Y, .Z = pa.Z, .Element = pa.Element})
             Next
-
-            Dim renderMode As RenderMode = parseProteinRenderMode(mode)
 
             Using g As IGraphics = createRaster(width, height, Color.FromArgb(247, 250, 254))
                 Dim view As GaussianView = renderSceneOnCanvas(g, surfaceAtoms, bounds, width, height, renderMode,
@@ -261,7 +259,7 @@ Namespace Visualization
                                        Optional cutoff As Double = 5.0,
                                        Optional width As Integer = 1600, Optional height As Integer = 1200,
                                        Optional title As String = Nothing,
-                                       Optional mode As String = "ribbon")
+                                       Optional renderMode As RenderMode = RenderMode.Ribbon)
             Call ensureImageDriver()
             Dim receptor As Molecule(Of Atom) = ReadPdbMolecule(receptorPdb)
             Dim pose As Pose = findPose(result, rank)
@@ -312,7 +310,6 @@ Namespace Visualization
                 Call bounds.Add(New Atom With {.X = pa.X, .Y = pa.Y, .Z = pa.Z, .Element = pa.Element})
             Next
 
-            Dim renderMode As RenderMode = parseProteinRenderMode(mode)
             Dim useRibbonLike As Boolean =
                 renderMode = RenderMode.Ribbon OrElse renderMode = RenderMode.Cartoon OrElse renderMode = RenderMode.Surface
 
@@ -719,20 +716,6 @@ Namespace Visualization
                 Case Else
                     ' Ribbon (and fallback for modes not supporting docking overlays)
                     Return CartoonRenderer.RenderRibbon(surfaceAtoms, bounds, width, height, title)
-            End Select
-        End Function
-
-        Private Function parseProteinRenderMode(mode As String) As RenderMode
-            Dim token As String = If(mode, "").Trim().ToLowerInvariant()
-
-            Select Case token
-                Case "wire", "wireframe" : Return RenderMode.Wireframe
-                Case "ball_and_stick", "ball-and-stick", "ball & stick", "ballstick" : Return RenderMode.BallAndStick
-                Case "ca", "ca_trace", "ca-trace", "catrace" : Return RenderMode.CaTrace
-                Case "cartoon" : Return RenderMode.Cartoon
-                Case "surface", "gaussian" : Return RenderMode.Surface
-                Case "cpk", "space_filling", "space-filling", "spacefilling" : Return RenderMode.CPK
-                Case Else : Return RenderMode.Ribbon
             End Select
         End Function
 

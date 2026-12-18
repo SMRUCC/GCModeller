@@ -37,7 +37,7 @@ Namespace Draw3D
         ''' <param name="canvas">目标画布。</param>
         ''' <param name="mode">渲染模式（球棍 / 空间填充）。</param>
         ''' <param name="camera">相机；为空时按场景包围球自动取景。</param>
-        Public Sub Draw(canvas As IGraphics, Optional mode As RenderMode = RenderMode.BallAndStick, Optional camera As Camera = Nothing)
+        Public Sub Draw(canvas As IGraphics, Optional mode As MolRenderMode = MolRenderMode.BallAndStick, Optional camera As Camera = Nothing)
             If graph.AtomCount = 0 Then Return
 
             Dim scene As MoleculeScene = MoleculeScene.Compile(graph, mode, theme)
@@ -52,12 +52,12 @@ Namespace Draw3D
         ''' 编译场景但暂不绘制（供需要复用相机或做二次加工的场景使用）。
         ''' </summary>
         ''' <param name="mode">渲染模式。</param>
-        Public Function BuildScene(Optional mode As RenderMode = RenderMode.BallAndStick) As MoleculeScene
+        Public Function BuildScene(Optional mode As MolRenderMode = MolRenderMode.BallAndStick) As MoleculeScene
             Return MoleculeScene.Compile(graph, mode, theme)
         End Function
 
-        Private Sub drawCaption(canvas As IGraphics, mode As RenderMode)
-            Dim caption As String = $"{graph.MolecularFormula()}  -  {If(mode = RenderMode.SpaceFilling, "space filling", "ball and stick")}"
+        Private Sub drawCaption(canvas As IGraphics, mode As MolRenderMode)
+            Dim caption As String = $"{graph.MolecularFormula()}  -  {If(mode = MolRenderMode.SpaceFilling, "space filling", "ball and stick")}"
             Dim font As New Font(theme.FontName, theme.TitleFontSize, FontStyle.Regular)
             Dim color As Color = Styling.ElementColors.ParseHex(theme.TitleColor, Color.Gray)
 

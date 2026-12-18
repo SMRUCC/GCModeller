@@ -1,14 +1,24 @@
+Imports System.ComponentModel
+Imports Microsoft.VisualBasic.ComponentModel.DataSourceModel
+
 ''' <summary>
 ''' The seven supported protein structure representations.
 ''' </summary>
 Public Enum RenderMode
-    Wireframe
-    BallAndStick
-    CaTrace
-    Ribbon
-    Cartoon
-    CPK
-    Surface
+    <Description("atoms and bonds, coloured by element")>
+    <EnumNames("wire", "wireframe")> Wireframe
+    <Description("backbone heavy atoms and bonds")>
+    <EnumNames("ball_and_stick", "ball-and-stick", "ball & stick", "ballstick")> BallAndStick
+    <Description("C-alpha trace of each chain")>
+    <EnumNames("ca", "ca_trace", "ca-trace", "catrace")> CaTrace
+    <Description("smooth curved ribbon coloured by secondary structure")>
+    <EnumNames("ribbon")> Ribbon
+    <Description("helix cylinders, strand arrows and coil")>
+    <EnumNames("cartoon")> Cartoon
+    <Description("space-filling spheres with van der Waals radii")>
+    <EnumNames("cpk", "space_filling", "space-filling", "spacefilling")> CPK
+    <Description("Gaussian molecular surface")>
+    <EnumNames("surface", "gaussian")> Surface
 End Enum
 
 Public Module RenderModes
@@ -26,22 +36,6 @@ Public Module RenderModes
             Case RenderMode.CPK : Return "空间填充 (CPK)"
             Case RenderMode.Surface : Return "分子表面 (Surface)"
             Case Else : Return mode.ToString()
-        End Select
-    End Function
-
-    ''' <summary>
-    ''' Short description used in the image caption.
-    ''' </summary>
-    Public Function Description(mode As RenderMode) As String
-        Select Case mode
-            Case RenderMode.Wireframe : Return "atoms and bonds, coloured by element"
-            Case RenderMode.BallAndStick : Return "backbone heavy atoms and bonds"
-            Case RenderMode.CaTrace : Return "C-alpha trace of each chain"
-            Case RenderMode.Ribbon : Return "smooth curved ribbon coloured by secondary structure"
-            Case RenderMode.Cartoon : Return "helix cylinders, strand arrows and coil"
-            Case RenderMode.CPK : Return "space-filling spheres with van der Waals radii"
-            Case RenderMode.Surface : Return "Gaussian molecular surface"
-            Case Else : Return ""
         End Select
     End Function
 

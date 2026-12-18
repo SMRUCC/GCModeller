@@ -15,7 +15,6 @@ Imports SMRUCC.Rsharp.Runtime.Components
 Imports SMRUCC.Rsharp.Runtime.Internal.Object
 Imports SMRUCC.Rsharp.Runtime.Interop
 Imports Bitmap = Microsoft.VisualBasic.Imaging.Bitmap
-Imports ChemRenderMode = SMRUCC.genomics.Molecule.SMILES.RenderMode
 Imports Image = Microsoft.VisualBasic.Imaging.Image
 Imports Imaging = Microsoft.VisualBasic.Imaging
 Imports Mol = SMRUCC.genomics.Molecule.SMILES.Graph
@@ -916,7 +915,7 @@ Public Module molecular_tools
         Dim theme As Styling.ChemTheme = getTheme(args, env)
         Dim size As Size = getSize(args, env, New SizeF(1200, 1000))
         Dim dpi As Integer = getDpi(args, env)
-        Dim mode As ChemRenderMode = getRenderMode(args, env)
+        Dim mode As MolRenderMode = getRenderMode(args, env)
         Dim dim3 As Boolean = is3D(args, env)
 
         Try
@@ -955,7 +954,7 @@ Public Module molecular_tools
 
         Dim size As Size = getSize(args, env, New SizeF(1800, 1500))
         Dim dpi As Integer = getDpi(args, env)
-        Dim mode As ChemRenderMode = getRenderMode(args, env)
+        Dim mode As MolRenderMode = getRenderMode(args, env)
         Dim dim3 As Boolean = is3D(args, env)
         Dim theme As Styling.ChemTheme = getTheme(args, env, forCell:=True)
         Dim ncol As Integer = args.getValue("ncol", env, CInt(Math.Ceiling(Math.Sqrt(data.Length))))
@@ -1088,7 +1087,7 @@ Public Module molecular_tools
         End If
 
         Dim canvasSize As Size = graphicsPipeline.getSize(size, env, "1200,1000").SizeParser
-        Dim renderMode As ChemRenderMode = parseRenderMode(mode)
+        Dim renderMode As MolRenderMode = parseRenderMode(mode)
         Dim viewer As New Viewer(mol, style)
 
         Try
@@ -1118,7 +1117,7 @@ Public Module molecular_tools
                                     dpi As Integer,
                                     theme As ChemTheme,
                                     dim3 As Boolean,
-                                    mode As ChemRenderMode) As Bitmap
+                                    mode As MolRenderMode) As Bitmap
 
         Dim bg As Color = ElementColors.ParseHex(theme.BackgroundColor, Color.White)
 
@@ -1283,20 +1282,20 @@ Public Module molecular_tools
         Return args.getValue("dim", env, 2) >= 3
     End Function
 
-    Private Function getRenderMode(args As list, env As Environment) As ChemRenderMode
+    Private Function getRenderMode(args As list, env As Environment) As MolRenderMode
         Return parseRenderMode(args.getValue(Of String)("mode", env, "ball_and_stick"))
     End Function
 
-    Private Function parseRenderMode(mode As String) As ChemRenderMode
+    Private Function parseRenderMode(mode As String) As MolRenderMode
         If mode.StringEmpty(, True) Then
-            Return ChemRenderMode.BallAndStick
+            Return MolRenderMode.BallAndStick
         End If
 
         Select Case mode.Trim.ToLower
             Case "space_filling", "space-filling", "spacefill", "space_fill", "vdw", "cpk"
-                Return ChemRenderMode.SpaceFilling
+                Return MolRenderMode.SpaceFilling
             Case Else
-                Return ChemRenderMode.BallAndStick
+                Return MolRenderMode.BallAndStick
         End Select
     End Function
 

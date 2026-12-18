@@ -21,7 +21,7 @@ Namespace Draw3D
         Public Property Radius As Double = 1
 
         ''' <summary>渲染所使用的模式。</summary>
-        Public Property Mode As RenderMode
+        Public Property Mode As MolRenderMode
 
         ''' <summary>
         ''' 依据分子图与渲染模式编译场景。
@@ -29,7 +29,7 @@ Namespace Draw3D
         ''' <param name="graph">目标分子图（应已完成 3D 坐标重建）。</param>
         ''' <param name="mode">渲染模式。</param>
         ''' <param name="theme">绘制主题。</param>
-        Public Shared Function Compile(graph As Mol.MoleculeGraph, mode As RenderMode, theme As Styling.ChemTheme) As MoleculeScene
+        Public Shared Function Compile(graph As Mol.MoleculeGraph, mode As MolRenderMode, theme As Styling.ChemTheme) As MoleculeScene
             Dim scene As New MoleculeScene With {.Mode = mode}
 
             If graph.AtomCount = 0 Then Return scene
@@ -58,14 +58,14 @@ Namespace Draw3D
                 Dim atom As Mol.Atom = graph.Atoms(i)
 
                 centers(i) = New Point3D(atom.X - cx, atom.Y - cy, atom.Z - cz)
-                radii(i) = If(mode = RenderMode.SpaceFilling,
+                radii(i) = If(mode = MolRenderMode.SpaceFilling,
                     Mol.ElementTable.VdwRadius(atom.Element) * theme.SpaceFillScale,
                     Math.Max(0.22, Mol.ElementTable.CovalentRadius(atom.Element) * theme.BallScale))
             Next
 
             If theme.AutoOrient Then centers = autoOrient(centers)
 
-            If mode = RenderMode.BallAndStick Then
+            If mode = MolRenderMode.BallAndStick Then
                 For Each bond As Mol.Bond In graph.Bonds
                     Dim colorA As Color = Styling.ElementColors.ColorOf(graph.Atoms(bond.a).Element)
                     Dim colorB As Color = Styling.ElementColors.ColorOf(graph.Atoms(bond.b).Element)
