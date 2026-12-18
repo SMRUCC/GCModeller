@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>assign the GO terms to the proteins based on the pfam protein domain annotation</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>pfam2go {go.annotation}</td>
+                <td style="text-align: right;">R Documentation</td>
+            </tr>
+        </table>
+
+        <h2>assign the GO terms to the proteins based on the pfam protein domain annotation</h2>
+
+        <h3>Description</h3>
+
+        <p>result and the pfam to GO mapping data.</p>
+
+        <h3>Usage</h3>
+
+        <div style="width: 100%; padding-left: 3%; color: black;">
+            <pre><code class='language-R' style="color: black; font-weight:normal;"><strong>pfam2go</strong>(<i>annotations</i>, <i>mapping</i>);</code></pre>
+        </div>
+
+        <h3>Arguments</h3>
+
+        <table>
+            
+<dt>annotations</dt>
+<dd><p>the pfam protein domain annotation result which is loaded by the <code>read.pfam_string</code> api from the pfam annotation csv table.</p></dd>
+
+
+<dt>mapping</dt>
+<dd><p>the pfam to GO mapping data, can be the file path of the <code>pfam2go.txt</code> file, a vector of <a href="cref:T:SMRUCC.genomics.Data.GeneOntology.Annotation.xref2go.toGO">toGO</a> records which is returned by <code>read.pfam2go</code>, or a dictionary of the pfam id to GO terms mapping.</p></dd>
+
+
+<dt>env</dt>
+<dd><p>the R# runtime environment object. [as <a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Environment.html">Environment</a>]</p></dd>
+
+        </table>
+
+
+        <h3 style="display: none;">Details</h3>
+
+        
+
+        <h3 style="display: block">Authors</h3>
+
+        gokit
+
+        <h3>Value</h3>
+
+        <p>a <a href="cref:T:SMRUCC.genomics.Data.GeneOntology.Annotation.AnnotationClusters">AnnotationClusters</a> object which contains the GO annotation result for each protein in the input pfam annotation result.</p><h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/genomics/Data/GeneOntology/Annotation/AnnotationClusters.html">AnnotationClusters</a></li></ul>
+
+        <h3 style="display: none;">Examples</h3>
+
+        
+
+        <hr />
+        <div style="text-align: center;">[Package <em>go.annotation</em> version 1.0.0.0 <a
+                href="../go.annotation.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("example_r");</script>
+
+</html>

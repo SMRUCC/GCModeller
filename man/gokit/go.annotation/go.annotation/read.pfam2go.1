@@ -1,0 +1,31 @@
+.\" man page create by R# package system.
+.TH GO.ANNOTATION 1 2000-1月 "read.pfam2go" "read.pfam2go"
+.SH NAME
+read.pfam2go \- parse the pfam to GO mapping data from the \fBpfam2go.txt\fR file.
+.SH SYNOPSIS
+\fIread.pfam2go(\fBfile\fR as string, 
+[\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+parse the pfam to GO mapping data from the \fBpfam2go.txt\fR file.
+.PP
+.SH OPTIONS
+.PP
+\fBfile\fB \fR\- 
+ the file path of the \fBpfam2go.txt\fR mapping file.
+. 
+.PP
+.PP
+\fBenv\fB \fR\- the R# runtime environment object.. 
+.PP
+.SH VALUE
+.PP
+a vector of the [toGO](cref:T:SMRUCC.genomics.Data.GeneOntology.Annotation.xref2go.toGO) mapping records, one record for each
+ pfam to GO term mapping line in the mapping file.
+.PP
+.SH SEE ALSO
+go.annotation
+.SH FILES
+.PP
+gokit.dll
+.PP

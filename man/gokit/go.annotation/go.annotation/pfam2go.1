@@ -1,0 +1,41 @@
+.\" man page create by R# package system.
+.TH GO.ANNOTATION 1 2000-1月 "pfam2go" "pfam2go"
+.SH NAME
+pfam2go \- assign the GO terms to the proteins based on the pfam protein domain annotation
+.SH SYNOPSIS
+\fIpfam2go(\fBannotations\fR as any, 
+\fBmapping\fR as any, 
+[\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+assign the GO terms to the proteins based on the pfam protein domain annotation
+ result and the pfam to GO mapping data.
+.PP
+.SH OPTIONS
+.PP
+\fBannotations\fB \fR\- 
+ the pfam protein domain annotation result which is loaded by the
+ \fBread.pfam_string\fR api from the pfam annotation csv table.
+. 
+.PP
+.PP
+\fBmapping\fB \fR\- 
+ the pfam to GO mapping data, can be the file path of the \fBpfam2go.txt\fR file,
+ a vector of [toGO](cref:T:SMRUCC.genomics.Data.GeneOntology.Annotation.xref2go.toGO) records which is returned by \fBread.pfam2go\fR,
+ or a dictionary of the pfam id to GO terms mapping.
+. 
+.PP
+.PP
+\fBenv\fB \fR\- the R# runtime environment object.. 
+.PP
+.SH VALUE
+.PP
+a [AnnotationClusters](cref:T:SMRUCC.genomics.Data.GeneOntology.Annotation.AnnotationClusters) object which contains the GO annotation
+ result for each protein in the input pfam annotation result.
+.PP
+.SH SEE ALSO
+go.annotation
+.SH FILES
+.PP
+gokit.dll
+.PP
