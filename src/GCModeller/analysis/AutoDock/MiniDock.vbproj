@@ -21,10 +21,12 @@
   <ItemGroup>
     <Compile Remove="test\**" />
     <Compile Remove="_validation\**" />
+    <Compile Remove="DockingReporting\**" />
     <EmbeddedResource Remove="test\**" />
     <EmbeddedResource Remove="_validation\**" />
     <None Remove="test\**" />
     <None Remove="_validation\**" />
+    <None Remove="DockingReporting\**" />
   </ItemGroup>
 
   <ItemGroup>

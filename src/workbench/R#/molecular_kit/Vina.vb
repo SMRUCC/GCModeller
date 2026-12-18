@@ -595,9 +595,7 @@ Module Vina
             Next
 
             For Each srcBond As Structures.Bond In receptor.Bonds
-                Call combined.Bonds.Add(New Structures.Bond(srcBond.A, srcBond.B, srcBond.Order) With {
-                    .IsAromatic = srcBond.IsAromatic
-                })
+                Call combined.Bonds.Add(New Structures.Bond(srcBond.A, srcBond.B, srcBond.Order))
             Next
 
             Dim recCount As Integer = combined.Atoms.Count
@@ -628,15 +626,11 @@ Module Vina
 
             If ligandMol IsNot Nothing Then
                 For Each b As Structures.Bond In ligandMol.Bonds
-                    Call combined.Bonds.Add(New Structures.Bond(recCount + b.A, recCount + b.B, b.Order) With {
-                        .IsAromatic = b.IsAromatic
-                    })
+                    Call combined.Bonds.Add(New Structures.Bond(recCount + b.A, recCount + b.B, b.Order))
                 Next
             Else
                 For Each b As Structures.Bond In ligandDst.Bonds
-                    Call combined.Bonds.Add(New Structures.Bond(recCount + b.A, recCount + b.B, b.Order) With {
-                        .IsAromatic = b.IsAromatic
-                    })
+                    Call combined.Bonds.Add(New Structures.Bond(recCount + b.A, recCount + b.B, b.Order))
                 Next
             End If
 

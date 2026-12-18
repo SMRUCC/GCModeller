@@ -3969,6 +3969,7 @@
     </Project>
   </Folder>
   <Folder Name="/gcmodeller/molecular_dynamics/">
+    <Project Path="GCModeller/analysis/AutoDock/DockingReporting/DockingReporting.vbproj" />
     <Project Path="GCModeller/analysis/AutoDock/MiniDock.vbproj">
       <BuildType Solution="BioDeep_database|*" Project="Release" />
       <BuildType Solution="Biodeep_UNIX_x64|*" Project="Release" />

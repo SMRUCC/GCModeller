@@ -11,6 +11,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\GCModeller\analysis\AutoDock\MiniDock.vbproj" />
+    <ProjectReference Include="..\..\..\GCModeller\analysis\AutoDock\DockingReporting\DockingReporting.vbproj" />
+    <ProjectReference Include="..\..\..\GCModeller\data\MoleculeKit\ProteinStructurePredictor\ProteinStructurePredictor.vbproj" />
     <ProjectReference Include="..\..\..\GCModeller\core\Bio.Assembly\biocore-netcore5.vbproj" />
     <ProjectReference Include="..\..\..\GCModeller\core\Bio.InteractionModel\InteractionModel.vbproj" />
     <ProjectReference Include="..\..\..\GCModeller\data\MoleculeKit\RCSB-pdb\RCSB-PDB.vbproj" />
@@ -30,5 +32,14 @@
     <ProjectReference Include="..\..\..\runtime\sciBASIC#\Microsoft.VisualBasic.Core\src\Core.vbproj" />
     <ProjectReference Include="..\..\..\runtime\sciBASIC#\mime\text%html\html_netcore5.vbproj" />
   </ItemGroup>
+
+  <Target Name="CopyDockingReportingDrawingRuntime" AfterTargets="Build">
+    <ItemGroup>
+      <DockingDrawingRuntime Include="..\..\..\GCModeller\analysis\AutoDock\DockingReporting\bin\$(Platform)\$(Configuration)\net10.0\System.Drawing.Common.dll" Condition="Exists('..\..\..\GCModeller\analysis\AutoDock\DockingReporting\bin\$(Platform)\$(Configuration)\net10.0\System.Drawing.Common.dll')" />
+      <DockingDrawingRuntime Include="..\..\..\GCModeller\analysis\AutoDock\DockingReporting\bin\$(Platform)\$(Configuration)\net10.0\System.Private.Windows.GdiPlus.dll" Condition="Exists('..\..\..\GCModeller\analysis\AutoDock\DockingReporting\bin\$(Platform)\$(Configuration)\net10.0\System.Private.Windows.GdiPlus.dll')" />
+      <DockingDrawingRuntime Include="..\..\..\GCModeller\analysis\AutoDock\DockingReporting\bin\$(Platform)\$(Configuration)\net10.0\System.Private.Windows.Core.dll" Condition="Exists('..\..\..\GCModeller\analysis\AutoDock\DockingReporting\bin\$(Platform)\$(Configuration)\net10.0\System.Private.Windows.Core.dll')" />
+    </ItemGroup>
+    <Copy SourceFiles="@(DockingDrawingRuntime)" DestinationFolder="$(OutputPath)" SkipUnchangedFiles="true" Condition="'@(DockingDrawingRuntime)' != ''" />
+  </Target>
 
 </Project>

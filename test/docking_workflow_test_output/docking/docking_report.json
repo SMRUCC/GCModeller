@@ -1,0 +1,127 @@
+{
+  "program": "MiniDock",
+  "version": "1.0.0",
+  "mode": "ligand",
+  "parameters": {
+    "exhaustiveness": 8,
+    "steps_per_run": 30,
+    "num_modes": 9,
+    "min_rmsd": 1.5,
+    "box_half_size": 12,
+    "temperature_metropolis": 0.5825,
+    "weights": [
+      -0.0356,
+      -0.00516,
+      0.84,
+      -0.0351,
+      -0.587
+    ],
+    "mmgbsa": false,
+    "nwat": 0,
+    "receptor_atoms": 0,
+    "seed": 0
+  },
+  "results": [
+    {
+      "id": "substrate_ligand",
+      "num_atoms": 3,
+      "num_rotatable_bonds": 0,
+      "poses": [
+        {
+          "rank": 1,
+          "vina_score": 0,
+          "intermolecular": 0,
+          "intramolecular": 0,
+          "num_torsions": 0,
+          "mmgbsa": {
+            "delta_g": -0.007,
+            "vdw": -0.009,
+            "elec": 0.002,
+            "gb_polar": 0,
+            "sasa_nonpolar": -0,
+            "nwat": 0
+          },
+          "atoms": [
+            {
+              "element": "C",
+              "x": 34.659,
+              "y": 11.211,
+              "z": -6.875,
+              "chain": "L",
+              "res_name": "LIG",
+              "res_seq": 1,
+              "atom_name": "C1"
+            },
+            {
+              "element": "C",
+              "x": 35.961,
+              "y": 11.656,
+              "z": -7.52,
+              "chain": "L",
+              "res_name": "LIG",
+              "res_seq": 1,
+              "atom_name": "C2"
+            },
+            {
+              "element": "O",
+              "x": 35.678,
+              "y": 12.359,
+              "z": -8.721,
+              "chain": "L",
+              "res_name": "LIG",
+              "res_seq": 1,
+              "atom_name": "O1"
+            }
+          ]
+        },
+        {
+          "rank": 2,
+          "vina_score": 0,
+          "intermolecular": 0,
+          "intramolecular": 0,
+          "num_torsions": 0,
+          "mmgbsa": {
+            "delta_g": 0.033,
+            "vdw": -0.005,
+            "elec": 0.038,
+            "gb_polar": 0,
+            "sasa_nonpolar": 0,
+            "nwat": 0
+          },
+          "atoms": [
+            {
+              "element": "C",
+              "x": 27.077,
+              "y": 13.185,
+              "z": -11.336,
+              "chain": "L",
+              "res_name": "LIG",
+              "res_seq": 1,
+              "atom_name": "C1"
+            },
+            {
+              "element": "C",
+              "x": 26.066,
+              "y": 12.373,
+              "z": -10.542,
+              "chain": "L",
+              "res_name": "LIG",
+              "res_seq": 1,
+              "atom_name": "C2"
+            },
+            {
+              "element": "O",
+              "x": 25.922,
+              "y": 11.09,
+              "z": -11.134,
+              "chain": "L",
+              "res_name": "LIG",
+              "res_seq": 1,
+              "atom_name": "O1"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

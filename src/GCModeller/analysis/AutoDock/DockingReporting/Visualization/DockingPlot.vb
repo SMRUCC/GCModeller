@@ -1,0 +1,605 @@
+Imports System.Drawing
+Imports System.Drawing.Drawing2D
+Imports System.Drawing.Imaging
+Imports System.IO
+Imports System.Linq
+Imports SMRUCC.genomics.Data.RCSB.PDB.Structures
+Imports SMRUCC.genomics.Molecule.VinaDock.Core
+Imports SMRUCC.genomics.Molecule.VinaDock.Model
+Imports SMRUCC.genomics.Analysis.DockingReporting.Workflow
+
+Namespace Visualization
+
+    ''' <summary>PNG/SVG-like schematic plots for protein structures and docking results.</summary>
+    Public Module DockingPlot
+
+        Private Structure Pt3
+            Public X, Y, Z As Double
+        End Structure
+
+        Private Structure Pt2
+            Public X, Y As Single
+            Public Depth As Double
+        End Structure
+
+        Public Function ReadPdbMolecule(path As String) As Molecule(Of Atom)
+            Return StructureIO.ReadPdb(Of Atom, Molecule(Of Atom))(path)
+        End Function
+
+        Public Function ReadLigandPdb(path As String) As Molecule(Of Atom)
+            Return StructureIO.ReadPdb(Of Atom, Molecule(Of Atom))(path)
+        End Function
+
+        ''' <summary>Render protein C-alpha backbone trace to PNG.</summary>
+        Public Sub RenderProteinPdb(pdbPath As String, pngPath As String,
+                                    Optional width As Integer = 1600, Optional height As Integer = 1200,
+                                    Optional ligandPdb As String = Nothing, Optional title As String = Nothing)
+            Dim mol As Molecule(Of Atom) = ReadPdbMolecule(pdbPath)
+            Dim ca As New List(Of Atom)
+
+            For Each a As Atom In mol.Atoms
+                If String.Equals(If(a.AtomName, "").Trim(), "CA", StringComparison.OrdinalIgnoreCase) Then Call ca.Add(a)
+            Next
+
+            If ca.Count < 2 Then ca = mol.Atoms.Where(Function(a) a.Element <> "H").ToList()
+            If ca.Count < 2 Then Throw New InvalidOperationException("PDB 中可用的主链原子不足")
+
+            Dim ligand As Molecule(Of Atom) = Nothing
+
+            If Not String.IsNullOrWhiteSpace(ligandPdb) AndAlso File.Exists(ligandPdb) Then
+                ligand = ReadLigandPdb(ligandPdb)
+            End If
+
+            Call drawProteinPlot(pngPath, width, height, ca, ligand, Nothing, title, False)
+        End Sub
+
+        ''' <summary>Render full receptor backbone plus docked ligand pose.</summary>
+        Public Sub RenderComplexOverview(receptorPdb As String, result As LigandResult,
+                                         ligand As VinaMolecule, pngPath As String,
+                                         Optional rank As Integer = 1,
+                                         Optional width As Integer = 1600, Optional height As Integer = 1200,
+                                         Optional title As String = Nothing)
+            Dim mol As Molecule(Of Atom) = ReadPdbMolecule(receptorPdb)
+            Dim ca As New List(Of Atom)
+
+            For Each a As Atom In mol.Atoms
+                If String.Equals(If(a.AtomName, "").Trim(), "CA", StringComparison.OrdinalIgnoreCase) Then Call ca.Add(a)
+            Next
+
+            If ca.Count < 2 Then ca = mol.Atoms.Where(Function(a) a.Element <> "H").ToList()
+
+            Dim pose As Pose = findPose(result, rank)
+            If pose Is Nothing Then Throw New InvalidOperationException($"找不到 pose #{rank}")
+
+            Call drawProteinPlot(pngPath, width, height, ca, Nothing, pose, title_or(title, "Receptor-Ligand Docking Complex"), True, ligand)
+        End Sub
+
+        Private Sub drawProteinPlot(pngPath As String, width As Integer, height As Integer,
+                                    ca As List(Of Atom), ligandPdb As Molecule(Of Atom),
+                                    pose As Pose, title As String, showLigand As Boolean,
+                                    Optional ligandMol As VinaMolecule = Nothing)
+            If String.IsNullOrWhiteSpace(pngPath) Then Return
+            Call ensureDir(pngPath)
+
+            Dim all As New List(Of Pt3)
+            For Each a As Atom In ca
+                Call all.Add(New Pt3 With {.X = a.X, .Y = a.Y, .Z = a.Z})
+            Next
+
+            Dim posePoints As New List(Of Pt3)
+
+            If pose IsNot Nothing AndAlso showLigand Then
+                For Each pa As PoseAtom In pose.Atoms
+                    Dim p As New Pt3 With {.X = pa.X, .Y = pa.Y, .Z = pa.Z}
+                    Call all.Add(p)
+                    Call posePoints.Add(p)
+                Next
+            ElseIf ligandPdb IsNot Nothing AndAlso ligandPdb.Atoms.Count > 0 Then
+                For Each a As Atom In ligandPdb.Atoms
+                    Dim p As New Pt3 With {.X = a.X, .Y = a.Y, .Z = a.Z}
+                    Call all.Add(p)
+                    Call posePoints.Add(p)
+                Next
+            End If
+
+            Dim proj As Func(Of Pt3, Pt2) = makeProjector(all, width, height, 70.0F)
+            Dim bmp As New Bitmap(width, height, PixelFormat.Format24bppRgb)
+
+            Using g As Graphics = Graphics.FromImage(bmp)
+                g.SmoothingMode = SmoothingMode.AntiAlias
+                g.Clear(Color.White)
+                Dim bgBrush As New SolidBrush(Color.FromArgb(246, 248, 251))
+                g.FillRectangle(bgBrush, 0, 0, width, height)
+
+                ' draw CA trace segments sorted by depth
+                Dim segments As New List(Of Tuple(Of Pt2, Pt2, Double, Color))
+
+                For i As Integer = 0 To ca.Count - 2
+                    Dim p1 As Pt2 = proj(New Pt3 With {.X = ca(i).X, .Y = ca(i).Y, .Z = ca(i).Z})
+                    Dim p2 As Pt2 = proj(New Pt3 With {.X = ca(i + 1).X, .Y = ca(i + 1).Y, .Z = ca(i + 1).Z})
+                    Dim frac As Double = If(ca.Count > 1, i / CDbl(ca.Count - 1), 0)
+                    Dim color As Color = Color.FromArgb(45, 90, 180)
+
+                    If showLigand Then color = Color.FromArgb(190, 195, 205)
+
+                    Call segments.Add(New Tuple(Of Pt2, Pt2, Double, Color)(p1, p2, (p1.Depth + p2.Depth) / 2, color))
+                Next
+
+                For Each seg In segments.OrderBy(Function(s) s.Item3)
+                    Using pen As New Pen(If(showLigand, Color.FromArgb(210, 214, 222), Color.FromArgb(70, 110, 190)), If(showLigand, 2.0F, 2.4F))
+                        g.DrawLine(pen, seg.Item1.X, seg.Item1.Y, seg.Item2.X, seg.Item2.Y)
+                    End Using
+                Next
+
+                ' ligand ball-and-stick
+                If pose IsNot Nothing AndAlso showLigand Then
+                    Call drawPoseLigand(g, pose, ligandMol, proj)
+                ElseIf ligandPdb IsNot Nothing Then
+                    Call drawLigandPdb(g, ligandPdb, proj)
+                End If
+
+                Using font As New Font("Arial", Math.Max(12, width \ 55), FontStyle.Bold)
+                    Using brush As New SolidBrush(Color.FromArgb(35, 45, 65))
+                        g.DrawString(If(String.IsNullOrWhiteSpace(title), "Predicted protein structure", title), font, brush, 24, 18)
+                    End Using
+                End Using
+
+                Using font2 As New Font("Arial", 10)
+                    Using brush2 As New SolidBrush(Color.FromArgb(100, 110, 125))
+                        Dim info As String = $"{ca.Count} C-alpha trace residues"
+                        If pose IsNot Nothing AndAlso showLigand Then info &= $" | pose #{pose.Rank}: Vina {pose.VinaScore:F2} kcal/mol"
+                        g.DrawString(info, font2, brush2, 24, height - 34)
+                    End Using
+                End Using
+            End Using
+
+            bmp.Save(pngPath, ImageFormat.Png)
+            bmp.Dispose()
+        End Sub
+
+        Private Sub drawPoseLigand(g As Graphics, pose As Pose, ligand As VinaMolecule, proj As Func(Of Pt3, Pt2))
+            Dim pts As New List(Of Tuple(Of Pt2, PoseAtom))
+
+            For Each pa As PoseAtom In pose.Atoms
+                Dim p As Pt2 = proj(New Pt3 With {.X = pa.X, .Y = pa.Y, .Z = pa.Z})
+                Call pts.Add(New Tuple(Of Pt2, PoseAtom)(p, pa))
+            Next
+
+            If ligand IsNot Nothing Then
+                For Each b As Bond In ligand.Bonds
+                    If b.A < 0 OrElse b.B < 0 OrElse b.A >= pts.Count OrElse b.B >= pts.Count Then Continue For
+                    Using pen As New Pen(Color.FromArgb(90, 95, 105), 2.0F)
+                        g.DrawLine(pen, pts(b.A).Item1.X, pts(b.A).Item1.Y, pts(b.B).Item1.X, pts(b.B).Item1.Y)
+                    End Using
+                Next
+            End If
+
+            For Each item In pts.OrderBy(Function(x) x.Item1.Depth)
+                Dim r As Single = If(String.Equals(item.Item2.Element, "C", StringComparison.OrdinalIgnoreCase), 5.0F, 6.5F)
+                Using brush As New SolidBrush(elementColor(item.Item2.Element))
+                    g.FillEllipse(brush, item.Item1.X - r, item.Item1.Y - r, r * 2, r * 2)
+                End Using
+                Using pen As New Pen(Color.FromArgb(50, 50, 60), 1.0F)
+                    g.DrawEllipse(pen, item.Item1.X - r, item.Item1.Y - r, r * 2, r * 2)
+                End Using
+            Next
+        End Sub
+
+        Private Sub drawLigandPdb(g As Graphics, mol As Molecule(Of Atom), proj As Func(Of Pt3, Pt2))
+            Dim pts As New List(Of Tuple(Of Pt2, Atom))
+
+            For Each a As Atom In mol.Atoms
+                Dim p As Pt2 = proj(New Pt3 With {.X = a.X, .Y = a.Y, .Z = a.Z})
+                Call pts.Add(New Tuple(Of Pt2, Atom)(p, a))
+            Next
+
+            If mol.Bonds.Count > 0 Then
+                For Each b As Bond In mol.Bonds
+                    If b.A < 0 OrElse b.B < 0 OrElse b.A >= pts.Count OrElse b.B >= pts.Count Then Continue For
+                    Using pen As New Pen(Color.FromArgb(80, 80, 90), 2.2F)
+                        g.DrawLine(pen, pts(b.A).Item1.X, pts(b.A).Item1.Y, pts(b.B).Item1.X, pts(b.B).Item1.Y)
+                    End Using
+                Next
+            End If
+
+            For Each item In pts
+                Using brush As New SolidBrush(elementColor(item.Item2.Element))
+                    g.FillEllipse(brush, item.Item1.X - 6, item.Item1.Y - 6, 12, 12)
+                End Using
+            Next
+        End Sub
+
+        ''' <summary>Render a binding-pocket zoom around the ligand pose.</summary>
+        Public Sub RenderBindingPocket(receptorPdb As String, result As LigandResult, ligand As VinaMolecule,
+                                       pngPath As String, Optional rank As Integer = 1,
+                                       Optional cutoff As Double = 5.0,
+                                       Optional width As Integer = 1600, Optional height As Integer = 1200,
+                                       Optional title As String = Nothing)
+            Dim receptor As Molecule(Of Atom) = ReadPdbMolecule(receptorPdb)
+            Dim pose As Pose = findPose(result, rank)
+            Dim contacts As List(Of DockingContact) = AnalyzeContacts(receptor, pose, cutoff, ligand)
+
+            Dim ligAtoms As New List(Of Pt3)
+            For Each pa As PoseAtom In pose.Atoms
+                Call ligAtoms.Add(New Pt3 With {.X = pa.X, .Y = pa.Y, .Z = pa.Z})
+            Next
+
+            Dim cx As Double = ligAtoms.Average(Function(p) p.X)
+            Dim cy As Double = ligAtoms.Average(Function(p) p.Y)
+            Dim cz As Double = ligAtoms.Average(Function(p) p.Z)
+
+            Dim pocketAtoms As New List(Of Tuple(Of Atom, String))
+            Dim seenRes As New HashSet(Of String)
+
+            For Each a As Atom In receptor.Atoms
+                If a.Element = "H" Then Continue For
+                Dim d As Double = minDistance(a, ligAtoms)
+                If d <= cutoff + 1.5 Then
+                    Dim key As String = $"{a.ChainID}:{a.ResName.Trim()}:{a.ResSeq}"
+                    Call pocketAtoms.Add(New Tuple(Of Atom, String)(a, key))
+                    Call seenRes.Add(key)
+                End If
+            Next
+
+            Dim box As New List(Of Pt3)
+            Call box.AddRange(ligAtoms)
+            For Each item In pocketAtoms
+                Call box.Add(New Pt3 With {.X = item.Item1.X, .Y = item.Item1.Y, .Z = item.Item1.Z})
+            Next
+
+            Dim proj As Func(Of Pt3, Pt2) = makeProjector(box, width, height, 100.0F)
+            Call ensureDir(pngPath)
+            Dim bmp As New Bitmap(width, height, PixelFormat.Format24bppRgb)
+
+            Using g As Graphics = Graphics.FromImage(bmp)
+                g.SmoothingMode = SmoothingMode.AntiAlias
+                g.Clear(Color.White)
+                Using bg As New SolidBrush(Color.FromArgb(246, 248, 251))
+                    g.FillRectangle(bg, 0, 0, width, height)
+                End Using
+
+                ' pocket atoms as small dots and residue labels
+                Dim labels As New Dictionary(Of String, List(Of Pt2))()
+
+                For Each item In pocketAtoms
+                    Dim p As Pt2 = proj(New Pt3 With {.X = item.Item1.X, .Y = item.Item1.Y, .Z = item.Item1.Z})
+                    Using b As New SolidBrush(Color.FromArgb(120, 130, 145))
+                        g.FillEllipse(b, p.X - 3, p.Y - 3, 6, 6)
+                    End Using
+
+                    Dim lst As List(Of Pt2) = Nothing
+                    If Not labels.TryGetValue(item.Item2, lst) Then
+                        lst = New List(Of Pt2)()
+                        labels(item.Item2) = lst
+                    End If
+                    Call lst.Add(p)
+                Next
+
+                Using font As New Font("Arial", 10)
+                    Using pen As New Pen(Color.FromArgb(160, 165, 175), 1.0F)
+                        Using brush As New SolidBrush(Color.FromArgb(55, 65, 85))
+                            For Each kv In labels
+                                Dim mx As Single = CSng(kv.Value.Average(Function(p) p.X))
+                                Dim my As Single = CSng(kv.Value.Average(Function(p) p.Y))
+                                Dim parts As String() = kv.Key.Split(":"c)
+                                Dim text As String = If(parts.Length >= 3, $"{parts(1)}{parts(2)}", kv.Key)
+                                Dim sz As SizeF = g.MeasureString(text, font)
+                                g.DrawRectangle(pen, mx - sz.Width / 2 - 3, my - sz.Height / 2 - 2, sz.Width + 6, sz.Height + 4)
+                                g.DrawString(text, font, brush, mx - sz.Width / 2, my - sz.Height / 2)
+                            Next
+                        End Using
+                    End Using
+                End Using
+
+                Call drawPoseLigand(g, pose, ligand, proj)
+
+                Using font As New Font("Arial", Math.Max(12, width \ 55), FontStyle.Bold)
+                    Using brush As New SolidBrush(Color.FromArgb(35, 45, 65))
+                        g.DrawString(title_or(title, $"Binding pocket (pose #{pose.Rank})"), font, brush, 24, 18)
+                    End Using
+                End Using
+                Using font2 As New Font("Arial", 10)
+                    Using brush2 As New SolidBrush(Color.FromArgb(100, 110, 125))
+                        g.DrawString($"{labels.Count} contacting residues within {cutoff:F1} Å", font2, brush2, 24, height - 34)
+                    End Using
+                End Using
+            End Using
+
+            bmp.Save(pngPath, ImageFormat.Png)
+            bmp.Dispose()
+        End Sub
+
+        ''' <summary>Render pose rank vs Vina / MM-GBSA score bar chart.</summary>
+        Public Sub RenderPoseScores(result As LigandResult, pngPath As String,
+                                    Optional width As Integer = 1600, Optional height As Integer = 1000,
+                                    Optional title As String = Nothing)
+            If result Is Nothing OrElse result.Poses Is Nothing OrElse result.Poses.Count = 0 Then
+                Throw New InvalidOperationException("没有可绘制的对接 pose")
+            End If
+
+            Call ensureDir(pngPath)
+            Dim bmp As New Bitmap(width, height, PixelFormat.Format24bppRgb)
+
+            Using g As Graphics = Graphics.FromImage(bmp)
+                g.SmoothingMode = SmoothingMode.AntiAlias
+                g.Clear(Color.White)
+
+                Dim left As Integer = 110, right As Integer = width - 50
+                Dim top As Integer = 90, bottom As Integer = height - 110
+                Dim plotW As Double = right - left
+                Dim plotH As Double = bottom - top
+                Dim poses As List(Of Pose) = result.Poses
+                Dim values As List(Of Double) = poses.Select(Function(p) p.VinaScore).Where(Function(v) Not Double.IsNaN(v)).ToList()
+                Dim minV As Double = Math.Min(0, values.Min())
+                Dim maxV As Double = Math.Max(0, values.Max())
+                If Math.Abs(maxV - minV) < 0.001 Then maxV = minV + 1
+
+                Using axisPen As New Pen(Color.FromArgb(60, 70, 90), 2.0F)
+                    g.DrawLine(axisPen, left, top, left, bottom)
+                    g.DrawLine(axisPen, left, bottom, right, bottom)
+                End Using
+
+                Using font As New Font("Arial", 11)
+                    Using textBrush As New SolidBrush(Color.FromArgb(55, 65, 85))
+                        Dim zeroY As Single = CSng(bottom - (0 - minV) / (maxV - minV) * plotH)
+                        Dim barH As Single = Math.Max(8.0F, CSng(plotH / Math.Max(poses.Count * 1.6, 1)))
+                        For i As Integer = 0 To poses.Count - 1
+                            Dim pose As Pose = poses(i)
+                            Dim y As Single = top + i * (plotH / poses.Count) + (plotH / poses.Count - barH) / 2
+                            Dim val As Double = pose.VinaScore
+                            Dim w As Single = CSng(Math.Abs(val) / Math.Max(Math.Abs(maxV), Math.Abs(minV)) * plotW * 0.75)
+                            Dim x As Single = If(val >= 0, zeroY, zeroY - w)
+                            Using b As New SolidBrush(If(pose.Rank = 1, Color.FromArgb(220, 90, 70), Color.FromArgb(80, 140, 200)))
+                                g.FillRectangle(b, x, y, Math.Max(w, 2), barH)
+                            End Using
+                            Dim label As String = $"pose {pose.Rank}"
+                            If Not Double.IsNaN(pose.Mmgbsa.DeltaG) Then label &= $"  (ΔG {pose.Mmgbsa.DeltaG:F2})"
+                            g.DrawString(label, font, textBrush, 18, y + barH / 2 - 8)
+                            g.DrawString($"{val:F2}", font, textBrush, right - 70, y + barH / 2 - 8)
+                        Next
+                    End Using
+                End Using
+
+                Using font As New Font("Arial", Math.Max(13, width \ 55), FontStyle.Bold)
+                    Using brush As New SolidBrush(Color.FromArgb(35, 45, 65))
+                        g.DrawString(title_or(title, "Docking pose scores (kcal/mol)"), font, brush, 24, 18)
+                    End Using
+                End Using
+            End Using
+
+            bmp.Save(pngPath, ImageFormat.Png)
+            bmp.Dispose()
+        End Sub
+
+        ''' <summary>Analyze receptor-ligand contacts within a distance cutoff.</summary>
+        Public Function AnalyzeContacts(receptorPdb As String, result As LigandResult,
+                                        Optional rank As Integer = 1, Optional cutoff As Double = 4.5,
+                                        Optional ligand As VinaMolecule = Nothing) As List(Of DockingContact)
+            Dim receptor As Molecule(Of Atom) = ReadPdbMolecule(receptorPdb)
+            Dim pose As Pose = findPose(result, rank)
+            Return AnalyzeContacts(receptor, pose, cutoff, ligand)
+        End Function
+
+        Public Function AnalyzeContacts(receptor As Molecule(Of Atom), pose As Pose,
+                                        Optional cutoff As Double = 4.5,
+                                        Optional ligand As VinaMolecule = Nothing) As List(Of DockingContact)
+            Dim result As New List(Of DockingContact)
+            If pose Is Nothing OrElse pose.Atoms Is Nothing Then Return result
+
+            For Each pa As PoseAtom In pose.Atoms
+                If String.Equals(pa.Element, "H", StringComparison.OrdinalIgnoreCase) Then Continue For
+
+                For Each ra As Atom In receptor.Atoms
+                    If String.Equals(ra.Element, "H", StringComparison.OrdinalIgnoreCase) Then Continue For
+                    If String.Equals(ra.ResName.Trim(), "HOH", StringComparison.OrdinalIgnoreCase) OrElse ra.IsWater Then Continue For
+
+                    Dim dx As Double = pa.X - ra.X, dy As Double = pa.Y - ra.Y, dz As Double = pa.Z - ra.Z
+                    Dim d As Double = Math.Sqrt(dx * dx + dy * dy + dz * dz)
+
+                    If d > cutoff Then Continue For
+
+                    Dim el1 As String = If(pa.Element, "").ToUpperInvariant()
+                    Dim el2 As String = If(ra.Element, "").ToUpperInvariant()
+                    Dim kind As String = "close_contact"
+
+                    If (el1 = "N" OrElse el1 = "O") AndAlso (el2 = "N" OrElse el2 = "O") AndAlso d <= 3.5 Then
+                        kind = "hydrogen_bond_candidate"
+                    ElseIf el1 = "C" AndAlso el2 = "C" Then
+                        kind = "hydrophobic"
+                    End If
+
+                    Call result.Add(New DockingContact With {
+                        .LigandAtom = pa.AtomName,
+                        .LigandElement = pa.Element,
+                        .Chain = ra.ChainID.Trim(),
+                        .ResName = ra.ResName.Trim(),
+                        .ResSeq = ra.ResSeq,
+                        .ProteinAtom = ra.AtomName,
+                        .Distance = d,
+                        .InteractionType = kind
+                    })
+                Next
+            Next
+
+            Return result.OrderBy(Function(c) c.Distance).ToList()
+        End Function
+
+        ''' <summary>Render a 2D ligand-residue contact diagram.</summary>
+        Public Sub RenderInteractionMap(contacts As IEnumerable(Of DockingContact), pose As Pose,
+                                       ligand As VinaMolecule, pngPath As String,
+                                       Optional width As Integer = 1600, Optional height As Integer = 1200,
+                                       Optional title As String = Nothing)
+            Call ensureDir(pngPath)
+            Dim list As List(Of DockingContact) = contacts.ToList()
+            Dim bmp As New Bitmap(width, height, PixelFormat.Format24bppRgb)
+
+            Using g As Graphics = Graphics.FromImage(bmp)
+                g.SmoothingMode = SmoothingMode.AntiAlias
+                g.Clear(Color.White)
+                Using bg As New SolidBrush(Color.FromArgb(250, 251, 253))
+                    g.FillRectangle(bg, 0, 0, width, height)
+                End Using
+
+                Dim atoms As New List(Of Tuple(Of PoseAtom, Single, Single, Single))
+
+                If pose IsNot Nothing AndAlso pose.Atoms.Count > 0 Then
+                    Dim minX As Double = pose.Atoms.Min(Function(a) a.X)
+                    Dim maxX As Double = pose.Atoms.Max(Function(a) a.X)
+                    Dim minY As Double = pose.Atoms.Min(Function(a) a.Y)
+                    Dim maxY As Double = pose.Atoms.Max(Function(a) a.Y)
+                    Dim sx As Single = Math.Max(maxX - minX, 0.1)
+                    Dim sy As Single = Math.Max(maxY - minY, 0.1)
+                    Dim cw As Double = width * 0.28, ch As Double = height * 0.28
+                    Dim cx As Double = width * 0.5, cy As Double = height * 0.5
+
+                    For i As Integer = 0 To pose.Atoms.Count - 1
+                        Dim pa As PoseAtom = pose.Atoms(i)
+                        Dim px As Single = CSng(cx + (pa.X - (minX + maxX) / 2) / sx * cw)
+                        Dim py As Single = CSng(cy - (pa.Y - (minY + maxY) / 2) / sy * ch)
+                        Call atoms.Add(New Tuple(Of PoseAtom, Single, Single, Single)(pa, px, py, CSng(pa.Z)))
+                    Next
+                End If
+
+                If ligand IsNot Nothing AndAlso atoms.Count > 0 Then
+                    For Each b As Bond In ligand.Bonds
+                        If b.A < 0 OrElse b.B < 0 OrElse b.A >= atoms.Count OrElse b.B >= atoms.Count Then Continue For
+                        Using pen As New Pen(Color.FromArgb(60, 70, 80), 2.5F)
+                            g.DrawLine(pen, atoms(b.A).Item2, atoms(b.A).Item3, atoms(b.B).Item2, atoms(b.B).Item3)
+                        End Using
+                    Next
+                End If
+
+                For Each item In atoms
+                    Dim pa As PoseAtom = item.Item1
+                    Using brush As New SolidBrush(elementColor(pa.Element))
+                        g.FillEllipse(brush, item.Item2 - 10, item.Item3 - 10, 20, 20)
+                    End Using
+                Next
+
+                ' group contacts by residue
+                Dim groups = list.GroupBy(Function(c) $"{c.Chain}:{c.ResName}{c.ResSeq}").Take(24).ToList()
+                Dim left As Integer = 0, right As Integer = 0
+                Using font As New Font("Arial", 11)
+                    For Each grp In groups
+                        Dim isLeft As Boolean = (left <= right)
+                        Dim x As Single = If(isLeft, 80, width - 260)
+                        Dim y As Single = 130 + If(isLeft, left, right) * 38
+                        If isLeft Then left += 1 Else right += 1
+                        Dim rect As New RectangleF(x, y, 180, 28)
+                        Using pen As New Pen(Color.FromArgb(150, 160, 175), 1.5F)
+                            Using brush As New SolidBrush(Color.FromArgb(245, 248, 252))
+                                g.FillRectangle(brush, rect)
+                            End Using
+                            g.DrawRectangle(pen, rect.X, rect.Y, rect.Width, rect.Height)
+                        End Using
+                        Using brush As New SolidBrush(Color.FromArgb(45, 55, 75))
+                            g.DrawString(grp.Key, font, brush, x + 6, y + 5)
+                        End Using
+
+                        ' connect to first contact's ligand atom if possible
+                        Dim c As DockingContact = grp.OrderBy(Function(d) d.Distance).First()
+                        Dim idx As Integer = atoms.FindIndex(Function(a) a.Item1.AtomName = c.LigandAtom)
+                        If idx >= 0 Then
+                            Using dash As New Pen(Color.FromArgb(190, 120, 90), 1.2F)
+                                dash.DashStyle = DashStyle.Dash
+                                g.DrawLine(dash, rect.X + rect.Width, rect.Y + rect.Height / 2, atoms(idx).Item2, atoms(idx).Item3)
+                            End Using
+                        End If
+                    Next
+                End Using
+
+                Using font As New Font("Arial", Math.Max(12, width \ 55), FontStyle.Bold)
+                    Using brush As New SolidBrush(Color.FromArgb(35, 45, 65))
+                        g.DrawString(title_or(title, "Ligand-residue contact map"), font, brush, 24, 18)
+                    End Using
+                End Using
+            End Using
+
+            bmp.Save(pngPath, ImageFormat.Png)
+            bmp.Dispose()
+        End Sub
+
+        Private Function minDistance(a As Atom, pts As List(Of Pt3)) As Double
+            Dim best As Double = Double.MaxValue
+            For Each p As Pt3 In pts
+                Dim dx As Double = a.X - p.X, dy As Double = a.Y - p.Y, dz As Double = a.Z - p.Z
+                Dim d As Double = Math.Sqrt(dx * dx + dy * dy + dz * dz)
+                If d < best Then best = d
+            Next
+            Return best
+        End Function
+
+        Private Function makeProjector(points As List(Of Pt3), width As Integer, height As Integer,
+                                       padding As Single) As Func(Of Pt3, Pt2)
+            Dim cx As Double = points.Average(Function(p) p.X)
+            Dim cy As Double = points.Average(Function(p) p.Y)
+            Dim cz As Double = points.Average(Function(p) p.Z)
+            Dim yaw As Double = 0.55, pitch As Double = -0.35
+
+            Dim rotated As New List(Of Pt3)
+            For Each p As Pt3 In points
+                Dim x As Double = p.X - cx, y As Double = p.Y - cy, z As Double = p.Z - cz
+                Dim x1 As Double = x * Math.Cos(yaw) - y * Math.Sin(yaw)
+                Dim y1 As Double = x * Math.Sin(yaw) + y * Math.Cos(yaw)
+                Dim y2 As Double = y1 * Math.Cos(pitch) - z * Math.Sin(pitch)
+                Dim z2 As Double = y1 * Math.Sin(pitch) + z * Math.Cos(pitch)
+                Call rotated.Add(New Pt3 With {.X = x1, .Y = y2, .Z = z2})
+            Next
+
+            Dim minX As Double = rotated.Min(Function(p) p.X)
+            Dim maxX As Double = rotated.Max(Function(p) p.X)
+            Dim minY As Double = rotated.Min(Function(p) p.Y)
+            Dim maxY As Double = rotated.Max(Function(p) p.Y)
+            Dim spanX As Double = Math.Max(maxX - minX, 0.1)
+            Dim spanY As Double = Math.Max(maxY - minY, 0.1)
+            Dim scale As Double = Math.Min((width - padding * 2) / spanX, (height - padding * 2) / spanY)
+            Dim midX As Double = (minX + maxX) / 2
+            Dim midY As Double = (minY + maxY) / 2
+
+            Return Function(p As Pt3) As Pt2
+                       Dim x As Double = p.X - cx, y As Double = p.Y - cy, z As Double = p.Z - cz
+                       Dim x1 As Double = x * Math.Cos(yaw) - y * Math.Sin(yaw)
+                       Dim y1 As Double = x * Math.Sin(yaw) + y * Math.Cos(yaw)
+                       Dim y2 As Double = y1 * Math.Cos(pitch) - z * Math.Sin(pitch)
+                       Dim z2 As Double = y1 * Math.Sin(pitch) + z * Math.Cos(pitch)
+                       Return New Pt2 With {
+                           .X = CSng(width / 2 + (x1 - midX) * scale),
+                           .Y = CSng(height / 2 - (y2 - midY) * scale),
+                           .Depth = z2
+                       }
+                   End Function
+        End Function
+
+        Private Function findPose(result As LigandResult, rank As Integer) As Pose
+            If result Is Nothing OrElse result.Poses Is Nothing Then Return Nothing
+            For Each p As Pose In result.Poses
+                If p.Rank = rank Then Return p
+            Next
+            Dim idx As Integer = Math.Max(0, Math.Min(rank - 1, result.Poses.Count - 1))
+            Return result.Poses(idx)
+        End Function
+
+        Private Function elementColor(element As String) As Color
+            Select Case If(element, "").ToUpperInvariant()
+                Case "N" : Return Color.FromArgb(70, 110, 220)
+                Case "O" : Return Color.FromArgb(220, 70, 70)
+                Case "S" : Return Color.FromArgb(220, 190, 40)
+                Case "P" : Return Color.FromArgb(230, 140, 40)
+                Case "F", "CL", "BR", "I" : Return Color.FromArgb(60, 170, 90)
+                Case "C" : Return Color.FromArgb(105, 105, 115)
+                Case Else : Return Color.FromArgb(150, 90, 180)
+            End Select
+        End Function
+
+        Private Function title_or(value As String, fallback As String) As String
+            Return If(String.IsNullOrWhiteSpace(value), fallback, value)
+        End Function
+
+        Private Sub ensureDir(file As String)
+            Dim dir As String = IO.Path.GetDirectoryName(IO.Path.GetFullPath(file))
+            If Not String.IsNullOrEmpty(dir) AndAlso Not Directory.Exists(dir) Then Directory.CreateDirectory(dir)
+        End Sub
+
+    End Module
+
+End Namespace
