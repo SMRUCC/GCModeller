@@ -64,9 +64,7 @@ Namespace Traitar.Modules
         ''' 懒加载（<see cref="ModelLoader.Lazy"/>）模式下逐个从磁盘读出模型、预测之后
         ''' 立即丢弃，因此只适合单个基因组；批量基因组请使用 <see cref="PredictMany"/>。
         ''' </remarks>
-        Public Function PredictAll(profile As IDictionary(Of String, Double),
-                                   Optional parallel As Boolean = True) As TraitPrediction()
-
+        Public Function PredictAll(profile As IDictionary(Of String, Double), Optional parallel As Boolean = True) As TraitPrediction()
             If Loader Is Nothing OrElse Loader.Embedding Is Nothing Then
                 Return New TraitPrediction() {}
             End If
