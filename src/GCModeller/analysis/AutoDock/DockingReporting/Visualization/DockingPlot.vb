@@ -35,22 +35,32 @@ Namespace Visualization
                                     Optional width As Integer = 1600, Optional height As Integer = 1200,
                                     Optional ligandPdb As String = Nothing, Optional title As String = Nothing)
             Dim mol As Molecule(Of Atom) = ReadPdbMolecule(pdbPath)
-            Dim ca As New List(Of Atom)
-
-            For Each a As Atom In mol.Atoms
-                If String.Equals(If(a.AtomName, "").Trim(), "CA", StringComparison.OrdinalIgnoreCase) Then Call ca.Add(a)
-            Next
-
-            If ca.Count < 2 Then ca = mol.Atoms.Where(Function(a) a.Element <> "H").ToList()
-            If ca.Count < 2 Then Throw New InvalidOperationException("PDB 中可用的主链原子不足")
+            Dim surfaceAtoms As List(Of Atom) = mol.Atoms.Where(Function(a) Not String.Equals(a.Element, "H", StringComparison.OrdinalIgnoreCase)).ToList()
+            If surfaceAtoms.Count = 0 Then Throw New InvalidOperationException("PDB 中没有可用的重原子")
 
             Dim ligand As Molecule(Of Atom) = Nothing
+            Dim bounds As New List(Of Atom)(surfaceAtoms)
 
             If Not String.IsNullOrWhiteSpace(ligandPdb) AndAlso File.Exists(ligandPdb) Then
                 ligand = ReadLigandPdb(ligandPdb)
+                For Each a As Atom In ligand.Atoms
+                    If Not String.Equals(a.Element, "H", StringComparison.OrdinalIgnoreCase) Then Call bounds.Add(a)
+                Next
             End If
 
-            Call drawProteinPlot(pngPath, width, height, ca, ligand, Nothing, title, False)
+            Dim scene As GaussianSurfaceScene = GaussianSurfaceRenderer.Render(
+                surfaceAtoms, bounds, width, height, Color.FromArgb(118, 162, 210), 0.34F, title)
+
+            Using g As Graphics = Graphics.FromImage(scene.Bitmap)
+                If ligand IsNot Nothing Then Call drawLigandPdbGaussian(g, ligand, scene.View, width)
+                Call drawPlotTitle(g, width, height,
+                                   If(String.IsNullOrWhiteSpace(title), "Predicted protein Gaussian surface", title),
+                                   $"{surfaceAtoms.Count} heavy atoms | 3D Gaussian surface")
+            End Using
+
+            Call ensureDir(pngPath)
+            scene.Bitmap.Save(pngPath, ImageFormat.Png)
+            scene.Bitmap.Dispose()
         End Sub
 
         ''' <summary>Render full receptor backbone plus docked ligand pose.</summary>
@@ -60,18 +70,30 @@ Namespace Visualization
                                          Optional width As Integer = 1600, Optional height As Integer = 1200,
                                          Optional title As String = Nothing)
             Dim mol As Molecule(Of Atom) = ReadPdbMolecule(receptorPdb)
-            Dim ca As New List(Of Atom)
-
-            For Each a As Atom In mol.Atoms
-                If String.Equals(If(a.AtomName, "").Trim(), "CA", StringComparison.OrdinalIgnoreCase) Then Call ca.Add(a)
-            Next
-
-            If ca.Count < 2 Then ca = mol.Atoms.Where(Function(a) a.Element <> "H").ToList()
+            Dim surfaceAtoms As List(Of Atom) = mol.Atoms.Where(Function(a) Not String.Equals(a.Element, "H", StringComparison.OrdinalIgnoreCase)).ToList()
+            If surfaceAtoms.Count = 0 Then Throw New InvalidOperationException("受体 PDB 中没有可用的重原子")
 
             Dim pose As Pose = findPose(result, rank)
             If pose Is Nothing Then Throw New InvalidOperationException($"找不到 pose #{rank}")
 
-            Call drawProteinPlot(pngPath, width, height, ca, Nothing, pose, title_or(title, "Receptor-Ligand Docking Complex"), True, ligand)
+            Dim bounds As New List(Of Atom)(surfaceAtoms)
+            For Each pa As PoseAtom In pose.Atoms
+                Call bounds.Add(New Atom With {.X = pa.X, .Y = pa.Y, .Z = pa.Z, .Element = pa.Element})
+            Next
+
+            Dim scene As GaussianSurfaceScene = GaussianSurfaceRenderer.Render(
+                surfaceAtoms, bounds, width, height, Color.FromArgb(148, 176, 208), 0.34F, title)
+
+            Using g As Graphics = Graphics.FromImage(scene.Bitmap)
+                Call drawPoseLigandGaussian(g, pose, ligand, scene.View, width, 9.0F)
+                Call drawPlotTitle(g, width, height,
+                                   title_or(title, "Receptor-Ligand Docking Complex"),
+                                   $"pose #{pose.Rank} | Vina {pose.VinaScore:F2} kcal/mol | Gaussian surface")
+            End Using
+
+            Call ensureDir(pngPath)
+            scene.Bitmap.Save(pngPath, ImageFormat.Png)
+            scene.Bitmap.Dispose()
         End Sub
 
         Private Sub drawProteinPlot(pngPath As String, width As Integer, height As Integer,
@@ -217,19 +239,15 @@ Namespace Visualization
                                        Optional title As String = Nothing)
             Dim receptor As Molecule(Of Atom) = ReadPdbMolecule(receptorPdb)
             Dim pose As Pose = findPose(result, rank)
-            Dim contacts As List(Of DockingContact) = AnalyzeContacts(receptor, pose, cutoff, ligand)
+            If pose Is Nothing Then Throw New InvalidOperationException($"找不到 pose #{rank}")
 
             Dim ligAtoms As New List(Of Pt3)
             For Each pa As PoseAtom In pose.Atoms
                 Call ligAtoms.Add(New Pt3 With {.X = pa.X, .Y = pa.Y, .Z = pa.Z})
             Next
 
-            Dim cx As Double = ligAtoms.Average(Function(p) p.X)
-            Dim cy As Double = ligAtoms.Average(Function(p) p.Y)
-            Dim cz As Double = ligAtoms.Average(Function(p) p.Z)
-
             Dim pocketAtoms As New List(Of Tuple(Of Atom, String))
-            Dim seenRes As New HashSet(Of String)
+            Dim surfaceAtoms As New List(Of Atom)
 
             For Each a As Atom In receptor.Atoms
                 If a.Element = "H" Then Continue For
@@ -237,76 +255,74 @@ Namespace Visualization
                 If d <= cutoff + 1.5 Then
                     Dim key As String = $"{a.ChainID}:{a.ResName.Trim()}:{a.ResSeq}"
                     Call pocketAtoms.Add(New Tuple(Of Atom, String)(a, key))
-                    Call seenRes.Add(key)
+                    Call surfaceAtoms.Add(a)
                 End If
             Next
 
-            Dim box As New List(Of Pt3)
-            Call box.AddRange(ligAtoms)
-            For Each item In pocketAtoms
-                Call box.Add(New Pt3 With {.X = item.Item1.X, .Y = item.Item1.Y, .Z = item.Item1.Z})
+            If surfaceAtoms.Count = 0 Then
+                ' no residue near ligand: fall back to backbone neighborhood around ligand centroid
+                Dim cx As Double = ligAtoms.Average(Function(p) p.X)
+                Dim cy As Double = ligAtoms.Average(Function(p) p.Y)
+                Dim cz As Double = ligAtoms.Average(Function(p) p.Z)
+                For Each a As Atom In receptor.Atoms
+                    If a.Element = "H" Then Continue For
+                    Dim ddx As Double = a.X - cx, ddy As Double = a.Y - cy, ddz As Double = a.Z - cz
+                    If Math.Sqrt(ddx * ddx + ddy * ddy + ddz * ddz) <= cutoff + 6.0 Then
+                        Call surfaceAtoms.Add(a)
+                        Call pocketAtoms.Add(New Tuple(Of Atom, String)(a, $"{a.ChainID}:{a.ResName.Trim()}:{a.ResSeq}"))
+                    End If
+                Next
+            End If
+
+            Dim bounds As New List(Of Atom)(surfaceAtoms)
+            For Each pa As PoseAtom In pose.Atoms
+                Call bounds.Add(New Atom With {.X = pa.X, .Y = pa.Y, .Z = pa.Z, .Element = pa.Element})
             Next
 
-            Dim proj As Func(Of Pt3, Pt2) = makeProjector(box, width, height, 100.0F)
-            Call ensureDir(pngPath)
-            Dim bmp As New Bitmap(width, height, PixelFormat.Format24bppRgb)
+            Dim scene As GaussianSurfaceScene = GaussianSurfaceRenderer.Render(
+                surfaceAtoms, bounds, width, height, Color.FromArgb(128, 186, 166), 0.32F, title)
 
-            Using g As Graphics = Graphics.FromImage(bmp)
-                g.SmoothingMode = SmoothingMode.AntiAlias
-                g.Clear(Color.White)
-                Using bg As New SolidBrush(Color.FromArgb(246, 248, 251))
-                    g.FillRectangle(bg, 0, 0, width, height)
-                End Using
+            Dim labels As New Dictionary(Of String, List(Of PointF))()
 
-                ' pocket atoms as small dots and residue labels
-                Dim labels As New Dictionary(Of String, List(Of Pt2))()
+            For Each item In pocketAtoms
+                Dim p As PointF = scene.View.Project(item.Item1.X, item.Item1.Y, item.Item1.Z)
+                Dim lst As List(Of PointF) = Nothing
+                If Not labels.TryGetValue(item.Item2, lst) Then
+                    lst = New List(Of PointF)()
+                    labels(item.Item2) = lst
+                End If
+                Call lst.Add(p)
+            Next
 
-                For Each item In pocketAtoms
-                    Dim p As Pt2 = proj(New Pt3 With {.X = item.Item1.X, .Y = item.Item1.Y, .Z = item.Item1.Z})
-                    Using b As New SolidBrush(Color.FromArgb(120, 130, 145))
-                        g.FillEllipse(b, p.X - 3, p.Y - 3, 6, 6)
-                    End Using
-
-                    Dim lst As List(Of Pt2) = Nothing
-                    If Not labels.TryGetValue(item.Item2, lst) Then
-                        lst = New List(Of Pt2)()
-                        labels(item.Item2) = lst
-                    End If
-                    Call lst.Add(p)
-                Next
-
-                Using font As New Font("Arial", 10)
-                    Using pen As New Pen(Color.FromArgb(160, 165, 175), 1.0F)
-                        Using brush As New SolidBrush(Color.FromArgb(55, 65, 85))
+            Using g As Graphics = Graphics.FromImage(scene.Bitmap)
+                Using font As New Font("Arial", Math.Max(9, width \ 110))
+                    Using pen As New Pen(Color.FromArgb(110, 135, 125), 1.4F)
+                        Using brush As New SolidBrush(Color.FromArgb(35, 55, 65))
                             For Each kv In labels
                                 Dim mx As Single = CSng(kv.Value.Average(Function(p) p.X))
                                 Dim my As Single = CSng(kv.Value.Average(Function(p) p.Y))
                                 Dim parts As String() = kv.Key.Split(":"c)
                                 Dim text As String = If(parts.Length >= 3, $"{parts(1)}{parts(2)}", kv.Key)
                                 Dim sz As SizeF = g.MeasureString(text, font)
-                                g.DrawRectangle(pen, mx - sz.Width / 2 - 3, my - sz.Height / 2 - 2, sz.Width + 6, sz.Height + 4)
+                                Using bg As New SolidBrush(Color.FromArgb(215, 240, 246, 240))
+                                    g.FillRectangle(bg, mx - sz.Width / 2 - 4, my - sz.Height / 2 - 3, sz.Width + 8, sz.Height + 6)
+                                End Using
+                                g.DrawRectangle(pen, mx - sz.Width / 2 - 4, my - sz.Height / 2 - 3, sz.Width + 8, sz.Height + 6)
                                 g.DrawString(text, font, brush, mx - sz.Width / 2, my - sz.Height / 2)
                             Next
                         End Using
                     End Using
                 End Using
 
-                Call drawPoseLigand(g, pose, ligand, proj)
-
-                Using font As New Font("Arial", Math.Max(12, width \ 55), FontStyle.Bold)
-                    Using brush As New SolidBrush(Color.FromArgb(35, 45, 65))
-                        g.DrawString(title_or(title, $"Binding pocket (pose #{pose.Rank})"), font, brush, 24, 18)
-                    End Using
-                End Using
-                Using font2 As New Font("Arial", 10)
-                    Using brush2 As New SolidBrush(Color.FromArgb(100, 110, 125))
-                        g.DrawString($"{labels.Count} contacting residues within {cutoff:F1} Å", font2, brush2, 24, height - 34)
-                    End Using
-                End Using
+                Call drawPoseLigandGaussian(g, pose, ligand, scene.View, width, 10.0F)
+                Call drawPlotTitle(g, width, height,
+                                   title_or(title, $"Binding pocket (pose #{pose.Rank})"),
+                                   $"{labels.Count} contacting residues within {cutoff:F1} Å | Gaussian pocket surface")
             End Using
 
-            bmp.Save(pngPath, ImageFormat.Png)
-            bmp.Dispose()
+            Call ensureDir(pngPath)
+            scene.Bitmap.Save(pngPath, ImageFormat.Png)
+            scene.Bitmap.Dispose()
         End Sub
 
         ''' <summary>Render pose rank vs Vina / MM-GBSA score bar chart.</summary>
@@ -517,6 +533,92 @@ Namespace Visualization
 
             bmp.Save(pngPath, ImageFormat.Png)
             bmp.Dispose()
+        End Sub
+
+        Private Sub drawPoseLigandGaussian(g As Graphics, pose As Pose, ligand As VinaMolecule,
+                                           view As GaussianView, fullWidth As Integer, radiusBase As Single)
+            If pose Is Nothing OrElse pose.Atoms Is Nothing Then Return
+
+            Dim scale As Single = Math.Max(0.6F, fullWidth / 1600.0F)
+            Dim pts As New List(Of Tuple(Of PointF, PoseAtom, Double))
+
+            For Each pa As PoseAtom In pose.Atoms
+                Dim p As PointF = view.Project(pa.X, pa.Y, pa.Z)
+                Dim dep As Double = view.ProjectDepth(pa.X, pa.Y, pa.Z)
+                Call pts.Add(New Tuple(Of PointF, PoseAtom, Double)(p, pa, dep))
+            Next
+
+            If ligand IsNot Nothing Then
+                For Each b As Bond In ligand.Bonds
+                    If b.A < 0 OrElse b.B < 0 OrElse b.A >= pts.Count OrElse b.B >= pts.Count Then Continue For
+                    Using pen As New Pen(Color.FromArgb(70, 75, 85), 2.2F * scale)
+                        g.DrawLine(pen, pts(b.A).Item1, pts(b.B).Item1)
+                    End Using
+                Next
+            End If
+
+            For Each item In pts.OrderBy(Function(x) x.Item3)
+                Dim r As Single = (If(String.Equals(item.Item2.Element, "C", StringComparison.OrdinalIgnoreCase), radiusBase * 0.85F, radiusBase)) * scale
+                Dim p As PointF = item.Item1
+                Using halo As New SolidBrush(Color.FromArgb(150, 255, 255, 255))
+                    g.FillEllipse(halo, p.X - r - 3 * scale, p.Y - r - 3 * scale, (r + 3 * scale) * 2, (r + 3 * scale) * 2)
+                End Using
+                Using brush As New SolidBrush(elementColor(item.Item2.Element))
+                    g.FillEllipse(brush, p.X - r, p.Y - r, r * 2, r * 2)
+                End Using
+                Using pen As New Pen(Color.FromArgb(35, 40, 50), 1.2F * scale)
+                    g.DrawEllipse(pen, p.X - r, p.Y - r, r * 2, r * 2)
+                End Using
+            Next
+        End Sub
+
+        Private Sub drawLigandPdbGaussian(g As Graphics, ligand As Molecule(Of Atom),
+                                          view As GaussianView, fullWidth As Integer)
+            Dim scale As Single = Math.Max(0.6F, fullWidth / 1600.0F)
+            Dim atoms As List(Of Atom) = ligand.Atoms.Where(Function(a) Not String.Equals(a.Element, "H", StringComparison.OrdinalIgnoreCase)).ToList()
+            If atoms.Count = 0 Then Return
+
+            Dim screen As New List(Of PointF)
+            For Each a As Atom In atoms
+                Call screen.Add(view.Project(a.X, a.Y, a.Z))
+            Next
+
+            If ligand.Bonds.Count > 0 Then
+                For Each b As Bond In ligand.Bonds
+                    If b.A < 0 OrElse b.B < 0 OrElse b.A >= screen.Count OrElse b.B >= screen.Count Then Continue For
+                    Using pen As New Pen(Color.FromArgb(70, 75, 85), 2.4F * scale)
+                        g.DrawLine(pen, screen(b.A), screen(b.B))
+                    End Using
+                Next
+            End If
+
+            For i As Integer = 0 To atoms.Count - 1
+                Dim p As PointF = screen(i)
+                Dim r As Single = If(String.Equals(atoms(i).Element, "C", StringComparison.OrdinalIgnoreCase), 6.5F, 8.0F) * scale
+                Using halo As New SolidBrush(Color.FromArgb(150, 255, 255, 255))
+                    g.FillEllipse(halo, p.X - r - 3 * scale, p.Y - r - 3 * scale, (r + 3 * scale) * 2, (r + 3 * scale) * 2)
+                End Using
+                Using brush As New SolidBrush(elementColor(atoms(i).Element))
+                    g.FillEllipse(brush, p.X - r, p.Y - r, r * 2, r * 2)
+                End Using
+            Next
+        End Sub
+
+        Private Sub drawPlotTitle(g As Graphics, width As Integer, height As Integer,
+                                  title As String, subtitle As String)
+            Using titleFont As New Font("Arial", Math.Max(12, width \ 55), FontStyle.Bold)
+                Using shadow As New SolidBrush(Color.FromArgb(70, 255, 255, 255))
+                    g.DrawString(title, titleFont, shadow, 26, 20)
+                End Using
+                Using brush As New SolidBrush(Color.FromArgb(35, 45, 65))
+                    g.DrawString(title, titleFont, brush, 24, 18)
+                End Using
+            End Using
+            Using subFont As New Font("Arial", Math.Max(10, width \ 100))
+                Using brush2 As New SolidBrush(Color.FromArgb(85, 100, 120))
+                    g.DrawString(subtitle, subFont, brush2, 24, height - Math.Max(34, height \ 36))
+                End Using
+            End Using
         End Sub
 
         Private Function minDistance(a As Atom, pts As List(Of Pt3)) As Double
