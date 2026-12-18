@@ -56,7 +56,7 @@ Module MetaboliqTool
 
         Dim trainer As New MetabolicTrainer(model, config)
         Dim loss As EpochLoss() = trainer.Fit(CLRVector.asNumeric(times), observed, enzymeSeries, boundarySeries, fluxTruth).ToArray
-        Dim value As New vbObject(trainer)
+        Dim value As New CLRObject(trainer)
         value.setAttribute("loss", loss)
         Return value
     End Function

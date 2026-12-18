@@ -342,8 +342,8 @@ Module GSEA
                                  Optional env As Environment = Nothing) As Object
         If go Is Nothing Then
             Return RInternal.debug.stop(New ArgumentNullException("Missing the required GO database!"), env)
-        ElseIf TypeOf go Is vbObject Then
-            go = DirectCast(go, vbObject).target
+        ElseIf TypeOf go Is CLRObject Then
+            go = DirectCast(go, CLRObject).target
         End If
 
         If go.GetType() Is GetType(GO_OBO) Then

@@ -577,7 +577,7 @@ Module gpsTools
 
         Call Console.WriteLine(report.ToString)
 
-        Dim model As New vbObject(gps)
+        Dim model As New CLRObject(gps)
 
         Call model.setAttribute("training", training)
         Call model.setAttribute("metrics", metrics)

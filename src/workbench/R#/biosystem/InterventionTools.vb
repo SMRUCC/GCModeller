@@ -54,8 +54,8 @@ Module InterventionTools
         If TypeOf bnlearn Is ModularNetworkPipeline Then
             Return DirectCast(bnlearn, ModularNetworkPipeline).InsilicoPerturbation(CLRVector.asCharacter(geneNames), InterventionMode.Knockout).ToArray
         Else
-            If TypeOf bnlearn Is vbObject Then
-                bnlearn = DirectCast(bnlearn, vbObject).target
+            If TypeOf bnlearn Is CLRObject Then
+                bnlearn = DirectCast(bnlearn, CLRObject).target
             ElseIf bnlearn Is Nothing Then
                 Return Nothing
             End If
@@ -92,8 +92,8 @@ Module InterventionTools
         If TypeOf bnlearn Is ModularNetworkPipeline Then
             Return DirectCast(bnlearn, ModularNetworkPipeline).InsilicoPerturbation(CLRVector.asCharacter(geneNames), InterventionMode.Overexpression).ToArray
         Else
-            If TypeOf bnlearn Is vbObject Then
-                bnlearn = DirectCast(bnlearn, vbObject).target
+            If TypeOf bnlearn Is CLRObject Then
+                bnlearn = DirectCast(bnlearn, CLRObject).target
             ElseIf bnlearn Is Nothing Then
                 Return Nothing
             End If
@@ -130,8 +130,8 @@ Module InterventionTools
         If TypeOf bnlearn Is ModularNetworkPipeline Then
             Return DirectCast(bnlearn, ModularNetworkPipeline).InsilicoPerturbation(CLRVector.asCharacter(geneNames), InterventionMode.Knockdown).ToArray
         Else
-            If TypeOf bnlearn Is vbObject Then
-                bnlearn = DirectCast(bnlearn, vbObject).target
+            If TypeOf bnlearn Is CLRObject Then
+                bnlearn = DirectCast(bnlearn, CLRObject).target
             ElseIf bnlearn Is Nothing Then
                 Return Nothing
             End If

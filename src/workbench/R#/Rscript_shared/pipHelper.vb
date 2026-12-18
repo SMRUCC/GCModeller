@@ -93,8 +93,8 @@ Module pipHelper
             x = DirectCast(x, vector).data
         ElseIf TypeOf x Is dataframe Then
             Return fastaFromDataframe(x)
-        ElseIf TypeOf x Is vbObject Then
-            x = DirectCast(x, vbObject).target
+        ElseIf TypeOf x Is CLRObject Then
+            x = DirectCast(x, CLRObject).target
         ElseIf TypeOf x Is list Then
             x = DirectCast(x, list).data.ToArray
         End If
