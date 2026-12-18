@@ -2,7 +2,6 @@ Imports Microsoft.VisualBasic.Math.Framework.Optimization.LBFGSB
 Imports Microsoft.VisualBasic.Optimization.Core
 Imports Microsoft.VisualBasic.Optimization.Metaheuristics
 Imports SMRUCC.genomics.Data.RCSB.PDB.Structures
-Imports std = System.Math
 
 Namespace ProteinStructure
 

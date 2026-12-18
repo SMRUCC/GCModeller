@@ -105,8 +105,7 @@ Public Module catapro_tools
     ''' <returns>A data.frame with the columns <c>rows</c> and <c>dimension</c>, or an R# error object when the feature set is Nothing.</returns>
     <ExportAPI("feature_info")>
     <RApiReturn(GetType(dataframe))>
-    Public Function cataproFeatureInfo(features As CataProFeatureSet,
-                                       Optional env As Environment = Nothing) As Object
+    Public Function cataproFeatureInfo(features As CataProFeatureSet, Optional env As Environment = Nothing) As Object
         If features Is Nothing Then Return RInternal.debug.stop("the feature set is nothing!", env)
 
         Dim table As New dataframe With {
@@ -127,8 +126,7 @@ Public Module catapro_tools
     ''' <returns>A data.frame whose rows correspond to samples and whose columns contain identifiers, SMILES strings, and individual feature values; or an R# error object when the feature set is Nothing.</returns>
     <ExportAPI("features_table")>
     <RApiReturn(GetType(dataframe))>
-    Public Function cataproFeaturesTable(features As CataProFeatureSet,
-                                         Optional env As Environment = Nothing) As Object
+    Public Function cataproFeaturesTable(features As CataProFeatureSet, Optional env As Environment = Nothing) As Object
         If features Is Nothing Then Return RInternal.debug.stop("the feature set is nothing!", env)
 
         Dim table As New dataframe With {
@@ -419,8 +417,7 @@ Public Module catapro_tools
     ''' <returns>A <see cref="CataProTrainedModels"/> bundle restored from disk, or an R# error object when the directory is incomplete or loading fails.</returns>
     <ExportAPI("model_load")>
     <RApiReturn(GetType(CataProTrainedModels))>
-    Public Function cataproModelLoad(directory As String,
-                                     Optional env As Environment = Nothing) As Object
+    Public Function cataproModelLoad(directory As String, Optional env As Environment = Nothing) As Object
         If String.IsNullOrWhiteSpace(directory) Then
             Return RInternal.debug.stop("the model directory is required!", env)
         End If
@@ -456,8 +453,7 @@ Public Module catapro_tools
     ''' <param name="env">Optional R# runtime environment used for reporting errors.</param>
     ''' <returns><c>True</c> on success, or an R# error object when the model is Nothing or saving fails.</returns>
     <ExportAPI("model_save")>
-    Public Function cataproModelSave(trained As CataProTrainedModels, directory As String,
-                                     Optional env As Environment = Nothing) As Object
+    Public Function cataproModelSave(trained As CataProTrainedModels, directory As String, Optional env As Environment = Nothing) As Object
         If trained Is Nothing Then Return RInternal.debug.stop("the trained model is nothing!", env)
         If String.IsNullOrWhiteSpace(directory) Then
             Return RInternal.debug.stop("the output directory is required!", env)
@@ -475,8 +471,7 @@ Public Module catapro_tools
         End Try
     End Function
 
-    Private Function predictOfficialFold(official As OfficialModelSet, features As CataProFeatureSet,
-                                         fold As Integer) As CataProPredictionSet
+    Private Function predictOfficialFold(official As OfficialModelSet, features As CataProFeatureSet, fold As Integer) As CataProPredictionSet
         Dim kcat(features.Rows - 1) As Double
         Dim km(features.Rows - 1) As Double
         Dim activity(features.Rows - 1) As Double

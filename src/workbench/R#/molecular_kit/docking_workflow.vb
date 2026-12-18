@@ -16,6 +16,7 @@ Imports SMRUCC.genomics.Molecule.VinaDock.Core
 Imports SMRUCC.genomics.Molecule.VinaDock.Model
 Imports SMRUCC.genomics.MoleculeKit.ProteinStructure
 Imports SMRUCC.genomics.MoleculeKit.ProteinStructureView
+Imports SMRUCC.Rsharp
 Imports SMRUCC.Rsharp.Runtime
 Imports SMRUCC.Rsharp.Runtime.Components
 Imports SMRUCC.Rsharp.Runtime.Internal.Object
@@ -32,7 +33,7 @@ Public Module docking_workflow_tools
 
     ''' <summary>Predict a coarse-grained protein 3D structure from sequence and save it as PDB.</summary>
     <ExportAPI("protein_to_pdb")>
-    <RApiReturn(GetType(dataframe))>
+    <RApiReturn(GetType(list))>
     Public Function proteinToPdb(sequence As String, pdb_file As String,
                                  Optional sa_iterations As Integer = 300,
                                  Optional lbfgs_iterations As Integer = 100,
@@ -59,15 +60,17 @@ Public Module docking_workflow_tools
             Dim result As FoldingResult = ProteinFolder.Fold(sequence, opts)
             Dim path As String = result.SavePdb(pdb_file, If(String.IsNullOrWhiteSpace(title), "predicted_protein", title))
 
-            Dim table As New dataframe With {.columns = New Dictionary(Of String, Array)}
-            Call table.columns.Add("status", New String() {"ok"})
-            Call table.columns.Add("pdb_file", New String() {IO.Path.GetFullPath(path)})
-            Call table.columns.Add("sequence_length", New Integer() {result.Sequence.Length})
-            Call table.columns.Add("atom_count", New Integer() {result.Model.Atoms.Count})
-            Call table.columns.Add("energy", New Double() {result.Energy})
-            Call table.columns.Add("elapsed_seconds", New Double() {result.ElapsedSeconds})
-            Call table.columns.Add("sa_evaluations", New Long() {result.SaEvaluations})
-            Call table.columns.Add("gpu_available", New Boolean() {result.GpuAvailable})
+            Dim table As New list(
+                slot("status") = "ok",
+                slot("pdb_file") = IO.Path.GetFullPath(path),
+                slot("sequence_length") = result.Sequence.Length,
+                slot("atom_count") = result.Model.Atoms.Count,
+                slot("energy") = result.Energy,
+                slot("elapsed_seconds") = result.ElapsedSeconds,
+                slot("sa_evaluations") = result.SaEvaluations,
+                slot("gpu_available") = result.GpuAvailable
+            )
+
             Return table
         Catch ex As Exception
             Return RInternal.debug.stop($"failed to predict protein structure: {ex.Message}", env)
@@ -76,7 +79,7 @@ Public Module docking_workflow_tools
 
     ''' <summary>Generate a 3D ligand PDB from a SMILES string with embedded source metadata.</summary>
     <ExportAPI("substrate_to_pdb")>
-    <RApiReturn(GetType(dataframe))>
+    <RApiReturn(GetType(list))>
     Public Function substrateToPdb(smiles As String, pdb_file As String,
                                    Optional seed As Integer = 20240101,
                                    Optional res_name As String = "LIG",
@@ -104,13 +107,14 @@ Public Module docking_workflow_tools
             }
             Dim path As String = MoleculeToPdb.SaveAsPdb(graph, pdb_file, opts)
 
-            Dim table As New dataframe With {.columns = New Dictionary(Of String, Array)}
-            Call table.columns.Add("status", New String() {"ok"})
-            Call table.columns.Add("pdb_file", New String() {IO.Path.GetFullPath(path)})
-            Call table.columns.Add("smiles", New String() {smiles.Trim()})
-            Call table.columns.Add("formula", New String() {graph.MolecularFormula()})
-            Call table.columns.Add("atom_count", New Integer() {graph.AtomCount})
-            Call table.columns.Add("bond_count", New Integer() {graph.Bonds.Count})
+            Dim table As New list(
+                slot("status") = "ok",
+                slot("pdb_file") = IO.Path.GetFullPath(path),
+                slot("smiles") = smiles.Trim(),
+                slot("formula") = graph.MolecularFormula(),
+                slot("atom_count") = graph.AtomCount,
+                slot("bond_count") = graph.Bonds.Count
+            )
             Return table
         Catch ex As Exception
             Return RInternal.debug.stop($"failed to generate ligand PDB from SMILES: {ex.Message}", env)
@@ -159,7 +163,7 @@ Public Module docking_workflow_tools
 
     ''' <summary>Export docking poses table, JSON report, top pose PDB and complex PDB.</summary>
     <ExportAPI("export_docking_outputs")>
-    <RApiReturn(GetType(dataframe))>
+    <RApiReturn(GetType(list))>
     Public Function exportDockingOutputs(result As LigandResult, receptor_pdb As String, output_dir As String,
                                          Optional ligand_pdb As String = Nothing,
                                          Optional ligand As Object = Nothing,
@@ -189,14 +193,15 @@ Public Module docking_workflow_tools
             If TypeOf complexPath Is Message Then Throw New Exception(CStr(complexPath))
 
             Dim top As Pose = findPose(result, rank)
-            Dim table As New dataframe With {.columns = New Dictionary(Of String, Array)}
-            Call table.columns.Add("poses_csv", New String() {IO.Path.GetFullPath(poses_csv)})
-            Call table.columns.Add("docking_json", New String() {IO.Path.GetFullPath(json)})
-            Call table.columns.Add("pose_pdb", New String() {IO.Path.GetFullPath(pose_pdb)})
-            Call table.columns.Add("complex_pdb", New String() {IO.Path.GetFullPath(complex_pdb)})
-            Call table.columns.Add("pose_count", New Integer() {If(result.Poses Is Nothing, 0, result.Poses.Count)})
-            Call table.columns.Add("top_vina_score", New Double() {If(top Is Nothing, Double.NaN, top.VinaScore)})
-            Call table.columns.Add("top_delta_g", New Double() {If(top Is Nothing OrElse top.Mmgbsa Is Nothing, Double.NaN, top.Mmgbsa.DeltaG)})
+            Dim table As New list(
+                slot("poses_csv") = IO.Path.GetFullPath(poses_csv),
+                slot("docking_json") = IO.Path.GetFullPath(json),
+                slot("pose_pdb") = IO.Path.GetFullPath(pose_pdb),
+                slot("complex_pdb") = IO.Path.GetFullPath(complex_pdb),
+                slot("pose_count") = If(result.Poses Is Nothing, 0, result.Poses.Count),
+                slot("top_vina_score") = If(top Is Nothing, Double.NaN, top.VinaScore),
+                slot("top_delta_g") = If(top Is Nothing OrElse top.Mmgbsa Is Nothing, Double.NaN, top.Mmgbsa.DeltaG)
+            )
             Return table
         Catch ex As Exception
             Return RInternal.debug.stop($"failed to export docking outputs: {ex.Message}", env)
@@ -482,19 +487,20 @@ Public Module docking_workflow_tools
             Call File.WriteAllText(ctxPath, JsonSerializer.Serialize(ctx, manifestJsonOptions()), Encoding.UTF8)
             DockingReportBuilder.WriteDocx(ctx, docxPath, ctx.Title, author, toc)
 
-            Dim table As New dataframe With {.columns = New Dictionary(Of String, Array)}
-            Call table.columns.Add("status", New String() {"ok"})
-            Call table.columns.Add("output_dir", New String() {IO.Path.GetFullPath(output_dir)})
-            Call table.columns.Add("protein_pdb", New String() {IO.Path.GetFullPath(proteinPdb)})
-            Call table.columns.Add("ligand_pdb", New String() {IO.Path.GetFullPath(ligandPdb)})
-            Call table.columns.Add("complex_pdb", New String() {IO.Path.GetFullPath(ctx.ComplexPdb)})
-            Call table.columns.Add("pose_pdb", New String() {IO.Path.GetFullPath(ctx.PosePdb)})
-            Call table.columns.Add("poses_csv", New String() {IO.Path.GetFullPath(ctx.PosesCsv)})
-            Call table.columns.Add("contacts_csv", New String() {IO.Path.GetFullPath(contactsCsv)})
-            Call table.columns.Add("docking_report_docx", New String() {IO.Path.GetFullPath(docxPath)})
-            Call table.columns.Add("pose_count", New Integer() {ctx.PoseCount})
-            Call table.columns.Add("top_vina_score", New Double() {ctx.TopVinaScore})
-            Call table.columns.Add("top_delta_g", New Double() {ctx.TopDeltaG})
+            Dim table As New list(
+                slot("status") = "ok",
+                slot("output_dir") = IO.Path.GetFullPath(output_dir),
+                slot("protein_pdb") = IO.Path.GetFullPath(proteinPdb),
+                slot("ligand_pdb") = IO.Path.GetFullPath(ligandPdb),
+                slot("complex_pdb") = IO.Path.GetFullPath(ctx.ComplexPdb),
+                slot("pose_pdb") = IO.Path.GetFullPath(ctx.PosePdb),
+                slot("poses_csv") = IO.Path.GetFullPath(ctx.PosesCsv),
+                slot("contacts_csv") = IO.Path.GetFullPath(contactsCsv),
+                slot("docking_report_docx") = IO.Path.GetFullPath(docxPath),
+                slot("pose_count") = ctx.PoseCount,
+                slot("top_vina_score") = ctx.TopVinaScore,
+                slot("top_delta_g") = ctx.TopDeltaG
+            )
             Return table
         Catch ex As Exception
             Return RInternal.debug.stop($"docking report workflow failed: {ex.Message}", env)
