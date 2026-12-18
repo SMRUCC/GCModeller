@@ -105,8 +105,73 @@ Public Module Annotations
             .ToArray
     End Function
 
+    ''' <summary>
+    ''' Assign GO terms to proteins based on the pfam protein domain annotation result
+    ''' and the pfam to GO mapping data.
+    ''' </summary>
+    ''' <param name="annotations">
+    ''' The protein domain annotation data which is loaded from the pfam string csv table.
+    ''' </param>
+    ''' <param name="pfam2GO">
+    ''' The pfam id to GO terms mapping dictionary, its key is the pfam id like ``PF00001``.
+    ''' </param>
+    ''' <returns></returns>
     <Extension>
     Public Function PfamAssign(annotations As IEnumerable(Of PfamString), pfam2GO As Dictionary(Of String, toGO())) As AnnotationClusters
-        Throw New NotImplementedException
+        Dim proteins As New List(Of ProteinAnnotation)
+
+        For Each protein As PfamString In annotations
+            If protein Is Nothing Then
+                Continue For
+            End If
+
+            Dim terms As New List(Of toGO)
+
+            If Not protein.PfamString Is Nothing Then
+                For Each domain As String In protein.PfamString
+                    Dim pfamID As String = getPfamId(domain)
+
+                    If String.IsNullOrEmpty(pfamID) Then
+                        Continue For
+                    End If
+
+                    Dim mapped As toGO() = pfam2GO.TryGetValue(pfamID)
+
+                    If Not mapped Is Nothing Then
+                        Call terms.AddRange(mapped)
+                    End If
+                Next
+            End If
+
+            Call proteins.Add(New ProteinAnnotation With {
+                .proteinID = protein.ProteinId,
+                .description = protein.Description,
+                .GO_terms = terms.createGoTerms
+            })
+        Next
+
+        Return New AnnotationClusters With {
+            .proteins = proteins.ToArray
+        }
+    End Function
+
+    ''' <summary>
+    ''' Get the pfam entry id from a pfam domain string like ``PF01725:Ham1p_like(7|197)``.
+    ''' </summary>
+    ''' <param name="domain"></param>
+    ''' <returns></returns>
+    Private Function getPfamId(domain As String) As String
+        If String.IsNullOrEmpty(domain) Then
+            Return Nothing
+        End If
+
+        Dim name As String = domain.Trim()
+
+        ' skip the Chou-Fasman secondary structure data
+        If name.StartsWith("[") Then
+            Return Nothing
+        End If
+
+        Return name.Split(":"c)(0).Trim()
     End Function
 End Module

@@ -51,20 +51,179 @@
 
 #End Region
 
+Imports System.IO
 Imports System.Runtime.CompilerServices
 Imports Microsoft.VisualBasic.CommandLine.Reflection
 Imports Microsoft.VisualBasic.Linq
 Imports Microsoft.VisualBasic.Scripting.MetaData
+Imports Microsoft.VisualBasic.Text.Xml.Models
 Imports SMRUCC.genomics.Assembly.Uniprot.XML
 Imports SMRUCC.genomics.ComponentModel.DBLinkBuilder
 Imports SMRUCC.genomics.Data.GeneOntology.Annotation
+Imports SMRUCC.genomics.Data.GeneOntology.Annotation.xref2go
+Imports SMRUCC.genomics.ProteinModel
 Imports SMRUCC.Rsharp.Runtime
 Imports SMRUCC.Rsharp.Runtime.Internal
 Imports SMRUCC.Rsharp.Runtime.Internal.Object
 Imports SMRUCC.Rsharp.Runtime.Interop
+Imports RInternal = SMRUCC.Rsharp.Runtime.Internal
 
 <Package("go.annotation")>
 Module annotation
+
+    <RInitialize>
+    Public Sub Init()
+        Call RInternal.Object.Converts.makeDataframe.addHandler(GetType(AnnotationClusters), AddressOf annotationClustersTable)
+        Call RInternal.Object.Converts.makeDataframe.addHandler(GetType(ProteinAnnotation()), AddressOf proteinAnnotationsTable)
+        Call RInternal.Object.Converts.makeDataframe.addHandler(GetType(toGO()), AddressOf toGoTable)
+    End Sub
+
+    ''' <summary>
+    ''' parse the pfam to GO mapping data from the ``pfam2go.txt`` file.
+    ''' </summary>
+    ''' <param name="file">
+    ''' the file path of the ``pfam2go.txt`` mapping file.
+    ''' </param>
+    ''' <param name="env">the R# runtime environment object.</param>
+    ''' <returns>
+    ''' a vector of the <see cref="toGO"/> mapping records, one record for each
+    ''' pfam to GO term mapping line in the mapping file.
+    ''' </returns>
+    <ExportAPI("read.pfam2go")>
+    <RApiReturn(GetType(toGO))>
+    Public Function ReadPfam2GO(file As String, Optional env As Environment = Nothing) As Object
+        If String.IsNullOrEmpty(file) OrElse Not System.IO.File.Exists(file) Then
+            Return debug.stop($"the pfam2go mapping file does not exists: {file}", env)
+        End If
+
+        Return toGO.Parse2GO(file).ToArray
+    End Function
+
+    ''' <summary>
+    ''' assign the GO terms to the proteins based on the pfam protein domain annotation
+    ''' result and the pfam to GO mapping data.
+    ''' </summary>
+    ''' <param name="annotations">
+    ''' the pfam protein domain annotation result which is loaded by the
+    ''' ``read.pfam_string`` api from the pfam annotation csv table.
+    ''' </param>
+    ''' <param name="mapping">
+    ''' the pfam to GO mapping data, can be the file path of the ``pfam2go.txt`` file,
+    ''' a vector of <see cref="toGO"/> records which is returned by ``read.pfam2go``,
+    ''' or a dictionary of the pfam id to GO terms mapping.
+    ''' </param>
+    ''' <param name="env">the R# runtime environment object.</param>
+    ''' <returns>
+    ''' a <see cref="AnnotationClusters"/> object which contains the GO annotation
+    ''' result for each protein in the input pfam annotation result.
+    ''' </returns>
+    <ExportAPI("pfam2go")>
+    <RApiReturn(GetType(AnnotationClusters))>
+    Public Function Pfam2Go(<RRawVectorArgument> annotations As Object,
+                             mapping As Object,
+                             Optional env As Environment = Nothing) As Object
+
+        Dim pull As pipeline = pipeline.TryCreatePipeline(Of PfamString)(annotations, env)
+
+        If pull.isError Then
+            Return pull.getError
+        End If
+
+        Dim maps As Object = getPfam2GOMapping(mapping, env)
+
+        If TypeOf maps Is Dictionary(Of String, toGO()) Then
+            Return pull.populates(Of PfamString)(env).PfamAssign(DirectCast(maps, Dictionary(Of String, toGO())))
+        Else
+            Return maps
+        End If
+    End Function
+
+    Private Function LoadPfam2GOMapping(file As String) As Dictionary(Of String, toGO())
+        Return toGO.Parse2GO(file) _
+            .GroupBy(Function(pfam) pfam.entry) _
+            .ToDictionary(Function(pfam) pfam.Key.Split(":"c).Last,
+                          Function(group) group.ToArray)
+    End Function
+
+    Private Function getPfam2GOMapping(pfam2go As Object, env As Environment) As Object
+        If pfam2go Is Nothing Then
+            Return debug.stop("the pfam2go mapping data can not be nothing!", env)
+        ElseIf TypeOf pfam2go Is String Then
+            Dim file As String = DirectCast(pfam2go, String)
+
+            If Not System.IO.File.Exists(file) Then
+                Return debug.stop($"the pfam2go mapping file does not exists: {file}", env)
+            End If
+
+            Return LoadPfam2GOMapping(file)
+        ElseIf TypeOf pfam2go Is Dictionary(Of String, toGO()) Then
+            Return DirectCast(pfam2go, Dictionary(Of String, toGO()))
+        End If
+
+        Dim pull As pipeline = pipeline.TryCreatePipeline(Of toGO)(pfam2go, env)
+
+        If pull.isError Then
+            Return pull.getError
+        End If
+
+        Return pull.populates(Of toGO)(env) _
+            .GroupBy(Function(pfam) pfam.entry) _
+            .ToDictionary(Function(pfam) pfam.Key.Split(":"c).Last,
+                          Function(group) group.ToArray())
+    End Function
+
+    Private Function annotationClustersTable(clusters As AnnotationClusters, args As list, env As Environment) As dataframe
+        Return annotationTable(clusters.proteins)
+    End Function
+
+    Private Function proteinAnnotationsTable(proteins As ProteinAnnotation(), args As list, env As Environment) As dataframe
+        Return annotationTable(proteins)
+    End Function
+
+    Private Function annotationTable(proteins As ProteinAnnotation()) As dataframe
+        If proteins Is Nothing Then
+            proteins = New ProteinAnnotation() {}
+        End If
+
+        Dim ids As String() = proteins.Select(Function(p) p.proteinID).ToArray
+        Dim df As New dataframe With {
+            .columns = New Dictionary(Of String, Array),
+            .rownames = ids
+        }
+
+        Call df.add("protein_id", ids)
+        Call df.add("description", proteins.Select(Function(p) p.description).ToArray)
+        Call df.add("go_id", proteins.Select(Function(p) String.Join("; ", goTerms(p).Select(Function(t) t.name))).ToArray)
+        Call df.add("go_term", proteins.Select(Function(p) String.Join("; ", goTerms(p).Select(Function(t) t.text))).ToArray)
+        Call df.add("n_go", proteins.Select(Function(p) goTerms(p).Length).ToArray)
+
+        Return df
+    End Function
+
+    Private Function goTerms(protein As ProteinAnnotation) As NamedValue()
+        If protein.GO_terms Is Nothing Then
+            Return New NamedValue() {}
+        End If
+
+        Return protein.GO_terms.AsEnumerable.ToArray
+    End Function
+
+    Private Function toGoTable(mappings As toGO(), args As list, env As Environment) As dataframe
+        If mappings Is Nothing Then
+            mappings = New toGO() {}
+        End If
+
+        Dim df As New dataframe With {
+            .columns = New Dictionary(Of String, Array)
+        }
+
+        Call df.add("entry", mappings.Select(Function(a) a.entry).ToArray)
+        Call df.add("name", mappings.Select(Function(a) a.name).ToArray)
+        Call df.add("go_id", mappings.Select(Function(a) a.map2GO_id).ToArray)
+        Call df.add("go_term", mappings.Select(Function(a) a.map2GO_term).ToArray)
+
+        Return df
+    End Function
 
     ''' <summary>
     ''' export ko to go mapping data from the uniprot database.
