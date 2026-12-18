@@ -20,6 +20,7 @@
   <ItemGroup>
     <ProjectReference Include="..\MiniDock.vbproj" />
     <ProjectReference Include="..\..\..\data\MoleculeKit\RCSB-pdb\RCSB-PDB.vbproj" />
+    <ProjectReference Include="..\..\..\data\MoleculeKit\ProteinStructureView\ProteinStructureView.vbproj" />
     <ProjectReference Include="..\..\..\data\MoleculeKit\SMILES\SMILES\SMILES.vbproj" />
     <ProjectReference Include="..\..\..\data\MoleculeKit\SMILES\SMILESView\SMILESView.vbproj" />
     <ProjectReference Include="..\..\..\..\runtime\sciBASIC#\Microsoft.VisualBasic.Core\src\Core.vbproj" />

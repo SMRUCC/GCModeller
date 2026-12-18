@@ -1,0 +1,40 @@
+﻿{
+  "captures": {
+    "pdb input": "\"G:/GCModeller/src/GCModeller/data/MoleculeKit/ProteinStructureView/test/output/pdb/1CRN.pdb\"",
+    "image output": "\"G:/GCModeller/test/protein_visualization_test_output\"",
+    "structure": "[{\"Header\":{\"pdbID\":\"\",\"Date\":\"1CRN\",\"Title\":\" PLANT PROTEIN 30-APR-81\",\"Keyword\":\"HEADER\",\"EmptyContent\":false},\"Title\":{\"Keyword\":\"TITLE\",\"Title\":\"    WATER STRUCTURE OF A HYDROPHOBIC PROTEIN AT ATOMIC RESOLUTION.         2 PENTAGON RINGS OF WATER MOLECULES IN CRYSTALS OF CRAMBIN\"},\"Compound\":{\"Keyword\":\"COMPND\",\"Mols\":{\"1\":{\"metadata\":{\"MOLECULE\":\"CRAMBIN\",\"CHAIN\":\"A\",\"4 ENGINEERED\":\"YES\"},\"id\":\"1\"}}},\"Source\":{\"Keyword\":\"SOURCE\",\"Mols\":{\"1\":{\"metadata\":{\"ORGANISM_SCIENTIFIC\":\"CRAMBE HISPANICA SUBSP. ABY...",
+    "render_modes": "[\"Wireframe\",\"BallAndStick\",\"CaTrace\",\"Ribbon\",\"Cartoon\",\"CPK\",\"Surface\"]",
+    "scene": "{\"Name\":\"()  PLANT PROTEIN 30-APR-81\",\"Atoms\":[{\"X\":17.047,\"Y\":14.099,\"Z\":3.625,\"Element\":\"N\",\"Charge\":0,\"ChainID\":\"A\",\"ResName\":\"THR\",\"ResSeq\":1,\"InsertionCode\":\" \",\"AtomName\":\"N\",\"Serial\":1,\"AltLoc\":\"\",\"Occupancy\":1,\"TempFactor\":13.79,\"IsHet\":false,\"IsWater\":false,\"SegmentID\":\"\",\"Location\":{\"Z\":3.625,\"X\":17.047,\"Y\":14.099}},{\"X\":16.967,\"Y\":12.784,\"Z\":4.338,\"Element\":\"C\",\"Charge\":0,\"ChainID\":\"A\",\"ResName\":\"THR\",\"ResSeq\":1,\"InsertionCode\":\" \",\"AtomName\":\"CA\",\"Serial\":2,\"AltLoc\":\"\",\"Occupancy\":1,\"TempFactor\"...",
+    "theme": "{\"BackgroundColor\":\"FFFFFF\",\"TitleColor\":\"333333\",\"TitleFontSize\":14,\"LegendFontSize\":12,\"Padding\":18,\"WireframePenWidth\":1.6,\"WireframeAtomRadius\":2.4,\"CaTracePenWidth\":5,\"BallScale\":0.42,\"VdwScale\":0.92,\"BondRadius\":0.13,\"CylinderSegments\":8,\"CylinderRails\":6,\"SphereStacks\":8,\"SphereSlices\":14,\"CameraAngleX\":12,\"CameraAngleY\":-8,\"CameraAngleZ\":0,\"FieldOfView\":320,\"AmbientStrength\":0.35,\"SurfaceColorMode\":1,\"SurfaceThreshold\":0.36,\"HelixColor\":{\"R\":232,\"G\":88,\"B\":82,\"A\":255,\"IsKnownColor\":false,\"IsEmpty\":f...",
+    "viewer": "{\"Scene\":{\"Name\":\"()  PLANT PROTEIN 30-APR-81\",\"Atoms\":[{\"X\":17.047,\"Y\":14.099,\"Z\":3.625,\"Element\":\"N\",\"Charge\":0,\"ChainID\":\"A\",\"ResName\":\"THR\",\"ResSeq\":1,\"InsertionCode\":\" \",\"AtomName\":\"N\",\"Serial\":1,\"AltLoc\":\"\",\"Occupancy\":1,\"TempFactor\":13.79,\"IsHet\":false,\"IsWater\":false,\"SegmentID\":\"\",\"Location\":{\"Z\":3.625,\"X\":17.047,\"Y\":14.099}},{\"X\":16.967,\"Y\":12.784,\"Z\":4.338,\"Element\":\"C\",\"Charge\":0,\"ChainID\":\"A\",\"ResName\":\"THR\",\"ResSeq\":1,\"InsertionCode\":\" \",\"AtomName\":\"CA\",\"Serial\":2,\"AltLoc\":\"\",\"Occupancy\":1,\"Te..."
+  },
+  "failureCount": 0,
+  "records": [
+    {
+      "time": "2026-12-18T17:29:19.986",
+      "kind": "Mark",
+      "level": "infom",
+      "expression": null,
+      "message": "pdb input = \"G:/GCModeller/src/GCModeller/data/MoleculeKit/ProteinStructureView/test/output/pdb/1CRN.pdb\"",
+      "sourceFile": "G:\\GCModeller\\src\\R-sharp\\studio\\Rsharp_kit\\devkit\\debugAudit.vb",
+      "line": 405,
+      "member": "mark",
+      "threadId": 4,
+      "elapsedMs": 0,
+      "succeeded": true
+    },
+    {
+      "time": "2026-12-18T17:29:19.987",
+      "kind": "Mark",
+      "level": "infom",
+      "expression": null,
+      "message": "image output = \"G:/GCModeller/test/protein_visualization_test_output\"",
+      "sourceFile": "G:\\GCModeller\\src\\R-sharp\\studio\\Rsharp_kit\\devkit\\debugAudit.vb",
+      "line": 405,
+      "member": "mark",
+      "threadId": 4,
+      "elapsedMs": 0,
+      "succeeded": true
+    }
+  ]
+}

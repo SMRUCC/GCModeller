@@ -136,19 +136,31 @@ Namespace Keywords
 
     Public Class Link : Inherits Keyword
 
+        Private ReadOnly recordList As New List(Of LinkRecord)
+
         Public Overrides ReadOnly Property Keyword As String
             Get
                 Return "LINK"
             End Get
         End Property
 
-        Dim str As New List(Of String)
+        ''' <summary>
+        ''' The structured LINK records of current PDB document.
+        ''' </summary>
+        Public ReadOnly Property Records As IReadOnlyList(Of LinkRecord)
+            Get
+                Return recordList
+            End Get
+        End Property
 
         Public Shared Function Append(ByRef links As Link, line As String) As Link
             If links Is Nothing Then
                 links = New Link
             End If
-            links.str.Append(line)
+
+            Dim record As LinkRecord = ConnectivityRecordParser.ParseLink(line)
+
+            If record IsNot Nothing Then links.recordList.Add(record)
             Return links
         End Function
 
@@ -269,19 +281,31 @@ Namespace Keywords
 
     Public Class SSBOND : Inherits Keyword
 
+        Private ReadOnly recordList As New List(Of SSBondRecord)
+
         Public Overrides ReadOnly Property Keyword As String
             Get
                 Return "SSBOND"
             End Get
         End Property
 
-        Dim str As New List(Of String)
+        ''' <summary>
+        ''' The structured SSBOND records of current PDB document.
+        ''' </summary>
+        Public ReadOnly Property Records As IReadOnlyList(Of SSBondRecord)
+            Get
+                Return recordList
+            End Get
+        End Property
 
-        Public Shared Function Append(ByRef bond As SSBOND, str As String) As SSBOND
+        Public Shared Function Append(ByRef bond As SSBOND, line As String) As SSBOND
             If bond Is Nothing Then
                 bond = New SSBOND
             End If
-            bond.str.Add(str)
+
+            Dim record As SSBondRecord = ConnectivityRecordParser.ParseSSBond(line)
+
+            If record IsNot Nothing Then bond.recordList.Add(record)
             Return bond
         End Function
 

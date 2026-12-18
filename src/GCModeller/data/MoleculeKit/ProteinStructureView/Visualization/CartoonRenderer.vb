@@ -38,11 +38,30 @@ Namespace Visualization
             Public Property Pts As PointF()
             Public Property Depth As Double
             Public Property Color As Color
+            Public Property Outline As Boolean = True
         End Class
 
+        ''' <summary>
+        ''' Render the protein in cartoon representation (helix cylinders, strand arrows, coil ribbon).
+        ''' </summary>
         Public Function Render(surfaceAtoms As IEnumerable(Of Atom), boundsAtoms As IEnumerable(Of Atom),
                                width As Integer, height As Integer,
                                Optional title As String = Nothing) As GaussianSurfaceScene
+            Return renderScene(surfaceAtoms, boundsAtoms, width, height, title, ribbonOnly:=False)
+        End Function
+
+        ''' <summary>
+        ''' Render a smoothly curved ribbon following the interpolated C-alpha spline.
+        ''' </summary>
+        Public Function RenderRibbon(surfaceAtoms As IEnumerable(Of Atom), boundsAtoms As IEnumerable(Of Atom),
+                                     width As Integer, height As Integer,
+                                     Optional title As String = Nothing) As GaussianSurfaceScene
+            Return renderScene(surfaceAtoms, boundsAtoms, width, height, title, ribbonOnly:=True)
+        End Function
+
+        Private Function renderScene(surfaceAtoms As IEnumerable(Of Atom), boundsAtoms As IEnumerable(Of Atom),
+                                     width As Integer, height As Integer, title As String,
+                                     ribbonOnly As Boolean) As GaussianSurfaceScene
             Dim atoms As List(Of Atom) = surfaceAtoms.Where(Function(a) Not String.Equals(a.Element, "H", StringComparison.OrdinalIgnoreCase)).ToList()
             If atoms.Count = 0 Then Throw New InvalidOperationException("没有可用于 cartoon 渲染的蛋白重原子")
 
@@ -74,44 +93,48 @@ Namespace Visualization
             Dim depthMin As Double = Double.MaxValue, depthMax As Double = Double.MinValue
 
             For Each seg In segments
-                Dim frames = buildFrames(seg)
+                If ribbonOnly Then
+                    Call buildCurvedRibbonQuads(seg, view, light, quads, depthMin, depthMax)
+                Else
+                    Dim frames = buildFrames(seg, ribbonOnly)
 
-                For i As Integer = 0 To seg.Count - 2
-                    Dim n0 As CaNode = seg(i)
-                    Dim n1 As CaNode = seg(i + 1)
-                    Dim w0 As Double = halfWidth(n0.SS)
-                    Dim w1 As Double = halfWidth(n1.SS)
-                    Dim side0 As V3 = frames.Item2(i)
-                    Dim side1 As V3 = frames.Item2(i + 1)
-                    Dim a As V3 = New V3 With {.X = n0.X - side0.X * w0, .Y = n0.Y - side0.Y * w0, .Z = n0.Z - side0.Z * w0}
-                    Dim b As V3 = New V3 With {.X = n0.X + side0.X * w0, .Y = n0.Y + side0.Y * w0, .Z = n0.Z + side0.Z * w0}
-                    Dim c As V3 = New V3 With {.X = n1.X + side1.X * w1, .Y = n1.Y + side1.Y * w1, .Z = n1.Z + side1.Z * w1}
-                    Dim d As V3 = New V3 With {.X = n1.X - side1.X * w1, .Y = n1.Y - side1.Y * w1, .Z = n1.Z - side1.Z * w1}
+                    For i As Integer = 0 To seg.Count - 2
+                        Dim n0 As CaNode = seg(i)
+                        Dim n1 As CaNode = seg(i + 1)
+                        Dim w0 As Double = halfWidth(n0.SS, ribbonOnly)
+                        Dim w1 As Double = halfWidth(n1.SS, ribbonOnly)
+                        Dim side0 As V3 = frames.Item2(i)
+                        Dim side1 As V3 = frames.Item2(i + 1)
+                        Dim a As V3 = New V3 With {.X = n0.X - side0.X * w0, .Y = n0.Y - side0.Y * w0, .Z = n0.Z - side0.Z * w0}
+                        Dim b As V3 = New V3 With {.X = n0.X + side0.X * w0, .Y = n0.Y + side0.Y * w0, .Z = n0.Z + side0.Z * w0}
+                        Dim c As V3 = New V3 With {.X = n1.X + side1.X * w1, .Y = n1.Y + side1.Y * w1, .Z = n1.Z + side1.Z * w1}
+                        Dim d As V3 = New V3 With {.X = n1.X - side1.X * w1, .Y = n1.Y - side1.Y * w1, .Z = n1.Z - side1.Z * w1}
 
-                    Dim normal As V3 = normalize(cross(vsub(b, a), vsub(d, a)))
-                    Dim diffuse As Double = Math.Abs(normal.X * light.X + normal.Y * light.Y + normal.Z * light.Z)
-                    Dim baseColor As Color = ssColor(If(n0.SS = SecStruct.Coil AndAlso n1.SS <> SecStruct.Coil, n1.SS, n0.SS))
-                    Dim shade As Double = 0.38 + 0.72 * diffuse
-                    Dim color As Color = Color.FromArgb(
-                        ClampColor(baseColor.R * shade + 55 * Math.Pow(diffuse, 8)),
-                        ClampColor(baseColor.G * shade + 55 * Math.Pow(diffuse, 8)),
-                        ClampColor(baseColor.B * shade + 55 * Math.Pow(diffuse, 8)))
+                        Dim normal As V3 = normalize(cross(vsub(b, a), vsub(d, a)))
+                        Dim diffuse As Double = Math.Abs(normal.X * light.X + normal.Y * light.Y + normal.Z * light.Z)
+                        Dim baseColor As Color = ssColor(If(n0.SS = SecStruct.Coil AndAlso n1.SS <> SecStruct.Coil, n1.SS, n0.SS))
+                        Dim shade As Double = 0.38 + 0.72 * diffuse
+                        Dim color As Color = Color.FromArgb(
+                            ClampColor(baseColor.R * shade + 55 * Math.Pow(diffuse, 8)),
+                            ClampColor(baseColor.G * shade + 55 * Math.Pow(diffuse, 8)),
+                            ClampColor(baseColor.B * shade + 55 * Math.Pow(diffuse, 8)))
 
-                    Dim pa As PointF = view.Project(a.X, a.Y, a.Z)
-                    Dim pb As PointF = view.Project(b.X, b.Y, b.Z)
-                    Dim pc As PointF = view.Project(c.X, c.Y, c.Z)
-                    Dim pd As PointF = view.Project(d.X, d.Y, d.Z)
-                    Dim depth As Double = (view.ProjectDepth(a.X, a.Y, a.Z) + view.ProjectDepth(b.X, b.Y, b.Z) +
-                                           view.ProjectDepth(c.X, c.Y, c.Z) + view.ProjectDepth(d.X, d.Y, d.Z)) / 4.0
-                    depthMin = Math.Min(depthMin, depth)
-                    depthMax = Math.Max(depthMax, depth)
+                        Dim pa As PointF = view.Project(a.X, a.Y, a.Z)
+                        Dim pb As PointF = view.Project(b.X, b.Y, b.Z)
+                        Dim pc As PointF = view.Project(c.X, c.Y, c.Z)
+                        Dim pd As PointF = view.Project(d.X, d.Y, d.Z)
+                        Dim depth As Double = (view.ProjectDepth(a.X, a.Y, a.Z) + view.ProjectDepth(b.X, b.Y, b.Z) +
+                                               view.ProjectDepth(c.X, c.Y, c.Z) + view.ProjectDepth(d.X, d.Y, d.Z)) / 4.0
+                        depthMin = Math.Min(depthMin, depth)
+                        depthMax = Math.Max(depthMax, depth)
 
-                    Call quads.Add(New Quad With {
-                        .Pts = New PointF() {pa, pb, pc, pd},
-                        .Depth = depth,
-                        .Color = color
-                    })
-                Next
+                        Call quads.Add(New Quad With {
+                            .Pts = New PointF() {pa, pb, pc, pd},
+                            .Depth = depth,
+                            .Color = color
+                        })
+                    Next
+                End If
             Next
 
             Dim bmp As New Bitmap(width, height, PixelFormat.Format24bppRgb)
@@ -127,7 +150,8 @@ Namespace Visualization
                     Using brush As New SolidBrush(q.Color)
                         g.FillPolygon(brush, q.Pts)
                     End Using
-                    Using pen As New Pen(Color.FromArgb(80, 40, 45, 55), 1.0F)
+                    Dim edgeColor As Color = If(q.Outline, Color.FromArgb(80, 40, 45, 55), q.Color)
+                    Using pen As New Pen(edgeColor, 1.0F)
                         g.DrawPolygon(pen, q.Pts)
                     End Using
                 Next
@@ -251,7 +275,198 @@ Namespace Visualization
             End While
         End Sub
 
-        Private Function buildFrames(seg As List(Of CaNode)) As Tuple(Of List(Of V3), List(Of V3))
+        Private Structure RibbonSample
+            Public Property Center As V3
+            Public Property Tangent As V3
+            Public Property Side As V3
+            Public Property Normal As V3
+            Public Property HalfWidth As Double
+            Public Property Color As Color
+        End Structure
+
+        ''' <summary>
+        ''' Build a smoothly curved ribbon mesh along the interpolated C-alpha spline.
+        ''' </summary>
+        Private Sub buildCurvedRibbonQuads(seg As List(Of CaNode), view As GaussianView, light As V3,
+                                           quads As List(Of Quad), ByRef depthMin As Double, ByRef depthMax As Double)
+            Dim samples As List(Of RibbonSample) = sampleRibbon(seg)
+            Dim crossSteps As Integer = 4
+            Dim bowRatio As Double = 0.30
+
+            For i As Integer = 0 To samples.Count - 2
+                Dim s0 As RibbonSample = samples(i)
+                Dim s1 As RibbonSample = samples(i + 1)
+                Dim baseColor As Color = blendColor(s0.Color, s1.Color, 0.5)
+
+                For k As Integer = 0 To crossSteps - 1
+                    Dim u0 As Double = -1.0 + 2.0 * k / crossSteps
+                    Dim u1 As Double = -1.0 + 2.0 * (k + 1) / crossSteps
+                    Dim um As Double = (u0 + u1) / 2.0
+
+                    Dim a As V3 = ribbonPoint(s0, u0, bowRatio)
+                    Dim b As V3 = ribbonPoint(s1, u0, bowRatio)
+                    Dim c As V3 = ribbonPoint(s1, u1, bowRatio)
+                    Dim d As V3 = ribbonPoint(s0, u1, bowRatio)
+
+                    Dim surfaceNormal As V3 = ribbonNormal(s0, um, bowRatio)
+                    Dim diffuse As Double = Math.Abs(dot3(surfaceNormal, light))
+                    Dim edgeShade As Double = 1.0 - 0.16 * um * um
+                    Dim shade As Double = (0.40 + 0.68 * diffuse) * edgeShade
+                    Dim color As Color = Color.FromArgb(
+                        ClampColor(baseColor.R * shade + 42 * Math.Pow(diffuse, 10)),
+                        ClampColor(baseColor.G * shade + 42 * Math.Pow(diffuse, 10)),
+                        ClampColor(baseColor.B * shade + 42 * Math.Pow(diffuse, 10)))
+
+                    Dim depth As Double = (view.ProjectDepth(a.X, a.Y, a.Z) + view.ProjectDepth(b.X, b.Y, b.Z) +
+                                           view.ProjectDepth(c.X, c.Y, c.Z) + view.ProjectDepth(d.X, d.Y, d.Z)) / 4.0
+                    depthMin = Math.Min(depthMin, depth)
+                    depthMax = Math.Max(depthMax, depth)
+
+                    Call quads.Add(New Quad With {
+                        .Pts = New PointF() {
+                            view.Project(a.X, a.Y, a.Z),
+                            view.Project(b.X, b.Y, b.Z),
+                            view.Project(c.X, c.Y, c.Z),
+                            view.Project(d.X, d.Y, d.Z)
+                        },
+                        .Depth = depth,
+                        .Color = color,
+                        .Outline = False
+                    })
+                Next
+            Next
+        End Sub
+
+        Private Function sampleRibbon(seg As List(Of CaNode)) As List(Of RibbonSample)
+            Dim n As Integer = seg.Count
+            Dim points(n - 1) As V3
+            Dim halfWidthValue As Double = halfWidth(SecStruct.Coil, True)
+
+            For i As Integer = 0 To n - 1
+                points(i) = New V3 With {.X = seg(i).X, .Y = seg(i).Y, .Z = seg(i).Z}
+            Next
+
+            Dim subdivisions As Integer = If(n > 400, 3, If(n > 150, 4, 6))
+            Dim samples As New List(Of RibbonSample)
+
+            For i As Integer = 0 To n - 2
+                Dim p0 As V3 = If(i > 0, points(i - 1), points(0))
+                Dim p1 As V3 = points(i)
+                Dim p2 As V3 = points(i + 1)
+                Dim p3 As V3 = If(i + 2 < n, points(i + 2), points(n - 1))
+
+                For k As Integer = 0 To subdivisions - 1
+                    Dim t As Double = k / CDbl(subdivisions)
+
+                    Call samples.Add(New RibbonSample With {
+                        .Center = catmullRom(p0, p1, p2, p3, t),
+                        .Color = blendColor(ssColor(seg(i).SS), ssColor(seg(i + 1).SS), t)
+                    })
+                Next
+            Next
+
+            Call samples.Add(New RibbonSample With {
+                .Center = points(n - 1),
+                .Color = ssColor(seg(n - 1).SS)
+            })
+
+            Dim tangents(samples.Count - 1) As V3
+
+            For i As Integer = 0 To samples.Count - 1
+                Dim earlier As V3 = If(i > 0, samples(i - 1).Center, samples(0).Center)
+                Dim later As V3 = If(i < samples.Count - 1, samples(i + 1).Center, samples(samples.Count - 1).Center)
+                tangents(i) = normalize(vsub(later, earlier))
+            Next
+
+            Dim previousSide As V3 = Nothing
+            Dim hasSide As Boolean = False
+
+            For i As Integer = 0 To samples.Count - 1
+                Dim tangent As V3 = tangents(i)
+                Dim side As V3
+
+                If Not hasSide Then
+                    Dim axis As New V3 With {.X = 0, .Y = 0, .Z = 1}
+                    If Math.Abs(tangent.Z) > 0.9 Then axis = New V3 With {.X = 1, .Y = 0, .Z = 0}
+                    side = normalize(cross(tangent, axis))
+                Else
+                    Dim projection As Double = dot3(previousSide, tangent)
+                    side = New V3 With {
+                        .X = previousSide.X - tangent.X * projection,
+                        .Y = previousSide.Y - tangent.Y * projection,
+                        .Z = previousSide.Z - tangent.Z * projection
+                    }
+
+                    If Math.Sqrt(side.X ^ 2 + side.Y ^ 2 + side.Z ^ 2) < 0.0001 Then
+                        Dim axis As New V3 With {.X = 0, .Y = 0, .Z = 1}
+                        If Math.Abs(tangent.Z) > 0.9 Then axis = New V3 With {.X = 1, .Y = 0, .Z = 0}
+                        side = normalize(cross(tangent, axis))
+                    Else
+                        side = normalize(side)
+                    End If
+                End If
+
+                Dim sample As RibbonSample = samples(i)
+                sample.Tangent = tangent
+                sample.Side = side
+                sample.Normal = normalize(cross(tangent, side))
+                sample.HalfWidth = halfWidthValue
+                samples(i) = sample
+                previousSide = side
+                hasSide = True
+            Next
+
+            Return samples
+        End Function
+
+        Private Function catmullRom(p0 As V3, p1 As V3, p2 As V3, p3 As V3, t As Double) As V3
+            Dim t2 As Double = t * t
+            Dim t3 As Double = t2 * t
+
+            Return New V3 With {
+                .X = 0.5 * ((2 * p1.X) + (-p0.X + p2.X) * t +
+                            (2 * p0.X - 5 * p1.X + 4 * p2.X - p3.X) * t2 +
+                            (-p0.X + 3 * p1.X - 3 * p2.X + p3.X) * t3),
+                .Y = 0.5 * ((2 * p1.Y) + (-p0.Y + p2.Y) * t +
+                            (2 * p0.Y - 5 * p1.Y + 4 * p2.Y - p3.Y) * t2 +
+                            (-p0.Y + 3 * p1.Y - 3 * p2.Y + p3.Y) * t3),
+                .Z = 0.5 * ((2 * p1.Z) + (-p0.Z + p2.Z) * t +
+                            (2 * p0.Z - 5 * p1.Z + 4 * p2.Z - p3.Z) * t2 +
+                            (-p0.Z + 3 * p1.Z - 3 * p2.Z + p3.Z) * t3)
+            }
+        End Function
+
+        Private Function ribbonPoint(sample As RibbonSample, u As Double, bowRatio As Double) As V3
+            Dim bow As Double = bowRatio * sample.HalfWidth * (1.0 - u * u)
+            Return vadd(vadd(sample.Center, vmul(sample.Side, sample.HalfWidth * u)), vmul(sample.Normal, bow))
+        End Function
+
+        Private Function ribbonNormal(sample As RibbonSample, u As Double, bowRatio As Double) As V3
+            Dim slope As Double = -2.0 * bowRatio * sample.HalfWidth * u
+            Dim across As V3 = vadd(vmul(sample.Side, sample.HalfWidth), vmul(sample.Normal, slope))
+            Return normalize(cross(sample.Tangent, across))
+        End Function
+
+        Private Function blendColor(a As Color, b As Color, t As Double) As Color
+            Dim r As Double = CDbl(a.R) + (CDbl(b.R) - CDbl(a.R)) * t
+            Dim g As Double = CDbl(a.G) + (CDbl(b.G) - CDbl(a.G)) * t
+            Dim bl As Double = CDbl(a.B) + (CDbl(b.B) - CDbl(a.B)) * t
+            Return Color.FromArgb(ClampColor(r), ClampColor(g), ClampColor(bl))
+        End Function
+
+        Private Function vadd(a As V3, b As V3) As V3
+            Return New V3 With {.X = a.X + b.X, .Y = a.Y + b.Y, .Z = a.Z + b.Z}
+        End Function
+
+        Private Function vmul(v As V3, scale As Double) As V3
+            Return New V3 With {.X = v.X * scale, .Y = v.Y * scale, .Z = v.Z * scale}
+        End Function
+
+        Private Function dot3(a As V3, b As V3) As Double
+            Return a.X * b.X + a.Y * b.Y + a.Z * b.Z
+        End Function
+
+        Private Function buildFrames(seg As List(Of CaNode), ribbonOnly As Boolean) As Tuple(Of List(Of V3), List(Of V3))
             Dim n As Integer = seg.Count
             Dim tangents(n - 1) As V3
 
@@ -284,7 +499,7 @@ Namespace Visualization
 
                 s = normalize(s)
 
-                If seg(i).SS = SecStruct.Helix Then
+                If seg(i).SS = SecStruct.Helix AndAlso Not ribbonOnly Then
                     twist += 1.55 ' ~90 degrees per residue gives a helical ribbon appearance
                     s = rotateAroundAxis(s, t, twist)
                 End If
@@ -306,7 +521,9 @@ Namespace Visualization
             }
         End Function
 
-        Private Function halfWidth(ss As SecStruct) As Double
+        Private Function halfWidth(ss As SecStruct, ribbonOnly As Boolean) As Double
+            If ribbonOnly Then Return 0.85
+
             Select Case ss
                 Case SecStruct.Helix : Return 1.45
                 Case SecStruct.Strand : Return 1.15
@@ -383,6 +600,8 @@ Namespace Visualization
         End Function
 
         Private Function ClampColor(v As Double) As Integer
+            If Double.IsNaN(v) Then Return 0
+            If Double.IsInfinity(v) Then Return If(v > 0, 255, 0)
             If v < 0 Then Return 0
             If v > 255 Then Return 255
             Return CInt(v)

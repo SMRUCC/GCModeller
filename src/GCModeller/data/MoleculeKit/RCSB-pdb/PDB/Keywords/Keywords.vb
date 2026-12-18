@@ -77,6 +77,7 @@ Namespace Keywords
         Public Const KEYWORD_FORMUL As String = "FORMUL"
         Public Const KEYWORD_HELIX As String = "HELIX"
         Public Const KEYWORD_SHEET As String = "SHEET"
+        Public Const KEYWORD_TURN As String = "TURN"
         Public Const KEYWORD_SITE As String = "SITE"
         Public Const KEYWORD_CRYST1 As String = "CRYST1"
         Public Const KEYWORD_ATOM As String = "ATOM"

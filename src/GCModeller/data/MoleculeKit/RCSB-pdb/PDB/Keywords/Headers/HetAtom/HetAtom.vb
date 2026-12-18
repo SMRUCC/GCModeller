@@ -342,7 +342,7 @@ Namespace Keywords
                 Return hetatom
             End If
 
-            Dim key As String = $"{record.ResidueName}-{record.ResidueSequenceNumber}"
+            Dim key As String = $"{If(record.ChainID, " ").Trim()}:{record.ResidueSequenceNumber}{If(record.InsertionCode, " ").Trim()}:{record.ResidueName}"
 
             If Not hetatom.HetAtoms.atomList.ContainsKey(key) Then
                 Call hetatom.HetAtoms.atomList.Add(key, New List(Of HETATMRecord))

@@ -7,6 +7,18 @@ Imports SMRUCC.genomics.Data.RCSB.PDB.Structures
 
 Namespace Visualization
 
+    ''' <summary>
+    ''' Property used to colour the molecular surface.
+    ''' </summary>
+    Public Enum SurfaceColorMode
+        Uniform
+        Element
+        BFactor
+        Charge
+        Chain
+        Hydrophobicity
+    End Enum
+
     ''' <summary>Camera/view transform shared by the surface rasterizer and overlay drawing.</summary>
     Public Class GaussianView
         Public Property FullWidth As Integer
@@ -53,11 +65,33 @@ Namespace Visualization
             Public X, Y, Z As Double
         End Structure
 
+        ''' <summary>
+        ''' Render a uniformly coloured Gaussian molecular surface.
+        ''' </summary>
         Public Function Render(surfaceAtoms As IEnumerable(Of Atom), boundsAtoms As IEnumerable(Of Atom),
                                width As Integer, height As Integer,
                                Optional baseColor As Color = Nothing,
                                Optional threshold As Single = 0.36F,
                                Optional title As String = Nothing) As GaussianSurfaceScene
+            Return renderCore(surfaceAtoms, boundsAtoms, width, height, baseColor, threshold,
+                              SurfaceColorMode.Uniform, title)
+        End Function
+
+        ''' <summary>
+        ''' Render a Gaussian molecular surface coloured by an atom/residue property.
+        ''' </summary>
+        Public Function RenderColored(surfaceAtoms As IEnumerable(Of Atom), boundsAtoms As IEnumerable(Of Atom),
+                                      width As Integer, height As Integer,
+                                      Optional mode As SurfaceColorMode = SurfaceColorMode.Element,
+                                      Optional threshold As Single = 0.36F,
+                                      Optional title As String = Nothing) As GaussianSurfaceScene
+            Return renderCore(surfaceAtoms, boundsAtoms, width, height, Nothing, threshold, mode, title)
+        End Function
+
+        Private Function renderCore(surfaceAtoms As IEnumerable(Of Atom), boundsAtoms As IEnumerable(Of Atom),
+                                    width As Integer, height As Integer, baseColor As Color,
+                                    threshold As Single, colorMode As SurfaceColorMode,
+                                    title As String) As GaussianSurfaceScene
             Dim atoms As List(Of Atom) = surfaceAtoms.Where(Function(a) Not String.Equals(a.Element, "H", StringComparison.OrdinalIgnoreCase)).ToList()
             If atoms.Count = 0 Then Throw New InvalidOperationException("没有可用于高斯表面渲染的蛋白重原子")
 
@@ -85,11 +119,14 @@ Namespace Visualization
             Dim gz As Integer = Math.Min(110, Math.Max(8, CInt(Math.Ceiling(spanZ / spacing)) + 1))
 
             Dim density((gx * gy * gz) - 1) As Single
+            Dim nearest((gx * gy * gz) - 1) As Integer
+            Dim bestContribution((gx * gy * gz) - 1) As Single
             Dim cutoff As Double = sigma * 3.0
             Dim inv2s2 As Double = 1.0 / (2.0 * sigma * sigma)
             Dim radiusCells As Integer = Math.Max(1, CInt(Math.Ceiling(cutoff / spacing)))
 
-            For Each a As Atom In atoms
+            For atomIndex As Integer = 0 To atoms.Count - 1
+                Dim a As Atom = atoms(atomIndex)
                 Dim gcx As Integer = CInt(Math.Round((a.X - minX) / spacing))
                 Dim gcy As Integer = CInt(Math.Round((a.Y - minY) / spacing))
                 Dim gcz As Integer = CInt(Math.Round((a.Z - minZ) / spacing))
@@ -118,7 +155,15 @@ Namespace Visualization
 
                             If r2 > cutoff * cutoff Then Continue For
 
-                            density(rowOffset + iz) += CSng(Math.Exp(-r2 * inv2s2))
+                            Dim contribution As Single = CSng(Math.Exp(-r2 * inv2s2))
+                            Dim cell As Integer = rowOffset + iz
+
+                            density(cell) += contribution
+
+                            If contribution > bestContribution(cell) Then
+                                bestContribution(cell) = contribution
+                                nearest(cell) = atomIndex
+                            End If
                         Next
                     Next
                 Next
@@ -202,7 +247,10 @@ Namespace Visualization
                 Dim stride As Integer = bits.Stride
                 Dim buffer(bits.Stride * internalH - 1) As Byte
                 System.Runtime.InteropServices.Marshal.Copy(bits.Scan0, buffer, 0, buffer.Length)
-                Dim br As Integer = baseColor.R, bgc As Integer = baseColor.G, bb As Integer = baseColor.B
+                Dim minB As Double = If(atoms.Count > 0, atoms.Min(Function(a) a.TempFactor), 0)
+                Dim maxB As Double = If(atoms.Count > 0, atoms.Max(Function(a) a.TempFactor), 1)
+
+                If maxB - minB < 0.0001 Then maxB = minB + 1
 
                 For py As Integer = 0 To internalH - 1
                     Dim vy As Double = midY - (py - internalH / 2.0) / scale
@@ -253,6 +301,18 @@ Namespace Visualization
                         Dim fhx As Double = (hx - minX) / spacing
                         Dim fhy As Double = (hy - minY) / spacing
                         Dim fhz As Double = (hz - minZ) / spacing
+
+                        Dim br As Integer, bgc As Integer, bb As Integer
+
+                        If colorMode = SurfaceColorMode.Uniform Then
+                            br = baseColor.R : bgc = baseColor.G : bb = baseColor.B
+                        Else
+                            Dim atomId As Integer = SampleNearest(nearest, gx, gy, gz, fhx, fhy, fhz)
+                            Dim surfaceColor As Color = PropertyColor(atoms(atomId), colorMode, minB, maxB)
+
+                            br = surfaceColor.R : bgc = surfaceColor.G : bb = surfaceColor.B
+                        End If
+
                         Dim gxv As Double = SampleDensity(density, gx, gy, gz, fhx + 1, fhy, fhz) - SampleDensity(density, gx, gy, gz, fhx - 1, fhy, fhz)
                         Dim gyv As Double = SampleDensity(density, gx, gy, gz, fhx, fhy + 1, fhz) - SampleDensity(density, gx, gy, gz, fhx, fhy - 1, fhz)
                         Dim gzv As Double = SampleDensity(density, gx, gy, gz, fhx, fhy, fhz + 1) - SampleDensity(density, gx, gy, gz, fhx, fhy, fhz - 1)
@@ -335,6 +395,77 @@ Namespace Visualization
             Dim c0 As Double = c00 * (1 - ty) + c10 * ty
             Dim c1 As Double = c01 * (1 - ty) + c11 * ty
             Return CSng(c0 * (1 - tz) + c1 * tz)
+        End Function
+
+        Private Function SampleNearest(nearest As Integer(), gx As Integer, gy As Integer, gz As Integer,
+                                       fx As Double, fy As Double, fz As Double) As Integer
+            If fx < 0 OrElse fy < 0 OrElse fz < 0 OrElse fx > gx - 1 OrElse fy > gy - 1 OrElse fz > gz - 1 Then Return 0
+
+            Dim x0 As Integer = Math.Min(gx - 1, Math.Max(0, CInt(Math.Round(fx))))
+            Dim y0 As Integer = Math.Min(gy - 1, Math.Max(0, CInt(Math.Round(fy))))
+            Dim z0 As Integer = Math.Min(gz - 1, Math.Max(0, CInt(Math.Round(fz))))
+            Return nearest((x0 * gy + y0) * gz + z0)
+        End Function
+
+        Private Function ParseHex(hex As String, fallback As Color) As Color
+            If String.IsNullOrWhiteSpace(hex) Then Return fallback
+
+            Dim text As String = hex.Trim()
+
+            If text.StartsWith("#"c) Then text = text.Substring(1)
+            If text.Length <> 6 Then Return fallback
+
+            Dim value As Integer = 0
+
+            If Not Integer.TryParse(text, Globalization.NumberStyles.HexNumber, Nothing, value) Then Return fallback
+
+            Return Color.FromArgb(255, (value >> 16) And &HFF, (value >> 8) And &HFF, value And &HFF)
+        End Function
+
+        Private Function Diverging(value As Double) As Color
+            Dim t As Double = Math.Max(0.0, Math.Min(1.0, value))
+
+            If t < 0.5 Then
+                Dim k As Double = t * 2
+                Return Color.FromArgb(
+                    ClampInt(70 + 175 * k), ClampInt(120 + 125 * k), ClampInt(220 + 25 * k))
+            Else
+                Dim k As Double = (t - 0.5) * 2
+                Return Color.FromArgb(
+                    ClampInt(245 - 20 * k), ClampInt(245 - 165 * k), ClampInt(245 - 175 * k))
+            End If
+        End Function
+
+        Private Function PropertyColor(atom As Atom, mode As SurfaceColorMode,
+                                       minB As Double, maxB As Double) As Color
+            Select Case mode
+                Case SurfaceColorMode.Element
+                    Return ParseHex(ElementTable.CpkColor(atom.Element), Color.Gray)
+
+                Case SurfaceColorMode.BFactor
+                    Return Diverging((atom.TempFactor - minB) / (maxB - minB))
+
+                Case SurfaceColorMode.Charge
+                    Return Diverging((atom.Charge + 1.0) / 2.0)
+
+                Case SurfaceColorMode.Chain
+                    Dim palette As Color() = {
+                        Color.FromArgb(88, 152, 219), Color.FromArgb(228, 104, 86),
+                        Color.FromArgb(112, 186, 128), Color.FromArgb(188, 132, 208),
+                        Color.FromArgb(224, 178, 88), Color.FromArgb(110, 190, 190)
+                    }
+                    Dim text As String = If(atom.ChainID, " ").Trim()
+                    Dim code As Integer = If(String.IsNullOrEmpty(text), 0, AscW(text(0)))
+                    Return palette(Math.Abs(code) Mod palette.Length)
+
+                Case SurfaceColorMode.Hydrophobicity
+                    Dim name As String = If(atom.ResName, "").Trim().ToUpperInvariant()
+                    Dim hydrophobic As Boolean = {"ALA", "VAL", "LEU", "ILE", "PHE", "TRP", "MET", "PRO", "GLY"}.Contains(name)
+                    Return If(hydrophobic, Color.FromArgb(242, 166, 92), Color.FromArgb(126, 178, 226))
+
+                Case Else
+                    Return Color.FromArgb(128, 166, 212)
+            End Select
         End Function
 
         Private Function ClampInt(v As Double) As Integer

@@ -30,12 +30,15 @@ Namespace Structures
         Private Const ColResName As Integer = 17
         Private Const ColChainID As Integer = 21
         Private Const ColResSeq As Integer = 22
+        Private Const ColICode As Integer = 26
         Private Const ColX As Integer = 30
         Private Const ColY As Integer = 38
         Private Const ColZ As Integer = 46
         Private Const ColOccupancy As Integer = 54
         Private Const ColTempFactor As Integer = 60
+        Private Const ColSegmentID As Integer = 72
         Private Const ColElement As Integer = 76
+        Private Const ColCharge As Integer = 78
 
         ''' <summary>
         ''' Parse one raw ``ATOM``/``HETATM`` line into the given atom instance.
@@ -82,6 +85,12 @@ Namespace Structures
                 atom.ResSeq = resSeq
             End If
 
+            atom.InsertionCode = SafeSub(rawLine, ColICode, 1).Trim()
+
+            If atom.InsertionCode.Length = 0 Then
+                atom.InsertionCode = " "
+            End If
+
             Dim cx = SafeSub(rawLine, ColX, 8).Trim()
             Dim cy = SafeSub(rawLine, ColY, 8).Trim()
             Dim cz = SafeSub(rawLine, ColZ, 8).Trim()
@@ -115,6 +124,16 @@ Namespace Structures
                 atom.Element = GuessElement(atom.AtomName, atom.ResName)
             End If
 
+            atom.SegmentID = SafeSub(rawLine, ColSegmentID, 4).Trim()
+
+            ' 列 79-80 的形式为 "2-" / "1+"，表示形式电荷
+            Dim chargeField As String = SafeSub(rawLine, ColCharge, 2).Trim()
+
+            If chargeField.Length = 2 AndAlso Char.IsDigit(chargeField(0)) Then
+                Dim magnitude As Integer = Integer.Parse(chargeField(0).ToString())
+                atom.Charge = If(chargeField(1) = "-"c, -magnitude, magnitude)
+            End If
+
             atom.IsHet = isHet
             atom.IsWater = (atom.ResName = "HOH" OrElse atom.ResName = "WAT")
 
@@ -144,24 +163,34 @@ Namespace Structures
         ''' character (if it is a two-char element) is normalized to upper case too.
         ''' </returns>
         ''' <remarks>
-        ''' NOTE: the two-char element detection requires the second character to be a **lower**
-        ''' case letter, so the all-upper-case PDB element column value (e.g. ``CL``, ``BR``)
-        ''' falls back to the single char element. This behaviour is kept identical to the
-        ''' original implementation to avoid changing the downstream atom typing result.
+        ''' PDB element columns are right justified and frequently use all-upper-case symbols
+        ''' (``CL``, ``BR``, ``FE``). They must not be truncated to a single character, otherwise
+        ''' CPK colours and van der Waals radii would be wrong.
         ''' </remarks>
         Public Function NormalizeElement(raw As String) As String
-            Dim s = raw.Trim()
-            If s.Length = 0 Then Return "C"
-            Dim c0 = Char.ToUpper(s(0))
-            If s.Length = 1 Then
-                Return c0.ToString()
-            End If
-            ' 两字符：仅当第二位小写才视为两字符元素
-            Dim c1 = s(1)
-            If Char.IsLetter(c1) AndAlso Char.IsLower(c1) Then
-                Return c0.ToString() & Char.ToUpper(c1)
-            End If
-            Return c0.ToString()
+            If String.IsNullOrWhiteSpace(raw) Then Return "C"
+
+            Dim text As String = raw.Trim().ToUpperInvariant()
+            Dim symbol As String = If(text.Length >= 2 AndAlso IsTwoLetterElement(text.Substring(0, 2)),
+                                      text.Substring(0, 2),
+                                      text.Substring(0, 1))
+            Dim info As ElementInfo = ElementTable.GetElement(symbol)
+
+            Return If(info Is Nothing, symbol, info.Symbol)
+        End Function
+
+        Private Function IsTwoLetterElement(symbol As String) As Boolean
+            Select Case symbol
+                Case "HE", "LI", "BE", "NE", "NA", "MG", "AL", "SI", "CL", "AR", "CA", "SC",
+                     "TI", "CR", "MN", "FE", "CO", "NI", "CU", "ZN", "GA", "GE", "AS", "SE",
+                     "BR", "KR", "RB", "SR", "ZR", "NB", "MO", "TC", "RU", "RH", "PD",
+                     "AG", "CD", "IN", "SN", "SB", "TE", "XE", "CS", "BA", "LA", "CE", "PR",
+                     "ND", "SM", "EU", "GD", "TB", "DY", "HO", "ER", "TM", "YB", "LU", "HF",
+                     "TA", "RE", "OS", "IR", "PT", "AU", "HG", "TL", "PB", "BI"
+                    Return True
+                Case Else
+                    Return False
+            End Select
         End Function
 
         ''' <summary>

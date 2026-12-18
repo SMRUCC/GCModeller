@@ -63,6 +63,12 @@ Namespace Structures
         Public Property ResSeq As Integer = 0
 
         ''' <summary>
+        ''' The insertion code (PDB column 27), used together with <see cref="ResSeq"/>
+        ''' to identify a residue when several residues share the same sequence number.
+        ''' </summary>
+        Public Property InsertionCode As String = " "
+
+        ''' <summary>
         ''' The atom name (PDB column 13-16).
         ''' </summary>
         ''' <returns></returns>
@@ -105,6 +111,11 @@ Namespace Structures
         Public Property IsWater As Boolean = False
 
         ''' <summary>
+        ''' The segment identifier (PDB columns 73-76).
+        ''' </summary>
+        Public Property SegmentID As String = ""
+
+        ''' <summary>
         ''' Get/set the atom spatial position as a point tuple in 3D space.
         ''' </summary>
         ''' <returns></returns>
@@ -141,6 +152,7 @@ Namespace Structures
             ChainID = atom.ChainID
             ResName = atom.ResName
             ResSeq = atom.ResSeq
+            InsertionCode = atom.InsertionCode
             AtomName = atom.AtomName
             Serial = atom.Serial
             AltLoc = atom.AltLoc
@@ -148,6 +160,7 @@ Namespace Structures
             TempFactor = atom.TempFactor
             IsHet = atom.IsHet
             IsWater = atom.IsWater
+            SegmentID = atom.SegmentID
         End Sub
 
         ''' <summary>
@@ -163,7 +176,7 @@ Namespace Structures
         End Sub
 
         Public Overrides Function ToString() As String
-            Return $"[{Serial}] {AtomName}@{ResName}{ResSeq}:{ChainID} ({Element}) {Location.ToString}"
+            Return $"[{Serial}] {AtomName}@{ResName}{ResSeq}{InsertionCode.Trim()}:{ChainID} ({Element}) {Location.ToString}"
         End Function
 
     End Class

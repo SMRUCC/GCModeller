@@ -1,0 +1,10 @@
+[PASS] protein visualization R# API test
+Wireframe G:\GCModeller\test\protein_visualization_test_output\1CRN.Wireframe.png 92349
+BallAndStick G:\GCModeller\test\protein_visualization_test_output\1CRN.BallAndStick.png 72415
+CaTrace G:\GCModeller\test\protein_visualization_test_output\1CRN.CaTrace.png 27584
+Ribbon G:\GCModeller\test\protein_visualization_test_output\1CRN.Ribbon.png 91428
+Cartoon G:\GCModeller\test\protein_visualization_test_output\1CRN.Cartoon.png 46388
+CPK G:\GCModeller\test\protein_visualization_test_output\1CRN.CPK.png 115833
+Surface G:\GCModeller\test\protein_visualization_test_output\1CRN.Surface.png 301455
+viewer_ca_trace G:\GCModeller\test\protein_visualization_test_output\1CRN.viewer.CaTrace.png 27584
+file_ribbon G:\GCModeller\test\protein_visualization_test_output\1CRN.from_file.Ribbon.png 92203

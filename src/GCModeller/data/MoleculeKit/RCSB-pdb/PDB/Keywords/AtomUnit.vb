@@ -140,6 +140,18 @@ Namespace Keywords
         End Property
 
         ''' <summary>
+        ''' 残基插入码（PDB 列 27）的兼容别名。
+        ''' </summary>
+        Public Property ICode As String
+            Get
+                Return InsertionCode
+            End Get
+            Set(value As String)
+                InsertionCode = If(value, " ")
+            End Set
+        End Property
+
+        ''' <summary>
         ''' 原子序号（PDB 列 7-11）
         ''' </summary>
         ''' <returns></returns>

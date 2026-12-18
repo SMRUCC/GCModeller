@@ -1,0 +1,105 @@
+{
+  "captures": {
+    "output directory": "\"g:\\\\GCModeller\\\\src\\\\GCModeller\\\\data\\\\MoleculeKit\\\\ProteinStructureView\\\\test\\\\output\"",
+    "pdb cache": "\"g:\\\\GCModeller\\\\src\\\\GCModeller\\\\data\\\\MoleculeKit\\\\ProteinStructureView\\\\test\\\\output\\\\pdb\"",
+    "1CRN structure": "\"atoms=327, residues=46, bonds=337\"",
+    "1UBQ structure": "\"atoms=602, residues=76, bonds=608\"",
+    "2RN2 structure": "\"atoms=1238, residues=155, bonds=1266\"",
+    "4HHB structure": "\"atoms=4558, residues=580, bonds=204\"",
+    "AF-Q5VSL9 structure": "\"atoms=6718, residues=837, bonds=6872\""
+  },
+  "failureCount": 0,
+  "records": [
+    {
+      "time": "2026-12-18T17:22:15.477",
+      "kind": "Mark",
+      "level": "infom",
+      "expression": null,
+      "message": "output directory = \"g:\\\\GCModeller\\\\src\\\\GCModeller\\\\data\\\\MoleculeKit\\\\ProteinStructureView\\\\test\\\\output\"",
+      "sourceFile": "g:\\GCModeller\\src\\GCModeller\\data\\MoleculeKit\\ProteinStructureView\\test\\Program.vb",
+      "line": 37,
+      "member": "Main",
+      "threadId": 2,
+      "elapsedMs": 0,
+      "succeeded": true
+    },
+    {
+      "time": "2026-12-18T17:22:15.643",
+      "kind": "Mark",
+      "level": "infom",
+      "expression": null,
+      "message": "pdb cache = \"g:\\\\GCModeller\\\\src\\\\GCModeller\\\\data\\\\MoleculeKit\\\\ProteinStructureView\\\\test\\\\output\\\\pdb\"",
+      "sourceFile": "g:\\GCModeller\\src\\GCModeller\\data\\MoleculeKit\\ProteinStructureView\\test\\Program.vb",
+      "line": 38,
+      "member": "Main",
+      "threadId": 2,
+      "elapsedMs": 0,
+      "succeeded": true
+    },
+    {
+      "time": "2026-12-18T17:22:15.715",
+      "kind": "Mark",
+      "level": "infom",
+      "expression": null,
+      "message": "1CRN structure = \"atoms=327, residues=46, bonds=337\"",
+      "sourceFile": "g:\\GCModeller\\src\\GCModeller\\data\\MoleculeKit\\ProteinStructureView\\test\\Program.vb",
+      "line": 92,
+      "member": "runCase",
+      "threadId": 2,
+      "elapsedMs": 0,
+      "succeeded": true
+    },
+    {
+      "time": "2026-12-18T17:22:17.274",
+      "kind": "Mark",
+      "level": "infom",
+      "expression": null,
+      "message": "1UBQ structure = \"atoms=602, residues=76, bonds=608\"",
+      "sourceFile": "g:\\GCModeller\\src\\GCModeller\\data\\MoleculeKit\\ProteinStructureView\\test\\Program.vb",
+      "line": 92,
+      "member": "runCase",
+      "threadId": 2,
+      "elapsedMs": 0,
+      "succeeded": true
+    },
+    {
+      "time": "2026-12-18T17:22:18.479",
+      "kind": "Mark",
+      "level": "infom",
+      "expression": null,
+      "message": "2RN2 structure = \"atoms=1238, residues=155, bonds=1266\"",
+      "sourceFile": "g:\\GCModeller\\src\\GCModeller\\data\\MoleculeKit\\ProteinStructureView\\test\\Program.vb",
+      "line": 92,
+      "member": "runCase",
+      "threadId": 2,
+      "elapsedMs": 0,
+      "succeeded": true
+    },
+    {
+      "time": "2026-12-18T17:22:20.062",
+      "kind": "Mark",
+      "level": "infom",
+      "expression": null,
+      "message": "4HHB structure = \"atoms=4558, residues=580, bonds=204\"",
+      "sourceFile": "g:\\GCModeller\\src\\GCModeller\\data\\MoleculeKit\\ProteinStructureView\\test\\Program.vb",
+      "line": 92,
+      "member": "runCase",
+      "threadId": 2,
+      "elapsedMs": 0,
+      "succeeded": true
+    },
+    {
+      "time": "2026-12-18T17:22:24.413",
+      "kind": "Mark",
+      "level": "infom",
+      "expression": null,
+      "message": "AF-Q5VSL9 structure = \"atoms=6718, residues=837, bonds=6872\"",
+      "sourceFile": "g:\\GCModeller\\src\\GCModeller\\data\\MoleculeKit\\ProteinStructureView\\test\\Program.vb",
+      "line": 92,
+      "member": "runCase",
+      "threadId": 2,
+      "elapsedMs": 0,
+      "succeeded": true
+    }
+  ]
+}

@@ -218,6 +218,7 @@ Public Class PDB : Implements Enumeration(Of Atom)
     Public Property Site As Site
     Public Property Helix As Helix
     Public Property Sheet As Sheet
+    Public Property Turn As Turn
     Public Property Links As Link
     Public Property seqadv As SEQADV
     Public Property CISPEP As CISPEP

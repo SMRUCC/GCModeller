@@ -7,6 +7,7 @@ Imports SMRUCC.genomics.Data.RCSB.PDB.Structures
 Imports SMRUCC.genomics.Molecule.VinaDock.Core
 Imports SMRUCC.genomics.Molecule.VinaDock.Model
 Imports SMRUCC.genomics.Analysis.DockingReporting.Workflow
+Imports SMRUCC.genomics.MoleculeKit.ProteinStructureView.Visualization
 
 Namespace Visualization
 

@@ -154,7 +154,7 @@ Friend Class Parser
             Case "MTRIX2" : pdb.Matrix2 = Spatial3D.Parse(Of MTRIX123)(data.Value)
             Case "MTRIX3" : pdb.Matrix3 = Spatial3D.Parse(Of MTRIX123)(data.Value)
 
-            Case "SSBOND" : pdb.SSBOND = SSBOND.Append(last, data.Value)
+            Case "SSBOND" : pdb.SSBOND = SSBOND.Append(last, line)
             Case "SPRSDE" : pdb.SPRSDE = SPRSDE.Append(last, data.Value)
             Case "CAVEAT" : pdb.CAVEAT = CAVEAT.Append(last, data.Value)
             Case "MDLTYP" : pdb.MDLTYP = MDLTYP.Append(last, data.Value)
@@ -176,7 +176,7 @@ Friend Class Parser
             Case "HETSYN" : pdb.HETSYN = HETSYN.Append(last, data.Value)
 
             Case Keyword.KEYWORD_FORMUL : pdb.Formula = Formula.Append(last, data.Value)
-            Case "LINK" : pdb.Links = Link.Append(last, data.Value)
+            Case "LINK" : pdb.Links = Link.Append(last, line)
 
             Case "MODEL"
 
@@ -205,8 +205,10 @@ Friend Class Parser
             Case Keyword.KEYWORD_MASTER : pdb.Master = Master.Parse(data.Value)
             Case Keyword.KEYWORD_SITE : pdb.Site = Site.Append(last, data.Value)
             Case "CISPEP" : pdb.CISPEP = CISPEP.Append(last, data.Value)
-            Case Keyword.KEYWORD_HELIX : pdb.Helix = Helix.Append(last, data.Value)
-            Case Keyword.KEYWORD_SHEET : pdb.Sheet = Sheet.Append(last, data.Value)
+            ' 二级结构记录按 PDB 固定列解析，需要传入包含记录名的完整行
+            Case Keyword.KEYWORD_HELIX : pdb.Helix = Helix.Append(last, line)
+            Case Keyword.KEYWORD_SHEET : pdb.Sheet = Sheet.Append(last, line)
+            Case Keyword.KEYWORD_TURN : pdb.Turn = Turn.Append(last, line)
 
             Case Keyword.KEYWORD_CONECT : pdb.Conect = CONECT.Append(last, data.Value)
             Case Keyword.KEYWORD_HETATM
@@ -225,7 +227,10 @@ Friend Class Parser
             Case "ROOT", "ENDROOT", "BRANCH", "ENDBRANCH", "TORSDOF"
                 ' just do nothing at here
             Case Else
-                Throw New NotImplementedException(data.Name)
+                ' 未知记录仅忽略，避免因 PDB 版本差异或非标准记录中断整份文件的解析
+                If verbose Then
+                    Call VBDebugger.EchoLine($"Ignore unsupported PDB record: {data.Name}")
+                End If
         End Select
 
         Return False

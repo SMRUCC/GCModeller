@@ -63,22 +63,30 @@ Public Class AminoAcid
 
     Public Property Index As Integer
     Public Property AA_ID As String
+    Public Property ChainID As String = " "
+    Public Property InsertionCode As String = " "
     Public Property Atoms As Keywords.AtomUnit()
 
     ''' <summary>
-    ''' 中心的碳原子
+    ''' The alpha carbon of current residue.
     ''' </summary>
-    ''' <value></value>
-    ''' <returns></returns>
-    ''' <remarks></remarks>
+    ''' <remarks>
+    ''' The legacy implementation returned the carbonyl carbon ("C"); CA trace rendering
+    ''' requires the alpha carbon ("CA"), which is used here with a graceful fallback.
+    ''' </remarks>
     Public ReadOnly Property Carbon As Keywords.AtomUnit
         Get
-            Dim CLQuery = (From Atom In Atoms Where String.Equals(Atom.Atom, "C") Select Atom).FirstOrDefault
-            If CLQuery Is Nothing Then
-                Return Atoms.First
-            Else
-                Return CLQuery
-            End If
+            Dim ca As Keywords.AtomUnit = (From atom In Atoms
+                                           Where String.Equals(If(atom.AtomName, "").Trim(), "CA", StringComparison.OrdinalIgnoreCase)
+                                           Select atom).FirstOrDefault
+
+            If ca IsNot Nothing Then Return ca
+
+            Dim carbonyl As Keywords.AtomUnit = (From atom In Atoms
+                                                 Where String.Equals(If(atom.AtomName, "").Trim(), "C", StringComparison.OrdinalIgnoreCase)
+                                                 Select atom).FirstOrDefault
+
+            Return If(carbonyl, Atoms.First)
         End Get
     End Property
 
@@ -86,14 +94,20 @@ Public Class AminoAcid
         Dim res = (From atom As AtomUnit
                    In Atoms
                    Select atom
-                   Group atom By atom.AA_IDX Into Group).ToArray
+                   Group atom By
+                       keyIndex = atom.AA_IDX,
+                       keyCode = If(atom.InsertionCode, " ").Trim(),
+                       keyChain = If(atom.ChainID, " ").Trim()
+                   Into Group).ToArray
         Dim LQuery = (From item In res
                       Select AA = New AminoAcid With {
-                          .Index = item.AA_IDX,
+                          .Index = item.keyIndex,
+                          .InsertionCode = item.keyCode,
+                          .ChainID = item.keyChain,
                           .AA_ID = item.Group.First.AA_ID,
                           .Atoms = item.Group.ToArray
                       }
-                      Order By AA.Index Ascending).ToArray
+                      Order By AA.ChainID Ascending, AA.Index Ascending, AA.InsertionCode Ascending).ToArray
         Return LQuery
     End Function
 End Class
