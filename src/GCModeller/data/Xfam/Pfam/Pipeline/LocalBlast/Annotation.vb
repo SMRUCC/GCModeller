@@ -109,7 +109,7 @@ Namespace Pipeline.LocalBlast
                 protein.Description = query.First.description.GetTagValue(";", trim:=True).Value
                 desc = If(query.description, protein.Description)
 
-                VBDebugger.EchoLine(query.name & vbTab & Mid(desc, 1, padLen) & If(padLen > desc.Length, New String(" "c, padLen - desc.Length), "") & vbTab & protein.PfamString.JoinBy("+"))
+                ' VBDebugger.EchoLine(query.name & vbTab & Mid(desc, 1, padLen) & If(padLen > desc.Length, New String(" "c, padLen - desc.Length), "") & vbTab & protein.PfamString.JoinBy("+"))
 
                 Yield protein
             Next
