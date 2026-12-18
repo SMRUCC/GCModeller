@@ -29,7 +29,7 @@
         <div style="width: 100%; padding-left: 3%; color: black;">
             <pre><code class='language-R' style="color: black; font-weight:normal;"><strong>pfam.embedding</strong>(<i>pfams</i>,
     <i>minGenomes</i> = <span style='color: green;'>1</span>,
-    <i>encoding</i> = <span style='color: brown;'><strong>"normalized"</strong></span>,
+    <i>encoding</i> = NormalizedCount,
     <i>threads</i> = <span style='color: green;'>0</span>);</code></pre>
         </div>
 
@@ -46,7 +46,7 @@
 
 
 <dt>encoding</dt>
-<dd><p>编码方式：<code>normalized</code> 表示按基因组内的最大出现次数做归一化（默认）， <code>binary</code> 表示退化为 0/1 的 one-hot 编码. [as string]</p></dd>
+<dd><p>编码方式：<code>normalized</code> 表示按基因组内的最大出现次数做归一化（默认）， <code>binary</code> 表示退化为 0/1 的 one-hot 编码. [as <a href="/vignettes/clr/SMRUCC/genomics/Analysis/metaTraits/Traitar/PfamEncoding.html">PfamEncoding</a>]</p></dd>
 
         </table>
 

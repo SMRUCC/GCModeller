@@ -185,13 +185,13 @@ declare namespace metaTraits {
         * @param encoding 编码方式：``normalized`` 表示按基因组内的最大出现次数做归一化（默认），
         *  ``binary`` 表示退化为 0/1 的 one-hot 编码
         * 
-        * + default value Is ``'normalized'``.
+        * + default value Is ``null``.
         * @param threads 
         * + default value Is ``0``.
         * @param env 
         * + default value Is ``null``.
       */
-      function embedding(pfams: object, minGenomes?: object, encoding?: string, threads?: object, env?: object): object;
+      function embedding(pfams: object, minGenomes?: object, encoding?: object, threads?: object, env?: object): object;
    }
    /**
     * Load pfam annotation profiles from a directory

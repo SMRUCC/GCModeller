@@ -6,6 +6,12 @@ Imports Microsoft.VisualBasic.Imaging.SVG
 Imports SMRUCC.genomics.Molecule.SMILES.Styling
 Imports Mol = SMRUCC.genomics.Molecule.SMILES.Graph
 
+' 采用基础框架的绘图抽象接口进行作图
+' G:\GCModeller\src\runtime\sciBASIC#\Microsoft.VisualBasic.Core\src\Drawing
+' 在R#运行环境中，已经自动为DriverLoad模块注册了对应的绘图后端驱动
+' G:\GCModeller\src\R-sharp\Library\graphics\zzz.vb
+' zzz.RegisterDriver()
+
 ''' <summary>
 ''' 一站式门面：结构式文本 → 分子图 → 坐标 → 2D/3D 图像。
 ''' </summary>
