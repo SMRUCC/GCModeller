@@ -135,7 +135,7 @@ Namespace Kcat
             End If
 
             Dim key As String = cacheKeyPrefix & "|" & smiles.Trim()
-            Dim image As Double()
+            Dim image As Double() = Nothing
 
             SyncLock CacheLock
                 If SharedCache.TryGetValue(key, image) Then
