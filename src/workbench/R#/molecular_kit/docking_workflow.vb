@@ -335,7 +335,7 @@ Public Module docking_workflow_tools
 
     ''' <summary>One-shot workflow: sequence -> protein PDB, SMILES -> ligand PDB, docking, plots, report.</summary>
     <ExportAPI("run_docking_report")>
-    <RApiReturn(GetType(dataframe))>
+    <RApiReturn(GetType(list))>
     Public Function runDockingReport(sequence As String, smiles As String, output_dir As String,
                                      Optional protein_name As String = "optimized",
                                      Optional substrate_name As String = "",
@@ -363,6 +363,7 @@ Public Module docking_workflow_tools
                                      Optional width As Integer = 1600,
                                      Optional height As Integer = 1200,
                                      Optional env As Environment = Nothing) As Object
+
         If String.IsNullOrWhiteSpace(sequence) Then Return RInternal.debug.stop("sequence is required!", env)
         If String.IsNullOrWhiteSpace(smiles) Then Return RInternal.debug.stop("smiles is required!", env)
         If String.IsNullOrWhiteSpace(output_dir) Then Return RInternal.debug.stop("output directory is required!", env)
