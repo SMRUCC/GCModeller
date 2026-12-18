@@ -60,6 +60,25 @@ Namespace Visualization
         Private Function renderScene(surfaceAtoms As IEnumerable(Of Atom), boundsAtoms As IEnumerable(Of Atom),
                                      width As Integer, height As Integer, title As String,
                                      ribbonOnly As Boolean) As GaussianSurfaceScene
+            Using canvas As IGraphics = DriverLoad.CreateDefaultRasterGraphics(
+                New Size(width, height), Color.FromArgb(247, 250, 254))
+
+                Dim view As GaussianView = DrawOnCanvas(canvas, surfaceAtoms, boundsAtoms, width, height, title, ribbonOnly)
+                Dim raster As GdiRasterGraphics = TryCast(canvas, GdiRasterGraphics)
+
+                If raster Is Nothing Then Throw New InvalidOperationException("GDI raster graphics driver is not available")
+
+                Dim copy As New Bitmap(raster.ImageResource)
+                Return New GaussianSurfaceScene With {.Bitmap = copy, .View = view}
+            End Using
+        End Function
+
+        ''' <summary>
+        ''' Draw the cartoon/ribbon representation directly onto an existing IGraphics canvas.
+        ''' </summary>
+        Public Function DrawOnCanvas(canvas As IGraphics, surfaceAtoms As IEnumerable(Of Atom), boundsAtoms As IEnumerable(Of Atom),
+                                     width As Integer, height As Integer, title As String,
+                                     ribbonOnly As Boolean) As GaussianView
             Dim atoms As List(Of Atom) = surfaceAtoms.Where(Function(a) Not String.Equals(a.Element, "H", StringComparison.OrdinalIgnoreCase)).ToList()
             If atoms.Count = 0 Then Throw New InvalidOperationException("没有可用于 cartoon 渲染的蛋白重原子")
 
@@ -136,27 +155,20 @@ Namespace Visualization
                 End If
             Next
 
-            Dim bmp As New Bitmap(width, height, PixelFormat.Format24bppRgb)
-            Using g As IGraphics = DriverLoad.CreateGraphicsDevice(bmp)
-                ' g.SmoothingMode = SmoothingMode.AntiAlias
-                Using bg As New LinearGradientBrush(New Rectangle(0, 0, width, height),
-                                                   Color.FromArgb(250, 252, 255), Color.FromArgb(235, 240, 248), 90.0F)
-                    g.FillRectangle(bg, 0, 0, width, height)
+            Call canvas.Clear(Color.FromArgb(247, 250, 254))
+
+            ' far to near painter order
+            For Each q In quads.OrderByDescending(Function(x) x.Depth)
+                Using brush As New SolidBrush(q.Color)
+                    canvas.FillPolygon(brush, q.Pts)
                 End Using
+                Dim edgeColor As Color = If(q.Outline, Color.FromArgb(80, 40, 45, 55), q.Color)
+                Using pen As New Pen(edgeColor, 1.0F)
+                    canvas.DrawPolygon(pen, q.Pts)
+                End Using
+            Next
 
-                ' far to near painter order
-                For Each q In quads.OrderByDescending(Function(x) x.Depth)
-                    Using brush As New SolidBrush(q.Color)
-                        g.FillPolygon(brush, q.Pts)
-                    End Using
-                    Dim edgeColor As Color = If(q.Outline, Color.FromArgb(80, 40, 45, 55), q.Color)
-                    Using pen As New Pen(edgeColor, 1.0F)
-                        g.DrawPolygon(pen, q.Pts)
-                    End Using
-                Next
-            End Using
-
-            Return New GaussianSurfaceScene With {.Bitmap = bmp, .View = view}
+            Return view
         End Function
 
         Private Function buildCaTrace(atoms As List(Of Atom)) As List(Of CaNode)

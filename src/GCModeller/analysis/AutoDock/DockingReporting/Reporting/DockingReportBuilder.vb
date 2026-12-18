@@ -46,11 +46,34 @@ Namespace Reporting
             Call addRow(structRows, "折叠迭代次数 / 种子", $"{ctx.FoldingIterations} / {ctx.FoldingSeed}")
             Call addRow(structRows, "底物配体 PDB", ctx.LigandPdb)
             Call blocks.Add(tableBlock(New String() {"项目", "值"}, structRows))
-            Dim useCartoon As Boolean = Not String.Equals(If(ctx.StructureMode, "").Trim(), "gaussian", StringComparison.OrdinalIgnoreCase)
-            Dim modeName As String = If(useCartoon, "三维卡通（cartoon）带状模型", "三维高斯表面模型")
-            Dim modeDetail As String = If(useCartoon,
-                "按主链 C-alpha 几何推断二级结构并以红/金/蓝 ribbons 展示（螺旋/折叠/卷曲）",
-                "基于 N/CA/C/O/CB 原子密度的三维高斯等值面渲染")
+            Dim modeToken As String = If(ctx.StructureMode, "").Trim().ToLowerInvariant()
+            Dim modeName As String
+            Dim modeDetail As String
+
+            Select Case modeToken
+                Case "cartoon"
+                    modeName = "三维卡通（Cartoon）带状模型"
+                    modeDetail = "采用螺旋柱/折叠箭头/卷曲带的卡通 representation"
+                Case "surface", "gaussian"
+                    modeName = "三维高斯表面模型"
+                    modeDetail = "基于 N/CA/C/O/CB 原子密度的三维高斯等值面渲染"
+                Case "wireframe"
+                    modeName = "三维线框（Wireframe）模型"
+                    modeDetail = "按元素着色的原子键线框渲染"
+                Case "ball_and_stick", "ball-and-stick"
+                    modeName = "三维球棍（Ball & Stick）模型"
+                    modeDetail = "主链重原子球棍渲染"
+                Case "ca_trace"
+                    modeName = "Cα 迹线（Ca trace）模型"
+                    modeDetail = "各链 C-alpha 迹线渲染"
+                Case "cpk"
+                    modeName = "空间填充（CPK）模型"
+                    modeDetail = "范德华半径球体空间填充渲染"
+                Case Else
+                    modeName = "三维带状（Ribbon）模型"
+                    modeDetail = "沿 C-alpha 平滑曲线构建的 ribbon 模型（按螺旋/折叠/卷曲着色）"
+            End Select
+
             Call blocks.Add(New Block With {
                 .type = "paragraph",
                 .content = $"说明：当前蛋白可视化采用{modeDetail}，ProteinStructurePredictor 输出为粗粒度主链重建模型，不含完整侧链、氢原子、水和辅因子，不代表实验解析结构。"

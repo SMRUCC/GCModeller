@@ -6,6 +6,7 @@ Imports SMRUCC.genomics.Analysis.DockingReporting.Workflow
 Imports SMRUCC.genomics.Data.RCSB.PDB.Structures
 Imports SMRUCC.genomics.Molecule.VinaDock.Core
 Imports SMRUCC.genomics.Molecule.VinaDock.Model
+Imports SMRUCC.genomics.MoleculeKit.ProteinStructureView
 Imports SMRUCC.genomics.MoleculeKit.ProteinStructureView.Visualization
 
 Namespace Visualization
@@ -30,45 +31,60 @@ Namespace Visualization
             Return StructureIO.ReadPdb(Of Atom, Molecule(Of Atom))(path)
         End Function
 
-        ''' <summary>Render protein C-alpha backbone trace to PNG.</summary>
+        Private _imageDriverReady As Boolean = False
+
+        Private Sub ensureImageDriver()
+            If _imageDriverReady Then Return
+            _imageDriverReady = True
+            Try
+                Dim registerMethod = GetType(ImageDriver).GetMethods(System.Reflection.BindingFlags.Public Or System.Reflection.BindingFlags.Static).
+                    FirstOrDefault(Function(m) m.Name = "Register" AndAlso m.GetParameters().Length = 0)
+                registerMethod?.Invoke(Nothing, Nothing)
+            Catch
+            End Try
+        End Sub
+
+        ''' <summary>Render protein structure to PNG via ProteinStructureView (ribbon by default).</summary>
         Public Sub RenderProteinPdb(pdbPath As String, pngPath As String,
                                     Optional width As Integer = 1600, Optional height As Integer = 1200,
                                     Optional ligandPdb As String = Nothing, Optional title As String = Nothing,
-                                    Optional mode As String = "cartoon")
+                                    Optional mode As String = "ribbon")
+            Call ensureImageDriver()
+            Dim renderMode As RenderMode = parseProteinRenderMode(mode)
+            Dim hasLigand As Boolean = Not String.IsNullOrWhiteSpace(ligandPdb) AndAlso File.Exists(ligandPdb)
+            Dim supportsLigandOverlay As Boolean =
+                renderMode = RenderMode.Ribbon OrElse renderMode = RenderMode.Cartoon OrElse renderMode = RenderMode.Surface
+
+            Call ensureDir(pngPath)
+
+            If Not hasLigand OrElse Not supportsLigandOverlay Then
+                ' direct ProteinStructureView API rendering: supports all seven RenderMode representations
+                Dim viewer As ProteinViewer = ProteinViewer.FromFile(pdbPath, ProteinTheme.Default)
+                If Not viewer.SavePng(pngPath, renderMode, New Size(width, height)) Then
+                    Throw New InvalidOperationException($"ProteinStructureView failed to save PNG: {pngPath}")
+                End If
+                Return
+            End If
+
             Dim mol As Molecule(Of Atom) = ReadPdbMolecule(pdbPath)
             Dim surfaceAtoms As List(Of Atom) = mol.Atoms.Where(Function(a) Not String.Equals(a.Element, "H", StringComparison.OrdinalIgnoreCase)).ToList()
             If surfaceAtoms.Count = 0 Then Throw New InvalidOperationException("PDB 中没有可用的重原子")
 
-            Dim ligand As Molecule(Of Atom) = Nothing
+            Dim ligand As Molecule(Of Atom) = ReadLigandPdb(ligandPdb)
             Dim bounds As New List(Of Atom)(surfaceAtoms)
+            For Each a As Atom In ligand.Atoms
+                If Not String.Equals(a.Element, "H", StringComparison.OrdinalIgnoreCase) Then Call bounds.Add(a)
+            Next
 
-            If Not String.IsNullOrWhiteSpace(ligandPdb) AndAlso File.Exists(ligandPdb) Then
-                ligand = ReadLigandPdb(ligandPdb)
-                For Each a As Atom In ligand.Atoms
-                    If Not String.Equals(a.Element, "H", StringComparison.OrdinalIgnoreCase) Then Call bounds.Add(a)
-                Next
-            End If
-
-            Dim useCartoon As Boolean = Not String.Equals(If(mode, "").Trim(), "gaussian", StringComparison.OrdinalIgnoreCase)
-            Dim scene As GaussianSurfaceScene
-
-            If useCartoon Then
-                scene = CartoonRenderer.Render(surfaceAtoms, bounds, width, height, title)
-            Else
-                scene = GaussianSurfaceRenderer.Render(
-                    surfaceAtoms, bounds, width, height, Color.FromArgb(118, 162, 210), 0.34F, title)
-            End If
-
-            Using g As IGraphics = DriverLoad.CreateGraphicsDevice(scene.Bitmap)
-                If ligand IsNot Nothing Then Call drawLigandPdbGaussian(g, ligand, scene.View, width)
+            Using g As IGraphics = createRaster(width, height, Color.FromArgb(247, 250, 254))
+                Dim view As GaussianView = renderSceneOnCanvas(g, surfaceAtoms, bounds, width, height, renderMode,
+                                                               Color.FromArgb(118, 162, 210), 0.34F, title)
+                Call drawLigandPdbGaussian(g, ligand, view, width)
                 Call drawPlotTitle(g, width, height,
-                                   If(String.IsNullOrWhiteSpace(title), If(useCartoon, "Predicted protein cartoon structure", "Predicted protein Gaussian surface"), title),
-                                   If(useCartoon, $"{surfaceAtoms.Count} heavy atoms | 3D cartoon ribbon (H/E/C colored)", $"{surfaceAtoms.Count} heavy atoms | 3D Gaussian surface"))
+                                   If(String.IsNullOrWhiteSpace(title), $"Predicted protein {RenderModes.FileToken(renderMode)}", title),
+                                   $"{surfaceAtoms.Count} heavy atoms | {RenderModes.FileToken(renderMode)}")
+                Call saveRaster(g, pngPath)
             End Using
-
-            Call ensureDir(pngPath)
-            scene.Bitmap.Save(pngPath, ImageFormats.Png)
-            scene.Bitmap.Dispose()
         End Sub
 
         ''' <summary>Render full receptor backbone plus docked ligand pose.</summary>
@@ -77,7 +93,8 @@ Namespace Visualization
                                          Optional rank As Integer = 1,
                                          Optional width As Integer = 1600, Optional height As Integer = 1200,
                                          Optional title As String = Nothing,
-                                         Optional mode As String = "cartoon")
+                                         Optional mode As String = "ribbon")
+            Call ensureImageDriver()
             Dim mol As Molecule(Of Atom) = ReadPdbMolecule(receptorPdb)
             Dim surfaceAtoms As List(Of Atom) = mol.Atoms.Where(Function(a) Not String.Equals(a.Element, "H", StringComparison.OrdinalIgnoreCase)).ToList()
             If surfaceAtoms.Count = 0 Then Throw New InvalidOperationException("受体 PDB 中没有可用的重原子")
@@ -90,26 +107,17 @@ Namespace Visualization
                 Call bounds.Add(New Atom With {.X = pa.X, .Y = pa.Y, .Z = pa.Z, .Element = pa.Element})
             Next
 
-            Dim useCartoon As Boolean = Not String.Equals(If(mode, "").Trim(), "gaussian", StringComparison.OrdinalIgnoreCase)
-            Dim scene As GaussianSurfaceScene
+            Dim renderMode As RenderMode = parseProteinRenderMode(mode)
 
-            If useCartoon Then
-                scene = CartoonRenderer.Render(surfaceAtoms, bounds, width, height, title)
-            Else
-                scene = GaussianSurfaceRenderer.Render(
-                    surfaceAtoms, bounds, width, height, Color.FromArgb(148, 176, 208), 0.34F, title)
-            End If
-
-            Using g As IGraphics = DriverLoad.CreateGraphicsDevice(scene.Bitmap)
-                Call drawPoseLigandGaussian(g, pose, ligand, scene.View, width, 9.0F)
+            Using g As IGraphics = createRaster(width, height, Color.FromArgb(247, 250, 254))
+                Dim view As GaussianView = renderSceneOnCanvas(g, surfaceAtoms, bounds, width, height, renderMode,
+                                                               Color.FromArgb(148, 176, 208), 0.34F, title)
+                Call drawPoseLigandGaussian(g, pose, ligand, view, width, 9.0F)
                 Call drawPlotTitle(g, width, height,
                                    title_or(title, "Receptor-Ligand Docking Complex"),
-                                   $"pose #{pose.Rank} | Vina {pose.VinaScore:F2} kcal/mol | " & If(useCartoon, "Cartoon ribbon", "Gaussian surface"))
+                                   $"pose #{pose.Rank} | Vina {pose.VinaScore:F2} kcal/mol | {RenderModes.FileToken(renderMode)}")
+                Call saveRaster(g, pngPath)
             End Using
-
-            Call ensureDir(pngPath)
-            scene.Bitmap.Save(pngPath, ImageFormats.Png)
-            scene.Bitmap.Dispose()
         End Sub
 
         Private Sub drawProteinPlot(pngPath As String, width As Integer, height As Integer,
@@ -143,7 +151,7 @@ Namespace Visualization
             Dim proj As Func(Of Pt3, Pt2) = makeProjector(all, width, height, 70.0F)
             Dim bmp As New Bitmap(width, height, PixelFormat.Format24bppRgb)
 
-            Using g As IGraphics = DriverLoad.CreateGraphicsDevice(bmp)
+            Using g As IGraphics = DriverLoad.CreateGraphicsDevice(bmp, driver:=Drivers.GDI)
                 ' g.SmoothingMode = SmoothingMode.AntiAlias
                 g.Clear(Color.White)
                 Dim bgBrush As New SolidBrush(Color.FromArgb(246, 248, 251))
@@ -253,7 +261,8 @@ Namespace Visualization
                                        Optional cutoff As Double = 5.0,
                                        Optional width As Integer = 1600, Optional height As Integer = 1200,
                                        Optional title As String = Nothing,
-                                       Optional mode As String = "cartoon")
+                                       Optional mode As String = "ribbon")
+            Call ensureImageDriver()
             Dim receptor As Molecule(Of Atom) = ReadPdbMolecule(receptorPdb)
             Dim pose As Pose = findPose(result, rank)
             If pose Is Nothing Then Throw New InvalidOperationException($"找不到 pose #{rank}")
@@ -303,55 +312,56 @@ Namespace Visualization
                 Call bounds.Add(New Atom With {.X = pa.X, .Y = pa.Y, .Z = pa.Z, .Element = pa.Element})
             Next
 
-            Dim useCartoon As Boolean = Not String.Equals(If(mode, "").Trim(), "gaussian", StringComparison.OrdinalIgnoreCase)
-            Dim scene As GaussianSurfaceScene
+            Dim renderMode As RenderMode = parseProteinRenderMode(mode)
+            Dim useRibbonLike As Boolean =
+                renderMode = RenderMode.Ribbon OrElse renderMode = RenderMode.Cartoon OrElse renderMode = RenderMode.Surface
 
-            If useCartoon Then
-                Dim pocketResidues As New HashSet(Of String)(
-                    pocketAtoms.Select(Function(t) $"{t.Item1.ChainID.Trim()}:{t.Item1.ResSeq}"))
-                Dim cartoonAtoms As New List(Of Atom)
+            Using g As IGraphics = createRaster(width, height, Color.FromArgb(247, 250, 254))
+                Dim view As GaussianView
+                If useRibbonLike AndAlso renderMode <> RenderMode.Surface Then
+                    Dim pocketResidues As New HashSet(Of String)(
+                        pocketAtoms.Select(Function(t) $"{t.Item1.ChainID.Trim()}:{t.Item1.ResSeq}"))
+                    Dim cartoonAtoms As New List(Of Atom)
 
-                For Each a As Atom In receptor.Atoms
-                    If Not String.Equals(If(a.AtomName, "").Trim(), "CA", StringComparison.OrdinalIgnoreCase) Then Continue For
-                    Dim chain As String = If(a.ChainID, "A").Trim()
-                    ' include pocket residues and immediate sequence neighbours for ribbon continuity
-                    For delta As Integer = -1 To 1
-                        If pocketResidues.Contains($"{chain}:{a.ResSeq + delta}") Then
-                            Call cartoonAtoms.Add(a)
-                            Exit For
-                        End If
+                    For Each a As Atom In receptor.Atoms
+                        If Not String.Equals(If(a.AtomName, "").Trim(), "CA", StringComparison.OrdinalIgnoreCase) Then Continue For
+                        Dim chain As String = If(a.ChainID, "A").Trim()
+                        For delta As Integer = -1 To 1
+                            If pocketResidues.Contains($"{chain}:{a.ResSeq + delta}") Then
+                                Call cartoonAtoms.Add(a)
+                                Exit For
+                            End If
+                        Next
                     Next
+
+                    If cartoonAtoms.Count < 2 Then
+                        Dim ccx As Double = ligAtoms.Average(Function(p) p.X)
+                        Dim ccy As Double = ligAtoms.Average(Function(p) p.Y)
+                        Dim ccz As Double = ligAtoms.Average(Function(p) p.Z)
+                        cartoonAtoms = receptor.Atoms _
+                            .Where(Function(a) String.Equals(If(a.AtomName, "").Trim(), "CA", StringComparison.OrdinalIgnoreCase)) _
+                            .OrderBy(Function(a) (a.X - ccx) ^ 2 + (a.Y - ccy) ^ 2 + (a.Z - ccz) ^ 2) _
+                            .Take(16).ToList()
+                    End If
+
+                    view = renderSceneOnCanvas(g, cartoonAtoms, bounds, width, height, renderMode,
+                                               Color.FromArgb(128, 186, 166), 0.32F, title)
+                Else
+                    view = renderSceneOnCanvas(g, surfaceAtoms, bounds, width, height, renderMode,
+                                               Color.FromArgb(128, 186, 166), 0.32F, title)
+                End If
+
+                Dim labels As New Dictionary(Of String, List(Of PointF))()
+                For Each item In pocketAtoms
+                    Dim p As PointF = view.Project(item.Item1.X, item.Item1.Y, item.Item1.Z)
+                    Dim lst As List(Of PointF) = Nothing
+                    If Not labels.TryGetValue(item.Item2, lst) Then
+                        lst = New List(Of PointF)()
+                        labels(item.Item2) = lst
+                    End If
+                    Call lst.Add(p)
                 Next
 
-                If cartoonAtoms.Count < 2 Then
-                    Dim cx As Double = ligAtoms.Average(Function(p) p.X)
-                    Dim cy As Double = ligAtoms.Average(Function(p) p.Y)
-                    Dim cz As Double = ligAtoms.Average(Function(p) p.Z)
-                    cartoonAtoms = receptor.Atoms _
-                        .Where(Function(a) String.Equals(If(a.AtomName, "").Trim(), "CA", StringComparison.OrdinalIgnoreCase)) _
-                        .OrderBy(Function(a) (a.X - cx) ^ 2 + (a.Y - cy) ^ 2 + (a.Z - cz) ^ 2) _
-                        .Take(16).ToList()
-                End If
-
-                scene = CartoonRenderer.Render(cartoonAtoms, bounds, width, height, title)
-            Else
-                scene = GaussianSurfaceRenderer.Render(
-                    surfaceAtoms, bounds, width, height, Color.FromArgb(128, 186, 166), 0.32F, title)
-            End If
-
-            Dim labels As New Dictionary(Of String, List(Of PointF))()
-
-            For Each item In pocketAtoms
-                Dim p As PointF = scene.View.Project(item.Item1.X, item.Item1.Y, item.Item1.Z)
-                Dim lst As List(Of PointF) = Nothing
-                If Not labels.TryGetValue(item.Item2, lst) Then
-                    lst = New List(Of PointF)()
-                    labels(item.Item2) = lst
-                End If
-                Call lst.Add(p)
-            Next
-
-            Using g As IGraphics = DriverLoad.CreateGraphicsDevice(scene.Bitmap)
                 Using font As New Font("Arial", Math.Max(9, width \ 110))
                     Using pen As New Pen(Color.FromArgb(110, 135, 125), 1.4F)
                         Using brush As New SolidBrush(Color.FromArgb(35, 55, 65))
@@ -371,29 +381,26 @@ Namespace Visualization
                     End Using
                 End Using
 
-                Call drawPoseLigandGaussian(g, pose, ligand, scene.View, width, 10.0F)
+                Call drawPoseLigandGaussian(g, pose, ligand, view, width, 10.0F)
                 Call drawPlotTitle(g, width, height,
                                    title_or(title, $"Binding pocket (pose #{pose.Rank})"),
-                                   $"{labels.Count} contacting residues within {cutoff:F1} Å | " & If(useCartoon, "Cartoon ribbon pocket", "Gaussian pocket surface"))
+                                   $"{labels.Count} contacting residues within {cutoff:F1} Å | {RenderModes.FileToken(renderMode)}")
+                Call saveRaster(g, pngPath)
             End Using
-
-            Call ensureDir(pngPath)
-            scene.Bitmap.Save(pngPath, ImageFormats.Png)
-            scene.Bitmap.Dispose()
         End Sub
 
         ''' <summary>Render pose rank vs Vina / MM-GBSA score bar chart.</summary>
         Public Sub RenderPoseScores(result As LigandResult, pngPath As String,
                                     Optional width As Integer = 1600, Optional height As Integer = 1000,
                                     Optional title As String = Nothing)
+            Call ensureImageDriver()
             If result Is Nothing OrElse result.Poses Is Nothing OrElse result.Poses.Count = 0 Then
                 Throw New InvalidOperationException("没有可绘制的对接 pose")
             End If
 
             Call ensureDir(pngPath)
-            Dim bmp As New Bitmap(width, height, PixelFormat.Format24bppRgb)
 
-            Using g As IGraphics = DriverLoad.CreateGraphicsDevice(bmp)
+            Using g As IGraphics = createRaster(width, height, Color.White)
                 ' g.SmoothingMode = SmoothingMode.AntiAlias
                 g.Clear(Color.White)
 
@@ -438,10 +445,8 @@ Namespace Visualization
                         g.DrawString(title_or(title, "Docking pose scores (kcal/mol)"), font, brush, 24, 18)
                     End Using
                 End Using
+                Call saveRaster(g, pngPath)
             End Using
-
-            bmp.Save(pngPath, ImageFormats.Png)
-            bmp.Dispose()
         End Sub
 
         ''' <summary>Analyze receptor-ligand contacts within a distance cutoff.</summary>
@@ -502,11 +507,11 @@ Namespace Visualization
                                        ligand As VinaMolecule, pngPath As String,
                                        Optional width As Integer = 1600, Optional height As Integer = 1200,
                                        Optional title As String = Nothing)
+            Call ensureImageDriver()
             Call ensureDir(pngPath)
             Dim list As List(Of DockingContact) = contacts.ToList()
-            Dim bmp As New Bitmap(width, height, PixelFormat.Format24bppRgb)
 
-            Using g As IGraphics = DriverLoad.CreateGraphicsDevice(bmp)
+            Using g As IGraphics = createRaster(width, height, Color.FromArgb(250, 251, 253))
                 ' g.SmoothingMode = SmoothingMode.AntiAlias
                 g.Clear(Color.White)
                 Using bg As New SolidBrush(Color.FromArgb(250, 251, 253))
@@ -586,10 +591,8 @@ Namespace Visualization
                         g.DrawString(title_or(title, "Ligand-residue contact map"), font, brush, 24, 18)
                     End Using
                 End Using
+                Call saveRaster(g, pngPath)
             End Using
-
-            bmp.Save(pngPath, ImageFormats.Png)
-            bmp.Dispose()
         End Sub
 
         Private Sub drawPoseLigandGaussian(g As IGraphics, pose As Pose, ligand As VinaMolecule,
@@ -677,6 +680,61 @@ Namespace Visualization
                 End Using
             End Using
         End Sub
+
+        Private Function createRaster(width As Integer, height As Integer, fill As Color) As IGraphics
+            Return DriverLoad.CreateDefaultRasterGraphics(New Size(width, height), fill)
+        End Function
+
+        Private Sub saveRaster(canvas As IGraphics, pngPath As String)
+            Call ensureDir(pngPath)
+            Dim raster As GdiRasterGraphics = TryCast(canvas, GdiRasterGraphics)
+            If raster Is Nothing Then Throw New InvalidOperationException("GDI raster graphics driver is not available")
+            Call raster.ImageResource.SaveAs(pngPath)
+        End Sub
+
+        Private Function renderSceneOnCanvas(canvas As IGraphics, surfaceAtoms As List(Of Atom), bounds As List(Of Atom),
+                                             width As Integer, height As Integer, renderMode As RenderMode,
+                                             baseColor As Color, threshold As Single, title As String) As GaussianView
+            Select Case renderMode
+                Case RenderMode.Cartoon
+                    Return CartoonRenderer.DrawOnCanvas(canvas, surfaceAtoms, bounds, width, height, title, False)
+                Case RenderMode.Surface
+                    Dim scene As GaussianSurfaceScene = GaussianSurfaceRenderer.RenderColored(
+                        surfaceAtoms, bounds, width, height, SurfaceColorMode.Uniform, threshold, title)
+                    Call canvas.DrawImage(scene.Bitmap, 0, 0, width, height)
+                    Return scene.View
+                Case Else
+                    Return CartoonRenderer.DrawOnCanvas(canvas, surfaceAtoms, bounds, width, height, title, True)
+            End Select
+        End Function
+
+        Private Function renderProteinScene(surfaceAtoms As List(Of Atom), bounds As List(Of Atom),
+                                            width As Integer, height As Integer, renderMode As RenderMode,
+                                            baseColor As Color, threshold As Single, title As String) As GaussianSurfaceScene
+            Select Case renderMode
+                Case RenderMode.Cartoon
+                    Return CartoonRenderer.Render(surfaceAtoms, bounds, width, height, title)
+                Case RenderMode.Surface
+                    Return GaussianSurfaceRenderer.Render(surfaceAtoms, bounds, width, height, baseColor, threshold, title)
+                Case Else
+                    ' Ribbon (and fallback for modes not supporting docking overlays)
+                    Return CartoonRenderer.RenderRibbon(surfaceAtoms, bounds, width, height, title)
+            End Select
+        End Function
+
+        Private Function parseProteinRenderMode(mode As String) As RenderMode
+            Dim token As String = If(mode, "").Trim().ToLowerInvariant()
+
+            Select Case token
+                Case "wire", "wireframe" : Return RenderMode.Wireframe
+                Case "ball_and_stick", "ball-and-stick", "ball & stick", "ballstick" : Return RenderMode.BallAndStick
+                Case "ca", "ca_trace", "ca-trace", "catrace" : Return RenderMode.CaTrace
+                Case "cartoon" : Return RenderMode.Cartoon
+                Case "surface", "gaussian" : Return RenderMode.Surface
+                Case "cpk", "space_filling", "space-filling", "spacefilling" : Return RenderMode.CPK
+                Case Else : Return RenderMode.Ribbon
+            End Select
+        End Function
 
         Private Function minDistance(a As Atom, pts As List(Of Pt3)) As Double
             Dim best As Double = Double.MaxValue

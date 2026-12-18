@@ -210,7 +210,7 @@ Public Module docking_workflow_tools
     Public Function plotProteinPdb(pdb_file As String, png_file As String,
                                    Optional width As Integer = 1600, Optional height As Integer = 1200,
                                    Optional ligand_pdb As String = Nothing,
-                                   Optional mode As String = "cartoon",
+                                   Optional mode As String = "ribbon",
                                    Optional env As Environment = Nothing) As Object
         If String.IsNullOrWhiteSpace(pdb_file) OrElse Not File.Exists(pdb_file) Then
             Return RInternal.debug.stop($"PDB file not found: {pdb_file}", env)
@@ -230,7 +230,7 @@ Public Module docking_workflow_tools
                                 Optional ligand_pdb As String = Nothing,
                                 Optional rank As Integer = 1,
                                 Optional width As Integer = 1600, Optional height As Integer = 1200,
-                                Optional mode As String = "cartoon",
+                                Optional mode As String = "ribbon",
                                 Optional env As Environment = Nothing) As Object
         Try
             Dim ligand As Object = loadLigand(ligand_pdb, env)
@@ -250,7 +250,7 @@ Public Module docking_workflow_tools
                                       Optional rank As Integer = 1,
                                       Optional cutoff As Double = 5.0,
                                       Optional width As Integer = 1600, Optional height As Integer = 1200,
-                                      Optional mode As String = "cartoon",
+                                      Optional mode As String = "ribbon",
                                       Optional env As Environment = Nothing) As Object
         Try
             Dim ligand As Object = loadLigand(ligand_pdb, env)
@@ -356,7 +356,7 @@ Public Module docking_workflow_tools
                                      Optional report_title As String = Nothing,
                                      Optional author As String = "GCModeller",
                                      Optional toc As Boolean = True,
-                                     Optional structure_mode As String = "cartoon",
+                                     Optional structure_mode As String = "ribbon",
                                      Optional width As Integer = 1600,
                                      Optional height As Integer = 1200,
                                      Optional env As Environment = Nothing) As Object
@@ -432,7 +432,7 @@ Public Module docking_workflow_tools
             Dim scoreFig As String = Path.Combine(figuresDir, "docking_scores.png")
             Dim interactionFig As String = Path.Combine(figuresDir, "interactions.png")
 
-            Call DockingPlot.RenderProteinPdb(proteinPdb, proteinFig, width, height, ligandPdb, mode:=structure_mode)
+            Call DockingPlot.RenderProteinPdb(proteinPdb, proteinFig, width, height, Nothing, mode:=structure_mode)
             Call DockingPlot.RenderComplexOverview(proteinPdb, result, DirectCast(ligand, VinaMolecule), complexFig, 1, width, height, mode:=structure_mode)
             Call DockingPlot.RenderBindingPocket(proteinPdb, result, DirectCast(ligand, VinaMolecule), pocketFig, 1, 5.0, width, height, mode:=structure_mode)
             Call DockingPlot.RenderPoseScores(result, scoreFig, width, CSng(height * 0.75))
@@ -445,7 +445,7 @@ Public Module docking_workflow_tools
                 .SubstrateName = substrate_name,
                 .SubstrateSmiles = smiles,
                 .Mutations = mutations,
-                .StructureMode = If(String.IsNullOrWhiteSpace(structure_mode), "cartoon", structure_mode),
+                .StructureMode = If(String.IsNullOrWhiteSpace(structure_mode), "ribbon", structure_mode),
                 .LogKcat = toDouble(log_kcat),
                 .LogKm = toDouble(log_km),
                 .LogActivity = toDouble(log_activity),

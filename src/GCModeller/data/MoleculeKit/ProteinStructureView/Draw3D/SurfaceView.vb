@@ -13,9 +13,14 @@ Namespace Draw3D
         ''' </summary>
         Public Function RenderBitmap(scene As ProteinScene, theme As ProteinTheme,
                                      width As Integer, height As Integer) As Bitmap
+            Return RenderScene(scene, theme, width, height).Bitmap
+        End Function
+
+        Public Function RenderScene(scene As ProteinScene, theme As ProteinTheme,
+                                    width As Integer, height As Integer) As GaussianSurfaceScene
             Return GaussianSurfaceRenderer.RenderColored(
                 scene.Atoms, scene.Atoms, width, height,
-                theme.SurfaceColorMode, theme.SurfaceThreshold).Bitmap
+                theme.SurfaceColorMode, theme.SurfaceThreshold)
         End Function
     End Module
 End Namespace

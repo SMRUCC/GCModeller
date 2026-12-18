@@ -17,7 +17,7 @@ Namespace Workflow
     ''' <summary>All metadata and generated artifact paths of one structure/docking/report run.</summary>
     Public Class DockingReportContext
         Public Property Title As String = "Structure Prediction and Molecular Docking Report"
-        Public Property StructureMode As String = "cartoon"
+        Public Property StructureMode As String = "ribbon"
         Public Property ProteinName As String = "optimized"
         Public Property SubstrateName As String = ""
         Public Property SubstrateSmiles As String = ""
@@ -69,11 +69,11 @@ Namespace Workflow
 
         Public Function FigureList() As IEnumerable(Of Tuple(Of String, String, String))
             Dim items As New List(Of Tuple(Of String, String, String))
-            Call addFigure(items, ProteinFigure, "图 1 优化后蛋白结构的三维卡通（cartoon）结构图")
+            Call addFigure(items, ProteinFigure, "图 1 优化后蛋白结构的三维带状（Ribbon）结构图")
             Call addFigure(items, Ligand2dFigure, "图 2 底物分子的 2D 结构式")
             Call addFigure(items, Ligand3dFigure, "图 3 底物分子的 3D 构象示意图")
-            Call addFigure(items, ComplexFigure, "图 4 受体-配体对接复合物三维卡通（cartoon）结构总览")
-            Call addFigure(items, PocketFigure, "图 5 结合口袋局部三维卡通（cartoon）结构放大图")
+            Call addFigure(items, ComplexFigure, "图 4 受体-配体对接复合物三维带状（Ribbon）结构总览")
+            Call addFigure(items, PocketFigure, "图 5 结合口袋局部三维带状（Ribbon）结构放大图")
             Call addFigure(items, ScoreFigure, "图 6 对接构象打分分布")
             Call addFigure(items, InteractionFigure, "图 7 配体-残基接触示意图")
             Return items

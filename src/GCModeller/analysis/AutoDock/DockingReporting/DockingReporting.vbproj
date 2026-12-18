@@ -14,6 +14,9 @@
   </PropertyGroup>
 
   <ItemGroup>
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\MiniDock.vbproj" />
     <ProjectReference Include="..\..\..\data\MoleculeKit\RCSB-pdb\RCSB-PDB.vbproj" />
     <ProjectReference Include="..\..\..\data\MoleculeKit\ProteinStructureView\ProteinStructureView.vbproj" />

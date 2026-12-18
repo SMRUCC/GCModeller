@@ -4,6 +4,7 @@ Imports Microsoft.VisualBasic.Imaging.Drawing3D
 Imports Microsoft.VisualBasic.Imaging.Driver
 Imports SMRUCC.genomics.Data.RCSB.PDB
 Imports SMRUCC.genomics.MoleculeKit.ProteinStructureView.Draw3D
+Imports SMRUCC.genomics.MoleculeKit.ProteinStructureView.Visualization
 
 ''' <summary>
 ''' One-stop facade: PDB document to seven GDI+ PNG representations.
@@ -75,31 +76,32 @@ Public Class ProteinViewer
     End Function
 
     Private Function saveRaster(path As String, mode As RenderMode, size As Size) As Boolean
-        Dim bitmap As Bitmap = Nothing
+        Using canvas As IGraphics = DriverLoad.CreateDefaultRasterGraphics(
+            size, fill_color:=parseColor(Theme.BackgroundColor, Color.White))
 
-        Select Case mode
-            Case RenderMode.Ribbon
-                bitmap = TraceRenderers.RenderBitmap(Scene, True, size.Width, size.Height)
-            Case RenderMode.Cartoon
-                bitmap = TraceRenderers.RenderBitmap(Scene, False, size.Width, size.Height)
-            Case RenderMode.Surface
-                bitmap = SurfaceView.RenderBitmap(Scene, Theme, size.Width, size.Height)
-        End Select
+            Select Case mode
+                Case RenderMode.Ribbon
+                    Call CartoonRenderer.DrawOnCanvas(canvas, Scene.Atoms, Scene.Atoms, size.Width, size.Height, "", True)
+                Case RenderMode.Cartoon
+                    Call CartoonRenderer.DrawOnCanvas(canvas, Scene.Atoms, Scene.Atoms, size.Width, size.Height, "", False)
+                Case RenderMode.Surface
+                    Dim surfScene As GaussianSurfaceScene = SurfaceView.RenderScene(Scene, Theme, size.Width, size.Height)
+                    Call canvas.DrawImage(surfScene.Bitmap, 0, 0, size.Width, size.Height)
+            End Select
 
-        If bitmap Is Nothing Then Return False
+            Dim font As New Font("Arial", Theme.TitleFontSize)
+            Dim brush As New SolidBrush(parseColor(Theme.TitleColor, Color.Gray))
+            Dim text As String = caption(mode)
 
-        Using bitmap
-            Using g As IGraphics = DriverLoad.CreateGraphicsDevice(bitmap)
-                Dim font As New Font("Arial", Theme.TitleFontSize)
-                Dim brush As New SolidBrush(parseColor(Theme.TitleColor, Color.Gray))
-                Dim text As String = caption(mode)
+            canvas.DrawString(text, font, brush, CSng(Theme.Padding), CSng(Theme.Padding))
+            brush.Dispose()
+            font.Dispose()
 
-                g.DrawString(text, font, brush, CSng(Theme.Padding), CSng(Theme.Padding))
-                brush.Dispose()
-                font.Dispose()
-            End Using
+            Dim raster As GdiRasterGraphics = TryCast(canvas, GdiRasterGraphics)
 
-            Call bitmap.Save(path, ImageFormats.Png)
+            If raster Is Nothing Then Return False
+
+            Call raster.ImageResource.SaveAs(path)
         End Using
 
         Return True
@@ -113,7 +115,7 @@ Public Class ProteinViewer
     End Sub
 
     Private Function caption(mode As RenderMode) As String
-        Return $"{Scene.Name}  |  {RenderModes.Label(mode)}  |  {Scene.Atoms.Count} atoms, {Scene.Residues.Count} residues, {Scene.Bonds.Count} bonds"
+        Return $"{Scene.Name}  |  {RenderModes.FileToken(mode)}  |  {Scene.Atoms.Count} atoms, {Scene.Residues.Count} residues, {Scene.Bonds.Count} bonds"
     End Function
 
     Private Shared Function parseColor(hex As String, fallback As Color) As Color

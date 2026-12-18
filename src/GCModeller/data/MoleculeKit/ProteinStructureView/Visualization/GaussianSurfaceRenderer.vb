@@ -233,7 +233,7 @@ Namespace Visualization
 
             Dim bmp As New Bitmap(internalW, internalH, PixelFormat.Format24bppRgb)
 
-            Using g As IGraphics = DriverLoad.CreateGraphicsDevice(bmp)
+            Using g As IGraphics = DriverLoad.CreateGraphicsDevice(bmp, driver:=Drivers.GDI)
                 Using bg As New LinearGradientBrush(New Rectangle(0, 0, internalW, internalH),
                                                    Color.FromArgb(250, 252, 255), Color.FromArgb(235, 240, 248), 90.0F)
                     g.FillRectangle(bg, 0, 0, internalW, internalH)
@@ -348,7 +348,7 @@ Namespace Visualization
 
             ' upscale surface raster to requested full resolution
             Dim full As New Bitmap(width, height, PixelFormat.Format24bppRgb)
-            Using g As IGraphics = DriverLoad.CreateGraphicsDevice(full)
+            Using g As IGraphics = DriverLoad.CreateGraphicsDevice(full, driver:=Drivers.GDI)
                 ' g.InterpolationMode = InterpolationMode.HighQualityBicubic
                 ' g.PixelOffsetMode = PixelOffsetMode.HighQuality
                 g.DrawImage(bmp, New Rectangle(0, 0, width, height))
