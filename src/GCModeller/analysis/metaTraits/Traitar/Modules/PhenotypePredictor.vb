@@ -7,6 +7,7 @@
 ' ============================================================================
 
 Imports Microsoft.VisualBasic.ApplicationServices.Terminal.ProgressBar.Tqdm
+Imports Microsoft.VisualBasic.MachineLearning
 Imports SMRUCC.genomics.ProteinModel
 
 Namespace Traitar.Modules
@@ -70,38 +71,52 @@ Namespace Traitar.Modules
                 Return New TraitPrediction() {}
             End If
 
-            Dim nodes As Microsoft.VisualBasic.MachineLearning.SVM.Node() = Loader.Embedding.ToNodes(profile)
+            Dim nodes As SVM.Node() = Loader.Embedding.ToNodes(profile)
 
             If Loader.Lazy Then
                 Dim names As String() = Loader.ModelNames()
                 Dim lazily As TraitPrediction() = New TraitPrediction(names.Length - 1) {}
+                Dim bar As ProgressBar = Nothing
 
-                For i As Integer = 0 To names.Length - 1
+                Call "predict with lazy model loader.".debug
+
+                For Each i As Integer In TqdmWrapper.Range(0, names.Length, bar:=bar)
                     Dim model As Models.PhenotypeModel = Loader.GetModel(names(i))
 
                     If model IsNot Nothing Then
                         lazily(i) = model.Predict(nodes)
                     End If
+
+                    Call bar.SetLabel(names(i))
                 Next
 
                 Return lazily
-            End If
-
-            Dim models As Models.PhenotypeModel() = Loader.Models.Values.ToArray()
-            Dim results As TraitPrediction() = New TraitPrediction(models.Length - 1) {}
-
-            If parallel AndAlso models.Length > 1 Then
-                Call System.Threading.Tasks.Parallel.For(0, models.Length,
-                    Sub(i)
-                        results(i) = models(i).Predict(nodes)
-                    End Sub)
             Else
-                For i As Integer = 0 To models.Length - 1
-                    results(i) = models(i).Predict(nodes)
-                Next
-            End If
+                Dim models As Models.PhenotypeModel() = Loader.Models.Values.ToArray()
+                Dim results As TraitPrediction() = New TraitPrediction(models.Length - 1) {}
 
-            Return results
+                If parallel AndAlso models.Length > 1 Then
+                    Call "make trait prediction with parallel threads.".debug
+                    Call System.Threading.Tasks.Parallel.For(0, models.Length,
+                        Sub(i)
+                            results(i) = models(i).Predict(nodes)
+                        End Sub)
+                Else
+                    Dim bar As ProgressBar = Nothing
+
+                    Call "make phenotype trait prediction:".debug
+
+                    For i As Integer = 0 To models.Length - 1
+                        If models(i).Trait IsNot Nothing Then
+                            Call bar.SetLabel(models(i).Trait.ToString)
+                        End If
+
+                        results(i) = models(i).Predict(nodes)
+                    Next
+                End If
+
+                Return results
+            End If
         End Function
 
         ''' <summary>
