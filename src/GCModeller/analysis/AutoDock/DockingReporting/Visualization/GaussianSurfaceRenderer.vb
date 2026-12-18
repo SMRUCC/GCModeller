@@ -226,14 +226,7 @@ Namespace Visualization
                             Dim fx As Double = (wx - minX) / spacing
                             Dim fy As Double = (wy - minY) / spacing
                             Dim fz As Double = (wz - minZ) / spacing
-                            Dim ix As Integer = CInt(Math.Round(fx))
-                            Dim iy As Integer = CInt(Math.Round(fy))
-                            Dim iz As Integer = CInt(Math.Round(fz))
-                            Dim d As Single = 0
-
-                            If ix >= 0 AndAlso ix < gx AndAlso iy >= 0 AndAlso iy < gy AndAlso iz >= 0 AndAlso iz < gz Then
-                                d = density((ix * gy + iy) * gz + iz)
-                            End If
+                            Dim d As Single = SampleDensity(density, gx, gy, gz, fx, fy, fz)
 
                             If d >= threshold Then
                                 Dim t As Double = 0.5
@@ -256,14 +249,13 @@ Namespace Visualization
 
                         If Not hit Then Continue For
 
-                        ' density gradient at hit (central differences on nearest grid)
-                        Dim gix As Integer = Math.Max(1, Math.Min(gx - 2, CInt(Math.Round((hx - minX) / spacing))))
-                        Dim giy As Integer = Math.Max(1, Math.Min(gy - 2, CInt(Math.Round((hy - minY) / spacing))))
-                        Dim giz As Integer = Math.Max(1, Math.Min(gz - 2, CInt(Math.Round((hz - minZ) / spacing))))
-                        Dim idx As Integer = (gix * gy + giy) * gz + giz
-                        Dim gxv As Double = density(idx + gy * gz) - density(idx - gy * gz)
-                        Dim gyv As Double = density(idx + gz) - density(idx - gz)
-                        Dim gzv As Double = density(idx + 1) - density(idx - 1)
+                        ' density gradient at hit (central differences with trilinear sampling)
+                        Dim fhx As Double = (hx - minX) / spacing
+                        Dim fhy As Double = (hy - minY) / spacing
+                        Dim fhz As Double = (hz - minZ) / spacing
+                        Dim gxv As Double = SampleDensity(density, gx, gy, gz, fhx + 1, fhy, fhz) - SampleDensity(density, gx, gy, gz, fhx - 1, fhy, fhz)
+                        Dim gyv As Double = SampleDensity(density, gx, gy, gz, fhx, fhy + 1, fhz) - SampleDensity(density, gx, gy, gz, fhx, fhy - 1, fhz)
+                        Dim gzv As Double = SampleDensity(density, gx, gy, gz, fhx, fhy, fhz + 1) - SampleDensity(density, gx, gy, gz, fhx, fhy, fhz - 1)
                         ' outward normal = -gradient
                         Dim nx As Double = -gxv, ny As Double = -gyv, nz As Double = -gzv
                         Dim nlen As Double = Math.Sqrt(nx * nx + ny * ny + nz * nz)
@@ -313,6 +305,36 @@ Namespace Visualization
             bmp.Dispose()
 
             Return New GaussianSurfaceScene With {.Bitmap = full, .View = view}
+        End Function
+
+        Private Function SampleDensity(density As Single(), gx As Integer, gy As Integer, gz As Integer,
+                                       fx As Double, fy As Double, fz As Double) As Single
+            If fx < 0 OrElse fy < 0 OrElse fz < 0 OrElse fx > gx - 1 OrElse fy > gy - 1 OrElse fz > gz - 1 Then Return 0
+
+            Dim x0 As Integer = CInt(Math.Floor(fx))
+            Dim y0 As Integer = CInt(Math.Floor(fy))
+            Dim z0 As Integer = CInt(Math.Floor(fz))
+            Dim x1 As Integer = Math.Min(gx - 1, x0 + 1)
+            Dim y1 As Integer = Math.Min(gy - 1, y0 + 1)
+            Dim z1 As Integer = Math.Min(gz - 1, z0 + 1)
+            Dim tx As Double = fx - x0, ty As Double = fy - y0, tz As Double = fz - z0
+
+            Dim c000 As Double = density((x0 * gy + y0) * gz + z0)
+            Dim c100 As Double = density((x1 * gy + y0) * gz + z0)
+            Dim c010 As Double = density((x0 * gy + y1) * gz + z0)
+            Dim c110 As Double = density((x1 * gy + y1) * gz + z0)
+            Dim c001 As Double = density((x0 * gy + y0) * gz + z1)
+            Dim c101 As Double = density((x1 * gy + y0) * gz + z1)
+            Dim c011 As Double = density((x0 * gy + y1) * gz + z1)
+            Dim c111 As Double = density((x1 * gy + y1) * gz + z1)
+
+            Dim c00 As Double = c000 * (1 - tx) + c100 * tx
+            Dim c10 As Double = c010 * (1 - tx) + c110 * tx
+            Dim c01 As Double = c001 * (1 - tx) + c101 * tx
+            Dim c11 As Double = c011 * (1 - tx) + c111 * tx
+            Dim c0 As Double = c00 * (1 - ty) + c10 * ty
+            Dim c1 As Double = c01 * (1 - ty) + c11 * ty
+            Return CSng(c0 * (1 - tz) + c1 * tz)
         End Function
 
         Private Function ClampInt(v As Double) As Integer
