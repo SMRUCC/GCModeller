@@ -14,10 +14,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="System.Drawing.Common" Version="11.0.1" />
-  </ItemGroup>
-
-  <ItemGroup>
     <ProjectReference Include="..\MiniDock.vbproj" />
     <ProjectReference Include="..\..\..\data\MoleculeKit\RCSB-pdb\RCSB-PDB.vbproj" />
     <ProjectReference Include="..\..\..\data\MoleculeKit\ProteinStructureView\ProteinStructureView.vbproj" />

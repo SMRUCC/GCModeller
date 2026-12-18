@@ -1,8 +1,6 @@
 Imports System.Drawing
-Imports System.Drawing.Drawing2D
-Imports System.Drawing.Imaging
-Imports System.IO
-Imports System.Linq
+Imports Microsoft.VisualBasic.Imaging
+Imports Microsoft.VisualBasic.Imaging.Driver
 Imports SMRUCC.genomics.Data.RCSB.PDB.Structures
 
 Namespace Visualization
@@ -80,7 +78,8 @@ Namespace Visualization
             Dim view As GaussianView = buildView(bounds, width, height)
 
             ' camera direction in world space (view z axis)
-            Dim lightView As New V3 With {.X = -0.42, .Y = 0.58, .Z = -0.70}
+            Dim lightView As New V3 With {.X = -0.42, .Y = 0.58, .Z = -0.7
+            }
             Dim ln As Double = Math.Sqrt(lightView.X ^ 2 + lightView.Y ^ 2 + lightView.Z ^ 2)
             lightView.X /= ln : lightView.Y /= ln : lightView.Z /= ln
             Dim light As New V3 With {
@@ -138,8 +137,8 @@ Namespace Visualization
             Next
 
             Dim bmp As New Bitmap(width, height, PixelFormat.Format24bppRgb)
-            Using g As Graphics = Graphics.FromImage(bmp)
-                g.SmoothingMode = SmoothingMode.AntiAlias
+            Using g As IGraphics = DriverLoad.CreateGraphicsDevice(bmp)
+                ' g.SmoothingMode = SmoothingMode.AntiAlias
                 Using bg As New LinearGradientBrush(New Rectangle(0, 0, width, height),
                                                    Color.FromArgb(250, 252, 255), Color.FromArgb(235, 240, 248), 90.0F)
                     g.FillRectangle(bg, 0, 0, width, height)

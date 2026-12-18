@@ -1,12 +1,11 @@
 Imports System.Drawing
-Imports System.Drawing.Drawing2D
-Imports System.Drawing.Imaging
 Imports System.IO
-Imports System.Linq
+Imports Microsoft.VisualBasic.Imaging
+Imports Microsoft.VisualBasic.Imaging.Driver
+Imports SMRUCC.genomics.Analysis.DockingReporting.Workflow
 Imports SMRUCC.genomics.Data.RCSB.PDB.Structures
 Imports SMRUCC.genomics.Molecule.VinaDock.Core
 Imports SMRUCC.genomics.Molecule.VinaDock.Model
-Imports SMRUCC.genomics.Analysis.DockingReporting.Workflow
 Imports SMRUCC.genomics.MoleculeKit.ProteinStructureView.Visualization
 
 Namespace Visualization
@@ -60,7 +59,7 @@ Namespace Visualization
                     surfaceAtoms, bounds, width, height, Color.FromArgb(118, 162, 210), 0.34F, title)
             End If
 
-            Using g As Graphics = Graphics.FromImage(scene.Bitmap)
+            Using g As IGraphics = DriverLoad.CreateGraphicsDevice(scene.Bitmap)
                 If ligand IsNot Nothing Then Call drawLigandPdbGaussian(g, ligand, scene.View, width)
                 Call drawPlotTitle(g, width, height,
                                    If(String.IsNullOrWhiteSpace(title), If(useCartoon, "Predicted protein cartoon structure", "Predicted protein Gaussian surface"), title),
@@ -68,7 +67,7 @@ Namespace Visualization
             End Using
 
             Call ensureDir(pngPath)
-            scene.Bitmap.Save(pngPath, ImageFormat.Png)
+            scene.Bitmap.Save(pngPath, ImageFormats.Png)
             scene.Bitmap.Dispose()
         End Sub
 
@@ -101,7 +100,7 @@ Namespace Visualization
                     surfaceAtoms, bounds, width, height, Color.FromArgb(148, 176, 208), 0.34F, title)
             End If
 
-            Using g As Graphics = Graphics.FromImage(scene.Bitmap)
+            Using g As IGraphics = DriverLoad.CreateGraphicsDevice(scene.Bitmap)
                 Call drawPoseLigandGaussian(g, pose, ligand, scene.View, width, 9.0F)
                 Call drawPlotTitle(g, width, height,
                                    title_or(title, "Receptor-Ligand Docking Complex"),
@@ -109,7 +108,7 @@ Namespace Visualization
             End Using
 
             Call ensureDir(pngPath)
-            scene.Bitmap.Save(pngPath, ImageFormat.Png)
+            scene.Bitmap.Save(pngPath, ImageFormats.Png)
             scene.Bitmap.Dispose()
         End Sub
 
@@ -144,8 +143,8 @@ Namespace Visualization
             Dim proj As Func(Of Pt3, Pt2) = makeProjector(all, width, height, 70.0F)
             Dim bmp As New Bitmap(width, height, PixelFormat.Format24bppRgb)
 
-            Using g As Graphics = Graphics.FromImage(bmp)
-                g.SmoothingMode = SmoothingMode.AntiAlias
+            Using g As IGraphics = DriverLoad.CreateGraphicsDevice(bmp)
+                ' g.SmoothingMode = SmoothingMode.AntiAlias
                 g.Clear(Color.White)
                 Dim bgBrush As New SolidBrush(Color.FromArgb(246, 248, 251))
                 g.FillRectangle(bgBrush, 0, 0, width, height)
@@ -192,11 +191,11 @@ Namespace Visualization
                 End Using
             End Using
 
-            bmp.Save(pngPath, ImageFormat.Png)
+            bmp.Save(pngPath, ImageFormats.Png)
             bmp.Dispose()
         End Sub
 
-        Private Sub drawPoseLigand(g As Graphics, pose As Pose, ligand As VinaMolecule, proj As Func(Of Pt3, Pt2))
+        Private Sub drawPoseLigand(g As IGraphics, pose As Pose, ligand As VinaMolecule, proj As Func(Of Pt3, Pt2))
             Dim pts As New List(Of Tuple(Of Pt2, PoseAtom))
 
             For Each pa As PoseAtom In pose.Atoms
@@ -224,7 +223,7 @@ Namespace Visualization
             Next
         End Sub
 
-        Private Sub drawLigandPdb(g As Graphics, mol As Molecule(Of Atom), proj As Func(Of Pt3, Pt2))
+        Private Sub drawLigandPdb(g As IGraphics, mol As Molecule(Of Atom), proj As Func(Of Pt3, Pt2))
             Dim pts As New List(Of Tuple(Of Pt2, Atom))
 
             For Each a As Atom In mol.Atoms
@@ -352,7 +351,7 @@ Namespace Visualization
                 Call lst.Add(p)
             Next
 
-            Using g As Graphics = Graphics.FromImage(scene.Bitmap)
+            Using g As IGraphics = DriverLoad.CreateGraphicsDevice(scene.Bitmap)
                 Using font As New Font("Arial", Math.Max(9, width \ 110))
                     Using pen As New Pen(Color.FromArgb(110, 135, 125), 1.4F)
                         Using brush As New SolidBrush(Color.FromArgb(35, 55, 65))
@@ -379,7 +378,7 @@ Namespace Visualization
             End Using
 
             Call ensureDir(pngPath)
-            scene.Bitmap.Save(pngPath, ImageFormat.Png)
+            scene.Bitmap.Save(pngPath, ImageFormats.Png)
             scene.Bitmap.Dispose()
         End Sub
 
@@ -394,8 +393,8 @@ Namespace Visualization
             Call ensureDir(pngPath)
             Dim bmp As New Bitmap(width, height, PixelFormat.Format24bppRgb)
 
-            Using g As Graphics = Graphics.FromImage(bmp)
-                g.SmoothingMode = SmoothingMode.AntiAlias
+            Using g As IGraphics = DriverLoad.CreateGraphicsDevice(bmp)
+                ' g.SmoothingMode = SmoothingMode.AntiAlias
                 g.Clear(Color.White)
 
                 Dim left As Integer = 110, right As Integer = width - 50
@@ -441,7 +440,7 @@ Namespace Visualization
                 End Using
             End Using
 
-            bmp.Save(pngPath, ImageFormat.Png)
+            bmp.Save(pngPath, ImageFormats.Png)
             bmp.Dispose()
         End Sub
 
@@ -507,8 +506,8 @@ Namespace Visualization
             Dim list As List(Of DockingContact) = contacts.ToList()
             Dim bmp As New Bitmap(width, height, PixelFormat.Format24bppRgb)
 
-            Using g As Graphics = Graphics.FromImage(bmp)
-                g.SmoothingMode = SmoothingMode.AntiAlias
+            Using g As IGraphics = DriverLoad.CreateGraphicsDevice(bmp)
+                ' g.SmoothingMode = SmoothingMode.AntiAlias
                 g.Clear(Color.White)
                 Using bg As New SolidBrush(Color.FromArgb(250, 251, 253))
                     g.FillRectangle(bg, 0, 0, width, height)
@@ -589,11 +588,11 @@ Namespace Visualization
                 End Using
             End Using
 
-            bmp.Save(pngPath, ImageFormat.Png)
+            bmp.Save(pngPath, ImageFormats.Png)
             bmp.Dispose()
         End Sub
 
-        Private Sub drawPoseLigandGaussian(g As Graphics, pose As Pose, ligand As VinaMolecule,
+        Private Sub drawPoseLigandGaussian(g As IGraphics, pose As Pose, ligand As VinaMolecule,
                                            view As GaussianView, fullWidth As Integer, radiusBase As Single)
             If pose Is Nothing OrElse pose.Atoms Is Nothing Then Return
 
@@ -630,7 +629,7 @@ Namespace Visualization
             Next
         End Sub
 
-        Private Sub drawLigandPdbGaussian(g As Graphics, ligand As Molecule(Of Atom),
+        Private Sub drawLigandPdbGaussian(g As IGraphics, ligand As Molecule(Of Atom),
                                           view As GaussianView, fullWidth As Integer)
             Dim scale As Single = Math.Max(0.6F, fullWidth / 1600.0F)
             Dim atoms As List(Of Atom) = ligand.Atoms.Where(Function(a) Not String.Equals(a.Element, "H", StringComparison.OrdinalIgnoreCase)).ToList()
@@ -662,7 +661,7 @@ Namespace Visualization
             Next
         End Sub
 
-        Private Sub drawPlotTitle(g As Graphics, width As Integer, height As Integer,
+        Private Sub drawPlotTitle(g As IGraphics, width As Integer, height As Integer,
                                   title As String, subtitle As String)
             Using titleFont As New Font("Arial", Math.Max(12, width \ 55), FontStyle.Bold)
                 Using shadow As New SolidBrush(Color.FromArgb(70, 255, 255, 255))
