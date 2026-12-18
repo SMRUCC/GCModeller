@@ -1,14 +1,9 @@
 Imports System.Drawing
-Imports System.Drawing.Imaging
 Imports Microsoft.VisualBasic.Imaging
 Imports Microsoft.VisualBasic.Imaging.Drawing3D
 Imports Microsoft.VisualBasic.Imaging.Driver
 Imports SMRUCC.genomics.Data.RCSB.PDB
 Imports SMRUCC.genomics.MoleculeKit.ProteinStructureView.Draw3D
-Imports Font = System.Drawing.Font
-Imports ImageFormat = System.Drawing.Imaging.ImageFormat
-Imports ImagingFont = Microsoft.VisualBasic.Imaging.Font
-Imports SolidBrush = Microsoft.VisualBasic.Imaging.SolidBrush
 
 ''' <summary>
 ''' One-stop facade: PDB document to seven GDI+ PNG representations.
@@ -80,7 +75,7 @@ Public Class ProteinViewer
     End Function
 
     Private Function saveRaster(path As String, mode As RenderMode, size As Size) As Boolean
-        Dim bitmap As System.Drawing.Bitmap = Nothing
+        Dim bitmap As Bitmap = Nothing
 
         Select Case mode
             Case RenderMode.Ribbon
@@ -94,9 +89,9 @@ Public Class ProteinViewer
         If bitmap Is Nothing Then Return False
 
         Using bitmap
-            Using g As Graphics = Graphics.FromImage(bitmap)
+            Using g As IGraphics = DriverLoad.CreateGraphicsDevice(bitmap)
                 Dim font As New Font("Arial", Theme.TitleFontSize)
-                Dim brush As New System.Drawing.SolidBrush(parseColor(Theme.TitleColor, Color.Gray))
+                Dim brush As New SolidBrush(parseColor(Theme.TitleColor, Color.Gray))
                 Dim text As String = caption(mode)
 
                 g.DrawString(text, font, brush, CSng(Theme.Padding), CSng(Theme.Padding))
@@ -104,14 +99,14 @@ Public Class ProteinViewer
                 font.Dispose()
             End Using
 
-            Call bitmap.Save(path, ImageFormat.Png)
+            Call bitmap.Save(path, ImageFormats.Png)
         End Using
 
         Return True
     End Function
 
     Private Sub drawCaption(canvas As IGraphics, mode As RenderMode)
-        Dim font As New ImagingFont("Arial", Theme.TitleFontSize)
+        Dim font As New Font("Arial", Theme.TitleFontSize)
         Dim brush As New SolidBrush(parseColor(Theme.TitleColor, Color.Gray))
 
         Call canvas.DrawString(caption(mode), font, brush, CSng(Theme.Padding), CSng(Theme.Padding))

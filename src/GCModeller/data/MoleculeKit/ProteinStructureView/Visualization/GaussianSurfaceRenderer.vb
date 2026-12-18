@@ -1,8 +1,7 @@
 Imports System.Drawing
-Imports System.Drawing.Drawing2D
-Imports System.Drawing.Imaging
-Imports System.IO
-Imports System.Linq
+Imports Microsoft.VisualBasic.Imaging
+Imports Microsoft.VisualBasic.Imaging.BitmapImage
+Imports Microsoft.VisualBasic.Imaging.Driver
 Imports SMRUCC.genomics.Data.RCSB.PDB.Structures
 
 Namespace Visualization
@@ -234,132 +233,124 @@ Namespace Visualization
 
             Dim bmp As New Bitmap(internalW, internalH, PixelFormat.Format24bppRgb)
 
-            Using g As Graphics = Graphics.FromImage(bmp)
+            Using g As IGraphics = DriverLoad.CreateGraphicsDevice(bmp)
                 Using bg As New LinearGradientBrush(New Rectangle(0, 0, internalW, internalH),
                                                    Color.FromArgb(250, 252, 255), Color.FromArgb(235, 240, 248), 90.0F)
                     g.FillRectangle(bg, 0, 0, internalW, internalH)
                 End Using
             End Using
 
-            Dim bits As System.Drawing.Imaging.BitmapData = bmp.LockBits(New Rectangle(0, 0, internalW, internalH),
-                                                                         ImageLockMode.ReadWrite, PixelFormat.Format24bppRgb)
-            Try
-                Dim stride As Integer = bits.Stride
-                Dim buffer(bits.Stride * internalH - 1) As Byte
-                System.Runtime.InteropServices.Marshal.Copy(bits.Scan0, buffer, 0, buffer.Length)
-                Dim minB As Double = If(atoms.Count > 0, atoms.Min(Function(a) a.TempFactor), 0)
-                Dim maxB As Double = If(atoms.Count > 0, atoms.Max(Function(a) a.TempFactor), 1)
+            Dim bits As BitmapBuffer = bmp.MemoryBuffer
+            Dim buffer() As Byte = bits.RawBuffer
+            Dim minB As Double = If(atoms.Count > 0, atoms.Min(Function(a) a.TempFactor), 0)
+            Dim maxB As Double = If(atoms.Count > 0, atoms.Max(Function(a) a.TempFactor), 1)
+            Dim stride As Integer = bits.Stride
 
-                If maxB - minB < 0.0001 Then maxB = minB + 1
+            If maxB - minB < 0.0001 Then maxB = minB + 1
 
-                For py As Integer = 0 To internalH - 1
-                    Dim vy As Double = midY - (py - internalH / 2.0) / scale
-                    Dim rowOffset As Integer = py * stride
+            For py As Integer = 0 To internalH - 1
+                Dim vy As Double = midY - (py - internalH / 2.0) / scale
+                Dim rowOffset As Integer = py * stride
 
-                    For px As Integer = 0 To internalW - 1
-                        Dim vx As Double = midX + (px - internalW / 2.0) / scale
-                        ' world origin at view z = viewMinZ - step
-                        Dim wz0 As Double = viewMinZ - stepZ
-                        Dim wx As Double = centerX + r(0)(0) * vx + r(1)(0) * vy + r(2)(0) * wz0
-                        Dim wy As Double = centerY + r(0)(1) * vx + r(1)(1) * vy + r(2)(1) * wz0
-                        Dim wz As Double = centerZ + r(0)(2) * vx + r(1)(2) * vy + r(2)(2) * wz0
+                For px As Integer = 0 To internalW - 1
+                    Dim vx As Double = midX + (px - internalW / 2.0) / scale
+                    ' world origin at view z = viewMinZ - step
+                    Dim wz0 As Double = viewMinZ - stepZ
+                    Dim wx As Double = centerX + r(0)(0) * vx + r(1)(0) * vy + r(2)(0) * wz0
+                    Dim wy As Double = centerY + r(0)(1) * vx + r(1)(1) * vy + r(2)(1) * wz0
+                    Dim wz As Double = centerZ + r(0)(2) * vx + r(1)(2) * vy + r(2)(2) * wz0
 
-                        Dim prevDensity As Single = 0
-                        Dim hit As Boolean = False
-                        Dim hx As Double = 0, hy As Double = 0, hz As Double = 0
+                    Dim prevDensity As Single = 0
+                    Dim hit As Boolean = False
+                    Dim hx As Double = 0, hy As Double = 0, hz As Double = 0
 
-                        Dim zSteps As Integer = CInt(Math.Ceiling((viewMaxZ - viewMinZ + stepZ * 2) / stepZ))
+                    Dim zSteps As Integer = CInt(Math.Ceiling((viewMaxZ - viewMinZ + stepZ * 2) / stepZ))
 
-                        For s As Integer = 0 To zSteps
-                            Dim fx As Double = (wx - minX) / spacing
-                            Dim fy As Double = (wy - minY) / spacing
-                            Dim fz As Double = (wz - minZ) / spacing
-                            Dim d As Single = SampleDensity(density, gx, gy, gz, fx, fy, fz)
+                    For s As Integer = 0 To zSteps
+                        Dim fx As Double = (wx - minX) / spacing
+                        Dim fy As Double = (wy - minY) / spacing
+                        Dim fz As Double = (wz - minZ) / spacing
+                        Dim d As Single = SampleDensity(density, gx, gy, gz, fx, fy, fz)
 
-                            If d >= threshold Then
-                                Dim t As Double = 0.5
-                                If d > prevDensity Then t = (threshold - prevDensity) / (d - prevDensity)
-                                If t < 0 Then t = 0
-                                If t > 1 Then t = 1
-                                ' previous step point + t * step
-                                hx = wx - wdx * stepZ * (1 - t)
-                                hy = wy - wdy * stepZ * (1 - t)
-                                hz = wz - wdz * stepZ * (1 - t)
-                                hit = True
-                                Exit For
-                            End If
-
-                            prevDensity = d
-                            wx += wdx * stepZ
-                            wy += wdy * stepZ
-                            wz += wdz * stepZ
-                        Next
-
-                        If Not hit Then Continue For
-
-                        ' density gradient at hit (central differences with trilinear sampling)
-                        Dim fhx As Double = (hx - minX) / spacing
-                        Dim fhy As Double = (hy - minY) / spacing
-                        Dim fhz As Double = (hz - minZ) / spacing
-
-                        Dim br As Integer, bgc As Integer, bb As Integer
-
-                        If colorMode = SurfaceColorMode.Uniform Then
-                            br = baseColor.R : bgc = baseColor.G : bb = baseColor.B
-                        Else
-                            Dim atomId As Integer = SampleNearest(nearest, gx, gy, gz, fhx, fhy, fhz)
-                            Dim surfaceColor As Color = PropertyColor(atoms(atomId), colorMode, minB, maxB)
-
-                            br = surfaceColor.R : bgc = surfaceColor.G : bb = surfaceColor.B
+                        If d >= threshold Then
+                            Dim t As Double = 0.5
+                            If d > prevDensity Then t = (threshold - prevDensity) / (d - prevDensity)
+                            If t < 0 Then t = 0
+                            If t > 1 Then t = 1
+                            ' previous step point + t * step
+                            hx = wx - wdx * stepZ * (1 - t)
+                            hy = wy - wdy * stepZ * (1 - t)
+                            hz = wz - wdz * stepZ * (1 - t)
+                            hit = True
+                            Exit For
                         End If
 
-                        Dim gxv As Double = SampleDensity(density, gx, gy, gz, fhx + 1, fhy, fhz) - SampleDensity(density, gx, gy, gz, fhx - 1, fhy, fhz)
-                        Dim gyv As Double = SampleDensity(density, gx, gy, gz, fhx, fhy + 1, fhz) - SampleDensity(density, gx, gy, gz, fhx, fhy - 1, fhz)
-                        Dim gzv As Double = SampleDensity(density, gx, gy, gz, fhx, fhy, fhz + 1) - SampleDensity(density, gx, gy, gz, fhx, fhy, fhz - 1)
-                        ' outward normal = -gradient
-                        Dim nx As Double = -gxv, ny As Double = -gyv, nz As Double = -gzv
-                        Dim nlen As Double = Math.Sqrt(nx * nx + ny * ny + nz * nz)
-                        If nlen < 0.000001 Then
-                            nx = 0 : ny = 0 : nz = 1
-                        Else
-                            nx /= nlen : ny /= nlen : nz /= nlen
-                        End If
-
-                        Dim diff As Double = Math.Max(0.0, nx * lwx + ny * lwy + nz * lwz)
-                        ' half vector: view direction in world is -R^T(0,0,1); light direction is L
-                        Dim evx As Double = 0, evy As Double = 0, evz As Double = 1
-                        Dim hxw As Double = lwx - r(2)(0), hyw As Double = lwy - r(2)(1), hzw As Double = lwz - r(2)(2)
-                        Dim hlen As Double = Math.Sqrt(hxw * hxw + hyw * hyw + hzw * hzw)
-                        If hlen > 0.000001 Then
-                            hxw /= hlen : hyw /= hlen : hzw /= hlen
-                        End If
-                        Dim spec As Double = Math.Max(0.0, nx * hxw + ny * hyw + nz * hzw)
-                        spec = 0.38 * Math.Pow(spec, 28.0)
-                        Dim depth As Double = r(2)(0) * (hx - centerX) + r(2)(1) * (hy - centerY) + r(2)(2) * (hz - centerZ)
-                        Dim depthFrac As Double = Math.Max(0, Math.Min(1, (depth - viewMinZ) / Math.Max(0.01, viewMaxZ - viewMinZ)))
-                        Dim shade As Double = (0.34 + 0.72 * diff) * (1.04 - 0.16 * depthFrac)
-
-                        Dim cr As Integer = ClampInt(br * shade + 255 * spec)
-                        Dim cg As Integer = ClampInt(bgc * shade + 255 * spec)
-                        Dim cb As Integer = ClampInt(bb * shade + 255 * spec)
-
-                        Dim p As Integer = rowOffset + px * 3
-                        buffer(p) = CByte(cb)
-                        buffer(p + 1) = CByte(cg)
-                        buffer(p + 2) = CByte(cr)
+                        prevDensity = d
+                        wx += wdx * stepZ
+                        wy += wdy * stepZ
+                        wz += wdz * stepZ
                     Next
-                Next
 
-                System.Runtime.InteropServices.Marshal.Copy(buffer, 0, bits.Scan0, buffer.Length)
-            Finally
-                bmp.UnlockBits(bits)
-            End Try
+                    If Not hit Then Continue For
+
+                    ' density gradient at hit (central differences with trilinear sampling)
+                    Dim fhx As Double = (hx - minX) / spacing
+                    Dim fhy As Double = (hy - minY) / spacing
+                    Dim fhz As Double = (hz - minZ) / spacing
+
+                    Dim br As Integer, bgc As Integer, bb As Integer
+
+                    If colorMode = SurfaceColorMode.Uniform Then
+                        br = baseColor.R : bgc = baseColor.G : bb = baseColor.B
+                    Else
+                        Dim atomId As Integer = SampleNearest(nearest, gx, gy, gz, fhx, fhy, fhz)
+                        Dim surfaceColor As Color = PropertyColor(atoms(atomId), colorMode, minB, maxB)
+
+                        br = surfaceColor.R : bgc = surfaceColor.G : bb = surfaceColor.B
+                    End If
+
+                    Dim gxv As Double = SampleDensity(density, gx, gy, gz, fhx + 1, fhy, fhz) - SampleDensity(density, gx, gy, gz, fhx - 1, fhy, fhz)
+                    Dim gyv As Double = SampleDensity(density, gx, gy, gz, fhx, fhy + 1, fhz) - SampleDensity(density, gx, gy, gz, fhx, fhy - 1, fhz)
+                    Dim gzv As Double = SampleDensity(density, gx, gy, gz, fhx, fhy, fhz + 1) - SampleDensity(density, gx, gy, gz, fhx, fhy, fhz - 1)
+                    ' outward normal = -gradient
+                    Dim nx As Double = -gxv, ny As Double = -gyv, nz As Double = -gzv
+                    Dim nlen As Double = Math.Sqrt(nx * nx + ny * ny + nz * nz)
+                    If nlen < 0.000001 Then
+                        nx = 0 : ny = 0 : nz = 1
+                    Else
+                        nx /= nlen : ny /= nlen : nz /= nlen
+                    End If
+
+                    Dim diff As Double = Math.Max(0.0, nx * lwx + ny * lwy + nz * lwz)
+                    ' half vector: view direction in world is -R^T(0,0,1); light direction is L
+                    Dim evx As Double = 0, evy As Double = 0, evz As Double = 1
+                    Dim hxw As Double = lwx - r(2)(0), hyw As Double = lwy - r(2)(1), hzw As Double = lwz - r(2)(2)
+                    Dim hlen As Double = Math.Sqrt(hxw * hxw + hyw * hyw + hzw * hzw)
+                    If hlen > 0.000001 Then
+                        hxw /= hlen : hyw /= hlen : hzw /= hlen
+                    End If
+                    Dim spec As Double = Math.Max(0.0, nx * hxw + ny * hyw + nz * hzw)
+                    spec = 0.38 * Math.Pow(spec, 28.0)
+                    Dim depth As Double = r(2)(0) * (hx - centerX) + r(2)(1) * (hy - centerY) + r(2)(2) * (hz - centerZ)
+                    Dim depthFrac As Double = Math.Max(0, Math.Min(1, (depth - viewMinZ) / Math.Max(0.01, viewMaxZ - viewMinZ)))
+                    Dim shade As Double = (0.34 + 0.72 * diff) * (1.04 - 0.16 * depthFrac)
+
+                    Dim cr As Integer = ClampInt(br * shade + 255 * spec)
+                    Dim cg As Integer = ClampInt(bgc * shade + 255 * spec)
+                    Dim cb As Integer = ClampInt(bb * shade + 255 * spec)
+
+                    Dim p As Integer = rowOffset + px * 3
+                    buffer(p) = CByte(cb)
+                    buffer(p + 1) = CByte(cg)
+                    buffer(p + 2) = CByte(cr)
+                Next
+            Next
 
             ' upscale surface raster to requested full resolution
             Dim full As New Bitmap(width, height, PixelFormat.Format24bppRgb)
-            Using g As Graphics = Graphics.FromImage(full)
-                g.InterpolationMode = InterpolationMode.HighQualityBicubic
-                g.PixelOffsetMode = PixelOffsetMode.HighQuality
+            Using g As IGraphics = DriverLoad.CreateGraphicsDevice(full)
+                ' g.InterpolationMode = InterpolationMode.HighQualityBicubic
+                ' g.PixelOffsetMode = PixelOffsetMode.HighQuality
                 g.DrawImage(bmp, New Rectangle(0, 0, width, height))
             End Using
             bmp.Dispose()
