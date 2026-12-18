@@ -1,4 +1,5 @@
-﻿Imports Microsoft.VisualBasic.ComponentModel.Collection
+﻿Imports System.Runtime.CompilerServices
+Imports Microsoft.VisualBasic.ComponentModel.Collection
 Imports Microsoft.VisualBasic.Linq
 Imports Microsoft.VisualBasic.Math.Scripting.MathExpression
 Imports SMRUCC.genomics.ComponentModel.Annotation
@@ -140,7 +141,13 @@ Public Class ReactionNetworkCompiler
                 .Distinct _
                 .ToArray
             Dim catalysis As Catalysis() = enz _
-                .Select(Function(a) createKinetics(a)) _
+                .Select(Function(a)
+                            Return createKinetics(a, kcat:=If(kcat Is Nothing, 0, kcat.Km),
+                                km:=If(km Is Nothing, 0, km.Km),
+                                vmax:=vmax,
+                                kcatkm:=getCatalyticEfficiency(kcat, km),
+                                direction:=getDirection(enz))
+                        End Function) _
                 .IteratesALL _
                 .ToArray
 
@@ -148,11 +155,6 @@ Public Class ReactionNetworkCompiler
                 .ECNumber = ecNumber,
                 .proteinID = enz.Key,
                 .KO = Nothing,
-                .kcat = If(kcat Is Nothing, 0, kcat.Km),
-                .km = If(km Is Nothing, 0, km.Km),
-                .vmax = vmax,
-                .kcatKm = getCatalyticEfficiency(kcat, km),
-                .direction = getDirection(enz),
                 .cofactors = cofactors,
                 .catalysis = catalysis
             }
@@ -191,25 +193,27 @@ Public Class ReactionNetworkCompiler
     ''' </summary>
     ''' <param name="a"></param>
     ''' <returns></returns>
-    Private Iterator Function createKinetics(a As enzrxns) As IEnumerable(Of Catalysis)
-        Dim kcat As BioCycKineticsFactor = a.Kcat.SafeQuery.FirstOrDefault
-        Dim km As BioCycKineticsFactor = a.Km.SafeQuery.FirstOrDefault
-        Dim vmax As Double = If(a.Vmax > 0, a.Vmax, DefaultMaxVelocity)
+    ''' 
+    Private Iterator Function createKinetics(a As enzrxns, kcat As Double, km As Double, vmax As Double, kcatkm As Double, direction As ReactionDirection) As IEnumerable(Of Catalysis)
+        Dim enzKcat As BioCycKineticsFactor = a.Kcat.SafeQuery.FirstOrDefault
+        Dim enzKm As BioCycKineticsFactor = a.Km.SafeQuery.FirstOrDefault
+
+        vmax = If(vmax > 0, vmax, DefaultMaxVelocity)
 
         For Each reaction As String In a.reaction.SafeQuery
             If reaction.StringEmpty(, True) Then
                 Continue For
             End If
 
-            Dim substrate As String = If(kcat Is Nothing, Nothing, kcat.substrate)
+            Dim substrate As String = If(enzKcat Is Nothing, Nothing, enzKcat.substrate)
             Dim parameters As KineticsParameter()
             Dim dynamics As FunctionElement
 
             If substrate.StringEmpty(, True) Then
-                substrate = If(km Is Nothing, Nothing, km.substrate)
+                substrate = If(enzKm Is Nothing, Nothing, enzKm.substrate)
             End If
 
-            If kcat Is Nothing OrElse km Is Nothing Then
+            If enzKcat Is Nothing OrElse enzKm Is Nothing Then
                 ' 仅仅知道米氏常数的时候，使用Vmax形式的动力学方程
                 parameters = {
                     New KineticsParameter With {.name = "s", .target = substrate, .value = Double.NaN, .isModifier = False}
@@ -217,7 +221,7 @@ Public Class ReactionNetworkCompiler
                 dynamics = New FunctionElement With {
                     .name = a.commonName,
                     .parameters = {"s"},
-                    .lambda = $"({vmax} * s) / ({If(km Is Nothing, 1, km.Km)} + s)"
+                    .lambda = $"({vmax} * s) / ({If(enzKm Is Nothing, 1, enzKm.Km)} + s)"
                 }
             Else
                 parameters = {
@@ -227,7 +231,7 @@ Public Class ReactionNetworkCompiler
                 dynamics = New FunctionElement With {
                     .name = a.commonName,
                     .parameters = {"E", "s"},
-                    .lambda = $"(({kcat.Km} * E) * s) / ({km.Km} + s)"
+                    .lambda = $"(({enzKcat.Km} * E) * s) / ({enzKm.Km} + s)"
                 }
             End If
 
