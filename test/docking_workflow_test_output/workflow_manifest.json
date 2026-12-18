@@ -11,7 +11,7 @@
   "SequenceLength": 21,
   "ProteinAtoms": 103,
   "StructureEnergy": 36.67458902832365,
-  "FoldingSeconds": 0.0385846,
+  "FoldingSeconds": 0.0417206,
   "FoldingIterations": 0,
   "FoldingSeed": 0,
   "ReceptorPdb": "G:/GCModeller/test/docking_workflow_test_output\\structure\\optimized_protein.pdb",

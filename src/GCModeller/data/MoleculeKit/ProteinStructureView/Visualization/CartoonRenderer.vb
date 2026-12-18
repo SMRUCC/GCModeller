@@ -119,8 +119,9 @@ Namespace Visualization
                     For i As Integer = 0 To seg.Count - 2
                         Dim n0 As CaNode = seg(i)
                         Dim n1 As CaNode = seg(i + 1)
-                        Dim w0 As Double = halfWidth(n0.SS, ribbonOnly)
-                        Dim w1 As Double = halfWidth(n1.SS, ribbonOnly)
+                        Dim minHalf As Double = 2.8 / Math.Max(0.000001, view.Scale)
+                        Dim w0 As Double = Math.Max(halfWidth(n0.SS, ribbonOnly), minHalf)
+                        Dim w1 As Double = Math.Max(halfWidth(n1.SS, ribbonOnly), minHalf)
                         Dim side0 As V3 = frames.Item2(i)
                         Dim side1 As V3 = frames.Item2(i + 1)
                         Dim a As V3 = New V3 With {.X = n0.X - side0.X * w0, .Y = n0.Y - side0.Y * w0, .Z = n0.Z - side0.Z * w0}
@@ -301,6 +302,17 @@ Namespace Visualization
         Private Sub buildCurvedRibbonQuads(seg As List(Of CaNode), view As GaussianView, light As V3,
                                            quads As List(Of Quad), ByRef depthMin As Double, ByRef depthMax As Double)
             Dim samples As List(Of RibbonSample) = sampleRibbon(seg)
+            Dim minHalf As Double = 2.8 / Math.Max(0.000001, view.Scale)
+
+            For i As Integer = 0 To samples.Count - 1
+                Dim item As RibbonSample = samples(i)
+
+                If item.HalfWidth < minHalf Then
+                    item.HalfWidth = minHalf
+                    samples(i) = item
+                End If
+            Next
+
             Dim crossSteps As Integer = 4
             Dim bowRatio As Double = 0.30
 
