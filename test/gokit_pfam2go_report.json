@@ -1,0 +1,107 @@
+﻿{
+  "captures": {
+    "pfam.proteins": "2298",
+    "&map_preview": "{\"entry\":[\"Pfam:PF00001\",\"Pfam:PF00001\",\"Pfam:PF00001\",\"Pfam:PF00002\",\"Pfam:PF00002\",\"Pfam:PF00002\"],\"name\":[\"7tm_1\",\"7tm_1\",\"7tm_1\",\"7tm_2\",\"7tm_2\",\"7tm_2\"],\"go_id\":[\"GO:0004930\",\"GO:0007186\",\"GO:0016020\",\"GO:0004930\",\"GO:0007186\",\"GO:0016020\"],\"go_term\":[\"GO:G protein-coupled receptor activity\",\"GO:G protein-coupled receptor signaling pathway\",\"GO:membrane\",\"GO:G protein-coupled receptor activity\",\"GO:G protein-coupled receptor signaling pathway\",\"GO:membrane\"]}",
+    "pfam2go.records": "9906",
+    "pfam2go.go_terms": "2574",
+    "&table_preview": "{\"protein_id\":[\"KE627_10770\",\"KE627_05320\",\"KE627_06965\",\"KE627_01255\",\"KE627_07435\",\"KE627_02760\",\"KE627_11535\",\"KE627_07160\",\"KE627_09870\",\"KE627_08940\"],\"description\":[\"Ldi Linalool dehydratase/isomerase\",\"Ldi Linalool dehydratase/isomerase\",\"Beta-prop_NWD2_C NWD2 C-terminal beta-propeller\",\"Cytochrome_B Cytochrome b/b6/petB\",\"Cytochrome_B Cytochrome b/b6/petB\",\"HTH_DNAJC9 DNAJC9 HTH domain\",\"HTH_DNAJC9 DNAJC9 HTH domain\",\"Ldi Linalool dehydratase/isomerase\",\"Beta-prop_NWD2_C NWD2 C-terminal beta-propell...",
+    "annotation.proteins": "2298",
+    "annotation.annotated": "2092",
+    "annotation.assignments": "17906",
+    "annotation.vector.assignments": "17906"
+  },
+  "failureCount": 0,
+  "records": [
+    {
+      "time": "2026-12-18T23:51:28.989",
+      "kind": "Mark",
+      "level": "infom",
+      "expression": null,
+      "message": "pfam.proteins = 2298",
+      "sourceFile": "G:\\GCModeller\\src\\R-sharp\\studio\\Rsharp_kit\\devkit\\debugAudit.vb",
+      "line": 405,
+      "member": "mark",
+      "threadId": 4,
+      "elapsedMs": 0,
+      "succeeded": true
+    },
+    {
+      "time": "2026-12-18T23:51:29.088",
+      "kind": "Mark",
+      "level": "infom",
+      "expression": null,
+      "message": "pfam2go.records = 9906",
+      "sourceFile": "G:\\GCModeller\\src\\R-sharp\\studio\\Rsharp_kit\\devkit\\debugAudit.vb",
+      "line": 405,
+      "member": "mark",
+      "threadId": 4,
+      "elapsedMs": 0,
+      "succeeded": true
+    },
+    {
+      "time": "2026-12-18T23:51:29.088",
+      "kind": "Mark",
+      "level": "infom",
+      "expression": null,
+      "message": "pfam2go.go_terms = 2574",
+      "sourceFile": "G:\\GCModeller\\src\\R-sharp\\studio\\Rsharp_kit\\devkit\\debugAudit.vb",
+      "line": 405,
+      "member": "mark",
+      "threadId": 4,
+      "elapsedMs": 0,
+      "succeeded": true
+    },
+    {
+      "time": "2026-12-18T23:51:29.208",
+      "kind": "Mark",
+      "level": "infom",
+      "expression": null,
+      "message": "annotation.proteins = 2298",
+      "sourceFile": "G:\\GCModeller\\src\\R-sharp\\studio\\Rsharp_kit\\devkit\\debugAudit.vb",
+      "line": 405,
+      "member": "mark",
+      "threadId": 4,
+      "elapsedMs": 0,
+      "succeeded": true
+    },
+    {
+      "time": "2026-12-18T23:51:29.209",
+      "kind": "Mark",
+      "level": "infom",
+      "expression": null,
+      "message": "annotation.annotated = 2092",
+      "sourceFile": "G:\\GCModeller\\src\\R-sharp\\studio\\Rsharp_kit\\devkit\\debugAudit.vb",
+      "line": 405,
+      "member": "mark",
+      "threadId": 4,
+      "elapsedMs": 0,
+      "succeeded": true
+    },
+    {
+      "time": "2026-12-18T23:51:29.209",
+      "kind": "Mark",
+      "level": "infom",
+      "expression": null,
+      "message": "annotation.assignments = 17906",
+      "sourceFile": "G:\\GCModeller\\src\\R-sharp\\studio\\Rsharp_kit\\devkit\\debugAudit.vb",
+      "line": 405,
+      "member": "mark",
+      "threadId": 4,
+      "elapsedMs": 0,
+      "succeeded": true
+    },
+    {
+      "time": "2026-12-18T23:51:29.242",
+      "kind": "Mark",
+      "level": "infom",
+      "expression": null,
+      "message": "annotation.vector.assignments = 17906",
+      "sourceFile": "G:\\GCModeller\\src\\R-sharp\\studio\\Rsharp_kit\\devkit\\debugAudit.vb",
+      "line": 405,
+      "member": "mark",
+      "threadId": 4,
+      "elapsedMs": 0,
+      "succeeded": true
+    }
+  ]
+}

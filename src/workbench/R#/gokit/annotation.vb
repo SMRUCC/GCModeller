@@ -120,7 +120,7 @@ Module annotation
     <ExportAPI("pfam2go")>
     <RApiReturn(GetType(AnnotationClusters))>
     Public Function Pfam2Go(<RRawVectorArgument> annotations As Object,
-                             mapping As Object,
+                             <RRawVectorArgument> mapping As Object,
                              Optional env As Environment = Nothing) As Object
 
         Dim pull As pipeline = pipeline.TryCreatePipeline(Of PfamString)(annotations, env)
@@ -149,13 +149,21 @@ Module annotation
         If pfam2go Is Nothing Then
             Return debug.stop("the pfam2go mapping data can not be nothing!", env)
         ElseIf TypeOf pfam2go Is String Then
-            Dim file As String = DirectCast(pfam2go, String)
+            Return loadPfam2GOFile(DirectCast(pfam2go, String), env)
+        ElseIf TypeOf pfam2go Is String() Then
+            Return loadPfam2GOFile(DirectCast(pfam2go, String())(Scan0), env)
+        ElseIf TypeOf pfam2go Is vector Then
+            Dim vec As vector = DirectCast(pfam2go, vector)
 
-            If Not System.IO.File.Exists(file) Then
-                Return debug.stop($"the pfam2go mapping file does not exists: {file}", env)
+            If TypeOf vec.data Is String() Then
+                Dim files As String() = DirectCast(vec.data, String())
+
+                If files.Length <> 1 Then
+                    Return debug.stop("the pfam2go mapping file path should be a single string value!", env)
+                End If
+
+                Return loadPfam2GOFile(files(Scan0), env)
             End If
-
-            Return LoadPfam2GOMapping(file)
         ElseIf TypeOf pfam2go Is Dictionary(Of String, toGO()) Then
             Return DirectCast(pfam2go, Dictionary(Of String, toGO()))
         End If
@@ -170,6 +178,14 @@ Module annotation
             .GroupBy(Function(pfam) pfam.entry) _
             .ToDictionary(Function(pfam) pfam.Key.Split(":"c).Last,
                           Function(group) group.ToArray())
+    End Function
+
+    Private Function loadPfam2GOFile(file As String, env As Environment) As Object
+        If Not System.IO.File.Exists(file) Then
+            Return debug.stop($"the pfam2go mapping file does not exists: {file}", env)
+        End If
+
+        Return LoadPfam2GOMapping(file)
     End Function
 
     Private Function annotationClustersTable(clusters As AnnotationClusters, args As list, env As Environment) As dataframe

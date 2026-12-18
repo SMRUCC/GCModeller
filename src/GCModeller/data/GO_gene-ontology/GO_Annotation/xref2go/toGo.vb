@@ -111,15 +111,25 @@ Namespace xref2go
                 .LineTokens _
                 .SkipWhile(Function(line) line.First = "!"c) _
                 .ToArray
-            Dim tokens$()
             Dim from As NamedValue(Of String)
             Dim mapTo As NamedValue(Of String)
             Dim mapping As toGO
 
             For Each line As String In lines
-                tokens = line.Split(">"c)
-                from = tokens(0).GetTagValue(" ", trim:=True)
-                mapTo = tokens(1).GetTagValue(";", trim:=True)
+                ' the GO term description may contains the '>' character, such as
+                ' ``GO:(1->3)-beta-D-glucan biosynthetic process``, so the separator
+                ' should be the `` > `` token between the pfam entry and the GO term.
+                Dim separator As Integer = line.IndexOf(" > ")
+
+                If separator < 0 Then
+                    Continue For
+                End If
+
+                Dim pfamEntry As String = line.Substring(0, separator)
+                Dim goTerm As String = line.Substring(separator + 3)
+
+                from = pfamEntry.GetTagValue(" ", trim:=True)
+                mapTo = goTerm.GetTagValue(";", trim:=True)
                 mapping = New toGO With {
                     .entry = from.Name,
                     .name = from.Value,

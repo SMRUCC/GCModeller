@@ -1,0 +1,6 @@
+[gokit pfam2go GO annotation test]
+[PASS] step 1: loaded 2298 proteins
+[PASS] step 2: parsed 9906 pfam2go mapping records, 2574 unique GO terms
+[PASS] step 3: annotated 2092 proteins with 17906 GO term assignments
+[PASS] step 4: parsed mapping vector produces the same annotation result
+[PASS] all checks passed
