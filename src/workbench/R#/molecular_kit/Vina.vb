@@ -1,4 +1,5 @@
-﻿Imports System.Text.Json
+﻿Imports System.Text
+Imports System.Text.Json
 Imports System.Text.Json.Serialization
 Imports Microsoft.VisualBasic.CommandLine.Reflection
 Imports Microsoft.VisualBasic.Scripting.MetaData
@@ -145,6 +146,28 @@ Module Vina
             Return moleculeFromSmiles(smiles, add_hydrogens, target_charge, seed)
         Catch ex As Exception
             Return RInternal.debug.stop($"failed to create the ligand molecule: {ex.Message}", env)
+        End Try
+    End Function
+
+    ''' <summary>
+    ''' read a small molecule ligand from a PDB file written by the SMILES PDB exporter.
+    ''' The 3D coordinates are taken from the PDB; the molecular topology/bond orders are recovered
+    ''' from the embedded REMARK 900 SMILES (preferred), an explicit SMILES argument, or REMARK 901/CONECT records.
+    ''' </summary>
+    <ExportAPI("ligand_from_pdb")>
+    <RApiReturn(GetType(VinaCore.VinaMolecule))>
+    Public Function ligandFromPdb(pdb_file As String,
+                                  Optional smiles As String = Nothing,
+                                  Optional target_charge As Double = 0,
+                                  Optional env As Environment = Nothing) As Object
+        Dim err As Message = checkFile(pdb_file, env)
+
+        If err IsNot Nothing Then Return err
+
+        Try
+            Return prepareLigandPdb(pdb_file, smiles, target_charge)
+        Catch ex As Exception
+            Return RInternal.debug.stop($"failed to prepare the ligand from PDB: {ex.Message}", env)
         End Try
     End Function
 
@@ -357,6 +380,50 @@ Module Vina
                         steps_per_run, num_modes, min_rmsd, seed, mmgbsa, nwat, mmgbsa_top, env)
     End Function
 
+    ''' <summary>
+    ''' run small-molecule docking from a receptor PDB and a ligand PDB produced from SMILES.
+    ''' </summary>
+    <ExportAPI("vina_dock_pdb")>
+    <RApiReturn(GetType(VinaModel.LigandResult))>
+    Public Function vinaDockPdb(receptor As String,
+                                ligand_pdb As String,
+                                Optional smiles As String = Nothing,
+                                Optional options As Object = Nothing,
+                                <RRawVectorArgument>
+                                Optional box_center As Object = Nothing,
+                                Optional box_half As Double = 12.0,
+                                Optional exhaustiveness As Integer = 8,
+                                Optional steps_per_run As Integer = 30,
+                                Optional num_modes As Integer = 9,
+                                Optional min_rmsd As Double = 1.5,
+                                Optional seed As Integer = 0,
+                                Optional mmgbsa As Boolean = False,
+                                Optional nwat As Integer = 0,
+                                Optional mmgbsa_top As Integer = 3,
+                                Optional target_charge As Double = 0,
+                                Optional env As Environment = Nothing) As Object
+        Dim err As Message = checkFile(receptor, env)
+
+        If err IsNot Nothing Then Return err
+
+        err = checkFile(ligand_pdb, env)
+
+        If err IsNot Nothing Then Return err
+
+        Dim receptorMol As VinaCore.VinaMolecule
+        Dim ligandMol As VinaCore.VinaMolecule
+
+        Try
+            receptorMol = prepareReceptor(receptor)
+            ligandMol = prepareLigandPdb(ligand_pdb, smiles, target_charge)
+        Catch ex As Exception
+            Return RInternal.debug.stop($"failed to prepare PDB docking structures: {ex.Message}", env)
+        End Try
+
+        Return vinaDock(receptorMol, ligandMol, options, box_center, box_half, exhaustiveness,
+                        steps_per_run, num_modes, min_rmsd, seed, mmgbsa, nwat, mmgbsa_top, env)
+    End Function
+
 #End Region
 
 #Region "结果输出"
@@ -468,6 +535,119 @@ Module Vina
             Return path
         Catch ex As Exception
             Return RInternal.debug.stop($"failed to write the pose pdb file: {ex.Message}", env)
+        End Try
+    End Function
+
+    ''' <summary>
+    ''' write the receptor structure and a selected docking pose as one complex PDB file.
+    ''' </summary>
+    <ExportAPI("write_complex_pdb")>
+    <RApiReturn(GetType(String))>
+    Public Function writeComplexPdb(result As VinaModel.LigandResult,
+                                    receptor_pdb As String,
+                                    file As String,
+                                    Optional rank As Integer = 1,
+                                    Optional ligand As Object = Nothing,
+                                    Optional res_name As String = "LIG",
+                                    Optional chain As String = "L",
+                                    Optional title As String = Nothing,
+                                    Optional env As Environment = Nothing) As Object
+        Dim err As Message = checkFile(receptor_pdb, env)
+
+        If err IsNot Nothing Then Return err
+        If String.IsNullOrWhiteSpace(file) Then
+            Return RInternal.debug.stop("the output complex pdb file path can not be empty!", env)
+        End If
+
+        Dim pose As VinaModel.Pose = getPose(result, rank, env)
+
+        If pose Is Nothing Then
+            Return RInternal.debug.stop($"the docking pose #{rank} is not exists!", env)
+        End If
+
+        Try
+            Dim receptor As Structures.Molecule(Of Structures.Atom) =
+                Structures.StructureIO.ReadPdb(Of Structures.Atom, Structures.Molecule(Of Structures.Atom))(receptor_pdb)
+            Dim combined As New Structures.Molecule(Of Structures.Atom) With {
+                .Id = $"complex_{If(String.IsNullOrEmpty(title), result.Id, title)}"
+            }
+            Dim serial As Integer = 0
+
+            For Each src As Structures.Atom In receptor.Atoms
+                serial += 1
+                Call combined.Atoms.Add(New Structures.Atom With {
+                    .Serial = serial,
+                    .AtomName = src.AtomName,
+                    .Element = src.Element,
+                    .AltLoc = src.AltLoc,
+                    .ResName = src.ResName,
+                    .ChainID = src.ChainID,
+                    .ResSeq = src.ResSeq,
+                    .X = src.X,
+                    .Y = src.Y,
+                    .Z = src.Z,
+                    .Occupancy = src.Occupancy,
+                    .TempFactor = src.TempFactor,
+                    .Charge = src.Charge,
+                    .IsHet = src.IsHet,
+                    .IsWater = src.IsWater
+                })
+            Next
+
+            For Each srcBond As Structures.Bond In receptor.Bonds
+                Call combined.Bonds.Add(New Structures.Bond(srcBond.A, srcBond.B, srcBond.Order) With {
+                    .IsAromatic = srcBond.IsAromatic
+                })
+            Next
+
+            Dim recCount As Integer = combined.Atoms.Count
+            Dim ligandDst As Structures.Molecule(Of Structures.Atom) = poseToMolecule(pose, res_name, chain)
+
+            For Each src As Structures.Atom In ligandDst.Atoms
+                serial += 1
+                Call combined.Atoms.Add(New Structures.Atom With {
+                    .Serial = serial,
+                    .AtomName = src.AtomName,
+                    .Element = src.Element,
+                    .AltLoc = src.AltLoc,
+                    .ResName = src.ResName,
+                    .ChainID = src.ChainID,
+                    .ResSeq = src.ResSeq,
+                    .X = src.X,
+                    .Y = src.Y,
+                    .Z = src.Z,
+                    .Occupancy = 1.0,
+                    .TempFactor = 0.0,
+                    .Charge = 0.0,
+                    .IsHet = True,
+                    .IsWater = False
+                })
+            Next
+
+            Dim ligandMol As VinaCore.VinaMolecule = TryCast(ligand, VinaCore.VinaMolecule)
+
+            If ligandMol IsNot Nothing Then
+                For Each b As Structures.Bond In ligandMol.Bonds
+                    Call combined.Bonds.Add(New Structures.Bond(recCount + b.A, recCount + b.B, b.Order) With {
+                        .IsAromatic = b.IsAromatic
+                    })
+                Next
+            Else
+                For Each b As Structures.Bond In ligandDst.Bonds
+                    Call combined.Bonds.Add(New Structures.Bond(recCount + b.A, recCount + b.B, b.Order) With {
+                        .IsAromatic = b.IsAromatic
+                    })
+                Next
+            End If
+
+            Return Structures.PdbDocumentWriter.Save(
+                combined,
+                file,
+                If(String.IsNullOrEmpty(title), If(String.IsNullOrEmpty(result.Id), "docking_complex", result.Id), title),
+                Nothing
+            )
+        Catch ex As Exception
+            Return RInternal.debug.stop($"failed to write the complex pdb file: {ex.Message}", env)
         End Try
     End Function
 
@@ -807,6 +987,139 @@ Module Vina
         Next
 
         Return mol
+    End Function
+
+    Private Function prepareLigandPdb(path As String, smilesText As String, targetCharge As Double) As VinaCore.VinaMolecule
+        Dim mol As VinaCore.VinaMolecule =
+            Structures.StructureIO.ReadPdb(Of VinaCore.VinaAtom, VinaCore.VinaMolecule)(path)
+
+        For Each a As VinaCore.VinaAtom In mol.Atoms
+            If String.Equals(a.Element, "H", StringComparison.OrdinalIgnoreCase) Then
+                Throw New InvalidOperationException("配体 PDB 含显式氢；小分子对接请使用 include_h=FALSE 导出的重原子 PDB")
+            End If
+        Next
+
+        Dim lines As String() = IO.File.ReadAllLines(path)
+        Dim source As String = smilesText
+
+        If String.IsNullOrWhiteSpace(source) Then
+            source = extractRemark900Smiles(lines)
+        End If
+
+        Dim bonds As New List(Of Structures.Bond)
+
+        If Not String.IsNullOrWhiteSpace(source) Then
+            Dim graph As Mol.MoleculeGraph = Smiles.MoleculeIO.Parse(source)
+
+            If graph.AtomCount <> mol.Atoms.Count Then
+                Dim clone As Mol.MoleculeGraph = graph.Clone()
+                Call clone.RemoveHydrogens()
+                graph = clone
+            End If
+
+            If graph.AtomCount <> mol.Atoms.Count Then
+                Throw New InvalidOperationException(
+                    $"配体 PDB 原子数({mol.Atoms.Count})与 SMILES 重原子数({graph.AtomCount})不一致")
+            End If
+
+            For i As Integer = 0 To graph.AtomCount - 1
+                Dim pdbElement As String = If(mol.Atoms(i).Element, "").Trim().ToUpperInvariant()
+                Dim graphElement As String = If(graph.Atoms(i).Element, "").Trim().ToUpperInvariant()
+
+                If pdbElement <> graphElement Then
+                    Throw New InvalidOperationException(
+                        $"配体 PDB 第 {i + 1} 个原子元素({pdbElement})与 SMILES({graphElement})不一致")
+                End If
+            Next
+
+            For Each b As Mol.Bond In graph.Bonds
+                Call bonds.Add(New Structures.Bond(b.a, b.b, b.order))
+            Next
+        Else
+            ' fallback: REMARK 901 bond-order table, then CONECT
+            Dim serialMap As New Dictionary(Of Integer, Integer)
+
+            For i As Integer = 0 To mol.Atoms.Count - 1
+                Dim serial As Integer = mol.Atoms(i).Serial
+                If serial <= 0 Then serial = i + 1
+                serialMap(serial) = i
+            Next
+
+            For Each line As String In lines
+                If Not line.StartsWith("REMARK 901") Then Continue For
+
+                Dim payload As String = line.Substring(11).Trim()
+                Dim tokens As String() = payload.Split(New Char() {" "c, vbTab}, StringSplitOptions.RemoveEmptyEntries)
+
+                For Each token As String In tokens
+                    Dim parts As String() = token.Split("-"c)
+
+                    If parts.Length <> 2 Then Continue For
+
+                    Dim range As String() = parts(1).Split(":"c)
+
+                    If range.Length <> 2 Then Continue For
+
+                    Dim sa As Integer = 0, sb As Integer = 0
+
+                    If Integer.TryParse(parts(0), sa) AndAlso Integer.TryParse(range(0), sb) AndAlso
+                       serialMap.ContainsKey(sa) AndAlso serialMap.ContainsKey(sb) Then
+                        Dim order As Double = 1
+
+                        Call Double.TryParse(range(1), Globalization.NumberStyles.Float,
+                                              Globalization.CultureInfo.InvariantCulture, order)
+                        Call bonds.Add(New Structures.Bond(serialMap(sa), serialMap(sb), order))
+                    End If
+                Next
+            Next
+
+            If bonds.Count = 0 Then
+                Throw New InvalidOperationException("配体 PDB 缺少 REMARK 900 SMILES、REMARK 901 或 CONECT 键信息，无法恢复柔性分子拓扑")
+            End If
+        End If
+
+        mol.Bonds.Clear()
+        For Each b As Structures.Bond In bonds
+            Call mol.Bonds.Add(b)
+        Next
+
+        For Each a As VinaCore.VinaAtom In mol.Atoms
+            a.FromReceptor = False
+            a.IsWater = False
+            If String.IsNullOrWhiteSpace(a.ResName) Then a.ResName = "LIG"
+            If String.IsNullOrWhiteSpace(a.ChainID) Then a.ChainID = "L"
+            If a.ResSeq <= 0 Then a.ResSeq = 1
+        Next
+
+        Call VinaCore.MolBuilder.AssignTypesSdf(mol)
+        Call VinaCore.Charges.AssignPoeCharges(mol, targetCharge)
+        Return mol
+    End Function
+
+    Private Function extractRemark900Smiles(lines As String()) As String
+        Dim sb As New Text.StringBuilder()
+        Dim first As Boolean = True
+
+        For Each line As String In lines
+            If Not line.StartsWith("REMARK 900") Then Continue For
+
+            Dim payload As String = If(line.Length > 11, line.Substring(11).Trim(), "")
+
+            If first Then
+                Dim marker As String = "SOURCE STRUCTURE:"
+                Dim index As Integer = payload.IndexOf(marker, StringComparison.OrdinalIgnoreCase)
+
+                If index >= 0 Then
+                    payload = payload.Substring(index + marker.Length).Trim()
+                End If
+
+                first = False
+            End If
+
+            Call sb.Append(payload)
+        Next
+
+        Return sb.ToString().Trim()
     End Function
 
     ''' <summary>
