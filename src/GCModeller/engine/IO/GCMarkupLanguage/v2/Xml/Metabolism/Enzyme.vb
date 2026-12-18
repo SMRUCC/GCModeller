@@ -176,6 +176,12 @@ Namespace v2
         <XmlElement>
         Public Property parameter As KineticsParameter()
 
+        ''' <summary>
+        ''' kinetics parameter source, value could be: sabio-rk, kcatlight, catapro
+        ''' </summary>
+        ''' <returns></returns>
+        <XmlAttribute> Public Property source As String
+
         Sub New()
         End Sub
 
