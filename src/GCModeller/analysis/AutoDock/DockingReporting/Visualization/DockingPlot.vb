@@ -33,7 +33,8 @@ Namespace Visualization
         ''' <summary>Render protein C-alpha backbone trace to PNG.</summary>
         Public Sub RenderProteinPdb(pdbPath As String, pngPath As String,
                                     Optional width As Integer = 1600, Optional height As Integer = 1200,
-                                    Optional ligandPdb As String = Nothing, Optional title As String = Nothing)
+                                    Optional ligandPdb As String = Nothing, Optional title As String = Nothing,
+                                    Optional mode As String = "cartoon")
             Dim mol As Molecule(Of Atom) = ReadPdbMolecule(pdbPath)
             Dim surfaceAtoms As List(Of Atom) = mol.Atoms.Where(Function(a) Not String.Equals(a.Element, "H", StringComparison.OrdinalIgnoreCase)).ToList()
             If surfaceAtoms.Count = 0 Then Throw New InvalidOperationException("PDB 中没有可用的重原子")
@@ -48,14 +49,21 @@ Namespace Visualization
                 Next
             End If
 
-            Dim scene As GaussianSurfaceScene = GaussianSurfaceRenderer.Render(
-                surfaceAtoms, bounds, width, height, Color.FromArgb(118, 162, 210), 0.34F, title)
+            Dim useCartoon As Boolean = Not String.Equals(If(mode, "").Trim(), "gaussian", StringComparison.OrdinalIgnoreCase)
+            Dim scene As GaussianSurfaceScene
+
+            If useCartoon Then
+                scene = CartoonRenderer.Render(surfaceAtoms, bounds, width, height, title)
+            Else
+                scene = GaussianSurfaceRenderer.Render(
+                    surfaceAtoms, bounds, width, height, Color.FromArgb(118, 162, 210), 0.34F, title)
+            End If
 
             Using g As Graphics = Graphics.FromImage(scene.Bitmap)
                 If ligand IsNot Nothing Then Call drawLigandPdbGaussian(g, ligand, scene.View, width)
                 Call drawPlotTitle(g, width, height,
-                                   If(String.IsNullOrWhiteSpace(title), "Predicted protein Gaussian surface", title),
-                                   $"{surfaceAtoms.Count} heavy atoms | 3D Gaussian surface")
+                                   If(String.IsNullOrWhiteSpace(title), If(useCartoon, "Predicted protein cartoon structure", "Predicted protein Gaussian surface"), title),
+                                   If(useCartoon, $"{surfaceAtoms.Count} heavy atoms | 3D cartoon ribbon (H/E/C colored)", $"{surfaceAtoms.Count} heavy atoms | 3D Gaussian surface"))
             End Using
 
             Call ensureDir(pngPath)
@@ -68,7 +76,8 @@ Namespace Visualization
                                          ligand As VinaMolecule, pngPath As String,
                                          Optional rank As Integer = 1,
                                          Optional width As Integer = 1600, Optional height As Integer = 1200,
-                                         Optional title As String = Nothing)
+                                         Optional title As String = Nothing,
+                                         Optional mode As String = "cartoon")
             Dim mol As Molecule(Of Atom) = ReadPdbMolecule(receptorPdb)
             Dim surfaceAtoms As List(Of Atom) = mol.Atoms.Where(Function(a) Not String.Equals(a.Element, "H", StringComparison.OrdinalIgnoreCase)).ToList()
             If surfaceAtoms.Count = 0 Then Throw New InvalidOperationException("受体 PDB 中没有可用的重原子")
@@ -81,14 +90,21 @@ Namespace Visualization
                 Call bounds.Add(New Atom With {.X = pa.X, .Y = pa.Y, .Z = pa.Z, .Element = pa.Element})
             Next
 
-            Dim scene As GaussianSurfaceScene = GaussianSurfaceRenderer.Render(
-                surfaceAtoms, bounds, width, height, Color.FromArgb(148, 176, 208), 0.34F, title)
+            Dim useCartoon As Boolean = Not String.Equals(If(mode, "").Trim(), "gaussian", StringComparison.OrdinalIgnoreCase)
+            Dim scene As GaussianSurfaceScene
+
+            If useCartoon Then
+                scene = CartoonRenderer.Render(surfaceAtoms, bounds, width, height, title)
+            Else
+                scene = GaussianSurfaceRenderer.Render(
+                    surfaceAtoms, bounds, width, height, Color.FromArgb(148, 176, 208), 0.34F, title)
+            End If
 
             Using g As Graphics = Graphics.FromImage(scene.Bitmap)
                 Call drawPoseLigandGaussian(g, pose, ligand, scene.View, width, 9.0F)
                 Call drawPlotTitle(g, width, height,
                                    title_or(title, "Receptor-Ligand Docking Complex"),
-                                   $"pose #{pose.Rank} | Vina {pose.VinaScore:F2} kcal/mol | Gaussian surface")
+                                   $"pose #{pose.Rank} | Vina {pose.VinaScore:F2} kcal/mol | " & If(useCartoon, "Cartoon ribbon", "Gaussian surface"))
             End Using
 
             Call ensureDir(pngPath)
@@ -236,7 +252,8 @@ Namespace Visualization
                                        pngPath As String, Optional rank As Integer = 1,
                                        Optional cutoff As Double = 5.0,
                                        Optional width As Integer = 1600, Optional height As Integer = 1200,
-                                       Optional title As String = Nothing)
+                                       Optional title As String = Nothing,
+                                       Optional mode As String = "cartoon")
             Dim receptor As Molecule(Of Atom) = ReadPdbMolecule(receptorPdb)
             Dim pose As Pose = findPose(result, rank)
             If pose Is Nothing Then Throw New InvalidOperationException($"找不到 pose #{rank}")
@@ -286,8 +303,41 @@ Namespace Visualization
                 Call bounds.Add(New Atom With {.X = pa.X, .Y = pa.Y, .Z = pa.Z, .Element = pa.Element})
             Next
 
-            Dim scene As GaussianSurfaceScene = GaussianSurfaceRenderer.Render(
-                surfaceAtoms, bounds, width, height, Color.FromArgb(128, 186, 166), 0.32F, title)
+            Dim useCartoon As Boolean = Not String.Equals(If(mode, "").Trim(), "gaussian", StringComparison.OrdinalIgnoreCase)
+            Dim scene As GaussianSurfaceScene
+
+            If useCartoon Then
+                Dim pocketResidues As New HashSet(Of String)(
+                    pocketAtoms.Select(Function(t) $"{t.Item1.ChainID.Trim()}:{t.Item1.ResSeq}"))
+                Dim cartoonAtoms As New List(Of Atom)
+
+                For Each a As Atom In receptor.Atoms
+                    If Not String.Equals(If(a.AtomName, "").Trim(), "CA", StringComparison.OrdinalIgnoreCase) Then Continue For
+                    Dim chain As String = If(a.ChainID, "A").Trim()
+                    ' include pocket residues and immediate sequence neighbours for ribbon continuity
+                    For delta As Integer = -1 To 1
+                        If pocketResidues.Contains($"{chain}:{a.ResSeq + delta}") Then
+                            Call cartoonAtoms.Add(a)
+                            Exit For
+                        End If
+                    Next
+                Next
+
+                If cartoonAtoms.Count < 2 Then
+                    Dim cx As Double = ligAtoms.Average(Function(p) p.X)
+                    Dim cy As Double = ligAtoms.Average(Function(p) p.Y)
+                    Dim cz As Double = ligAtoms.Average(Function(p) p.Z)
+                    cartoonAtoms = receptor.Atoms _
+                        .Where(Function(a) String.Equals(If(a.AtomName, "").Trim(), "CA", StringComparison.OrdinalIgnoreCase)) _
+                        .OrderBy(Function(a) (a.X - cx) ^ 2 + (a.Y - cy) ^ 2 + (a.Z - cz) ^ 2) _
+                        .Take(16).ToList()
+                End If
+
+                scene = CartoonRenderer.Render(cartoonAtoms, bounds, width, height, title)
+            Else
+                scene = GaussianSurfaceRenderer.Render(
+                    surfaceAtoms, bounds, width, height, Color.FromArgb(128, 186, 166), 0.32F, title)
+            End If
 
             Dim labels As New Dictionary(Of String, List(Of PointF))()
 
@@ -324,7 +374,7 @@ Namespace Visualization
                 Call drawPoseLigandGaussian(g, pose, ligand, scene.View, width, 10.0F)
                 Call drawPlotTitle(g, width, height,
                                    title_or(title, $"Binding pocket (pose #{pose.Rank})"),
-                                   $"{labels.Count} contacting residues within {cutoff:F1} Å | Gaussian pocket surface")
+                                   $"{labels.Count} contacting residues within {cutoff:F1} Å | " & If(useCartoon, "Cartoon ribbon pocket", "Gaussian pocket surface"))
             End Using
 
             Call ensureDir(pngPath)

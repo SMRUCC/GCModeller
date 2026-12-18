@@ -46,11 +46,16 @@ Namespace Reporting
             Call addRow(structRows, "折叠迭代次数 / 种子", $"{ctx.FoldingIterations} / {ctx.FoldingSeed}")
             Call addRow(structRows, "底物配体 PDB", ctx.LigandPdb)
             Call blocks.Add(tableBlock(New String() {"项目", "值"}, structRows))
+            Dim useCartoon As Boolean = Not String.Equals(If(ctx.StructureMode, "").Trim(), "gaussian", StringComparison.OrdinalIgnoreCase)
+            Dim modeName As String = If(useCartoon, "三维卡通（cartoon）带状模型", "三维高斯表面模型")
+            Dim modeDetail As String = If(useCartoon,
+                "按主链 C-alpha 几何推断二级结构并以红/金/蓝 ribbons 展示（螺旋/折叠/卷曲）",
+                "基于 N/CA/C/O/CB 原子密度的三维高斯等值面渲染")
             Call blocks.Add(New Block With {
                 .type = "paragraph",
-                .content = "说明：当前蛋白可视化采用基于 N/CA/C/O/CB 原子密度的三维高斯等值面渲染，ProteinStructurePredictor 输出为粗粒度主链重建模型，不含完整侧链、氢原子、水和辅因子，不代表实验解析结构。"
+                .content = $"说明：当前蛋白可视化采用{modeDetail}，ProteinStructurePredictor 输出为粗粒度主链重建模型，不含完整侧链、氢原子、水和辅因子，不代表实验解析结构。"
             })
-            Call addImage(blocks, ctx.ProteinFigure, "图 1 优化后蛋白结构的三维高斯表面图")
+            Call addImage(blocks, ctx.ProteinFigure, $"图 1 优化后蛋白结构的{modeName}图")
             Call addImage(blocks, ctx.Ligand2dFigure, "图 2 底物分子的 2D 结构式")
             Call addImage(blocks, ctx.Ligand3dFigure, "图 3 底物分子的 3D 构象示意图")
 
@@ -74,8 +79,8 @@ Namespace Reporting
                 Call blocks.Add(paragraph("对接 pose 表为空。"))
             End If
             Call addImage(blocks, ctx.ScoreFigure, "图 4 对接构象打分分布")
-            Call addImage(blocks, ctx.ComplexFigure, "图 5 受体-配体对接复合物三维高斯表面总览")
-            Call addImage(blocks, ctx.PocketFigure, "图 6 结合口袋局部三维高斯表面放大图")
+            Call addImage(blocks, ctx.ComplexFigure, $"图 5 受体-配体对接复合物{modeName}总览")
+            Call addImage(blocks, ctx.PocketFigure, $"图 6 结合口袋局部{modeName}放大图")
 
             ' interactions
             Call blocks.Add(heading("4. 配体-残基接触与相互作用", 2))
