@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>render a parsed PDB object into a PNG image file in one step.</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>plot_protein {pdb}</td>
+                <td style="text-align: right;">R Documentation</td>
+            </tr>
+        </table>
+
+        <h2>render a parsed PDB object into a PNG image file in one step.</h2>
+
+        <h3>Description</h3>
+
+        
+
+        <h3>Usage</h3>
+
+        <div style="width: 100%; padding-left: 3%; color: black;">
+            <pre><code class='language-R' style="color: black; font-weight:normal;"><strong>plot_protein</strong>(<i>pdb</i>, <i>png.file</i>,
+    <i>mode</i> = <span style='color: brown;'><strong>"ribbon"</strong></span>,
+    <i>width</i> = <span style='color: green;'>1200</span>,
+    <i>height</i> = <span style='color: green;'>900</span>,
+    <i>theme</i> = <span style='color: blue !important;'>NULL</span>,
+    <i>model.index</i> = <span style='color: green;'>0</span>);</code></pre>
+        </div>
+
+        <h3>Arguments</h3>
+
+        <table>
+            
+<dt>pdb</dt>
+<dd><p>the parsed PDB structure object. [as <a href="/vignettes/clr/SMRUCC/genomics/Data/RCSB/PDB/PDB.html">PDB</a>]</p></dd>
+
+
+<dt>png.file</dt>
+<dd><p>the output PNG file path. [as string]</p></dd>
+
+
+<dt>mode</dt>
+<dd><p>one of the tokens returned by <code>protein_render_modes</code>. [as string]</p></dd>
+
+
+<dt>width</dt>
+<dd><p>image width in pixels. [as integer]</p></dd>
+
+
+<dt>height</dt>
+<dd><p>image height in pixels. [as integer]</p></dd>
+
+
+<dt>theme</dt>
+<dd><p>an optional <a href="cref:T:SMRUCC.genomics.MoleculeKit.ProteinStructureView.ProteinTheme">ProteinTheme</a> object.</p></dd>
+
+
+<dt>model.index</dt>
+<dd><p>the model index of a multi-model PDB file. [as integer]</p></dd>
+
+
+<dt>env</dt>
+<dd><p>the R# runtime environment. [as <a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Environment.html">Environment</a>]</p></dd>
+
+        </table>
+
+
+        <h3 style="display: none;">Details</h3>
+
+        
+
+        <h3 style="display: block">Authors</h3>
+
+        molecular_kit
+
+        <h3>Value</h3>
+
+        <p>the full path of the generated PNG file.</p><h4>clr value class</h4><ul><li>string</li></ul>
+
+        <h3 style="display: none;">Examples</h3>
+
+        
+
+        <hr />
+        <div style="text-align: center;">[Package <em>pdb</em> version 1.0.0.0 <a
+                href="../pdb.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("example_r");</script>
+
+</html>

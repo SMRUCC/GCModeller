@@ -72,6 +72,139 @@ declare namespace pdb {
      *  [Atom](cref:T:SMRUCC.genomics.Data.RCSB.PDB.Keywords.Atom) atom object.
    */
    function pdb_models(pdb: object): object;
+   /**
+    * render a parsed PDB object into a PNG image file in one step.
+    * 
+    * 
+     * @param pdb the parsed PDB structure object.
+     * @param png_file the output PNG file path.
+     * @param mode one of the tokens returned by ``protein_render_modes``.
+     * 
+     * + default value Is ``'ribbon'``.
+     * @param width image width in pixels.
+     * 
+     * + default value Is ``1200``.
+     * @param height image height in pixels.
+     * 
+     * + default value Is ``900``.
+     * @param theme an optional [ProteinTheme](cref:T:SMRUCC.genomics.MoleculeKit.ProteinStructureView.ProteinTheme) object.
+     * 
+     * + default value Is ``null``.
+     * @param model_index the model index of a multi-model PDB file.
+     * 
+     * + default value Is ``0``.
+     * @param env the R# runtime environment.
+     * 
+     * + default value Is ``null``.
+     * @return the full path of the generated PNG file.
+   */
+   function plot_protein(pdb: object, png_file: string, mode?: string, width?: object, height?: object, theme?: any, model_index?: object, env?: object): string;
+   /**
+    * load a local PDB file and render it into a PNG image file.
+    * 
+    * 
+     * @param pdb_file the local PDB file path.
+     * @param png_file the output PNG file path.
+     * @param mode one of the tokens returned by ``protein_render_modes``.
+     * 
+     * + default value Is ``'ribbon'``.
+     * @param width image width in pixels.
+     * 
+     * + default value Is ``1200``.
+     * @param height image height in pixels.
+     * 
+     * + default value Is ``900``.
+     * @param theme an optional [ProteinTheme](cref:T:SMRUCC.genomics.MoleculeKit.ProteinStructureView.ProteinTheme) object.
+     * 
+     * + default value Is ``null``.
+     * @param model_index the model index of a multi-model PDB file.
+     * 
+     * + default value Is ``0``.
+     * @param env the R# runtime environment.
+     * 
+     * + default value Is ``null``.
+     * @return the full path of the generated PNG file.
+   */
+   function plot_protein_file(pdb_file: string, png_file: string, mode?: string, width?: object, height?: object, theme?: any, model_index?: object, env?: object): string;
+   /**
+    * list all supported protein structure render mode tokens.
+    * 
+    * 
+     * @return a character vector of render mode names that can be passed to the
+     *  ``mode`` parameter of ``plot_protein`` and ``render_protein``.
+   */
+   function protein_render_modes(): string;
+   /**
+    * compile a parsed PDB object into a normalised protein rendering scene.
+    * 
+    * 
+     * @param pdb the parsed PDB structure object.
+     * @param model_index the model index of a multi-model PDB file.
+     * 
+     * + default value Is ``0``.
+     * @param env the R# runtime environment.
+     * 
+     * + default value Is ``null``.
+     * @return a [ProteinScene](cref:T:SMRUCC.genomics.MoleculeKit.ProteinStructureView.ProteinScene) object.
+   */
+   function protein_scene(pdb: object, model_index?: object, env?: object): object;
+   /**
+    * create a drawing theme for the protein structure viewer.
+    * 
+    * 
+     * @param background background colour in hex format, for example ``FFFFFF``.
+     * 
+     * + default value Is ``'FFFFFF'``.
+     * @param title_color caption colour in hex format.
+     * 
+     * + default value Is ``'555555'``.
+     * @param title_font_size caption font size in points.
+     * 
+     * + default value Is ``15``.
+     * @param padding caption padding in pixels.
+     * 
+     * + default value Is ``24``.
+     * @param camera_x camera rotation around the X axis.
+     * 
+     * + default value Is ``12``.
+     * @param camera_y camera rotation around the Y axis.
+     * 
+     * + default value Is ``-8``.
+     * @param camera_z camera rotation around the Z axis.
+     * 
+     * + default value Is ``0``.
+     * @param field_of_view camera field of view.
+     * 
+     * + default value Is ``320``.
+     * @param surface_color surface colouring mode: uniform, element, bfactor, charge, chain or hydrophobicity.
+     * 
+     * + default value Is ``'element'``.
+     * @param surface_threshold isosurface threshold of the Gaussian molecular surface.
+     * 
+     * + default value Is ``0.36000001430511475``.
+     * @param env the R# runtime environment.
+     * 
+     * + default value Is ``null``.
+     * @return a [ProteinTheme](cref:T:SMRUCC.genomics.MoleculeKit.ProteinStructureView.ProteinTheme) object.
+   */
+   function protein_theme(background?: string, title_color?: string, title_font_size?: number, padding?: object, camera_x?: number, camera_y?: number, camera_z?: number, field_of_view?: number, surface_color?: string, surface_threshold?: number, env?: object): object;
+   /**
+    * create a protein structure viewer from a parsed PDB object.
+    * 
+    * 
+     * @param pdb the parsed PDB structure object.
+     * @param theme an optional [ProteinTheme](cref:T:SMRUCC.genomics.MoleculeKit.ProteinStructureView.ProteinTheme) object created by ``protein_theme``.
+     * 
+     * + default value Is ``null``.
+     * @param model_index the model index of a multi-model PDB file.
+     * 
+     * + default value Is ``0``.
+     * @param env the R# runtime environment.
+     * 
+     * + default value Is ``null``.
+     * @return a [ProteinViewer](cref:T:SMRUCC.genomics.MoleculeKit.ProteinStructureView.ProteinViewer) object.
+   */
+   function protein_viewer(pdb: object, theme?: any, model_index?: object, env?: object): object;
    module read {
       /**
        * Reads a Protein Data Bank (PDB) file and parses it into a PDB object model.
@@ -88,18 +221,25 @@ declare namespace pdb {
       */
       function pdb(file: any, safe?: boolean, env?: object): object;
    }
-   /** list all supported protein structure render mode tokens */
-   function protein_render_modes(): string[];
-   /** create a drawing theme for the protein structure viewer */
-   function protein_theme(background?: string, title_color?: string, title_font_size?: number, padding?: number, camera_x?: number, camera_y?: number, camera_z?: number, field_of_view?: number, surface_color?: string, surface_threshold?: number, env?: object): object;
-   /** compile a parsed PDB object into a normalised protein rendering scene */
-   function protein_scene(pdb: object, model_index?: number, env?: object): object;
-   /** create a protein structure viewer from a parsed PDB object */
-   function protein_viewer(pdb: object, theme?: object, model_index?: number, env?: object): object;
-   /** render an existing protein viewer object into a PNG image file */
-   function render_protein(viewer: object, png_file: string, mode?: string, width?: number, height?: number, env?: object): string;
-   /** render a parsed PDB object into a PNG image file in one step */
-   function plot_protein(pdb: object, png_file: string, mode?: string, width?: number, height?: number, theme?: object, model_index?: number, env?: object): string;
-   /** load a local PDB file and render it into a PNG image file */
-   function plot_protein_file(pdb_file: string, png_file: string, mode?: string, width?: number, height?: number, theme?: object, model_index?: number, env?: object): string;
+   /**
+    * render an existing protein viewer object into a PNG image file.
+    * 
+    * 
+     * @param viewer a [ProteinViewer](cref:T:SMRUCC.genomics.MoleculeKit.ProteinStructureView.ProteinViewer) object.
+     * @param png_file the output PNG file path.
+     * @param mode one of the tokens returned by ``protein_render_modes``.
+     * 
+     * + default value Is ``'ribbon'``.
+     * @param width image width in pixels.
+     * 
+     * + default value Is ``1200``.
+     * @param height image height in pixels.
+     * 
+     * + default value Is ``900``.
+     * @param env the R# runtime environment.
+     * 
+     * + default value Is ``null``.
+     * @return the full path of the generated PNG file.
+   */
+   function render_protein(viewer: object, png_file: string, mode?: string, width?: object, height?: object, env?: object): string;
 }

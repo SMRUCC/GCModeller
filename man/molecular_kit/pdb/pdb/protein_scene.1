@@ -1,0 +1,32 @@
+.\" man page create by R# package system.
+.TH PDB 1 2000-1月 "protein_scene" "protein_scene"
+.SH NAME
+protein_scene \- compile a parsed PDB object into a normalised protein rendering scene.
+.SH SYNOPSIS
+\fIprotein_scene(\fBpdb\fR as <generic> PDB, 
+\fBmodel_index\fR as integer = 0, 
+[\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+compile a parsed PDB object into a normalised protein rendering scene.
+.PP
+.SH OPTIONS
+.PP
+\fBpdb\fB \fR\- the parsed PDB structure object.. 
+.PP
+.PP
+\fBmodel_index\fB \fR\- the model index of a multi-model PDB file.. 
+.PP
+.PP
+\fBenv\fB \fR\- the R# runtime environment.. 
+.PP
+.SH VALUE
+.PP
+a [ProteinScene](cref:T:SMRUCC.genomics.MoleculeKit.ProteinStructureView.ProteinScene) object.
+.PP
+.SH SEE ALSO
+pdb
+.SH FILES
+.PP
+molecular_kit.dll
+.PP

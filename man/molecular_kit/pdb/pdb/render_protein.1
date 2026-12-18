@@ -1,0 +1,44 @@
+.\" man page create by R# package system.
+.TH PDB 1 2000-1月 "render_protein" "render_protein"
+.SH NAME
+render_protein \- render an existing protein viewer object into a PNG image file.
+.SH SYNOPSIS
+\fIrender_protein(\fBviewer\fR as <generic> ProteinViewer, 
+\fBpng_file\fR as string, 
+\fBmode\fR as string = "ribbon", 
+\fBwidth\fR as integer = 1200, 
+\fBheight\fR as integer = 900, 
+[\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+render an existing protein viewer object into a PNG image file.
+.PP
+.SH OPTIONS
+.PP
+\fBviewer\fB \fR\- a [ProteinViewer](cref:T:SMRUCC.genomics.MoleculeKit.ProteinStructureView.ProteinViewer) object.. 
+.PP
+.PP
+\fBpng_file\fB \fR\- the output PNG file path.. 
+.PP
+.PP
+\fBmode\fB \fR\- one of the tokens returned by \fBprotein_render_modes\fR.. 
+.PP
+.PP
+\fBwidth\fB \fR\- image width in pixels.. 
+.PP
+.PP
+\fBheight\fB \fR\- image height in pixels.. 
+.PP
+.PP
+\fBenv\fB \fR\- the R# runtime environment.. 
+.PP
+.SH VALUE
+.PP
+the full path of the generated PNG file.
+.PP
+.SH SEE ALSO
+pdb
+.SH FILES
+.PP
+molecular_kit.dll
+.PP

@@ -1,0 +1,27 @@
+.\" man page create by R# package system.
+.TH DOCKING 2 2000-1月 "protein_to_pdb" "protein_to_pdb"
+.SH NAME
+protein_to_pdb \- Predict a coarse-grained protein 3D structure from sequence and save it as PDB.
+.SH SYNOPSIS
+\fIprotein_to_pdb(\fBsequence\fR as string, 
+\fBpdb_file\fR as string, 
+\fBsa_iterations\fR as integer = 300, 
+\fBlbfgs_iterations\fR as integer = 100, 
+\fBrestarts\fR as integer = 1, 
+\fBseed\fR as integer = 42, 
+\fBuse_tr_rosetta\fR as boolean = TRUE, 
+\fBtr_rosetta_weight\fR as double = 5, 
+\fBtitle\fR as string = \fB<NULL>\fR, 
+[\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+Predict a coarse-grained protein 3D structure from sequence and save it as PDB.
+.PP
+.SH SEE ALSO
+docking
+.SH FILES
+.PP
+molecular_kit.dll
+.PP
+.SH AUTHOR
+Written by \fBxie.guigang@gcmodeller.org\fR

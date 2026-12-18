@@ -44,6 +44,8 @@ export class Atom {
    Charge: double;
    # The normalized element symbol, e.g. <code>C</code>/<code>N</code>/<code>O</code>/<code>Cl</code>/<code>FE</code>.
    Element: string;
+   # The insertion code (PDB column 27), used together with <a href="cref:P:SMRUCC.genomics.Data.RCSB.PDB.Structures.Atom.ResSeq">Atom.ResSeq</a> to identify a residue when several residues share the same sequence number.
+   InsertionCode: string;
    # Is current atom comes from a <code>HETATM</code> record? (<code>False</code> means the <code>ATOM</code> record)
    IsHet: boolean;
    # Is current atom a water molecule? (residue name is <code>HOH</code> or <code>WAT</code>)
@@ -56,6 +58,8 @@ export class Atom {
    ResName: string;
    # The residue sequence number (PDB column 23-26).
    ResSeq: integer;
+   # The segment identifier (PDB columns 73-76).
+   SegmentID: string;
    # The atom serial number (PDB column 7-11).
    Serial: integer;
    # The temperature factor, aka B-factor (PDB column 61-66).

@@ -1,0 +1,52 @@
+.\" man page create by R# package system.
+.TH PDB 1 2000-1月 "plot_protein" "plot_protein"
+.SH NAME
+plot_protein \- render a parsed PDB object into a PNG image file in one step.
+.SH SYNOPSIS
+\fIplot_protein(\fBpdb\fR as <generic> PDB, 
+\fBpng_file\fR as string, 
+\fBmode\fR as string = "ribbon", 
+\fBwidth\fR as integer = 1200, 
+\fBheight\fR as integer = 900, 
+\fBtheme\fR as any = \fB<NULL>\fR, 
+\fBmodel_index\fR as integer = 0, 
+[\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+render a parsed PDB object into a PNG image file in one step.
+.PP
+.SH OPTIONS
+.PP
+\fBpdb\fB \fR\- the parsed PDB structure object.. 
+.PP
+.PP
+\fBpng_file\fB \fR\- the output PNG file path.. 
+.PP
+.PP
+\fBmode\fB \fR\- one of the tokens returned by \fBprotein_render_modes\fR.. 
+.PP
+.PP
+\fBwidth\fB \fR\- image width in pixels.. 
+.PP
+.PP
+\fBheight\fB \fR\- image height in pixels.. 
+.PP
+.PP
+\fBtheme\fB \fR\- an optional [ProteinTheme](cref:T:SMRUCC.genomics.MoleculeKit.ProteinStructureView.ProteinTheme) object.. 
+.PP
+.PP
+\fBmodel_index\fB \fR\- the model index of a multi-model PDB file.. 
+.PP
+.PP
+\fBenv\fB \fR\- the R# runtime environment.. 
+.PP
+.SH VALUE
+.PP
+the full path of the generated PNG file.
+.PP
+.SH SEE ALSO
+pdb
+.SH FILES
+.PP
+molecular_kit.dll
+.PP

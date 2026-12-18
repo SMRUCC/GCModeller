@@ -1,0 +1,64 @@
+.\" man page create by R# package system.
+.TH PDB 1 2000-1月 "protein_theme" "protein_theme"
+.SH NAME
+protein_theme \- create a drawing theme for the protein structure viewer.
+.SH SYNOPSIS
+\fIprotein_theme(\fBbackground\fR as string = "FFFFFF", 
+\fBtitle_color\fR as string = "555555", 
+\fBtitle_font_size\fR as double = 15, 
+\fBpadding\fR as integer = 24, 
+\fBcamera_x\fR as double = 12, 
+\fBcamera_y\fR as double = -8, 
+\fBcamera_z\fR as double = 0, 
+\fBfield_of_view\fR as double = 320, 
+\fBsurface_color\fR as string = "element", 
+\fBsurface_threshold\fR as double = 0.36, 
+[\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+create a drawing theme for the protein structure viewer.
+.PP
+.SH OPTIONS
+.PP
+\fBbackground\fB \fR\- background colour in hex format, for example \fBFFFFFF\fR.. 
+.PP
+.PP
+\fBtitle_color\fB \fR\- caption colour in hex format.. 
+.PP
+.PP
+\fBtitle_font_size\fB \fR\- caption font size in points.. 
+.PP
+.PP
+\fBpadding\fB \fR\- caption padding in pixels.. 
+.PP
+.PP
+\fBcamera_x\fB \fR\- camera rotation around the X axis.. 
+.PP
+.PP
+\fBcamera_y\fB \fR\- camera rotation around the Y axis.. 
+.PP
+.PP
+\fBcamera_z\fB \fR\- camera rotation around the Z axis.. 
+.PP
+.PP
+\fBfield_of_view\fB \fR\- camera field of view.. 
+.PP
+.PP
+\fBsurface_color\fB \fR\- surface colouring mode: uniform, element, bfactor, charge, chain or hydrophobicity.. 
+.PP
+.PP
+\fBsurface_threshold\fB \fR\- isosurface threshold of the Gaussian molecular surface.. 
+.PP
+.PP
+\fBenv\fB \fR\- the R# runtime environment.. 
+.PP
+.SH VALUE
+.PP
+a [ProteinTheme](cref:T:SMRUCC.genomics.MoleculeKit.ProteinStructureView.ProteinTheme) object.
+.PP
+.SH SEE ALSO
+pdb
+.SH FILES
+.PP
+molecular_kit.dll
+.PP

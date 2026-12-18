@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>create a drawing theme for the protein structure viewer.</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>protein_theme {pdb}</td>
+                <td style="text-align: right;">R Documentation</td>
+            </tr>
+        </table>
+
+        <h2>create a drawing theme for the protein structure viewer.</h2>
+
+        <h3>Description</h3>
+
+        
+
+        <h3>Usage</h3>
+
+        <div style="width: 100%; padding-left: 3%; color: black;">
+            <pre><code class='language-R' style="color: black; font-weight:normal;"><strong>protein_theme</strong>(
+    <i>background</i> = <span style='color: brown;'><strong>"FFFFFF"</strong></span>,
+    <i>title.color</i> = <span style='color: #237A08;'><strong>"555555"</strong></span>,
+    <i>title.font.size</i> = <span style='color: green;'>15</span>,
+    <i>padding</i> = <span style='color: green;'>24</span>,
+    <i>camera.x</i> = <span style='color: green;'>12</span>,
+    <i>camera.y</i> = <span style='color: green;'>-8</span>,
+    <i>camera.z</i> = <span style='color: green;'>0</span>,
+    <i>field.of.view</i> = <span style='color: green;'>320</span>,
+    <i>surface.color</i> = <span style='color: brown;'><strong>"element"</strong></span>,
+    <i>surface.threshold</i> = <span style='color: green;'>0.36</span>);</code></pre>
+        </div>
+
+        <h3>Arguments</h3>
+
+        <table>
+            
+<dt>background</dt>
+<dd><p>background colour in hex format, for example <code>FFFFFF</code>. [as string]</p></dd>
+
+
+<dt>title.color</dt>
+<dd><p>caption colour in hex format. [as string]</p></dd>
+
+
+<dt>title.font.size</dt>
+<dd><p>caption font size in points. [as double]</p></dd>
+
+
+<dt>padding</dt>
+<dd><p>caption padding in pixels. [as integer]</p></dd>
+
+
+<dt>camera.x</dt>
+<dd><p>camera rotation around the X axis. [as double]</p></dd>
+
+
+<dt>camera.y</dt>
+<dd><p>camera rotation around the Y axis. [as double]</p></dd>
+
+
+<dt>camera.z</dt>
+<dd><p>camera rotation around the Z axis. [as double]</p></dd>
+
+
+<dt>field.of.view</dt>
+<dd><p>camera field of view. [as double]</p></dd>
+
+
+<dt>surface.color</dt>
+<dd><p>surface colouring mode: uniform, element, bfactor, charge, chain or hydrophobicity. [as string]</p></dd>
+
+
+<dt>surface.threshold</dt>
+<dd><p>isosurface threshold of the Gaussian molecular surface. [as double]</p></dd>
+
+
+<dt>env</dt>
+<dd><p>the R# runtime environment. [as <a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Environment.html">Environment</a>]</p></dd>
+
+        </table>
+
+
+        <h3 style="display: none;">Details</h3>
+
+        
+
+        <h3 style="display: block">Authors</h3>
+
+        molecular_kit
+
+        <h3>Value</h3>
+
+        <p>a <a href="cref:T:SMRUCC.genomics.MoleculeKit.ProteinStructureView.ProteinTheme">ProteinTheme</a> object.</p><h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/genomics/MoleculeKit/ProteinStructureView/ProteinTheme.html">ProteinTheme</a></li></ul>
+
+        <h3 style="display: none;">Examples</h3>
+
+        
+
+        <hr />
+        <div style="text-align: center;">[Package <em>pdb</em> version 1.0.0.0 <a
+                href="../pdb.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("example_r");</script>
+
+</html>

@@ -1,0 +1,36 @@
+.\" man page create by R# package system.
+.TH PDB 1 2000-1月 "protein_viewer" "protein_viewer"
+.SH NAME
+protein_viewer \- create a protein structure viewer from a parsed PDB object.
+.SH SYNOPSIS
+\fIprotein_viewer(\fBpdb\fR as <generic> PDB, 
+\fBtheme\fR as any = \fB<NULL>\fR, 
+\fBmodel_index\fR as integer = 0, 
+[\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+create a protein structure viewer from a parsed PDB object.
+.PP
+.SH OPTIONS
+.PP
+\fBpdb\fB \fR\- the parsed PDB structure object.. 
+.PP
+.PP
+\fBtheme\fB \fR\- an optional [ProteinTheme](cref:T:SMRUCC.genomics.MoleculeKit.ProteinStructureView.ProteinTheme) object created by \fBprotein_theme\fR.. 
+.PP
+.PP
+\fBmodel_index\fB \fR\- the model index of a multi-model PDB file.. 
+.PP
+.PP
+\fBenv\fB \fR\- the R# runtime environment.. 
+.PP
+.SH VALUE
+.PP
+a [ProteinViewer](cref:T:SMRUCC.genomics.MoleculeKit.ProteinStructureView.ProteinViewer) object.
+.PP
+.SH SEE ALSO
+pdb
+.SH FILES
+.PP
+molecular_kit.dll
+.PP

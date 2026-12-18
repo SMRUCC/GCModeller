@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>One-shot workflow: sequence -> protein PDB, SMILES -> ligand PDB, docking, plots, report.</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>run_docking_report {docking}</td>
+                <td style="text-align: right;">R Documentation</td>
+            </tr>
+        </table>
+
+        <h2>One-shot workflow: sequence -> protein PDB, SMILES -> ligand PDB, docking, plots, report.</h2>
+
+        <h3>Description</h3>
+
+        
+
+        <h3>Usage</h3>
+
+        <div style="width: 100%; padding-left: 3%; color: black;">
+            <pre><code class='language-R' style="color: black; font-weight:normal;"><strong>run_docking_report</strong>(<i>sequence</i>, <i>smiles</i>, <i>output.dir</i>,
+    <i>protein.name</i> = <span style='color: brown;'><strong>"optimized"</strong></span>,
+    <i>substrate.name</i> = <span style='color: brown;'><strong>""</strong></span>,
+    <i>mutations</i> = <span style='color: brown;'><strong>""</strong></span>,
+    <i>log.kcat</i> = <span style='color: blue !important;'>NULL</span>,
+    <i>log.km</i> = <span style='color: blue !important;'>NULL</span>,
+    <i>log.activity</i> = <span style='color: blue !important;'>NULL</span>,
+    <i>sa.iterations</i> = <span style='color: green;'>300</span>,
+    <i>lbfgs.iterations</i> = <span style='color: green;'>100</span>,
+    <i>restarts</i> = <span style='color: green;'>1</span>,
+    <i>fold.seed</i> = <span style='color: green;'>42</span>,
+    <i>use.tr.rosetta</i> = <span style='color: blue !important;'>TRUE</span>,
+    <i>exhaustiveness</i> = <span style='color: green;'>4</span>,
+    <i>steps.per.run</i> = <span style='color: green;'>10</span>,
+    <i>num.modes</i> = <span style='color: green;'>5</span>,
+    <i>box.center</i> = <span style='color: blue !important;'>NULL</span>,
+    <i>box.half</i> = <span style='color: green;'>12</span>,
+    <i>docking.seed</i> = <span style='color: green;'>42</span>,
+    <i>mmgbsa</i> = <span style='color: blue !important;'>FALSE</span>,
+    <i>nwat</i> = <span style='color: green;'>0</span>,
+    <i>report.title</i> = <span style='color: blue !important;'>NULL</span>,
+    <i>author</i> = <span style='color: brown;'><strong>"GCModeller"</strong></span>,
+    <i>toc</i> = <span style='color: blue !important;'>TRUE</span>,
+    <i>structure.mode</i> = Ribbon,
+    <i>width</i> = <span style='color: green;'>1600</span>,
+    <i>height</i> = <span style='color: green;'>1200</span>);</code></pre>
+        </div>
+
+        <h3>Arguments</h3>
+
+        <table>
+            
+        </table>
+
+
+        <h3 style="display: none;">Details</h3>
+
+        
+
+        <h3 style="display: block">Authors</h3>
+
+        molecular_kit
+
+        <h3>Value</h3>
+
+        this function returns data object of type <a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Internal/Object/dataframe.html">dataframe</a>.<h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Internal/Object/dataframe.html">dataframe</a></li></ul>
+
+        <h3 style="display: none;">Examples</h3>
+
+        
+
+        <hr />
+        <div style="text-align: center;">[Package <em>docking</em> version 1.0.0.0 <a
+                href="../docking.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("example_r");</script>
+
+</html>

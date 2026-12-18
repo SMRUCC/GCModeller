@@ -1,0 +1,46 @@
+.\" man page create by R# package system.
+.TH DOCKING 2 2000-1月 "run_docking_report" "run_docking_report"
+.SH NAME
+run_docking_report \- One-shot workflow: sequence -> protein PDB, SMILES -> ligand PDB, docking, plots, report.
+.SH SYNOPSIS
+\fIrun_docking_report(\fBsequence\fR as string, 
+\fBsmiles\fR as string, 
+\fBoutput_dir\fR as string, 
+\fBprotein_name\fR as string = "optimized", 
+\fBsubstrate_name\fR as string = "", 
+\fBmutations\fR as string = "", 
+\fBlog_kcat\fR as any = \fB<NULL>\fR, 
+\fBlog_km\fR as any = \fB<NULL>\fR, 
+\fBlog_activity\fR as any = \fB<NULL>\fR, 
+\fBsa_iterations\fR as integer = 300, 
+\fBlbfgs_iterations\fR as integer = 100, 
+\fBrestarts\fR as integer = 1, 
+\fBfold_seed\fR as integer = 42, 
+\fBuse_tr_rosetta\fR as boolean = TRUE, 
+\fBexhaustiveness\fR as integer = 4, 
+\fBsteps_per_run\fR as integer = 10, 
+\fBnum_modes\fR as integer = 5, 
+\fBbox_center\fR as any = \fB<NULL>\fR, 
+\fBbox_half\fR as double = 12, 
+\fBdocking_seed\fR as integer = 42, 
+\fBmmgbsa\fR as boolean = FALSE, 
+\fBnwat\fR as integer = 0, 
+\fBreport_title\fR as string = \fB<NULL>\fR, 
+\fBauthor\fR as string = "GCModeller", 
+\fBtoc\fR as boolean = TRUE, 
+\fBstructure_mode\fR as <integer> RenderMode = [Ribbon], 
+\fBwidth\fR as integer = 1600, 
+\fBheight\fR as integer = 1200, 
+[\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+One-shot workflow: sequence -> protein PDB, SMILES -> ligand PDB, docking, plots, report.
+.PP
+.SH SEE ALSO
+docking
+.SH FILES
+.PP
+molecular_kit.dll
+.PP
+.SH AUTHOR
+Written by \fBxie.guigang@gcmodeller.org\fR
