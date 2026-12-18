@@ -1,3 +1,4 @@
+Imports Microsoft.VisualBasic.Math
 Imports Microsoft.VisualBasic.Math.Framework.Optimization.LBFGSB
 Imports Microsoft.VisualBasic.Optimization.Core
 Imports Microsoft.VisualBasic.Optimization.Metaheuristics
@@ -121,9 +122,9 @@ Namespace ProteinStructure
             For k As Integer = 1 To picked
                 Dim residue As Integer = rnd.Next(0, sequence.Length)
                 Dim index As Integer = residue * 3
-                copy(index) += Gaussian(rnd) * amplitude
-                copy(index + 1) += Gaussian(rnd) * amplitude
-                copy(index + 2) += Gaussian(rnd) * amplitude
+                copy(index) += rnd.Gaussian() * amplitude
+                copy(index + 1) += rnd.Gaussian() * amplitude
+                copy(index + 2) += rnd.Gaussian() * amplitude
             Next
 
             moves += 1
@@ -143,13 +144,6 @@ Namespace ProteinStructure
 
         Public Function EnumerateNeighborhood(solution As CoordinateSolution) As IEnumerable(Of CoordinateSolution) Implements ISearchSpace(Of CoordinateSolution).EnumerateNeighborhood
             Return New CoordinateSolution() {}
-        End Function
-
-        Private Shared Function Gaussian(rnd As Random) As Double
-            Dim u As Double = Math.Max(rnd.NextDouble(), 0.0000001)
-            Dim v As Double = rnd.NextDouble()
-
-            Return Math.Sqrt(-2.0 * Math.Log(u)) * Math.Cos(2.0 * Math.PI * v)
         End Function
 
         ''' <summary>

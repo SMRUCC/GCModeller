@@ -1,5 +1,5 @@
-Imports System.Linq
 Imports System.Text
+Imports Microsoft.VisualBasic.Math
 
 Namespace Kcat
 
@@ -222,21 +222,20 @@ Namespace Kcat
             Dim motifCount As Integer = Motifs.Sum(Function(m) countOccurrences(sequence, m))
             Dim hydrophobic As Double = hydrophobicFraction(sequence)
 
-            Dim logKcat As Double = 0.70 + 0.10 * motifCount + 0.90 * (hydrophobic - 0.38) +
-                                    0.16 * reaction.SubAromatic + 0.10 * reaction.SubCarboxyl -
+            Dim logKcat As Double = 0.7 + 0.1 * motifCount + 0.9 * (hydrophobic - 0.38) +
+                                    0.16 * reaction.SubAromatic + 0.1 * reaction.SubCarboxyl -
                                     0.08 * reaction.SubHydroxyl +
                                     0.12 * reaction.ProAromatic + 0.08 * reaction.ProCarboxyl -
                                     0.06 * reaction.ProHydroxyl +
                                     0.06 * reaction.Direction +
-                                    gaussian(random) * 0.05
+                                    random.BoxMullerGaussian() * 0.05
 
-            Dim logKm As Double = -0.90 - 0.06 * motifCount +
+            Dim logKm As Double = -0.9 - 0.06 * motifCount +
                                   0.09 * reaction.SubHydroxyl + 0.02 * reaction.SubSize +
                                   0.05 * reaction.ProHydroxyl - 0.01 * reaction.ProSize +
-                                  gaussian(random) * 0.05
+                                  random.BoxMullerGaussian() * 0.05
 
-            Dim logVmax As Double = logKcat + 0.45 + 0.02 * reaction.SubSize -
-                                    0.015 * reaction.ProSize + gaussian(random) * 0.05
+            Dim logVmax As Double = logKcat + 0.45 + 0.02 * reaction.SubSize - 0.015 * reaction.ProSize + random.BoxMullerGaussian() * 0.05
 
             Return New KcatSample With {
                 .ID = $"syn{index:D5}",
@@ -290,15 +289,6 @@ Namespace Kcat
 
             Return count
         End Function
-
-        ''' <summary>Box-Muller 变换生成标准正态随机数。</summary>
-        Private Shared Function gaussian(random As Random) As Double
-            Dim u1 As Double = 1.0 - random.NextDouble()
-            Dim u2 As Double = 1.0 - random.NextDouble()
-
-            Return Math.Sqrt(-2.0 * Math.Log(u1)) * Math.Cos(2.0 * Math.PI * u2)
-        End Function
-
     End Class
 
     ''' <summary>
