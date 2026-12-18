@@ -5,6 +5,7 @@ Imports System.IO
 Imports System.Linq
 Imports System.Text
 Imports System.Text.Json
+Imports System.Text.Json.Serialization
 Imports Microsoft.VisualBasic.CommandLine.Reflection
 Imports Microsoft.VisualBasic.Scripting.MetaData
 Imports SMRUCC.Rsharp.Runtime
@@ -316,7 +317,8 @@ Public Module docking_workflow_tools
             If Not File.Exists(manifest) Then
                 Return RInternal.debug.stop($"workflow_manifest.json not found in: {workflow_dir}", env)
             End If
-            Dim ctx As DockingReportContext = JsonSerializer.Deserialize(Of DockingReportContext)(File.ReadAllText(manifest, Encoding.UTF8))
+            Dim ctx As DockingReportContext = JsonSerializer.Deserialize(Of DockingReportContext)(
+                File.ReadAllText(manifest, Encoding.UTF8), manifestJsonOptions())
             If ctx Is Nothing Then Return RInternal.debug.stop("failed to parse workflow manifest!", env)
             DockingReportBuilder.WriteDocx(ctx, docx_file, title, author, toc)
             Return IO.Path.GetFullPath(docx_file)
@@ -474,7 +476,7 @@ Public Module docking_workflow_tools
             Call applyDockMetrics(ctx, result)
 
             Dim ctxPath As String = Path.Combine(output_dir, "workflow_manifest.json")
-            Call File.WriteAllText(ctxPath, JsonSerializer.Serialize(ctx, New JsonSerializerOptions With {.WriteIndented = True}), Encoding.UTF8)
+            Call File.WriteAllText(ctxPath, JsonSerializer.Serialize(ctx, manifestJsonOptions()), Encoding.UTF8)
             DockingReportBuilder.WriteDocx(ctx, docxPath, ctx.Title, author, toc)
 
             Dim table As New dataframe With {.columns = New Dictionary(Of String, Array)}
@@ -494,6 +496,13 @@ Public Module docking_workflow_tools
         Catch ex As Exception
             Return RInternal.debug.stop($"docking report workflow failed: {ex.Message}", env)
         End Try
+    End Function
+
+    Private Function manifestJsonOptions() As JsonSerializerOptions
+        Return New JsonSerializerOptions With {
+            .WriteIndented = True,
+            .NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals
+        }
     End Function
 
     Private Function loadLigand(ligand_pdb As String, env As Environment) As Object

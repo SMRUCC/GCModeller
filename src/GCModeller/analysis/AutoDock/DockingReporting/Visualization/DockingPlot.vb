@@ -260,17 +260,24 @@ Namespace Visualization
             Next
 
             If surfaceAtoms.Count = 0 Then
-                ' no residue near ligand: fall back to backbone neighborhood around ligand centroid
+                ' no residue in cutoff range: always show nearest pocket atoms around ligand centroid
                 Dim cx As Double = ligAtoms.Average(Function(p) p.X)
                 Dim cy As Double = ligAtoms.Average(Function(p) p.Y)
                 Dim cz As Double = ligAtoms.Average(Function(p) p.Z)
-                For Each a As Atom In receptor.Atoms
-                    If a.Element = "H" Then Continue For
-                    Dim ddx As Double = a.X - cx, ddy As Double = a.Y - cy, ddz As Double = a.Z - cz
-                    If Math.Sqrt(ddx * ddx + ddy * ddy + ddz * ddz) <= cutoff + 6.0 Then
-                        Call surfaceAtoms.Add(a)
-                        Call pocketAtoms.Add(New Tuple(Of Atom, String)(a, $"{a.ChainID}:{a.ResName.Trim()}:{a.ResSeq}"))
-                    End If
+                Dim nearest = receptor.Atoms _
+                    .Where(Function(a) Not String.Equals(a.Element, "H", StringComparison.OrdinalIgnoreCase)) _
+                    .Select(Function(a) New With {
+                        .Atom = a,
+                        .Dist = Math.Sqrt((a.X - cx) ^ 2 + (a.Y - cy) ^ 2 + (a.Z - cz) ^ 2)
+                    }) _
+                    .OrderBy(Function(x) x.Dist) _
+                    .Take(30) _
+                    .ToList()
+
+                For Each item In nearest
+                    Dim a As Atom = item.Atom
+                    Call surfaceAtoms.Add(a)
+                    Call pocketAtoms.Add(New Tuple(Of Atom, String)(a, $"{a.ChainID}:{a.ResName.Trim()}:{a.ResSeq}"))
                 Next
             End If
 
@@ -369,7 +376,7 @@ Namespace Visualization
                                 g.FillRectangle(b, x, y, Math.Max(w, 2), barH)
                             End Using
                             Dim label As String = $"pose {pose.Rank}"
-                            If Not Double.IsNaN(pose.Mmgbsa.DeltaG) Then label &= $"  (ΔG {pose.Mmgbsa.DeltaG:F2})"
+                            If pose.Mmgbsa IsNot Nothing AndAlso Not Double.IsNaN(pose.Mmgbsa.DeltaG) Then label &= $"  (ΔG {pose.Mmgbsa.DeltaG:F2})"
                             g.DrawString(label, font, textBrush, 18, y + barH / 2 - 8)
                             g.DrawString($"{val:F2}", font, textBrush, right - 70, y + barH / 2 - 8)
                         Next
