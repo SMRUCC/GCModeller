@@ -1,0 +1,2653 @@
+﻿trait_name,data_type,unit,group_1_category,group_2_subcategory
+GC percentage,numeric (continuous),%,Genome,Composition
+acidophilic,boolean,boolean,Environmental preferences,pH
+aerobic catabolization: (-)-quinic acid,boolean,boolean,Metabolism,Aerobic catabolization
+aerobic catabolization: 2-oxoglutarate,boolean,boolean,Metabolism,Aerobic catabolization
+aerobic catabolization: 4-hydroxybutyrate,boolean,boolean,Metabolism,Aerobic catabolization
+aerobic catabolization: D-fructose,boolean,boolean,Metabolism,Aerobic catabolization
+aerobic catabolization: D-galactose,boolean,boolean,Metabolism,Aerobic catabolization
+aerobic catabolization: acetate,boolean,boolean,Metabolism,Aerobic catabolization
+aerobic catabolization: alpha-D-glucose,boolean,boolean,Metabolism,Aerobic catabolization
+aerobic catabolization: cellobiose,boolean,boolean,Metabolism,Aerobic catabolization
+aerobic catabolization: cis-aconitate,boolean,boolean,Metabolism,Aerobic catabolization
+aerobic catabolization: dihydrogen,boolean,boolean,Metabolism,Aerobic catabolization
+aerobic growth: acetate,boolean,boolean,Metabolism,Aerobic growth
+aerobic growth: acetic acid,boolean,boolean,Metabolism,Aerobic growth
+aerobic growth: adipate,boolean,boolean,Metabolism,Aerobic growth
+aerobic growth: anoxygenic phototrophy,boolean,boolean,Metabolism,Aerobic growth
+aerobic growth: arabinose,boolean,boolean,Metabolism,Aerobic growth
+aerobic growth: aspartate,boolean,boolean,Metabolism,Aerobic growth
+aerobic growth: butyrate,boolean,boolean,Metabolism,Aerobic growth
+aerobic growth: casamino acids,boolean,boolean,Metabolism,Aerobic growth
+aerobic growth: casein hydrolysate,boolean,boolean,Metabolism,Aerobic growth
+aerobic growth: cellobiose,boolean,boolean,Metabolism,Aerobic growth
+aerobic growth: chemoheterotrophy,boolean,boolean,Metabolism,Aerobic growth
+aerobic growth: citrate,boolean,boolean,Metabolism,Aerobic growth
+aerotolerant,boolean,boolean,Environmental preferences,Atmosphere
+ammonification: nitrate,boolean,boolean,Metabolism,Ammonification
+ammonification: nitrite,boolean,boolean,Metabolism,Ammonification
+anaerobic catabolization: D-arabinose,boolean,boolean,Metabolism,Anaerobic catabolization
+anaerobic catabolization: D-fructose,boolean,boolean,Metabolism,Anaerobic catabolization
+anaerobic catabolization: acetate,boolean,boolean,Metabolism,Anaerobic catabolization
+anaerobic catabolization: cellobiose,boolean,boolean,Metabolism,Anaerobic catabolization
+anaerobic growth in the dark: acetate,boolean,boolean,Metabolism,Anaerobic growth in the dark
+anaerobic growth in the dark: aspartate,boolean,boolean,Metabolism,Anaerobic growth in the dark
+anaerobic growth in the dark: butyrate,boolean,boolean,Metabolism,Anaerobic growth in the dark
+anaerobic growth with light: acetate,boolean,boolean,Metabolism,Anaerobic growth with light
+anaerobic growth with light: aspartate,boolean,boolean,Metabolism,Anaerobic growth with light
+anaerobic growth with light: bromosuccinate,boolean,boolean,Metabolism,Anaerobic growth with light
+anaerobic growth with light: butyrate,boolean,boolean,Metabolism,Anaerobic growth with light
+anaerobic growth with light: casamino acids,boolean,boolean,Metabolism,Anaerobic growth with light
+anaerobic growth with light: casein hydrolysate,boolean,boolean,Metabolism,Anaerobic growth with light
+anaerobic growth with light: citrate,boolean,boolean,Metabolism,Anaerobic growth with light
+anaerobic growth with light: ethanol,boolean,boolean,Metabolism,Anaerobic growth with light
+"anaerobic growth: 1,2-butandiol",boolean,boolean,Metabolism,Anaerobic growth
+anaerobic growth: D-alanine,boolean,boolean,Metabolism,Anaerobic growth
+anaerobic growth: D-alloisoleucine zwitterion,boolean,boolean,Metabolism,Anaerobic growth
+anaerobic growth: D-arabinose,boolean,boolean,Metabolism,Anaerobic growth
+anaerobic growth: D-glucose,boolean,boolean,Metabolism,Anaerobic growth
+anaerobic growth: acetate,boolean,boolean,Metabolism,Anaerobic growth
+anaerobic growth: acetone,boolean,boolean,Metabolism,Anaerobic growth
+anaerobic growth: alanine,boolean,boolean,Metabolism,Anaerobic growth
+anaerobic growth: arabinose,boolean,boolean,Metabolism,Anaerobic growth
+anaerobic growth: arginine,boolean,boolean,Metabolism,Anaerobic growth
+anaerobic growth: asparagine,boolean,boolean,Metabolism,Anaerobic growth
+anaerobic growth: betaine,boolean,boolean,Metabolism,Anaerobic growth
+anaerobic growth: butanol,boolean,boolean,Metabolism,Anaerobic growth
+anaerobic growth: butyrate,boolean,boolean,Metabolism,Anaerobic growth
+anaerobic growth: carbon dioxide,boolean,boolean,Metabolism,Anaerobic growth
+anaerobic growth: casamino acids,boolean,boolean,Metabolism,Anaerobic growth
+anaerobic growth: cellobiose,boolean,boolean,Metabolism,Anaerobic growth
+anaerobic growth: chitin,boolean,boolean,Metabolism,Anaerobic growth
+anaerobic growth: citrate,boolean,boolean,Metabolism,Anaerobic growth
+anaerobic growth: nitrate,boolean,boolean,Metabolism,Anaerobic growth
+assimilation: (+)-D-arabitol,boolean,boolean,Metabolism,Assimilation
+assimilation: (+)-D-galactose,boolean,boolean,Metabolism,Assimilation
+assimilation: (+)-D-mannose,boolean,boolean,Metabolism,Assimilation
+assimilation: (+)-D-xylose,boolean,boolean,Metabolism,Assimilation
+assimilation: (+)-L-aspartate,boolean,boolean,Metabolism,Assimilation
+assimilation: (-)-D-fructose,boolean,boolean,Metabolism,Assimilation
+assimilation: (-)-D-ribose,boolean,boolean,Metabolism,Assimilation
+assimilation: (-)-quinic acid,boolean,boolean,Metabolism,Assimilation
+assimilation: (R)-amygdalin,boolean,boolean,Metabolism,Assimilation
+assimilation: (R)-lactate,boolean,boolean,Metabolism,Assimilation
+assimilation: (R)-malic acid,boolean,boolean,Metabolism,Assimilation
+assimilation: (R)-mandelate,boolean,boolean,Metabolism,Assimilation
+assimilation: (S)-lactate,boolean,boolean,Metabolism,Assimilation
+assimilation: (S)-malic acid,boolean,boolean,Metabolism,Assimilation
+assimilation: (S)-mandelic acid,boolean,boolean,Metabolism,Assimilation
+assimilation: 1 % sodium lactate,boolean,boolean,Metabolism,Assimilation
+"assimilation: 1,2-butandiol",boolean,boolean,Metabolism,Assimilation
+"assimilation: 1,2-propandiol",boolean,boolean,Metabolism,Assimilation
+"assimilation: 2,2-dimethylsuccinic acid",boolean,boolean,Metabolism,Assimilation
+"assimilation: 2,3-butanediol",boolean,boolean,Metabolism,Assimilation
+"assimilation: 2,3-butanone",boolean,boolean,Metabolism,Assimilation
+assimilation: 2-aminobenzoate,boolean,boolean,Metabolism,Assimilation
+assimilation: 2-aminobutyrate,boolean,boolean,Metabolism,Assimilation
+assimilation: 2-aminopentanoic acid,boolean,boolean,Metabolism,Assimilation
+assimilation: 2-butanol,boolean,boolean,Metabolism,Assimilation
+assimilation: 2-dehydro-D-gluconate,boolean,boolean,Metabolism,Assimilation
+assimilation: 2-deoxy-d-ribose,boolean,boolean,Metabolism,Assimilation
+assimilation: 2-deoxyadenosine,boolean,boolean,Metabolism,Assimilation
+assimilation: 2-hydroxybutyrate,boolean,boolean,Metabolism,Assimilation
+assimilation: 2-naphthyl dihydrogen phosphate,boolean,boolean,Metabolism,Assimilation
+assimilation: 2-oxobutanoate,boolean,boolean,Metabolism,Assimilation
+assimilation: 2-oxogluconate,boolean,boolean,Metabolism,Assimilation
+assimilation: 2-oxoglutarate,boolean,boolean,Metabolism,Assimilation
+assimilation: 2-oxopentanoate,boolean,boolean,Metabolism,Assimilation
+assimilation: 3-O-methyl alpha-D-glucopyranoside,boolean,boolean,Metabolism,Assimilation
+assimilation: 3-O-methyl-D-glucose,boolean,boolean,Metabolism,Assimilation
+assimilation: 3-aminobenzoate,boolean,boolean,Metabolism,Assimilation
+assimilation: 3-aminobutyrate,boolean,boolean,Metabolism,Assimilation
+assimilation: 3-dehydro-D-gluconate,boolean,boolean,Metabolism,Assimilation
+assimilation: 3-hydroxy 2-butanone,boolean,boolean,Metabolism,Assimilation
+assimilation: 3-hydroxybenzoate,boolean,boolean,Metabolism,Assimilation
+assimilation: 3-hydroxybutyrate,boolean,boolean,Metabolism,Assimilation
+assimilation: 3-methylglucose,boolean,boolean,Metabolism,Assimilation
+assimilation: 3-phenylpropionate,boolean,boolean,Metabolism,Assimilation
+"assimilation: 4,4-dihydroxy-biphenyl",boolean,boolean,Metabolism,Assimilation
+assimilation: 4-aminobutyrate,boolean,boolean,Metabolism,Assimilation
+assimilation: 4-coumarate,boolean,boolean,Metabolism,Assimilation
+assimilation: 4-hydroxy-L-proline,boolean,boolean,Metabolism,Assimilation
+assimilation: 4-hydroxybenzoate,boolean,boolean,Metabolism,Assimilation
+assimilation: 4-hydroxybutyrate,boolean,boolean,Metabolism,Assimilation
+assimilation: 4-hydroxyphenylacetic acid,boolean,boolean,Metabolism,Assimilation
+assimilation: 4-nitrophenyl N-acetyl-beta-D-glucosaminide,boolean,boolean,Metabolism,Assimilation
+assimilation: 4-nitrophenyl alpha-L-arabinoside,boolean,boolean,Metabolism,Assimilation
+assimilation: 4-nitrophenyl beta-D-galactopyranoside,boolean,boolean,Metabolism,Assimilation
+assimilation: 4-nitrophenyl beta-D-galactopyranoside hydrolysate,boolean,boolean,Metabolism,Assimilation
+assimilation: 4-nitrophenyl beta-D-glucopyranoside,boolean,boolean,Metabolism,Assimilation
+assimilation: 4-nitrophenyl beta-D-glucuronide,boolean,boolean,Metabolism,Assimilation
+assimilation: 4-nitrophenyl-beta-D-galactoside,boolean,boolean,Metabolism,Assimilation
+assimilation: 4-oxopentanoate,boolean,boolean,Metabolism,Assimilation
+assimilation: 5-aminovalerate,boolean,boolean,Metabolism,Assimilation
+assimilation: 5-aminovaleric acid,boolean,boolean,Metabolism,Assimilation
+assimilation: 5-dehydro-D-gluconate,boolean,boolean,Metabolism,Assimilation
+assimilation: 5-oxoproline,boolean,boolean,Metabolism,Assimilation
+assimilation: Capric acid,boolean,boolean,Metabolism,Assimilation
+assimilation: D-alanine,boolean,boolean,Metabolism,Assimilation
+assimilation: D-arabinose,boolean,boolean,Metabolism,Assimilation
+assimilation: D-arabitol,boolean,boolean,Metabolism,Assimilation
+assimilation: D-aspartate,boolean,boolean,Metabolism,Assimilation
+assimilation: D-fructose,boolean,boolean,Metabolism,Assimilation
+assimilation: D-fructose 6-phosphate,boolean,boolean,Metabolism,Assimilation
+assimilation: D-fucose,boolean,boolean,Metabolism,Assimilation
+assimilation: D-galactose,boolean,boolean,Metabolism,Assimilation
+assimilation: D-galacturonic acid,boolean,boolean,Metabolism,Assimilation
+assimilation: D-gluconate,boolean,boolean,Metabolism,Assimilation
+assimilation: D-glucosaminic acid,boolean,boolean,Metabolism,Assimilation
+assimilation: D-glucose,boolean,boolean,Metabolism,Assimilation
+assimilation: D-glucose 6-phosphate,boolean,boolean,Metabolism,Assimilation
+assimilation: D-glucuronate,boolean,boolean,Metabolism,Assimilation
+assimilation: D-lactate,boolean,boolean,Metabolism,Assimilation
+assimilation: D-lactic acid methyl ester,boolean,boolean,Metabolism,Assimilation
+assimilation: D-lyxose,boolean,boolean,Metabolism,Assimilation
+assimilation: D-malate,boolean,boolean,Metabolism,Assimilation
+assimilation: D-maltose,boolean,boolean,Metabolism,Assimilation
+assimilation: D-mannitol,boolean,boolean,Metabolism,Assimilation
+assimilation: D-mannose,boolean,boolean,Metabolism,Assimilation
+assimilation: D-psicose,boolean,boolean,Metabolism,Assimilation
+assimilation: D-rhamnose,boolean,boolean,Metabolism,Assimilation
+assimilation: D-ribose,boolean,boolean,Metabolism,Assimilation
+assimilation: D-saccharate,boolean,boolean,Metabolism,Assimilation
+assimilation: D-salicin,boolean,boolean,Metabolism,Assimilation
+assimilation: D-serine,boolean,boolean,Metabolism,Assimilation
+assimilation: D-sorbitol,boolean,boolean,Metabolism,Assimilation
+assimilation: D-tagatose,boolean,boolean,Metabolism,Assimilation
+assimilation: D-trehalose,boolean,boolean,Metabolism,Assimilation
+assimilation: D-valine,boolean,boolean,Metabolism,Assimilation
+assimilation: D-xylose,boolean,boolean,Metabolism,Assimilation
+assimilation: L-alaninamide,boolean,boolean,Metabolism,Assimilation
+assimilation: L-alanine,boolean,boolean,Metabolism,Assimilation
+assimilation: L-alanine 4-nitroanilide,boolean,boolean,Metabolism,Assimilation
+assimilation: L-arabinose,boolean,boolean,Metabolism,Assimilation
+assimilation: L-arabitol,boolean,boolean,Metabolism,Assimilation
+assimilation: L-arginine,boolean,boolean,Metabolism,Assimilation
+assimilation: L-arginine-2-naphthylamide,boolean,boolean,Metabolism,Assimilation
+assimilation: L-asparagine,boolean,boolean,Metabolism,Assimilation
+assimilation: L-aspartate,boolean,boolean,Metabolism,Assimilation
+assimilation: L-cysteine,boolean,boolean,Metabolism,Assimilation
+assimilation: L-fucose,boolean,boolean,Metabolism,Assimilation
+assimilation: L-glutamate,boolean,boolean,Metabolism,Assimilation
+assimilation: L-glutamine,boolean,boolean,Metabolism,Assimilation
+assimilation: L-histidine,boolean,boolean,Metabolism,Assimilation
+assimilation: L-isoleucine,boolean,boolean,Metabolism,Assimilation
+assimilation: L-lactate,boolean,boolean,Metabolism,Assimilation
+assimilation: L-leucine,boolean,boolean,Metabolism,Assimilation
+assimilation: L-lysine,boolean,boolean,Metabolism,Assimilation
+assimilation: L-malate,boolean,boolean,Metabolism,Assimilation
+assimilation: L-ornithine,boolean,boolean,Metabolism,Assimilation
+assimilation: L-phenylalanine,boolean,boolean,Metabolism,Assimilation
+assimilation: L-proline,boolean,boolean,Metabolism,Assimilation
+assimilation: L-rhamnose,boolean,boolean,Metabolism,Assimilation
+assimilation: L-serine,boolean,boolean,Metabolism,Assimilation
+assimilation: L-tartrate,boolean,boolean,Metabolism,Assimilation
+assimilation: L-threonine,boolean,boolean,Metabolism,Assimilation
+assimilation: L-tryptophan,boolean,boolean,Metabolism,Assimilation
+assimilation: L-valine,boolean,boolean,Metabolism,Assimilation
+assimilation: N-acetyl-D-glucosamine,boolean,boolean,Metabolism,Assimilation
+assimilation: N-acetylglucosamine,boolean,boolean,Metabolism,Assimilation
+assimilation: acetamide,boolean,boolean,Metabolism,Assimilation
+assimilation: acetate,boolean,boolean,Metabolism,Assimilation
+assimilation: acetic acid,boolean,boolean,Metabolism,Assimilation
+assimilation: acetoacetate,boolean,boolean,Metabolism,Assimilation
+assimilation: acetoin,boolean,boolean,Metabolism,Assimilation
+assimilation: acrylate,boolean,boolean,Metabolism,Assimilation
+assimilation: adenine,boolean,boolean,Metabolism,Assimilation
+assimilation: adenosine,boolean,boolean,Metabolism,Assimilation
+assimilation: adipate,boolean,boolean,Metabolism,Assimilation
+assimilation: agar,boolean,boolean,Metabolism,Assimilation
+assimilation: alanine,boolean,boolean,Metabolism,Assimilation
+assimilation: allantoin,boolean,boolean,Metabolism,Assimilation
+assimilation: alpha-D-glucose,boolean,boolean,Metabolism,Assimilation
+assimilation: alpha-D-glucose 6-phosphate,boolean,boolean,Metabolism,Assimilation
+assimilation: alpha-cyclodextrin,boolean,boolean,Metabolism,Assimilation
+assimilation: alpha-hydroxybutyrate,boolean,boolean,Metabolism,Assimilation
+assimilation: alpha-hydroxyglutarate-gamma-lactone,boolean,boolean,Metabolism,Assimilation
+assimilation: alpha-lactose,boolean,boolean,Metabolism,Assimilation
+assimilation: amikacin,boolean,boolean,Metabolism,Assimilation
+assimilation: amino acid,boolean,boolean,Metabolism,Assimilation
+assimilation: ammonia,boolean,boolean,Metabolism,Assimilation
+assimilation: ammonium nitrate,boolean,boolean,Metabolism,Assimilation
+assimilation: ampicillin,boolean,boolean,Metabolism,Assimilation
+assimilation: amygdalin,boolean,boolean,Metabolism,Assimilation
+assimilation: amylose,boolean,boolean,Metabolism,Assimilation
+assimilation: arabinitol,boolean,boolean,Metabolism,Assimilation
+assimilation: arabinogalactan,boolean,boolean,Metabolism,Assimilation
+assimilation: arabinose,boolean,boolean,Metabolism,Assimilation
+assimilation: arbutin,boolean,boolean,Metabolism,Assimilation
+assimilation: arginine,boolean,boolean,Metabolism,Assimilation
+assimilation: ascorbate,boolean,boolean,Metabolism,Assimilation
+assimilation: asparagine,boolean,boolean,Metabolism,Assimilation
+assimilation: aspartate,boolean,boolean,Metabolism,Assimilation
+assimilation: azelaate,boolean,boolean,Metabolism,Assimilation
+assimilation: aztreonam,boolean,boolean,Metabolism,Assimilation
+assimilation: beef extract,boolean,boolean,Metabolism,Assimilation
+assimilation: benzene,boolean,boolean,Metabolism,Assimilation
+assimilation: benzoate,boolean,boolean,Metabolism,Assimilation
+assimilation: beta-D-fucose,boolean,boolean,Metabolism,Assimilation
+assimilation: beta-D-galacto-pyranosyl-D-arabinose,boolean,boolean,Metabolism,Assimilation
+assimilation: beta-D-galactoside,boolean,boolean,Metabolism,Assimilation
+assimilation: beta-D-glucuronic acid,boolean,boolean,Metabolism,Assimilation
+assimilation: beta-alanine,boolean,boolean,Metabolism,Assimilation
+assimilation: beta-d-glucose,boolean,boolean,Metabolism,Assimilation
+assimilation: beta-gentiobiose,boolean,boolean,Metabolism,Assimilation
+assimilation: beta-hydroxybutyrate,boolean,boolean,Metabolism,Assimilation
+assimilation: betaine,boolean,boolean,Metabolism,Assimilation
+assimilation: bromosuccinate,boolean,boolean,Metabolism,Assimilation
+assimilation: butamine,boolean,boolean,Metabolism,Assimilation
+assimilation: butanol,boolean,boolean,Metabolism,Assimilation
+assimilation: butyrate,boolean,boolean,Metabolism,Assimilation
+assimilation: calcium malate,boolean,boolean,Metabolism,Assimilation
+assimilation: carbon dioxide,boolean,boolean,Metabolism,Assimilation
+assimilation: carboxymethylcellulose,boolean,boolean,Metabolism,Assimilation
+assimilation: carnitine,boolean,boolean,Metabolism,Assimilation
+assimilation: casamino acids,boolean,boolean,Metabolism,Assimilation
+assimilation: casein,boolean,boolean,Metabolism,Assimilation
+assimilation: casein hydrolysate,boolean,boolean,Metabolism,Assimilation
+assimilation: catechol,boolean,boolean,Metabolism,Assimilation
+assimilation: cellobiose,boolean,boolean,Metabolism,Assimilation
+assimilation: cellulose,boolean,boolean,Metabolism,Assimilation
+assimilation: chitin,boolean,boolean,Metabolism,Assimilation
+assimilation: chitosan,boolean,boolean,Metabolism,Assimilation
+assimilation: choline,boolean,boolean,Metabolism,Assimilation
+assimilation: cis-aconitate,boolean,boolean,Metabolism,Assimilation
+assimilation: citraconate,boolean,boolean,Metabolism,Assimilation
+assimilation: citrate,boolean,boolean,Metabolism,Assimilation
+assimilation: citric acid,boolean,boolean,Metabolism,Assimilation
+assimilation: cobalamin,boolean,boolean,Metabolism,Assimilation
+assimilation: collagen,boolean,boolean,Metabolism,Assimilation
+assimilation: coumarate,boolean,boolean,Metabolism,Assimilation
+assimilation: creatine,boolean,boolean,Metabolism,Assimilation
+assimilation: crotonate,boolean,boolean,Metabolism,Assimilation
+assimilation: crystalline cellulose,boolean,boolean,Metabolism,Assimilation
+assimilation: cyclodextrin,boolean,boolean,Metabolism,Assimilation
+assimilation: cysteine,boolean,boolean,Metabolism,Assimilation
+assimilation: decanoate,boolean,boolean,Metabolism,Assimilation
+assimilation: dextrin,boolean,boolean,Metabolism,Assimilation
+assimilation: dihydrogen,boolean,boolean,Metabolism,Assimilation
+assimilation: dimethyl sulfoxide,boolean,boolean,Metabolism,Assimilation
+assimilation: dinitrogen,boolean,boolean,Metabolism,Assimilation
+assimilation: disodium fumarate,boolean,boolean,Metabolism,Assimilation
+assimilation: disodium malate,boolean,boolean,Metabolism,Assimilation
+assimilation: dodecanoate,boolean,boolean,Metabolism,Assimilation
+assimilation: elemental sulfur,boolean,boolean,Metabolism,Assimilation
+assimilation: erythritol,boolean,boolean,Metabolism,Assimilation
+assimilation: esculin,boolean,boolean,Metabolism,Assimilation
+assimilation: esculin ferric citrate,boolean,boolean,Metabolism,Assimilation
+assimilation: ethanol,boolean,boolean,Metabolism,Assimilation
+assimilation: exopolysaccharide,boolean,boolean,Metabolism,Assimilation
+assimilation: ferric citrate,boolean,boolean,Metabolism,Assimilation
+assimilation: formate,boolean,boolean,Metabolism,Assimilation
+assimilation: fructose,boolean,boolean,Metabolism,Assimilation
+assimilation: fucose,boolean,boolean,Metabolism,Assimilation
+assimilation: fumarate,boolean,boolean,Metabolism,Assimilation
+assimilation: galactitol,boolean,boolean,Metabolism,Assimilation
+assimilation: galactose,boolean,boolean,Metabolism,Assimilation
+assimilation: galacturonate,boolean,boolean,Metabolism,Assimilation
+assimilation: gamma-aminobutyric acid,boolean,boolean,Metabolism,Assimilation
+assimilation: gamma-cyclodextrin,boolean,boolean,Metabolism,Assimilation
+assimilation: gelatin,boolean,boolean,Metabolism,Assimilation
+assimilation: gluconate,boolean,boolean,Metabolism,Assimilation
+assimilation: glucosamine,boolean,boolean,Metabolism,Assimilation
+assimilation: glucose,boolean,boolean,Metabolism,Assimilation
+assimilation: glucuronamide,boolean,boolean,Metabolism,Assimilation
+assimilation: glutamate,boolean,boolean,Metabolism,Assimilation
+assimilation: glutamyl-glutamic acid,boolean,boolean,Metabolism,Assimilation
+assimilation: glutathione,boolean,boolean,Metabolism,Assimilation
+assimilation: glycerol,boolean,boolean,Metabolism,Assimilation
+assimilation: glycerol 1-phosphate,boolean,boolean,Metabolism,Assimilation
+assimilation: glycine,boolean,boolean,Metabolism,Assimilation
+assimilation: glycine-proline,boolean,boolean,Metabolism,Assimilation
+assimilation: glycogen,boolean,boolean,Metabolism,Assimilation
+assimilation: glycolate,boolean,boolean,Metabolism,Assimilation
+assimilation: glycyl L-aspartic acid,boolean,boolean,Metabolism,Assimilation
+assimilation: glycyl-L-proline,boolean,boolean,Metabolism,Assimilation
+assimilation: glycyl-l-glutamate,boolean,boolean,Metabolism,Assimilation
+assimilation: glycylglycine,boolean,boolean,Metabolism,Assimilation
+assimilation: glycylglycylglycine,boolean,boolean,Metabolism,Assimilation
+assimilation: glyoxylate,boolean,boolean,Metabolism,Assimilation
+assimilation: hexanoate,boolean,boolean,Metabolism,Assimilation
+assimilation: hippurate,boolean,boolean,Metabolism,Assimilation
+assimilation: hydantoin,boolean,boolean,Metabolism,Assimilation
+assimilation: hydrogen sulfide,boolean,boolean,Metabolism,Assimilation
+assimilation: hypoxanthine,boolean,boolean,Metabolism,Assimilation
+assimilation: indole,boolean,boolean,Metabolism,Assimilation
+assimilation: inosine,boolean,boolean,Metabolism,Assimilation
+assimilation: isobutyrate,boolean,boolean,Metabolism,Assimilation
+assimilation: itaconate,boolean,boolean,Metabolism,Assimilation
+assimilation: lactate,boolean,boolean,Metabolism,Assimilation
+assimilation: lactose,boolean,boolean,Metabolism,Assimilation
+assimilation: malate,boolean,boolean,Metabolism,Assimilation
+assimilation: malonate,boolean,boolean,Metabolism,Assimilation
+assimilation: maltose,boolean,boolean,Metabolism,Assimilation
+assimilation: mannan,boolean,boolean,Metabolism,Assimilation
+assimilation: mannitol,boolean,boolean,Metabolism,Assimilation
+assimilation: mannose,boolean,boolean,Metabolism,Assimilation
+assimilation: meat extract,boolean,boolean,Metabolism,Assimilation
+assimilation: melezitose,boolean,boolean,Metabolism,Assimilation
+assimilation: melibiose,boolean,boolean,Metabolism,Assimilation
+assimilation: methanol,boolean,boolean,Metabolism,Assimilation
+assimilation: methyl alpha-D-glucopyranoside,boolean,boolean,Metabolism,Assimilation
+assimilation: milk,boolean,boolean,Metabolism,Assimilation
+assimilation: monomethyl succinate,boolean,boolean,Metabolism,Assimilation
+assimilation: myo-inositol,boolean,boolean,Metabolism,Assimilation
+assimilation: peptone,boolean,boolean,Metabolism,Assimilation
+assimilation: phenylacetate,boolean,boolean,Metabolism,Assimilation
+assimilation: phenylalanine,boolean,boolean,Metabolism,Assimilation
+assimilation: potassium 5-dehydro-D-gluconate,boolean,boolean,Metabolism,Assimilation
+assimilation: potassium gluconate,boolean,boolean,Metabolism,Assimilation
+assimilation: propionate,boolean,boolean,Metabolism,Assimilation
+assimilation: pyruvate,boolean,boolean,Metabolism,Assimilation
+assimilation: quercetin,boolean,boolean,Metabolism,Assimilation
+assimilation: raffinose,boolean,boolean,Metabolism,Assimilation
+assimilation: ribitol,boolean,boolean,Metabolism,Assimilation
+assimilation: sodium citrate,boolean,boolean,Metabolism,Assimilation
+assimilation: sodium pyruvate,boolean,boolean,Metabolism,Assimilation
+assimilation: sorbitol,boolean,boolean,Metabolism,Assimilation
+assimilation: succinate,boolean,boolean,Metabolism,Assimilation
+assimilation: sucrose,boolean,boolean,Metabolism,Assimilation
+assimilation: threonine,boolean,boolean,Metabolism,Assimilation
+assimilation: tyrosine,boolean,boolean,Metabolism,Assimilation
+assimilation: valerate,boolean,boolean,Metabolism,Assimilation
+assimilation: xylose,boolean,boolean,Metabolism,Assimilation
+biosafety level,categorical,factor,Safety,Biosafety level
+builds acid from: (+)-D-arabitol,boolean,boolean,Metabolism,Builds acid from
+builds acid from: (+)-D-fucose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: (+)-D-galactose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: (+)-D-glucose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: (+)-D-glycogen,boolean,boolean,Metabolism,Builds acid from
+builds acid from: (+)-L-rhamnose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: (-)-D-fructose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: (-)-D-glucose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: (-)-D-rhamnose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: (-)-D-ribose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: (-)-D-sorbitol,boolean,boolean,Metabolism,Builds acid from
+builds acid from: (-)-L-sorbose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: (-)-L-xylose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: (R)-amygdalin,boolean,boolean,Metabolism,Builds acid from
+builds acid from: (S)-lactate,boolean,boolean,Metabolism,Builds acid from
+builds acid from: 1 % sodium lactate,boolean,boolean,Metabolism,Builds acid from
+"builds acid from: 1,3-beta-d-glucan",boolean,boolean,Metabolism,Builds acid from
+builds acid from: 2'-deoxyinosine,boolean,boolean,Metabolism,Builds acid from
+"builds acid from: 2,3-butanediol",boolean,boolean,Metabolism,Builds acid from
+builds acid from: 2-dehydro-D-gluconate,boolean,boolean,Metabolism,Builds acid from
+builds acid from: 2-deoxy-d-ribose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: 2-hydroxybutyrate,boolean,boolean,Metabolism,Builds acid from
+builds acid from: 2-naphthyl dihydrogen phosphate,boolean,boolean,Metabolism,Builds acid from
+builds acid from: 2-oxogluconate,boolean,boolean,Metabolism,Builds acid from
+builds acid from: 2-oxoglutarate,boolean,boolean,Metabolism,Builds acid from
+builds acid from: 3-O-methyl alpha-D-glucopyranoside,boolean,boolean,Metabolism,Builds acid from
+builds acid from: 3-O-methyl-D-glucose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: 3-[(4-nitrophenyl)carbamoylamino]propanoic acid,boolean,boolean,Metabolism,Builds acid from
+builds acid from: 3-hydroxybenzoate,boolean,boolean,Metabolism,Builds acid from
+builds acid from: 3-hydroxybutyrate,boolean,boolean,Metabolism,Builds acid from
+builds acid from: 4-hydroxyphenylacetic acid,boolean,boolean,Metabolism,Builds acid from
+builds acid from: 4-nitrophenyl alpha-D-galactoside,boolean,boolean,Metabolism,Builds acid from
+builds acid from: 4-nitrophenyl alpha-D-glucopyranoside,boolean,boolean,Metabolism,Builds acid from
+builds acid from: 4-nitrophenyl beta-D-galactopyranoside,boolean,boolean,Metabolism,Builds acid from
+builds acid from: 4-nitrophenyl beta-D-galactopyranoside hydrolysate,boolean,boolean,Metabolism,Builds acid from
+builds acid from: 4-nitrophenyl beta-D-glucopyranoside,boolean,boolean,Metabolism,Builds acid from
+builds acid from: 4-nitrophenyl beta-D-glucuronide,boolean,boolean,Metabolism,Builds acid from
+builds acid from: 4-nitrophenyl beta-D-xylopyranoside,boolean,boolean,Metabolism,Builds acid from
+builds acid from: 4-nitrophenyl-alpha-D-maltopyranoside,boolean,boolean,Metabolism,Builds acid from
+builds acid from: 5-bromo-3-indolyl nonanoate,boolean,boolean,Metabolism,Builds acid from
+builds acid from: 5-dehydro-D-gluconate,boolean,boolean,Metabolism,Builds acid from
+builds acid from: Amygdalin,boolean,boolean,Metabolism,Builds acid from
+builds acid from: Arbutin,boolean,boolean,Metabolism,Builds acid from
+builds acid from: Cellobiose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: D-Adonitol,boolean,boolean,Metabolism,Builds acid from
+builds acid from: D-Arabinose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: D-Arabitol,boolean,boolean,Metabolism,Builds acid from
+builds acid from: D-Fucose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: D-Galactose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: D-arabinose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: D-arabitol,boolean,boolean,Metabolism,Builds acid from
+builds acid from: D-aspartate,boolean,boolean,Metabolism,Builds acid from
+builds acid from: D-fructose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: D-fructose 6-phosphate,boolean,boolean,Metabolism,Builds acid from
+builds acid from: D-fucose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: D-galactose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: D-galacturonic acid,boolean,boolean,Metabolism,Builds acid from
+builds acid from: D-glucarate,boolean,boolean,Metabolism,Builds acid from
+builds acid from: D-gluconate,boolean,boolean,Metabolism,Builds acid from
+builds acid from: D-glucose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: D-glucose 6-phosphate,boolean,boolean,Metabolism,Builds acid from
+builds acid from: D-glucuronate,boolean,boolean,Metabolism,Builds acid from
+builds acid from: D-glycerate,boolean,boolean,Metabolism,Builds acid from
+builds acid from: D-lyxose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: D-malate,boolean,boolean,Metabolism,Builds acid from
+builds acid from: D-mannitol,boolean,boolean,Metabolism,Builds acid from
+builds acid from: D-mannose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: D-rhamnose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: D-ribose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: D-salicin,boolean,boolean,Metabolism,Builds acid from
+builds acid from: D-sorbitol,boolean,boolean,Metabolism,Builds acid from
+builds acid from: D-sorbose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: D-tagatose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: D-trehalose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: D-xylose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: L-arabinose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: L-arabitol,boolean,boolean,Metabolism,Builds acid from
+builds acid from: L-fucose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: L-rhamnose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: L-sorbose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: L-xylose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: N-acetylgalactosamine,boolean,boolean,Metabolism,Builds acid from
+builds acid from: N-acetylglucosamine,boolean,boolean,Metabolism,Builds acid from
+builds acid from: acetate,boolean,boolean,Metabolism,Builds acid from
+builds acid from: acetoacetate,boolean,boolean,Metabolism,Builds acid from
+builds acid from: adipate,boolean,boolean,Metabolism,Builds acid from
+builds acid from: alpha-D-glucose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: alpha-cyclodextrin,boolean,boolean,Metabolism,Builds acid from
+builds acid from: alpha-lactose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: altrarate,boolean,boolean,Metabolism,Builds acid from
+builds acid from: amygdalin,boolean,boolean,Metabolism,Builds acid from
+builds acid from: arabinan,boolean,boolean,Metabolism,Builds acid from
+builds acid from: arabinitol,boolean,boolean,Metabolism,Builds acid from
+builds acid from: arabinose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: arabinoxylan,boolean,boolean,Metabolism,Builds acid from
+builds acid from: arbutin,boolean,boolean,Metabolism,Builds acid from
+builds acid from: arginine,boolean,boolean,Metabolism,Builds acid from
+builds acid from: benzoate,boolean,boolean,Metabolism,Builds acid from
+builds acid from: beta-D-xylose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: beta-d-glucose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: beta-gentiobiose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: beta-lactose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: butanol,boolean,boolean,Metabolism,Builds acid from
+builds acid from: butyrate,boolean,boolean,Metabolism,Builds acid from
+builds acid from: carboxymethylcellulose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: casein,boolean,boolean,Metabolism,Builds acid from
+builds acid from: cellobiose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: cellulose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: chitosan,boolean,boolean,Metabolism,Builds acid from
+builds acid from: cholesterol,boolean,boolean,Metabolism,Builds acid from
+builds acid from: citraconate,boolean,boolean,Metabolism,Builds acid from
+builds acid from: citramalate,boolean,boolean,Metabolism,Builds acid from
+builds acid from: citrate,boolean,boolean,Metabolism,Builds acid from
+builds acid from: citric acid,boolean,boolean,Metabolism,Builds acid from
+builds acid from: creatine,boolean,boolean,Metabolism,Builds acid from
+builds acid from: cyclodextrin,boolean,boolean,Metabolism,Builds acid from
+builds acid from: dextran,boolean,boolean,Metabolism,Builds acid from
+builds acid from: dextrin,boolean,boolean,Metabolism,Builds acid from
+builds acid from: erythritol,boolean,boolean,Metabolism,Builds acid from
+builds acid from: esculin,boolean,boolean,Metabolism,Builds acid from
+builds acid from: esculin ferric citrate,boolean,boolean,Metabolism,Builds acid from
+builds acid from: ethanol,boolean,boolean,Metabolism,Builds acid from
+builds acid from: ferric citrate,boolean,boolean,Metabolism,Builds acid from
+builds acid from: fructose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: fucose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: galactitol,boolean,boolean,Metabolism,Builds acid from
+builds acid from: galactose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: galacturonate,boolean,boolean,Metabolism,Builds acid from
+builds acid from: gelatin,boolean,boolean,Metabolism,Builds acid from
+builds acid from: gentiobiose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: gluconate,boolean,boolean,Metabolism,Builds acid from
+builds acid from: glucosamine,boolean,boolean,Metabolism,Builds acid from
+builds acid from: glucose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: glucose 1-phosphate,boolean,boolean,Metabolism,Builds acid from
+builds acid from: glycerol,boolean,boolean,Metabolism,Builds acid from
+builds acid from: glycerol 3-phosphate,boolean,boolean,Metabolism,Builds acid from
+builds acid from: glycogen,boolean,boolean,Metabolism,Builds acid from
+builds acid from: inulin,boolean,boolean,Metabolism,Builds acid from
+builds acid from: lactose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: malonate,boolean,boolean,Metabolism,Builds acid from
+builds acid from: maltose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: maltose hydrate,boolean,boolean,Metabolism,Builds acid from
+builds acid from: mannitol,boolean,boolean,Metabolism,Builds acid from
+builds acid from: mannose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: melezitose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: melibiose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: methyl D-glucoside,boolean,boolean,Metabolism,Builds acid from
+builds acid from: methyl alpha-D-glucopyranoside,boolean,boolean,Metabolism,Builds acid from
+builds acid from: methyl alpha-D-mannoside,boolean,boolean,Metabolism,Builds acid from
+builds acid from: methyl beta-D-glucopyranoside,boolean,boolean,Metabolism,Builds acid from
+builds acid from: methyl beta-D-xylopyranoside,boolean,boolean,Metabolism,Builds acid from
+builds acid from: myo-inositol,boolean,boolean,Metabolism,Builds acid from
+builds acid from: potassium 5-dehydro-D-gluconate,boolean,boolean,Metabolism,Builds acid from
+builds acid from: potassium gluconate,boolean,boolean,Metabolism,Builds acid from
+builds acid from: pullulan,boolean,boolean,Metabolism,Builds acid from
+builds acid from: raffinose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: rhamnose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: ribitol,boolean,boolean,Metabolism,Builds acid from
+builds acid from: ribose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: salicin,boolean,boolean,Metabolism,Builds acid from
+builds acid from: sorbose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: starch,boolean,boolean,Metabolism,Builds acid from
+builds acid from: sucrose,boolean,boolean,Metabolism,Builds acid from
+builds acid from: trehalose,boolean,boolean,Metabolism,Builds acid from
+builds base from: (S)-lactate,boolean,boolean,Metabolism,Builds base from
+builds base from: 2-dehydro-D-gluconate,boolean,boolean,Metabolism,Builds base from
+builds base from: 5-dehydro-D-gluconate,boolean,boolean,Metabolism,Builds base from
+builds base from: D-glucose,boolean,boolean,Metabolism,Builds base from
+builds base from: acetamide,boolean,boolean,Metabolism,Builds base from
+builds base from: acetate,boolean,boolean,Metabolism,Builds base from
+builds base from: adipate,boolean,boolean,Metabolism,Builds base from
+builds base from: allantoin,boolean,boolean,Metabolism,Builds base from
+builds base from: betaine,boolean,boolean,Metabolism,Builds base from
+builds base from: citrate,boolean,boolean,Metabolism,Builds base from
+builds gas from: (+)-D-glucose,boolean,boolean,Metabolism,Builds gas from
+builds gas from: (-)-D-fructose,boolean,boolean,Metabolism,Builds gas from
+builds gas from: D-fructose,boolean,boolean,Metabolism,Builds gas from
+builds gas from: D-galactose,boolean,boolean,Metabolism,Builds gas from
+builds gas from: D-glucose,boolean,boolean,Metabolism,Builds gas from
+builds gas from: D-mannose,boolean,boolean,Metabolism,Builds gas from
+builds gas from: D-ribose,boolean,boolean,Metabolism,Builds gas from
+builds gas from: amygdalin,boolean,boolean,Metabolism,Builds gas from
+builds gas from: arabinose,boolean,boolean,Metabolism,Builds gas from
+builds gas from: arbutin,boolean,boolean,Metabolism,Builds gas from
+builds gas from: cellobiose,boolean,boolean,Metabolism,Builds gas from
+builds gas from: fructose,boolean,boolean,Metabolism,Builds gas from
+builds gas from: galactose,boolean,boolean,Metabolism,Builds gas from
+builds gas from: glucose,boolean,boolean,Metabolism,Builds gas from
+builds gas from: nitrate,boolean,boolean,Metabolism,Builds gas from
+builds gas from: nitrite,boolean,boolean,Metabolism,Builds gas from
+builds gas from: sodium thiosulfate,boolean,boolean,Metabolism,Builds gas from
+capnophilic,boolean,boolean,Environmental preferences,Atmosphere
+carbon source: (+)-D-galactose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: (+)-L-lyxitol,boolean,boolean,Metabolism,Carbon utilization
+carbon source: (-)-D-fructose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: (-)-D-rhamnose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: (-)-quinic acid,boolean,boolean,Metabolism,Carbon utilization
+carbon source: (2)-D-lactose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: (R)-amygdalin,boolean,boolean,Metabolism,Carbon utilization
+carbon source: (R)-lactate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: (R)-malic acid,boolean,boolean,Metabolism,Carbon utilization
+carbon source: (R)-mandelate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: (S)-lactate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: (S)-malic acid,boolean,boolean,Metabolism,Carbon utilization
+carbon source: (S)-mandelic acid,boolean,boolean,Metabolism,Carbon utilization
+carbon source: 1 % sodium lactate,boolean,boolean,Metabolism,Carbon utilization
+"carbon source: 1,2-propandiol",boolean,boolean,Metabolism,Carbon utilization
+"carbon source: 1,4-propandiol",boolean,boolean,Metabolism,Carbon utilization
+carbon source: 1-methylphenanthrene,boolean,boolean,Metabolism,Carbon utilization
+"carbon source: 2,2-dimethylsuccinic acid",boolean,boolean,Metabolism,Carbon utilization
+"carbon source: 2,3-butanediol",boolean,boolean,Metabolism,Carbon utilization
+"carbon source: 2,4-butanediol",boolean,boolean,Metabolism,Carbon utilization
+carbon source: 2-aminobenzoate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: 2-aminobutyrate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: 2-aminopentanoic acid,boolean,boolean,Metabolism,Carbon utilization
+carbon source: 2-butanol,boolean,boolean,Metabolism,Carbon utilization
+carbon source: 2-dehydro-D-gluconate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: 2-deoxy-d-ribose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: 2-deoxyadenosine,boolean,boolean,Metabolism,Carbon utilization
+carbon source: 2-hydroxybutyrate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: 2-oxobutanoate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: 2-oxogluconate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: 2-oxoglutarate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: 2-oxopentanoate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: 2-propanol,boolean,boolean,Metabolism,Carbon utilization
+carbon source: 3-O-methyl alpha-D-glucopyranoside,boolean,boolean,Metabolism,Carbon utilization
+carbon source: 3-O-methyl-D-glucose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: 3-O-methylgallate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: 3-aminobenzoate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: 3-aminobutyrate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: 3-coumarate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: 3-hydroxybenzoate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: 3-hydroxybutyrate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: 3-methylglucose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: 3-nitropropanoate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: 3-phenylpropionate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: 4-aminobutyrate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: 4-coumarate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: 4-hydroxy-L-proline,boolean,boolean,Metabolism,Carbon utilization
+carbon source: 4-hydroxybenzoate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: 4-hydroxybutyrate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: 4-hydroxyphenylacetic acid,boolean,boolean,Metabolism,Carbon utilization
+carbon source: 4-oxopentanoate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: 5-aminovaleric acid,boolean,boolean,Metabolism,Carbon utilization
+carbon source: 5-dehydro-D-gluconate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: 5-oxoproline,boolean,boolean,Metabolism,Carbon utilization
+carbon source: 6-deoxy-d-galactose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: D-alanine,boolean,boolean,Metabolism,Carbon utilization
+carbon source: D-arabinose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: D-arabitol,boolean,boolean,Metabolism,Carbon utilization
+carbon source: D-aspartate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: D-fructose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: D-fructose 6-phosphate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: D-fucose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: D-galactonic acid lactone,boolean,boolean,Metabolism,Carbon utilization
+carbon source: D-galactose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: D-galacturonic acid,boolean,boolean,Metabolism,Carbon utilization
+carbon source: D-glucarate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: D-gluconate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: D-glucosamine,boolean,boolean,Metabolism,Carbon utilization
+carbon source: D-glucose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: D-glucose 6-phosphate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: D-glucuronate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: D-histidine,boolean,boolean,Metabolism,Carbon utilization
+carbon source: D-lactate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: D-lactic acid methyl ester,boolean,boolean,Metabolism,Carbon utilization
+carbon source: D-lyxose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: D-malate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: D-mannitol,boolean,boolean,Metabolism,Carbon utilization
+carbon source: D-mannose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: D-methionine,boolean,boolean,Metabolism,Carbon utilization
+carbon source: D-rhamnose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: D-ribose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: D-salicin,boolean,boolean,Metabolism,Carbon utilization
+carbon source: D-serine,boolean,boolean,Metabolism,Carbon utilization
+carbon source: D-sorbitol,boolean,boolean,Metabolism,Carbon utilization
+carbon source: D-sorbose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: D-trehalose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: D-tryptophan,boolean,boolean,Metabolism,Carbon utilization
+carbon source: D-xylose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: DL-carnitine,boolean,boolean,Metabolism,Carbon utilization
+carbon source: L-alaninamide,boolean,boolean,Metabolism,Carbon utilization
+carbon source: L-alanine,boolean,boolean,Metabolism,Carbon utilization
+carbon source: L-arabinose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: L-arabitol,boolean,boolean,Metabolism,Carbon utilization
+carbon source: L-arginine,boolean,boolean,Metabolism,Carbon utilization
+carbon source: L-aspartate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: L-cysteine,boolean,boolean,Metabolism,Carbon utilization
+carbon source: L-fucose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: L-glutamate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: L-glutamine,boolean,boolean,Metabolism,Carbon utilization
+carbon source: L-histidine,boolean,boolean,Metabolism,Carbon utilization
+carbon source: L-inositol,boolean,boolean,Metabolism,Carbon utilization
+carbon source: L-lyxose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: L-proline,boolean,boolean,Metabolism,Carbon utilization
+carbon source: L-rhamnose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: L-serine,boolean,boolean,Metabolism,Carbon utilization
+carbon source: N-acetylglucosamine,boolean,boolean,Metabolism,Carbon utilization
+carbon source: acetamide,boolean,boolean,Metabolism,Carbon utilization
+carbon source: acetate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: acetic acid,boolean,boolean,Metabolism,Carbon utilization
+carbon source: acetoacetate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: acetone,boolean,boolean,Metabolism,Carbon utilization
+carbon source: acetylsalicylate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: aconitate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: adenine,boolean,boolean,Metabolism,Carbon utilization
+carbon source: adenosine,boolean,boolean,Metabolism,Carbon utilization
+carbon source: adenosine 5'-monophosphate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: adipate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: agar,boolean,boolean,Metabolism,Carbon utilization
+carbon source: alanine,boolean,boolean,Metabolism,Carbon utilization
+carbon source: alginate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: alpha-D-glucose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: alpha-D-glucose 6-phosphate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: alpha-L-rhamnose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: alpha-cyclodextrin,boolean,boolean,Metabolism,Carbon utilization
+carbon source: alpha-hydroxybutyrate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: alpha-hydroxyglutarate-gamma-lactone,boolean,boolean,Metabolism,Carbon utilization
+carbon source: alpha-lactose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: amino acid,boolean,boolean,Metabolism,Carbon utilization
+carbon source: ammonium,boolean,boolean,Metabolism,Carbon utilization
+carbon source: ammonium chloride,boolean,boolean,Metabolism,Carbon utilization
+carbon source: ammonium nitrate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: ammonium sulfate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: amp,boolean,boolean,Metabolism,Carbon utilization
+carbon source: amygdalin,boolean,boolean,Metabolism,Carbon utilization
+carbon source: amylopectin,boolean,boolean,Metabolism,Carbon utilization
+carbon source: amylose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: anthracene,boolean,boolean,Metabolism,Carbon utilization
+carbon source: antipyrine,boolean,boolean,Metabolism,Carbon utilization
+carbon source: arabinitol,boolean,boolean,Metabolism,Carbon utilization
+carbon source: arabinose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: arbutin,boolean,boolean,Metabolism,Carbon utilization
+carbon source: arginine,boolean,boolean,Metabolism,Carbon utilization
+carbon source: ascorbate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: asparagine,boolean,boolean,Metabolism,Carbon utilization
+carbon source: aspartate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: azelaate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: aztreonam,boolean,boolean,Metabolism,Carbon utilization
+carbon source: benzene,boolean,boolean,Metabolism,Carbon utilization
+carbon source: benzoate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: benzoin,boolean,boolean,Metabolism,Carbon utilization
+carbon source: beta lactose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: beta-D-fructofuranose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: beta-D-glucuronic acid,boolean,boolean,Metabolism,Carbon utilization
+carbon source: beta-alanine,boolean,boolean,Metabolism,Carbon utilization
+carbon source: beta-cyclodextrin,boolean,boolean,Metabolism,Carbon utilization
+carbon source: beta-d-glucose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: beta-gentiobiose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: beta-hydroxybutyrate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: beta-lactose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: beta-phenylethylamine,boolean,boolean,Metabolism,Carbon utilization
+carbon source: betaine,boolean,boolean,Metabolism,Carbon utilization
+carbon source: bromosuccinate,boolean,boolean,Metabolism,Carbon utilization
+"carbon source: butane-1,4-diol",boolean,boolean,Metabolism,Carbon utilization
+carbon source: butanol,boolean,boolean,Metabolism,Carbon utilization
+carbon source: butyrate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: carbon dioxide,boolean,boolean,Metabolism,Carbon utilization
+carbon source: carboxymethylcellulose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: casamino acids,boolean,boolean,Metabolism,Carbon utilization
+carbon source: casein,boolean,boolean,Metabolism,Carbon utilization
+carbon source: casein hydrolysate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: catechol,boolean,boolean,Metabolism,Carbon utilization
+carbon source: cellobiose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: cellulose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: chitin,boolean,boolean,Metabolism,Carbon utilization
+carbon source: chitosan,boolean,boolean,Metabolism,Carbon utilization
+carbon source: chloridazon,boolean,boolean,Metabolism,Carbon utilization
+carbon source: cholesterol,boolean,boolean,Metabolism,Carbon utilization
+carbon source: cis-aconitate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: citraconate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: citrate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: citric acid,boolean,boolean,Metabolism,Carbon utilization
+carbon source: citrulline,boolean,boolean,Metabolism,Carbon utilization
+carbon source: coumarate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: creatine,boolean,boolean,Metabolism,Carbon utilization
+carbon source: creatinine,boolean,boolean,Metabolism,Carbon utilization
+carbon source: crotonate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: cyclodextrin,boolean,boolean,Metabolism,Carbon utilization
+carbon source: cysteine,boolean,boolean,Metabolism,Carbon utilization
+carbon source: cystine,boolean,boolean,Metabolism,Carbon utilization
+carbon source: cytosine,boolean,boolean,Metabolism,Carbon utilization
+carbon source: decanoate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: dextran,boolean,boolean,Metabolism,Carbon utilization
+carbon source: dextrin,boolean,boolean,Metabolism,Carbon utilization
+carbon source: disodium fumarate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: disodium malate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: dl-alanine,boolean,boolean,Metabolism,Carbon utilization
+carbon source: erythritol,boolean,boolean,Metabolism,Carbon utilization
+carbon source: esculin,boolean,boolean,Metabolism,Carbon utilization
+carbon source: esculin ferric citrate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: ethanol,boolean,boolean,Metabolism,Carbon utilization
+carbon source: ethanolamine,boolean,boolean,Metabolism,Carbon utilization
+carbon source: ethylene glycol,boolean,boolean,Metabolism,Carbon utilization
+carbon source: fluorene,boolean,boolean,Metabolism,Carbon utilization
+carbon source: formate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: fructose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: fucoidan,boolean,boolean,Metabolism,Carbon utilization
+carbon source: fucose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: fumarate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: fusidate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: galactitol,boolean,boolean,Metabolism,Carbon utilization
+carbon source: galactonate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: galactose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: galacturonate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: gamma-aminobutyric acid,boolean,boolean,Metabolism,Carbon utilization
+carbon source: gamma-cyclodextrin,boolean,boolean,Metabolism,Carbon utilization
+carbon source: gelatin,boolean,boolean,Metabolism,Carbon utilization
+carbon source: gellan gum,boolean,boolean,Metabolism,Carbon utilization
+carbon source: gentiobiose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: glucomannan,boolean,boolean,Metabolism,Carbon utilization
+carbon source: gluconate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: glucosamine,boolean,boolean,Metabolism,Carbon utilization
+carbon source: glucose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: glucuronamide,boolean,boolean,Metabolism,Carbon utilization
+carbon source: glutamate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: glycerol,boolean,boolean,Metabolism,Carbon utilization
+carbon source: glycerol 1-phosphate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: glycerol 3-phosphate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: glycine,boolean,boolean,Metabolism,Carbon utilization
+carbon source: glycine-proline,boolean,boolean,Metabolism,Carbon utilization
+carbon source: glycogen,boolean,boolean,Metabolism,Carbon utilization
+carbon source: hexanoate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: histidine,boolean,boolean,Metabolism,Carbon utilization
+carbon source: inosine,boolean,boolean,Metabolism,Carbon utilization
+carbon source: inulin,boolean,boolean,Metabolism,Carbon utilization
+carbon source: itaconate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: lactate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: lactose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: laminarin,boolean,boolean,Metabolism,Carbon utilization
+carbon source: leucine,boolean,boolean,Metabolism,Carbon utilization
+carbon source: malate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: malonate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: maltose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: maltose hydrate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: mannitol,boolean,boolean,Metabolism,Carbon utilization
+carbon source: mannose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: melanin,boolean,boolean,Metabolism,Carbon utilization
+carbon source: melezitose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: melibiose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: methane,boolean,boolean,Metabolism,Carbon utilization
+carbon source: methanol,boolean,boolean,Metabolism,Carbon utilization
+carbon source: methyl,boolean,boolean,Metabolism,Carbon utilization
+carbon source: methyl D-glucoside,boolean,boolean,Metabolism,Carbon utilization
+carbon source: methyl alpha-D-glucopyranoside,boolean,boolean,Metabolism,Carbon utilization
+carbon source: methyl alpha-D-mannoside,boolean,boolean,Metabolism,Carbon utilization
+carbon source: methyl pyruvate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: methylamine,boolean,boolean,Metabolism,Carbon utilization
+carbon source: myo-inositol,boolean,boolean,Metabolism,Carbon utilization
+carbon source: ornithine,boolean,boolean,Metabolism,Carbon utilization
+carbon source: pectin,boolean,boolean,Metabolism,Carbon utilization
+carbon source: peptone,boolean,boolean,Metabolism,Carbon utilization
+carbon source: phenanthrene,boolean,boolean,Metabolism,Carbon utilization
+carbon source: phenylacetate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: phenylalanine,boolean,boolean,Metabolism,Carbon utilization
+carbon source: phenylethylamine,boolean,boolean,Metabolism,Carbon utilization
+carbon source: proline,boolean,boolean,Metabolism,Carbon utilization
+carbon source: propanol,boolean,boolean,Metabolism,Carbon utilization
+carbon source: propionate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: pullulan,boolean,boolean,Metabolism,Carbon utilization
+carbon source: putrescine,boolean,boolean,Metabolism,Carbon utilization
+carbon source: pyrene,boolean,boolean,Metabolism,Carbon utilization
+carbon source: pyruvate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: quinate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: raffinose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: rhamnose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: ribitol,boolean,boolean,Metabolism,Carbon utilization
+carbon source: ribose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: salicin,boolean,boolean,Metabolism,Carbon utilization
+carbon source: sebacic acid,boolean,boolean,Metabolism,Carbon utilization
+carbon source: serine,boolean,boolean,Metabolism,Carbon utilization
+carbon source: sodium acetate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: sodium citrate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: sorbitol,boolean,boolean,Metabolism,Carbon utilization
+carbon source: starch,boolean,boolean,Metabolism,Carbon utilization
+carbon source: suberic acid,boolean,boolean,Metabolism,Carbon utilization
+carbon source: succinate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: sucrose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: tetraphene,boolean,boolean,Metabolism,Carbon utilization
+carbon source: threonine,boolean,boolean,Metabolism,Carbon utilization
+carbon source: thymidine,boolean,boolean,Metabolism,Carbon utilization
+carbon source: trehalose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: tryptone,boolean,boolean,Metabolism,Carbon utilization
+carbon source: turanose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: tween 20,boolean,boolean,Metabolism,Carbon utilization
+carbon source: tween 40,boolean,boolean,Metabolism,Carbon utilization
+carbon source: tween 60,boolean,boolean,Metabolism,Carbon utilization
+carbon source: tween 80,boolean,boolean,Metabolism,Carbon utilization
+carbon source: urea,boolean,boolean,Metabolism,Carbon utilization
+carbon source: uridine,boolean,boolean,Metabolism,Carbon utilization
+carbon source: urocanic acid,boolean,boolean,Metabolism,Carbon utilization
+carbon source: valerate,boolean,boolean,Metabolism,Carbon utilization
+carbon source: xylan,boolean,boolean,Metabolism,Carbon utilization
+carbon source: xylitol,boolean,boolean,Metabolism,Carbon utilization
+carbon source: xylose,boolean,boolean,Metabolism,Carbon utilization
+carbon source: yeast extract,boolean,boolean,Metabolism,Carbon utilization
+cell color,categorical,factor,Morphology,Cell morphology
+cell color: yellow pigment,boolean,boolean,Morphology,Cell morphology
+cell length,numeric (continuous),µm,Morphology,Cell size phenotype
+cell length maximum,numeric (continuous),µm,Morphology,Cell size phenotype
+cell length minimum,numeric (continuous),µm,Morphology,Cell size phenotype
+cell shape,categorical,factor,Morphology,Cell morphology
+cell width,numeric (continuous),µm,Morphology,Cell size phenotype
+cell width maximum,numeric (continuous),µm,Morphology,Cell size phenotype
+cell width minimum,numeric (continuous),µm,Morphology,Cell size phenotype
+coding density,numeric (continuous),%,Genome,Composition
+degradation: (-)-D-fructose,boolean,boolean,Metabolism,Catabolic process
+degradation: (-)-D-rhamnose,boolean,boolean,Metabolism,Catabolic process
+"degradation: 1,2-dichloroethane",boolean,boolean,Metabolism,Catabolic process
+"degradation: 1,3-beta-d-glucan",boolean,boolean,Metabolism,Catabolic process
+degradation: 1-chlorobutane,boolean,boolean,Metabolism,Catabolic process
+degradation: 1-chloropropane,boolean,boolean,Metabolism,Catabolic process
+degradation: 4-nitrophenyl alpha-D-glucopyranoside,boolean,boolean,Metabolism,Catabolic process
+degradation: 4-nitrophenyl beta-D-galactopyranoside,boolean,boolean,Metabolism,Catabolic process
+degradation: 4-nitrophenyl beta-D-glucopyranoside,boolean,boolean,Metabolism,Catabolic process
+degradation: D-arabinose,boolean,boolean,Metabolism,Catabolic process
+degradation: D-fructose,boolean,boolean,Metabolism,Catabolic process
+degradation: D-glucose,boolean,boolean,Metabolism,Catabolic process
+degradation: D-mannose,boolean,boolean,Metabolism,Catabolic process
+degradation: D-xylose,boolean,boolean,Metabolism,Catabolic process
+degradation: L-glutamate,boolean,boolean,Metabolism,Catabolic process
+degradation: L-tyrosine,boolean,boolean,Metabolism,Catabolic process
+degradation: acetamide,boolean,boolean,Metabolism,Catabolic process
+degradation: acetate,boolean,boolean,Metabolism,Catabolic process
+degradation: adenine,boolean,boolean,Metabolism,Catabolic process
+degradation: agar,boolean,boolean,Metabolism,Catabolic process
+degradation: agarose,boolean,boolean,Metabolism,Catabolic process
+degradation: alanine,boolean,boolean,Metabolism,Catabolic process
+degradation: alginate,boolean,boolean,Metabolism,Catabolic process
+degradation: allantoin,boolean,boolean,Metabolism,Catabolic process
+degradation: amylose,boolean,boolean,Metabolism,Catabolic process
+degradation: arabinogalactan,boolean,boolean,Metabolism,Catabolic process
+degradation: arbutin,boolean,boolean,Metabolism,Catabolic process
+degradation: arginine,boolean,boolean,Metabolism,Catabolic process
+degradation: aromatic compound,boolean,boolean,Metabolism,Catabolic process
+degradation: aromatic hydrocarbon,boolean,boolean,Metabolism,Catabolic process
+degradation: asparagine,boolean,boolean,Metabolism,Catabolic process
+degradation: aspartate,boolean,boolean,Metabolism,Catabolic process
+degradation: benzene,boolean,boolean,Metabolism,Catabolic process
+degradation: benzoate,boolean,boolean,Metabolism,Catabolic process
+degradation: beta-lactose,boolean,boolean,Metabolism,Catabolic process
+degradation: carboxymethylcellulose,boolean,boolean,Metabolism,Catabolic process
+degradation: carminate,boolean,boolean,Metabolism,Catabolic process
+degradation: carrageenan,boolean,boolean,Metabolism,Catabolic process
+degradation: casein,boolean,boolean,Metabolism,Catabolic process
+degradation: cellobiose,boolean,boolean,Metabolism,Catabolic process
+degradation: cellulose,boolean,boolean,Metabolism,Catabolic process
+degradation: chitin,boolean,boolean,Metabolism,Catabolic process
+degradation: chitosan,boolean,boolean,Metabolism,Catabolic process
+degradation: citrate,boolean,boolean,Metabolism,Catabolic process
+degradation: collagen,boolean,boolean,Metabolism,Catabolic process
+degradation: crystalline cellulose,boolean,boolean,Metabolism,Catabolic process
+degradation: cysteine,boolean,boolean,Metabolism,Catabolic process
+degradation: dna,boolean,boolean,Metabolism,Catabolic process
+degradation: egg yolk,boolean,boolean,Metabolism,Catabolic process
+degradation: elastin,boolean,boolean,Metabolism,Catabolic process
+degradation: esculin,boolean,boolean,Metabolism,Catabolic process
+degradation: fibrin,boolean,boolean,Metabolism,Catabolic process
+degradation: gelatin,boolean,boolean,Metabolism,Catabolic process
+degradation: glucomannan,boolean,boolean,Metabolism,Catabolic process
+degradation: glucose,boolean,boolean,Metabolism,Catabolic process
+degradation: glycine,boolean,boolean,Metabolism,Catabolic process
+degradation: glycogen,boolean,boolean,Metabolism,Catabolic process
+degradation: histidine,boolean,boolean,Metabolism,Catabolic process
+degradation: hydrocarbon,boolean,boolean,Metabolism,Catabolic process
+degradation: hydroxyethylcellulose,boolean,boolean,Metabolism,Catabolic process
+degradation: hypoxanthine,boolean,boolean,Metabolism,Catabolic process
+degradation: inulin,boolean,boolean,Metabolism,Catabolic process
+degradation: isoleucine,boolean,boolean,Metabolism,Catabolic process
+degradation: isoorientin,boolean,boolean,Metabolism,Catabolic process
+degradation: isovitexin,boolean,boolean,Metabolism,Catabolic process
+degradation: lactose,boolean,boolean,Metabolism,Catabolic process
+degradation: laminarin,boolean,boolean,Metabolism,Catabolic process
+degradation: lignin,boolean,boolean,Metabolism,Catabolic process
+degradation: lysine,boolean,boolean,Metabolism,Catabolic process
+degradation: maltose,boolean,boolean,Metabolism,Catabolic process
+degradation: milk,boolean,boolean,Metabolism,Catabolic process
+degradation: ornithine,boolean,boolean,Metabolism,Catabolic process
+degradation: phenol,boolean,boolean,Metabolism,Catabolic process
+degradation: phenylalanine,boolean,boolean,Metabolism,Catabolic process
+degradation: plastic,boolean,boolean,Metabolism,Catabolic process
+degradation: salicin,boolean,boolean,Metabolism,Catabolic process
+degradation: skimmed milk,boolean,boolean,Metabolism,Catabolic process
+degradation: starch,boolean,boolean,Metabolism,Catabolic process
+degradation: sucrose,boolean,boolean,Metabolism,Catabolic process
+degradation: tween 20,boolean,boolean,Metabolism,Catabolic process
+degradation: tween 40,boolean,boolean,Metabolism,Catabolic process
+degradation: tween 60,boolean,boolean,Metabolism,Catabolic process
+degradation: tyrosine,boolean,boolean,Metabolism,Catabolic process
+degradation: xylan,boolean,boolean,Metabolism,Catabolic process
+denitrification pathway,boolean,boolean,Metabolism,Denitrification
+denitrification: nitrate,boolean,boolean,Metabolism,Denitrification
+denitrification: nitrite,boolean,boolean,Metabolism,Denitrification
+denitrification: nitrous oxide,boolean,boolean,Metabolism,Denitrification
+"electron acceptor: 1,2-butandiol",boolean,boolean,Metabolism,Electron acceptor
+electron acceptor: acetate,boolean,boolean,Metabolism,Electron acceptor
+electron acceptor: alanine,boolean,boolean,Metabolism,Electron acceptor
+electron acceptor: amorphous fe(iii) oxyhydroxid,boolean,boolean,Metabolism,Electron acceptor
+electron acceptor: amorphous iron (iii) oxide,boolean,boolean,Metabolism,Electron acceptor
+"electron acceptor: anthraquinone-2,6-disulfonic acid",boolean,boolean,Metabolism,Electron acceptor
+electron acceptor: antimonate,boolean,boolean,Metabolism,Electron acceptor
+electron acceptor: arabinose,boolean,boolean,Metabolism,Electron acceptor
+electron acceptor: arginine,boolean,boolean,Metabolism,Electron acceptor
+electron acceptor: arsenate,boolean,boolean,Metabolism,Electron acceptor
+electron acceptor: asparagine,boolean,boolean,Metabolism,Electron acceptor
+electron acceptor: aspartate,boolean,boolean,Metabolism,Electron acceptor
+electron acceptor: benzoate,boolean,boolean,Metabolism,Electron acceptor
+electron acceptor: betaine,boolean,boolean,Metabolism,Electron acceptor
+electron acceptor: butyrate,boolean,boolean,Metabolism,Electron acceptor
+electron acceptor: cellobiose,boolean,boolean,Metabolism,Electron acceptor
+electron acceptor: choline,boolean,boolean,Metabolism,Electron acceptor
+electron acceptor: chromate,boolean,boolean,Metabolism,Electron acceptor
+electron acceptor: cysteine,boolean,boolean,Metabolism,Electron acceptor
+electron acceptor: dihydrogen,boolean,boolean,Metabolism,Electron acceptor
+electron acceptor: dimethyl sulfide,boolean,boolean,Metabolism,Electron acceptor
+electron acceptor: dimethyl sulfoxide,boolean,boolean,Metabolism,Electron acceptor
+electron acceptor: dinitrogen oxide,boolean,boolean,Metabolism,Electron acceptor
+electron acceptor: dioxygen,boolean,boolean,Metabolism,Electron acceptor
+electron acceptor: dithionite,boolean,boolean,Metabolism,Electron acceptor
+electron acceptor: elemental sulfur,boolean,boolean,Metabolism,Electron acceptor
+electron acceptor: ethylenediaminetetraacetatoferrate,boolean,boolean,Metabolism,Electron acceptor
+electron acceptor: fe(iii) citrate,boolean,boolean,Metabolism,Electron acceptor
+electron acceptor: ferric citrate,boolean,boolean,Metabolism,Electron acceptor
+electron acceptor: ferric iron,boolean,boolean,Metabolism,Electron acceptor
+electron acceptor: ferric oxide,boolean,boolean,Metabolism,Electron acceptor
+electron acceptor: ferrihydrite,boolean,boolean,Metabolism,Electron acceptor
+electron acceptor: fumarate,boolean,boolean,Metabolism,Electron acceptor
+electron acceptor: glutamate,boolean,boolean,Metabolism,Electron acceptor
+electron acceptor: iron,boolean,boolean,Metabolism,Electron acceptor
+electron acceptor: manganese,boolean,boolean,Metabolism,Electron acceptor
+electron acceptor: manganese dioxide,boolean,boolean,Metabolism,Electron acceptor
+electron acceptor: methanol,boolean,boolean,Metabolism,Electron acceptor
+electron acceptor: methylamine,boolean,boolean,Metabolism,Electron acceptor
+electron acceptor: nitrate,boolean,boolean,Metabolism,Electron acceptor
+electron acceptor: nitrite,boolean,boolean,Metabolism,Electron acceptor
+electron acceptor: sulfate,boolean,boolean,Metabolism,Electron acceptor
+electron acceptor: sulfite,boolean,boolean,Metabolism,Electron acceptor
+electron acceptor: sulfur compounds,boolean,boolean,Metabolism,Electron acceptor
+electron acceptor: tetrathionate,boolean,boolean,Metabolism,Electron acceptor
+electron acceptor: thiosulfate,boolean,boolean,Metabolism,Electron acceptor
+"electron donor: 1,2-propandiol",boolean,boolean,Metabolism,Electron donor
+electron donor: 2-oxoglutarate,boolean,boolean,Metabolism,Electron donor
+electron donor: 2-propanol,boolean,boolean,Metabolism,Electron donor
+electron donor: D-arabinose,boolean,boolean,Metabolism,Electron donor
+electron donor: D-fructose,boolean,boolean,Metabolism,Electron donor
+electron donor: D-glucose,boolean,boolean,Metabolism,Electron donor
+electron donor: D-mannose,boolean,boolean,Metabolism,Electron donor
+electron donor: D-ribose,boolean,boolean,Metabolism,Electron donor
+electron donor: N-acetyl-D-glucosamine,boolean,boolean,Metabolism,Electron donor
+electron donor: acetate,boolean,boolean,Metabolism,Electron donor
+electron donor: acetoacetate,boolean,boolean,Metabolism,Electron donor
+electron donor: alanine,boolean,boolean,Metabolism,Electron donor
+electron donor: alpha-D-glucose,boolean,boolean,Metabolism,Electron donor
+electron donor: amino acid,boolean,boolean,Metabolism,Electron donor
+electron donor: ammonium,boolean,boolean,Metabolism,Electron donor
+electron donor: arabinose,boolean,boolean,Metabolism,Electron donor
+electron donor: arginine,boolean,boolean,Metabolism,Electron donor
+electron donor: ascorbate,boolean,boolean,Metabolism,Electron donor
+electron donor: aspartate,boolean,boolean,Metabolism,Electron donor
+electron donor: benzene,boolean,boolean,Metabolism,Electron donor
+electron donor: benzoate,boolean,boolean,Metabolism,Electron donor
+electron donor: betaine,boolean,boolean,Metabolism,Electron donor
+electron donor: butanol,boolean,boolean,Metabolism,Electron donor
+electron donor: butyrate,boolean,boolean,Metabolism,Electron donor
+electron donor: carbon monoxide,boolean,boolean,Metabolism,Electron donor
+electron donor: casamino acids,boolean,boolean,Metabolism,Electron donor
+electron donor: cellobiose,boolean,boolean,Metabolism,Electron donor
+electron donor: choline,boolean,boolean,Metabolism,Electron donor
+electron donor: citrate,boolean,boolean,Metabolism,Electron donor
+electron donor: crotonate,boolean,boolean,Metabolism,Electron donor
+electron donor: cysteine,boolean,boolean,Metabolism,Electron donor
+electron donor: decanoate,boolean,boolean,Metabolism,Electron donor
+electron donor: dihydrogen,boolean,boolean,Metabolism,Electron donor
+electron donor: dithionite,boolean,boolean,Metabolism,Electron donor
+electron donor: elemental sulfur,boolean,boolean,Metabolism,Electron donor
+electron donor: ethanol,boolean,boolean,Metabolism,Electron donor
+electron donor: ferric iron,boolean,boolean,Metabolism,Electron donor
+electron donor: ferrous ion,boolean,boolean,Metabolism,Electron donor
+electron donor: formate,boolean,boolean,Metabolism,Electron donor
+electron donor: fructose,boolean,boolean,Metabolism,Electron donor
+electron donor: fumarate,boolean,boolean,Metabolism,Electron donor
+electron donor: glucose,boolean,boolean,Metabolism,Electron donor
+electron donor: glycerol,boolean,boolean,Metabolism,Electron donor
+electron donor: hydrogen sulfide,boolean,boolean,Metabolism,Electron donor
+electron donor: iron,boolean,boolean,Metabolism,Electron donor
+electron donor: isoleucine,boolean,boolean,Metabolism,Electron donor
+electron donor: lactate,boolean,boolean,Metabolism,Electron donor
+electron donor: malate,boolean,boolean,Metabolism,Electron donor
+electron donor: maltose,boolean,boolean,Metabolism,Electron donor
+electron donor: manganese,boolean,boolean,Metabolism,Electron donor
+electron donor: propanol,boolean,boolean,Metabolism,Electron donor
+electron donor: propionate,boolean,boolean,Metabolism,Electron donor
+electron donor: pyrite,boolean,boolean,Metabolism,Electron donor
+electron donor: pyruvate,boolean,boolean,Metabolism,Electron donor
+electron donor: serine,boolean,boolean,Metabolism,Electron donor
+electron donor: succinate,boolean,boolean,Metabolism,Electron donor
+electron donor: sulfide,boolean,boolean,Metabolism,Electron donor
+electron donor: sulfite,boolean,boolean,Metabolism,Electron donor
+electron donor: tetrathionate,boolean,boolean,Metabolism,Electron donor
+electron donor: thiocyanate,boolean,boolean,Metabolism,Electron donor
+electron donor: thiosulfate,boolean,boolean,Metabolism,Electron donor
+electron donor: trithionate,boolean,boolean,Metabolism,Electron donor
+electron donor: yeast extract,boolean,boolean,Metabolism,Electron donor
+energy source: (R)-malic acid,boolean,boolean,Metabolism,Energy source
+energy source: (S)-lactate,boolean,boolean,Metabolism,Energy source
+energy source: (S)-malic acid,boolean,boolean,Metabolism,Energy source
+"energy source: 2,3-butanediol",boolean,boolean,Metabolism,Energy source
+energy source: 2-dehydro-D-gluconate,boolean,boolean,Metabolism,Energy source
+energy source: 2-deoxyadenosine,boolean,boolean,Metabolism,Energy source
+energy source: 2-hydroxybutyrate,boolean,boolean,Metabolism,Energy source
+energy source: 2-oxobutanoate,boolean,boolean,Metabolism,Energy source
+energy source: 2-oxoglutarate,boolean,boolean,Metabolism,Energy source
+energy source: 2-oxopentanoate,boolean,boolean,Metabolism,Energy source
+energy source: 2-propanol,boolean,boolean,Metabolism,Energy source
+energy source: 3-O-methyl-D-glucose,boolean,boolean,Metabolism,Energy source
+energy source: 3-hydroxybenzoate,boolean,boolean,Metabolism,Energy source
+energy source: 3-hydroxybutyrate,boolean,boolean,Metabolism,Energy source
+energy source: 3-methylglucose,boolean,boolean,Metabolism,Energy source
+energy source: 3-nitropropanoate,boolean,boolean,Metabolism,Energy source
+energy source: 4-aminobutyrate,boolean,boolean,Metabolism,Energy source
+energy source: 4-hydroxy-L-proline,boolean,boolean,Metabolism,Energy source
+energy source: 4-hydroxybenzoate,boolean,boolean,Metabolism,Energy source
+energy source: 4-hydroxybutyrate,boolean,boolean,Metabolism,Energy source
+energy source: 4-hydroxyphenylacetic acid,boolean,boolean,Metabolism,Energy source
+energy source: 5-dehydro-D-gluconate,boolean,boolean,Metabolism,Energy source
+energy source: D-alanine,boolean,boolean,Metabolism,Energy source
+energy source: D-arabinose,boolean,boolean,Metabolism,Energy source
+energy source: D-arabitol,boolean,boolean,Metabolism,Energy source
+energy source: D-aspartate,boolean,boolean,Metabolism,Energy source
+energy source: D-fructose,boolean,boolean,Metabolism,Energy source
+energy source: D-fructose 6-phosphate,boolean,boolean,Metabolism,Energy source
+energy source: D-fucose,boolean,boolean,Metabolism,Energy source
+energy source: D-galactose,boolean,boolean,Metabolism,Energy source
+energy source: D-gluconate,boolean,boolean,Metabolism,Energy source
+energy source: D-glucose,boolean,boolean,Metabolism,Energy source
+energy source: D-mannitol,boolean,boolean,Metabolism,Energy source
+energy source: D-mannose,boolean,boolean,Metabolism,Energy source
+energy source: D-ribose,boolean,boolean,Metabolism,Energy source
+energy source: D-sorbitol,boolean,boolean,Metabolism,Energy source
+energy source: L-alanine,boolean,boolean,Metabolism,Energy source
+energy source: L-arginine,boolean,boolean,Metabolism,Energy source
+energy source: L-cystine,boolean,boolean,Metabolism,Energy source
+energy source: L-glutamate,boolean,boolean,Metabolism,Energy source
+energy source: L-histidine,boolean,boolean,Metabolism,Energy source
+energy source: L-phenylalanine,boolean,boolean,Metabolism,Energy source
+energy source: acetate,boolean,boolean,Metabolism,Energy source
+energy source: acetic acid,boolean,boolean,Metabolism,Energy source
+energy source: acetoacetate,boolean,boolean,Metabolism,Energy source
+energy source: adenosine,boolean,boolean,Metabolism,Energy source
+energy source: adipate,boolean,boolean,Metabolism,Energy source
+energy source: agarose,boolean,boolean,Metabolism,Energy source
+energy source: alanine,boolean,boolean,Metabolism,Energy source
+energy source: alpha-D-glucose,boolean,boolean,Metabolism,Energy source
+energy source: alpha-hydroxybutyrate,boolean,boolean,Metabolism,Energy source
+energy source: alpha-lactose,boolean,boolean,Metabolism,Energy source
+energy source: ammonia,boolean,boolean,Metabolism,Energy source
+energy source: amp,boolean,boolean,Metabolism,Energy source
+energy source: amygdalin,boolean,boolean,Metabolism,Energy source
+energy source: amylopectin,boolean,boolean,Metabolism,Energy source
+energy source: arabinitol,boolean,boolean,Metabolism,Energy source
+energy source: arabinose,boolean,boolean,Metabolism,Energy source
+energy source: arbutin,boolean,boolean,Metabolism,Energy source
+energy source: arginine,boolean,boolean,Metabolism,Energy source
+energy source: ascorbate,boolean,boolean,Metabolism,Energy source
+energy source: aspartate,boolean,boolean,Metabolism,Energy source
+energy source: benzoate,boolean,boolean,Metabolism,Energy source
+energy source: benzoin,boolean,boolean,Metabolism,Energy source
+energy source: beta-D-glucuronic acid,boolean,boolean,Metabolism,Energy source
+energy source: beta-hydroxybutyrate,boolean,boolean,Metabolism,Energy source
+energy source: betaine,boolean,boolean,Metabolism,Energy source
+energy source: bromosuccinate,boolean,boolean,Metabolism,Energy source
+energy source: butanol,boolean,boolean,Metabolism,Energy source
+energy source: butyrate,boolean,boolean,Metabolism,Energy source
+energy source: carbon dioxide,boolean,boolean,Metabolism,Energy source
+energy source: carbon disulfide,boolean,boolean,Metabolism,Energy source
+energy source: casamino acids,boolean,boolean,Metabolism,Energy source
+energy source: casein hydrolysate,boolean,boolean,Metabolism,Energy source
+energy source: cellobiose,boolean,boolean,Metabolism,Energy source
+energy source: cellulose,boolean,boolean,Metabolism,Energy source
+energy source: citrate,boolean,boolean,Metabolism,Energy source
+energy source: citric acid,boolean,boolean,Metabolism,Energy source
+energy source: coumarate,boolean,boolean,Metabolism,Energy source
+energy source: creatine,boolean,boolean,Metabolism,Energy source
+energy source: cyclodextrin,boolean,boolean,Metabolism,Energy source
+energy source: cysteine,boolean,boolean,Metabolism,Energy source
+energy source: dextran,boolean,boolean,Metabolism,Energy source
+energy source: dihydrogen,boolean,boolean,Metabolism,Energy source
+energy source: dimethyl disulfide,boolean,boolean,Metabolism,Energy source
+energy source: dimethyl sulfide,boolean,boolean,Metabolism,Energy source
+energy source: elemental sulfur,boolean,boolean,Metabolism,Energy source
+energy source: ethanol,boolean,boolean,Metabolism,Energy source
+energy source: ferrous ion,boolean,boolean,Metabolism,Energy source
+energy source: formate,boolean,boolean,Metabolism,Energy source
+energy source: fructose,boolean,boolean,Metabolism,Energy source
+energy source: fucose,boolean,boolean,Metabolism,Energy source
+energy source: galactose,boolean,boolean,Metabolism,Energy source
+energy source: glucose,boolean,boolean,Metabolism,Energy source
+energy source: glutamate,boolean,boolean,Metabolism,Energy source
+energy source: glycerol,boolean,boolean,Metabolism,Energy source
+energy source: glycerol 1-phosphate,boolean,boolean,Metabolism,Energy source
+energy source: glycine,boolean,boolean,Metabolism,Energy source
+energy source: glycogen,boolean,boolean,Metabolism,Energy source
+energy source: lactate,boolean,boolean,Metabolism,Energy source
+energy source: manganous ion,boolean,boolean,Metabolism,Energy source
+energy source: methane,boolean,boolean,Metabolism,Energy source
+energy source: methanol,boolean,boolean,Metabolism,Energy source
+energy source: nitrite,boolean,boolean,Metabolism,Energy source
+energy source: pyruvate,boolean,boolean,Metabolism,Energy source
+energy source: sulfate,boolean,boolean,Metabolism,Energy source
+energy source: sulfide,boolean,boolean,Metabolism,Energy source
+energy source: tetrathionate,boolean,boolean,Metabolism,Energy source
+energy source: thiosulfate,boolean,boolean,Metabolism,Energy source
+energy source: tryptone,boolean,boolean,Metabolism,Energy source
+energy source: tryptophan,boolean,boolean,Metabolism,Energy source
+energy source: urea,boolean,boolean,Metabolism,Energy source
+energy source: yeast extract,boolean,boolean,Metabolism,Energy source
+enzyme activity: 2-nitrophenyl beta-D-galactopyranoside (EC3.2.1.52),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: 4-nitrophenyl beta-D-galactopyranoside (EC3.2.1.52),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: 6-phospho-beta-galactosidase (EC3.2.1.85),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: ACC deaminase,boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: Acid phosphatase (EC3.1.3.2),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: Alanyl-Phenylalanyl-Proline arylamidase,boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: DNase,boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: L-arginine arylamidase,boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: L-aspartate arylamidase (EC3.4.11.21),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: N-acetyl-beta-glucosaminidase (EC3.2.1.52),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: N-acetyl-glucosidase,boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: NiFe-hydrogenase,boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: Ribulose-bisphosphate carboxylase (EC4.1.1.39),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: acid phosphatase (EC3.1.3.2),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: adenyl cyclase hemolysin,boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: agarase (EC3.2.1.81),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: alanine aminopeptidase,boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: alanine arylamidase (EC3.4.11.2),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: alanine phenylalanin proline arylamidase,boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: alcohol dehydrogenase (EC1.1.1.1),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: alginase (EC3.2.1.16),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: alkaline phosphatase (EC3.1.3.1),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: alpha-Amylase (EC3.2.1.1),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: alpha-L-rhamnosidase (EC3.2.1.40),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: alpha-arabinosidase,boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: alpha-arabinosidase (EC3.2.1.55),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: alpha-chymotrypsin (EC3.4.21.1),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: alpha-fucosidase (EC3.2.1.51),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: alpha-galactosidase (EC3.2.1.22),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: alpha-glucosidase (EC3.2.1.20),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: alpha-glucuronidase (EC3.2.1.139),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: alpha-maltosidase,boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: alpha-mannosidase (EC3.2.1.24),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: alpha-xylosidase,boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: amylase,boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: arginine arylamidase,boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: arginine decarboxylase (EC4.1.1.19),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: arginine dihydrolase (EC3.5.3.6),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: arylsulfatase (EC3.1.6.1),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: benzoyl-D-arginine arylamidase (EC3.5.1.72),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: beta-D-fucosidase (EC3.2.1.38),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: beta-D-galactosidase (EC3.2.1.23),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: beta-Galactosidase 6-phosphate,boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: beta-N-acetylgalactosaminidase,boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: beta-alanine arylamidase pNA,boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: beta-fucosidase,boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: beta-galactopyranosidase,boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: beta-galactosidase (EC3.2.1.23),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: beta-glucoronidase (EC3.2.1.31),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: beta-glucosidase (EC3.2.1.21),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: beta-glucuronidase (EC3.2.1.31),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: beta-lactamase (EC3.5.2.6),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: beta-mannosidase (EC3.2.1.25),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: beta-xylosidase,boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: carbohydrates (EC1.14.14.9),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: caseinase (EC3.4.21.50),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: catalase (EC1.11.1.6),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: cellulase (EC3.2.1.4),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: chitinase (EC3.2.1.14),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: chymotrypsin (EC3.4.4.5),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: coagulase,boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: cystine aminopeptidase (EC3.4.11.3),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: cystine arylamidase (EC3.4.11.3),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: cytochrome oxidase (EC1.9.3.1),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: cytochrome-c oxidase (EC1.9.3.1),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: deaminases,boolean,boolean,Enzymes,Enzyme activity
+"enzyme activity: endo-1,3(4)-beta-glucanase (EC3.2.1.6)",boolean,boolean,Enzymes,Enzyme activity
+"enzyme activity: endo-1,4-beta-xylanase (EC3.2.1.8)",boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: esterase,boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: esterase (C 4),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: esterase Lipase (C 8),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: esterase lipase (C 8),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: fructose-6-phosphate phosphoketolase (EC4.1.2.22),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: gamma-glutamyltransferase (EC2.3.2.2),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: gelatinase,boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: glutamate decarboxylase (EC4.1.1.15),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: glutamate dehydrogenase (EC1.4.1.4),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: glutamyl arylamidase pNA,boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: glutamyl-glutamate arylamidase,boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: glu–gly–arg-arylamidase,boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: glycin arylamidase,boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: glycyl tryptophan arylamidase,boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: hippurate hydrolase (EC3.5.1.32),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: histidine arylamidase,boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: hydrogenase (EC1.12.99.6),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: lactosidase,boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: lecithinase,boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: leucine aminopeptidase (EC3.4.1.1),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: leucine arylamidase (EC3.4.11.1),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: leucyl glycin arylamidase (EC3.4.11.1),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: lipase,boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: lipase (C 14),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: lipase (Tween 80),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: lysine decarboxylase (EC4.1.1.18),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: lysozyme (EC3.2.1.17),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: methanol dehydrogenase (EC1.1.1.244),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: naphthol-AS-BI-phosphohydrolase,boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: neuramindase (EC3.2.1.18),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: nitrate reductase (EC1.7.99.4),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: nitrogenase,boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: nitrogenase (EC1.18.6.1),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: ornithine decarboxylase (EC4.1.1.17),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: oxidase,boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: oxoglutarate dehydrogenase (EC1.2.4.2),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: pectinase,boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: peptide synthetase,boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: phenylalaninase,boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: phenylalanine ammonia-lyase (EC4.3.1.24),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: phenylalanine arylamidase,boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: phenylalanine deaminase (EC4.3.1.5),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: phosphatase,boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: proline-arylamidase (EC3.4.11.5),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: protease,boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: pyrazinamidase (EC3.5.1.B15),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: pyroglutamic acid arylamidase,boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: pyrrolidonyl arylamidase (EC3.4.19.3),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: skimmed milk protease,boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: tripeptide aminopeptidase (EC3.4.11.4),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: trypsin (EC3.4.21.4),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: tryptophan deaminase,boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: tryptophan deaminase (EC4.1.99.1),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: tryptophan decarboxylase (EC4.1.1.27),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: tryptophanase (EC4.1.99.1),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: tween esterase,boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: tyrosinase,boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: tyrosine arylamidase,boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: urease (EC3.5.1.5),boolean,boolean,Enzymes,Enzyme activity
+enzyme activity: valine arylamidase,boolean,boolean,Enzymes,Enzyme activity
+estimated gene count,numeric (continuous),genes,Genome,Gene content
+estimated genome size,numeric (continuous),bp,Genome,Genome size
+facultative anaerobe,boolean,boolean,Environmental preferences,Atmosphere
+fermentation,boolean,boolean,Metabolism,Fermentation
+"fermentation: 1,2-propandiol",boolean,boolean,Metabolism,Fermentation
+fermentation: 2-dehydro-D-gluconate,boolean,boolean,Metabolism,Fermentation
+fermentation: 2-oxogluconate,boolean,boolean,Metabolism,Fermentation
+fermentation: 2-oxoglutarate,boolean,boolean,Metabolism,Fermentation
+fermentation: 3-O-methyl alpha-D-glucopyranoside,boolean,boolean,Metabolism,Fermentation
+fermentation: 4-nitrophenyl beta-D-galactopyranoside,boolean,boolean,Metabolism,Fermentation
+fermentation: 5-dehydro-D-gluconate,boolean,boolean,Metabolism,Fermentation
+fermentation: D-arabinose,boolean,boolean,Metabolism,Fermentation
+fermentation: D-arabitol,boolean,boolean,Metabolism,Fermentation
+fermentation: D-fructose,boolean,boolean,Metabolism,Fermentation
+fermentation: D-fucose,boolean,boolean,Metabolism,Fermentation
+fermentation: D-galactose,boolean,boolean,Metabolism,Fermentation
+fermentation: D-galacturonic acid,boolean,boolean,Metabolism,Fermentation
+fermentation: D-glucose,boolean,boolean,Metabolism,Fermentation
+fermentation: D-lyxose,boolean,boolean,Metabolism,Fermentation
+fermentation: D-mannitol,boolean,boolean,Metabolism,Fermentation
+fermentation: D-mannose,boolean,boolean,Metabolism,Fermentation
+fermentation: D-rhamnose,boolean,boolean,Metabolism,Fermentation
+fermentation: D-ribose,boolean,boolean,Metabolism,Fermentation
+fermentation: D-sorbitol,boolean,boolean,Metabolism,Fermentation
+fermentation: D-xylose,boolean,boolean,Metabolism,Fermentation
+fermentation: L-arabinose,boolean,boolean,Metabolism,Fermentation
+fermentation: L-fructose,boolean,boolean,Metabolism,Fermentation
+fermentation: L-glutamate,boolean,boolean,Metabolism,Fermentation
+fermentation: L-rhamnose,boolean,boolean,Metabolism,Fermentation
+fermentation: N-acetylglucosamine,boolean,boolean,Metabolism,Fermentation
+fermentation: acetate,boolean,boolean,Metabolism,Fermentation
+fermentation: adipate,boolean,boolean,Metabolism,Fermentation
+fermentation: agarose,boolean,boolean,Metabolism,Fermentation
+fermentation: alginate,boolean,boolean,Metabolism,Fermentation
+fermentation: amygdalin,boolean,boolean,Metabolism,Fermentation
+fermentation: arabinitol,boolean,boolean,Metabolism,Fermentation
+fermentation: arabinogalactan,boolean,boolean,Metabolism,Fermentation
+fermentation: arabinose,boolean,boolean,Metabolism,Fermentation
+fermentation: arbutin,boolean,boolean,Metabolism,Fermentation
+fermentation: arginine,boolean,boolean,Metabolism,Fermentation
+fermentation: aspartate,boolean,boolean,Metabolism,Fermentation
+fermentation: beef extract,boolean,boolean,Metabolism,Fermentation
+fermentation: beta-d-glucose,boolean,boolean,Metabolism,Fermentation
+fermentation: betaine,boolean,boolean,Metabolism,Fermentation
+fermentation: butanol,boolean,boolean,Metabolism,Fermentation
+fermentation: carbon monoxide,boolean,boolean,Metabolism,Fermentation
+fermentation: carboxymethylcellulose,boolean,boolean,Metabolism,Fermentation
+fermentation: casamino acids,boolean,boolean,Metabolism,Fermentation
+fermentation: casein hydrolysate,boolean,boolean,Metabolism,Fermentation
+fermentation: cellobiose,boolean,boolean,Metabolism,Fermentation
+fermentation: cellotetraose,boolean,boolean,Metabolism,Fermentation
+fermentation: cellotriose,boolean,boolean,Metabolism,Fermentation
+fermentation: cellulose,boolean,boolean,Metabolism,Fermentation
+fermentation: chitin,boolean,boolean,Metabolism,Fermentation
+fermentation: choline,boolean,boolean,Metabolism,Fermentation
+fermentation: citrate,boolean,boolean,Metabolism,Fermentation
+fermentation: crotonate,boolean,boolean,Metabolism,Fermentation
+fermentation: cysteine,boolean,boolean,Metabolism,Fermentation
+fermentation: decanoate,boolean,boolean,Metabolism,Fermentation
+fermentation: dextrin,boolean,boolean,Metabolism,Fermentation
+fermentation: dihydrogen,boolean,boolean,Metabolism,Fermentation
+fermentation: erythritol,boolean,boolean,Metabolism,Fermentation
+fermentation: ethanol,boolean,boolean,Metabolism,Fermentation
+fermentation: fructose,boolean,boolean,Metabolism,Fermentation
+fermentation: fucose,boolean,boolean,Metabolism,Fermentation
+fermentation: fumarate,boolean,boolean,Metabolism,Fermentation
+fermentation: galactitol,boolean,boolean,Metabolism,Fermentation
+fermentation: galactose,boolean,boolean,Metabolism,Fermentation
+fermentation: gelatin,boolean,boolean,Metabolism,Fermentation
+fermentation: gentiobiose,boolean,boolean,Metabolism,Fermentation
+fermentation: gluconate,boolean,boolean,Metabolism,Fermentation
+fermentation: glucosamine,boolean,boolean,Metabolism,Fermentation
+fermentation: glucose,boolean,boolean,Metabolism,Fermentation
+fermentation: glycerol,boolean,boolean,Metabolism,Fermentation
+fermentation: glycine,boolean,boolean,Metabolism,Fermentation
+fermentation: glycogen,boolean,boolean,Metabolism,Fermentation
+fermentation: hippurate,boolean,boolean,Metabolism,Fermentation
+fermentation: histidine,boolean,boolean,Metabolism,Fermentation
+fermentation: inositol,boolean,boolean,Metabolism,Fermentation
+fermentation: inulin,boolean,boolean,Metabolism,Fermentation
+fermentation: inuline,boolean,boolean,Metabolism,Fermentation
+fermentation: lactate,boolean,boolean,Metabolism,Fermentation
+fermentation: lactose,boolean,boolean,Metabolism,Fermentation
+fermentation: lactulose,boolean,boolean,Metabolism,Fermentation
+fermentation: maleic acid,boolean,boolean,Metabolism,Fermentation
+fermentation: maltose,boolean,boolean,Metabolism,Fermentation
+fermentation: maltose hydrate,boolean,boolean,Metabolism,Fermentation
+fermentation: mannitol,boolean,boolean,Metabolism,Fermentation
+fermentation: mannose,boolean,boolean,Metabolism,Fermentation
+fermentation: melezitose,boolean,boolean,Metabolism,Fermentation
+fermentation: melibiose,boolean,boolean,Metabolism,Fermentation
+fermentation: myo-inositol,boolean,boolean,Metabolism,Fermentation
+fermentation: oxaloacetate,boolean,boolean,Metabolism,Fermentation
+fermentation: pyruvate,boolean,boolean,Metabolism,Fermentation
+fermentation: raffinose,boolean,boolean,Metabolism,Fermentation
+fermentation: rhamnose,boolean,boolean,Metabolism,Fermentation
+fermentation: ribose,boolean,boolean,Metabolism,Fermentation
+fermentation: sorbitol,boolean,boolean,Metabolism,Fermentation
+fermentation: sucrose,boolean,boolean,Metabolism,Fermentation
+fermentation: xylose,boolean,boolean,Metabolism,Fermentation
+flagellum arrangement,categorical,factor,Morphology,Cell appendages
+gene count,numeric (continuous),genes,Genome,Gene content
+generalism score,numeric (continuous),score,Habitat,Generalism
+generalist,boolean,boolean,Habitat,Generalism
+genome size,numeric (continuous),bp,Genome,Genome size
+gram negative,boolean,boolean,Morphology,Cell envelope
+gram positive,boolean,boolean,Morphology,Cell envelope
+growth: (-)-quinic acid,boolean,boolean,Metabolism,Growth
+growth: (R)-amygdalin,boolean,boolean,Metabolism,Growth
+growth: (R)-lactate,boolean,boolean,Metabolism,Growth
+growth: (R)-malic acid,boolean,boolean,Metabolism,Growth
+growth: (R)-mandelate,boolean,boolean,Metabolism,Growth
+growth: (S)-lactate,boolean,boolean,Metabolism,Growth
+growth: (S)-mandelic acid,boolean,boolean,Metabolism,Growth
+growth: 1 % sodium lactate,boolean,boolean,Metabolism,Growth
+growth: 1% sodium chloride,boolean,boolean,Metabolism,Growth
+"growth: 1,2-butandiol",boolean,boolean,Metabolism,Growth
+"growth: 1,2-propandiol",boolean,boolean,Metabolism,Growth
+growth: 1-o-methyl alpha-galactopyranoside,boolean,boolean,Metabolism,Growth
+"growth: 2,3-butanediol",boolean,boolean,Metabolism,Growth
+growth: 2-aminobutyrate,boolean,boolean,Metabolism,Growth
+growth: 2-aminopentanoic acid,boolean,boolean,Metabolism,Growth
+growth: 2-dehydro-D-gluconate,boolean,boolean,Metabolism,Growth
+growth: 2-deoxyadenosine,boolean,boolean,Metabolism,Growth
+growth: 2-hydroxybutyrate,boolean,boolean,Metabolism,Growth
+growth: 2-oxobutanoate,boolean,boolean,Metabolism,Growth
+growth: 2-oxogluconate,boolean,boolean,Metabolism,Growth
+growth: 2-oxoglutarate,boolean,boolean,Metabolism,Growth
+growth: 2-oxopentanoate,boolean,boolean,Metabolism,Growth
+growth: 2-propanol,boolean,boolean,Metabolism,Growth
+growth: 3-O-methyl alpha-D-glucopyranoside,boolean,boolean,Metabolism,Growth
+growth: 3-O-methyl-D-glucose,boolean,boolean,Metabolism,Growth
+growth: 3-aminobutyrate,boolean,boolean,Metabolism,Growth
+growth: 3-coumarate,boolean,boolean,Metabolism,Growth
+growth: 3-hydroxybenzoate,boolean,boolean,Metabolism,Growth
+growth: 3-hydroxybutyrate,boolean,boolean,Metabolism,Growth
+growth: 3-phenylpropionate,boolean,boolean,Metabolism,Growth
+growth: 4-aminobutyrate,boolean,boolean,Metabolism,Growth
+growth: 4-aminovalerate,boolean,boolean,Metabolism,Growth
+growth: 4-coumarate,boolean,boolean,Metabolism,Growth
+growth: 4-hydroxy-L-proline,boolean,boolean,Metabolism,Growth
+growth: 4-hydroxybenzoate,boolean,boolean,Metabolism,Growth
+growth: 4-hydroxybutyrate,boolean,boolean,Metabolism,Growth
+growth: 4-hydroxyphenylacetic acid,boolean,boolean,Metabolism,Growth
+growth: 4-oxopentanoate,boolean,boolean,Metabolism,Growth
+growth: 42 degrees Celsius,boolean,boolean,Metabolism,Growth
+growth: 5-aminovalerate,boolean,boolean,Metabolism,Growth
+growth: 5-aminovaleric acid,boolean,boolean,Metabolism,Growth
+growth: 5-dehydro-D-gluconate,boolean,boolean,Metabolism,Growth
+growth: 6-O-alpha-D-glucopyranosyl-D-gluconic acid,boolean,boolean,Metabolism,Growth
+growth: 6.5% NaCl,boolean,boolean,Metabolism,Growth
+growth: D-alanine,boolean,boolean,Metabolism,Growth
+growth: D-arabinose,boolean,boolean,Metabolism,Growth
+growth: D-arabitol,boolean,boolean,Metabolism,Growth
+growth: D-aspartate,boolean,boolean,Metabolism,Growth
+growth: D-fructose,boolean,boolean,Metabolism,Growth
+growth: D-fructose 6-phosphate,boolean,boolean,Metabolism,Growth
+growth: D-fucose,boolean,boolean,Metabolism,Growth
+growth: D-galactonic acid lactone,boolean,boolean,Metabolism,Growth
+growth: D-galactose,boolean,boolean,Metabolism,Growth
+growth: D-galacturonic acid,boolean,boolean,Metabolism,Growth
+growth: D-gluconate,boolean,boolean,Metabolism,Growth
+growth: D-glucose,boolean,boolean,Metabolism,Growth
+growth: D-lyxose,boolean,boolean,Metabolism,Growth
+growth: D-malate,boolean,boolean,Metabolism,Growth
+growth: D-mannitol,boolean,boolean,Metabolism,Growth
+growth: D-mannose,boolean,boolean,Metabolism,Growth
+growth: D-rhamnose,boolean,boolean,Metabolism,Growth
+growth: D-ribose,boolean,boolean,Metabolism,Growth
+growth: D-sorbitol,boolean,boolean,Metabolism,Growth
+growth: D-xylose,boolean,boolean,Metabolism,Growth
+growth: L-arabinose,boolean,boolean,Metabolism,Growth
+growth: L-arginine,boolean,boolean,Metabolism,Growth
+growth: L-asparagine,boolean,boolean,Metabolism,Growth
+growth: L-aspartate,boolean,boolean,Metabolism,Growth
+growth: L-cysteine,boolean,boolean,Metabolism,Growth
+growth: L-fucose,boolean,boolean,Metabolism,Growth
+growth: L-glutamate,boolean,boolean,Metabolism,Growth
+growth: L-phenylalanine,boolean,boolean,Metabolism,Growth
+growth: L-proline,boolean,boolean,Metabolism,Growth
+growth: L-rhamnose,boolean,boolean,Metabolism,Growth
+growth: L-tartrate,boolean,boolean,Metabolism,Growth
+growth: MacConkey agar,boolean,boolean,Metabolism,Growth
+growth: acetamide,boolean,boolean,Metabolism,Growth
+growth: acetate,boolean,boolean,Metabolism,Growth
+growth: acetic acid,boolean,boolean,Metabolism,Growth
+growth: acetoacetate,boolean,boolean,Metabolism,Growth
+growth: acetoin,boolean,boolean,Metabolism,Growth
+growth: acetone,boolean,boolean,Metabolism,Growth
+growth: aconitate,boolean,boolean,Metabolism,Growth
+growth: adipate,boolean,boolean,Metabolism,Growth
+growth: agar,boolean,boolean,Metabolism,Growth
+growth: agarose,boolean,boolean,Metabolism,Growth
+growth: alanine,boolean,boolean,Metabolism,Growth
+growth: alginate,boolean,boolean,Metabolism,Growth
+growth: alpha-D-glucose,boolean,boolean,Metabolism,Growth
+growth: alpha-L-arabinopyranose,boolean,boolean,Metabolism,Growth
+growth: alpha-L-fucose,boolean,boolean,Metabolism,Growth
+growth: alpha-cyclodextrin,boolean,boolean,Metabolism,Growth
+growth: alpha-hydroxybutyrate,boolean,boolean,Metabolism,Growth
+growth: alpha-lactose,boolean,boolean,Metabolism,Growth
+growth: aminophenazone,boolean,boolean,Metabolism,Growth
+growth: ammonium,boolean,boolean,Metabolism,Growth
+growth: ammonium chloride,boolean,boolean,Metabolism,Growth
+growth: amygdalin,boolean,boolean,Metabolism,Growth
+growth: amylopectin,boolean,boolean,Metabolism,Growth
+growth: amylose,boolean,boolean,Metabolism,Growth
+growth: anisic acid,boolean,boolean,Metabolism,Growth
+growth: anoxygenic photoautotrophy,boolean,boolean,Metabolism,Growth
+growth: antipyrine,boolean,boolean,Metabolism,Growth
+growth: arabinan,boolean,boolean,Metabolism,Growth
+growth: arabinitol,boolean,boolean,Metabolism,Growth
+growth: arabinogalactan,boolean,boolean,Metabolism,Growth
+growth: arabinose,boolean,boolean,Metabolism,Growth
+growth: arabinoxylan,boolean,boolean,Metabolism,Growth
+growth: arbutin,boolean,boolean,Metabolism,Growth
+growth: arginine,boolean,boolean,Metabolism,Growth
+growth: ascorbate,boolean,boolean,Metabolism,Growth
+growth: asparagine,boolean,boolean,Metabolism,Growth
+growth: aspartate,boolean,boolean,Metabolism,Growth
+growth: azelaate,boolean,boolean,Metabolism,Growth
+growth: aztreonam,boolean,boolean,Metabolism,Growth
+growth: barium chloride,boolean,boolean,Metabolism,Growth
+growth: beef extract,boolean,boolean,Metabolism,Growth
+growth: benzene,boolean,boolean,Metabolism,Growth
+growth: benzoate,boolean,boolean,Metabolism,Growth
+growth: benzyl alcohol,boolean,boolean,Metabolism,Growth
+growth: beta-D-fucose,boolean,boolean,Metabolism,Growth
+growth: beta-D-glucan,boolean,boolean,Metabolism,Growth
+growth: beta-alanine,boolean,boolean,Metabolism,Growth
+growth: beta-d-glucose,boolean,boolean,Metabolism,Growth
+growth: beta-gentiobiose,boolean,boolean,Metabolism,Growth
+growth: beta-hydroxybutyrate,boolean,boolean,Metabolism,Growth
+growth: beta-phenylethylamine,boolean,boolean,Metabolism,Growth
+growth: betaine,boolean,boolean,Metabolism,Growth
+growth: bile acid,boolean,boolean,Metabolism,Growth
+growth: bile acid susceptible,boolean,boolean,Metabolism,Growth
+growth: blood agar,boolean,boolean,Metabolism,Growth
+growth: butan-1-amine,boolean,boolean,Metabolism,Growth
+growth: butanol,boolean,boolean,Metabolism,Growth
+growth: butyrate,boolean,boolean,Metabolism,Growth
+growth: carbon dioxide,boolean,boolean,Metabolism,Growth
+growth: carbon monoxide,boolean,boolean,Metabolism,Growth
+growth: carboxymethylcellulose,boolean,boolean,Metabolism,Growth
+growth: carrageenan,boolean,boolean,Metabolism,Growth
+growth: casamino acids,boolean,boolean,Metabolism,Growth
+growth: casein,boolean,boolean,Metabolism,Growth
+growth: casein hydrolysate,boolean,boolean,Metabolism,Growth
+growth: casitone,boolean,boolean,Metabolism,Growth
+growth: cellobiose,boolean,boolean,Metabolism,Growth
+growth: cellulose,boolean,boolean,Metabolism,Growth
+growth: cetrimide,boolean,boolean,Metabolism,Growth
+growth: chemoheterotrophy,boolean,boolean,Metabolism,Growth
+growth: chitin,boolean,boolean,Metabolism,Growth
+growth: chitosan,boolean,boolean,Metabolism,Growth
+growth: chloridazon,boolean,boolean,Metabolism,Growth
+growth: choline,boolean,boolean,Metabolism,Growth
+growth: cis-aconitate,boolean,boolean,Metabolism,Growth
+growth: citraconate,boolean,boolean,Metabolism,Growth
+growth: citrate,boolean,boolean,Metabolism,Growth
+growth: citric acid,boolean,boolean,Metabolism,Growth
+growth: cobalt dichloride,boolean,boolean,Metabolism,Growth
+growth: crotonate,boolean,boolean,Metabolism,Growth
+growth: cysteine,boolean,boolean,Metabolism,Growth
+growth: decanoate,boolean,boolean,Metabolism,Growth
+growth: dextran,boolean,boolean,Metabolism,Growth
+growth: dextrin,boolean,boolean,Metabolism,Growth
+growth: dihydrogen,boolean,boolean,Metabolism,Growth
+growth: dinitrogen,boolean,boolean,Metabolism,Growth
+growth: dl-alanine,boolean,boolean,Metabolism,Growth
+growth: elemental sulfur,boolean,boolean,Metabolism,Growth
+growth: erythritol,boolean,boolean,Metabolism,Growth
+growth: erythrose,boolean,boolean,Metabolism,Growth
+growth: esculin,boolean,boolean,Metabolism,Growth
+growth: ethanol,boolean,boolean,Metabolism,Growth
+growth: ethylbenzene,boolean,boolean,Metabolism,Growth
+growth: formate,boolean,boolean,Metabolism,Growth
+growth: fructose,boolean,boolean,Metabolism,Growth
+growth: fucose,boolean,boolean,Metabolism,Growth
+growth: fumarate,boolean,boolean,Metabolism,Growth
+growth: galactitol,boolean,boolean,Metabolism,Growth
+growth: galactose,boolean,boolean,Metabolism,Growth
+growth: gellan gum,boolean,boolean,Metabolism,Growth
+growth: gentiobiose,boolean,boolean,Metabolism,Growth
+growth: gluconate,boolean,boolean,Metabolism,Growth
+growth: glucose,boolean,boolean,Metabolism,Growth
+growth: glutamate,boolean,boolean,Metabolism,Growth
+growth: glycerol,boolean,boolean,Metabolism,Growth
+growth: glycine,boolean,boolean,Metabolism,Growth
+growth: glycine 1%,boolean,boolean,Metabolism,Growth
+growth: glycogen,boolean,boolean,Metabolism,Growth
+growth: goethite,boolean,boolean,Metabolism,Growth
+growth: hexanoate,boolean,boolean,Metabolism,Growth
+growth: hippurate,boolean,boolean,Metabolism,Growth
+growth: histidine,boolean,boolean,Metabolism,Growth
+growth: inositol,boolean,boolean,Metabolism,Growth
+growth: inulin,boolean,boolean,Metabolism,Growth
+growth: isobutyrate,boolean,boolean,Metabolism,Growth
+growth: lactate,boolean,boolean,Metabolism,Growth
+growth: lactose,boolean,boolean,Metabolism,Growth
+growth: magnesium(2+),boolean,boolean,Metabolism,Growth
+growth: malate,boolean,boolean,Metabolism,Growth
+growth: maleic acid,boolean,boolean,Metabolism,Growth
+growth: malonate,boolean,boolean,Metabolism,Growth
+growth: maltose,boolean,boolean,Metabolism,Growth
+growth: maltose hydrate,boolean,boolean,Metabolism,Growth
+growth: mannitol,boolean,boolean,Metabolism,Growth
+growth: mannose,boolean,boolean,Metabolism,Growth
+growth: meat extract,boolean,boolean,Metabolism,Growth
+growth: melezitose,boolean,boolean,Metabolism,Growth
+growth: melibiose,boolean,boolean,Metabolism,Growth
+growth: methanol,boolean,boolean,Metabolism,Growth
+growth: molybdate,boolean,boolean,Metabolism,Growth
+growth: myo-inositol,boolean,boolean,Metabolism,Growth
+growth: pectin,boolean,boolean,Metabolism,Growth
+growth: peptone,boolean,boolean,Metabolism,Growth
+growth: photoautotrophy,boolean,boolean,Metabolism,Growth
+growth: photoheterotrophy,boolean,boolean,Metabolism,Growth
+growth: phototrophy,boolean,boolean,Metabolism,Growth
+growth: polypeptone,boolean,boolean,Metabolism,Growth
+growth: potassium cyanide,boolean,boolean,Metabolism,Growth
+growth: propionate,boolean,boolean,Metabolism,Growth
+growth: proteose,boolean,boolean,Metabolism,Growth
+growth: pyruvate,boolean,boolean,Metabolism,Growth
+growth: raffinose,boolean,boolean,Metabolism,Growth
+growth: ribose,boolean,boolean,Metabolism,Growth
+growth: salicin,boolean,boolean,Metabolism,Growth
+growth: sodium acetate,boolean,boolean,Metabolism,Growth
+growth: sorbitol,boolean,boolean,Metabolism,Growth
+growth: soyton,boolean,boolean,Metabolism,Growth
+growth: starch,boolean,boolean,Metabolism,Growth
+growth: succinate,boolean,boolean,Metabolism,Growth
+growth: sucrose,boolean,boolean,Metabolism,Growth
+growth: sulfate,boolean,boolean,Metabolism,Growth
+growth: tartrate,boolean,boolean,Metabolism,Growth
+growth: tetrathionate,boolean,boolean,Metabolism,Growth
+growth: thiosulfate,boolean,boolean,Metabolism,Growth
+growth: trehalose,boolean,boolean,Metabolism,Growth
+growth: tryptone,boolean,boolean,Metabolism,Growth
+growth: xylose,boolean,boolean,Metabolism,Growth
+growth: yeast extract,boolean,boolean,Metabolism,Growth
+"growth: yeast extract (0.01 %, w/v)",boolean,boolean,Metabolism,Growth
+habitat count,numeric (continuous),count,Habitat,Generalism
+hydrolysis: 1h-indol-3-ylacetic acid,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: 2-dehydro-D-gluconate,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: 2-deoxythymidine-5'-4-nitrophenyl phosphate,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: 2-naphthyl dihydrogen phosphate,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: 2-naphthyl tetradecanoate,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: 4-methylumbelliferone beta-d-glucuronide,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: 4-nitrophenyl 6-O-phosphono-beta-D-galactoside,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: 4-nitrophenyl N-acetyl-beta-D-glucosaminide,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: 4-nitrophenyl alpha-D-galactoside,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: 4-nitrophenyl alpha-D-glucopyranoside,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: 4-nitrophenyl alpha-L-fucoside,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: 4-nitrophenyl beta-D-galactopyranoside,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: 4-nitrophenyl beta-D-galactopyranoside hydrolysate,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: 4-nitrophenyl beta-D-glucopyranoside,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: 4-nitrophenyl beta-D-glucuronide,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: 4-nitrophenyl beta-D-xylopyranoside,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: 4-nitrophenyl phosphate,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: 4-nitrophenyl-alpha-D-maltopyranoside,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: 4-nitrophenyl-beta-D-galactoside,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: 5-dehydro-D-gluconate,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: D-arabinose,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: D-fructose,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: D-fucose,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: D-glucose,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: D-lyxose,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: D-mannose,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: D-ribose,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: D-tagatose,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: D-xylose,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: L-arginine,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: L-tryptophan,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: L-tyrosine,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: N-acetylglucosamine,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: O-nitrophenyl-beta-D-galactopyranosid,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: acetamide,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: acetoin,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: adenine,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: adipate,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: agar,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: alginate,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: allantoin,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: alpha-cyclodextrin,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: amygdalin,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: arabinogalactan,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: arabinose,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: arbutin,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: arginine,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: benzoate,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: beta-D-galactoside,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: beta-gentiobiose,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: bis-4-nitrophenyl phosphate,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: bis-4-nitrophenyl-phenyl phosphonate,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: bis-4-nitrophenyl-phosphorylcholine,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: carboxymethylcellulose,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: carrageenan,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: casein,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: casein hydrolysate,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: cationic chitosan,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: cellobiose,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: cellulose,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: chitin,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: chitosan,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: chondroitin sulfate,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: citrate,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: collagen,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: corn oil,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: crab shell chitin,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: crystalline cellulose,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: dextrin,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: dna,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: esculin,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: esculin ferric citrate,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: ferric citrate,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: fucoidan,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: galactose,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: gamma-cyclodextrin,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: gelatin,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: gluconate,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: guanine,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: hippurate,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: hydrogen sulfide,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: hydroxyethylcellulose,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: hypoxanthine,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: indoxyl acetate,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: lecithin,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: milk,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: nitrate,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: pyrazinamide,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: skimmed milk,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: sodium alginate,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: sodium citrate,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: starch,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: tributyrin,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: tween 20,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: tween 40,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: tween 60,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: tween 80,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: urea,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: xanthine,boolean,boolean,Metabolism,Hydrolase activity
+hydrolysis: xylan,boolean,boolean,Metabolism,Hydrolase activity
+indole test,boolean,boolean,Metabolites,Metabolite tests
+intra species nucleotide diversity,numeric (continuous),%,Genome,Population diversity
+methyl red test,boolean,boolean,Metabolites,Metabolite tests
+nitrification,boolean,boolean,Metabolism,Nitrification
+nitrogen fixation,boolean,boolean,Metabolism,Ammonification
+nitrogen source: (S)-lactate,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: 2-aminobutyrate,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: 2-aminopentanoic acid,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: 2-hydroxybutyrate,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: 3-nitropropanoate,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: 4-aminobenzoate,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: 4-hydroxy-L-proline,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: D-alanine,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: D-aspartate,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: D-galactose,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: D-glucose,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: D-leucine,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: D-mannitol,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: D-mannose,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: D-proline,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: D-ribose,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: D-serine,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: D-valine,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: D-xylose,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: L-alanine,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: L-alanine 4-nitroanilide,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: L-arginine,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: L-asparagine,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: L-aspartate,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: L-cysteine,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: L-cystine,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: L-glutamate,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: L-glutamine,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: L-histidine,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: L-lysine,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: L-proline,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: L-rhamnose,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: L-serine,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: L-threonine,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: acetate,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: acetoacetate,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: adenine,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: adipate,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: alanine,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: ammonia,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: ammonium,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: ammonium chloride,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: ammonium nitrate,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: ammonium sulfate,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: amygdalin,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: arabinose,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: arginine,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: arginine hydrochloride,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: asparagine,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: aspartate,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: betaine,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: casamino acids,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: casein,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: casein hydrolysate,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: cellobiose,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: chitosan,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: creatine,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: cysteine,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: cystine,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: dinitrogen,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: dioxygen,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: dl-alanine,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: glutamate,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: glycine,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: histidine,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: hypoxanthine,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: isoleucine,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: nitrate,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: nitrite,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: peptone,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: thiocyanate,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: thiosulfate,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: urea,boolean,boolean,Metabolism,Nitrogen source
+nitrogen source: yeast extract,boolean,boolean,Metabolism,Nitrogen source
+obligate aerobic,boolean,boolean,Environmental preferences,Atmosphere
+obligate anaerobic,boolean,boolean,Environmental preferences,Atmosphere
+oxidation in darkness: hydrogen,boolean,boolean,Metabolism,Oxidation in darkness
+oxidation in darkness: iron,boolean,boolean,Metabolism,Oxidation in darkness
+oxidation in darkness: sulfide,boolean,boolean,Metabolism,Oxidation in darkness
+oxidation in darkness: sulfur compounds,boolean,boolean,Metabolism,Oxidation in darkness
+oxidation: (-)-quinic acid,boolean,boolean,Metabolism,Oxidation
+oxidation: (R)-lactate,boolean,boolean,Metabolism,Oxidation
+oxidation: (R)-malic acid,boolean,boolean,Metabolism,Oxidation
+oxidation: (S)-lactate,boolean,boolean,Metabolism,Oxidation
+oxidation: (S)-malic acid,boolean,boolean,Metabolism,Oxidation
+oxidation: 1 % sodium lactate,boolean,boolean,Metabolism,Oxidation
+"oxidation: 2,3-butanediol",boolean,boolean,Metabolism,Oxidation
+oxidation: 2-deoxyadenosine,boolean,boolean,Metabolism,Oxidation
+oxidation: 2-hydroxybutyrate,boolean,boolean,Metabolism,Oxidation
+oxidation: 2-oxobutanoate,boolean,boolean,Metabolism,Oxidation
+oxidation: 2-oxoglutarate,boolean,boolean,Metabolism,Oxidation
+oxidation: 2-oxopentanoate,boolean,boolean,Metabolism,Oxidation
+oxidation: 3-O-methyl-D-glucose,boolean,boolean,Metabolism,Oxidation
+oxidation: 3-hydroxybutyrate,boolean,boolean,Metabolism,Oxidation
+oxidation: 3-methylglucose,boolean,boolean,Metabolism,Oxidation
+oxidation: 4-hydroxy-L-proline,boolean,boolean,Metabolism,Oxidation
+oxidation: 4-hydroxybutyrate,boolean,boolean,Metabolism,Oxidation
+oxidation: 4-hydroxyphenylacetic acid,boolean,boolean,Metabolism,Oxidation
+oxidation: 5-oxoproline,boolean,boolean,Metabolism,Oxidation
+oxidation: D-alanine,boolean,boolean,Metabolism,Oxidation
+oxidation: D-arabinose,boolean,boolean,Metabolism,Oxidation
+oxidation: D-arabitol,boolean,boolean,Metabolism,Oxidation
+oxidation: D-aspartate,boolean,boolean,Metabolism,Oxidation
+oxidation: D-fructose,boolean,boolean,Metabolism,Oxidation
+oxidation: D-fructose 6-phosphate,boolean,boolean,Metabolism,Oxidation
+oxidation: D-fucose,boolean,boolean,Metabolism,Oxidation
+oxidation: D-galactonate,boolean,boolean,Metabolism,Oxidation
+oxidation: D-galactonic acid lactone,boolean,boolean,Metabolism,Oxidation
+oxidation: D-galactose,boolean,boolean,Metabolism,Oxidation
+oxidation: D-galacturonic acid,boolean,boolean,Metabolism,Oxidation
+oxidation: D-glucarate,boolean,boolean,Metabolism,Oxidation
+oxidation: D-gluconate,boolean,boolean,Metabolism,Oxidation
+oxidation: D-glucose,boolean,boolean,Metabolism,Oxidation
+oxidation: D-glucose 6-phosphate,boolean,boolean,Metabolism,Oxidation
+oxidation: D-glucuronate,boolean,boolean,Metabolism,Oxidation
+oxidation: D-malate,boolean,boolean,Metabolism,Oxidation
+oxidation: D-mannitol,boolean,boolean,Metabolism,Oxidation
+oxidation: D-mannose,boolean,boolean,Metabolism,Oxidation
+oxidation: D-psicose,boolean,boolean,Metabolism,Oxidation
+oxidation: D-ribose,boolean,boolean,Metabolism,Oxidation
+oxidation: D-salicin,boolean,boolean,Metabolism,Oxidation
+oxidation: D-sorbitol,boolean,boolean,Metabolism,Oxidation
+oxidation: D-tagatose,boolean,boolean,Metabolism,Oxidation
+oxidation: D-trehalose,boolean,boolean,Metabolism,Oxidation
+oxidation: D-xylose,boolean,boolean,Metabolism,Oxidation
+oxidation: L-alaninamide,boolean,boolean,Metabolism,Oxidation
+oxidation: L-aspartate,boolean,boolean,Metabolism,Oxidation
+oxidation: acetate,boolean,boolean,Metabolism,Oxidation
+oxidation: acetic acid,boolean,boolean,Metabolism,Oxidation
+oxidation: acetoacetate,boolean,boolean,Metabolism,Oxidation
+oxidation: adenosine,boolean,boolean,Metabolism,Oxidation
+oxidation: adenosine 5'-monophosphate,boolean,boolean,Metabolism,Oxidation
+oxidation: alanine,boolean,boolean,Metabolism,Oxidation
+oxidation: alpha-D-glucose,boolean,boolean,Metabolism,Oxidation
+oxidation: alpha-D-glucose 6-phosphate,boolean,boolean,Metabolism,Oxidation
+oxidation: alpha-cyclodextrin,boolean,boolean,Metabolism,Oxidation
+oxidation: alpha-hydroxybutyrate,boolean,boolean,Metabolism,Oxidation
+oxidation: alpha-lactose,boolean,boolean,Metabolism,Oxidation
+oxidation: ammonia,boolean,boolean,Metabolism,Oxidation
+oxidation: amp,boolean,boolean,Metabolism,Oxidation
+oxidation: amygdalin,boolean,boolean,Metabolism,Oxidation
+oxidation: arabinose,boolean,boolean,Metabolism,Oxidation
+oxidation: arbutin,boolean,boolean,Metabolism,Oxidation
+oxidation: arginine,boolean,boolean,Metabolism,Oxidation
+oxidation: aztreonam,boolean,boolean,Metabolism,Oxidation
+oxidation: beta-D-glucuronic acid,boolean,boolean,Metabolism,Oxidation
+oxidation: beta-cyclodextrin,boolean,boolean,Metabolism,Oxidation
+oxidation: beta-hydroxybutyrate,boolean,boolean,Metabolism,Oxidation
+oxidation: bromosuccinate,boolean,boolean,Metabolism,Oxidation
+oxidation: butanol,boolean,boolean,Metabolism,Oxidation
+oxidation: butyrate,boolean,boolean,Metabolism,Oxidation
+oxidation: casamino acids,boolean,boolean,Metabolism,Oxidation
+oxidation: casein,boolean,boolean,Metabolism,Oxidation
+oxidation: cellobiose,boolean,boolean,Metabolism,Oxidation
+oxidation: choline,boolean,boolean,Metabolism,Oxidation
+oxidation: cis-aconitate,boolean,boolean,Metabolism,Oxidation
+oxidation: citrate,boolean,boolean,Metabolism,Oxidation
+oxidation: citric acid,boolean,boolean,Metabolism,Oxidation
+oxidation: dextrin,boolean,boolean,Metabolism,Oxidation
+oxidation: dl-alanine,boolean,boolean,Metabolism,Oxidation
+oxidation: elemental sulfur,boolean,boolean,Metabolism,Oxidation
+oxidation: ethanol,boolean,boolean,Metabolism,Oxidation
+oxidation: ferrous sulfate,boolean,boolean,Metabolism,Oxidation
+oxidation: formate,boolean,boolean,Metabolism,Oxidation
+oxidation: fructose,boolean,boolean,Metabolism,Oxidation
+oxidation: fumarate,boolean,boolean,Metabolism,Oxidation
+oxidation: galactarate,boolean,boolean,Metabolism,Oxidation
+oxidation: gamma-aminobutyric acid,boolean,boolean,Metabolism,Oxidation
+oxidation: gentiobiose,boolean,boolean,Metabolism,Oxidation
+oxidation: gluconate,boolean,boolean,Metabolism,Oxidation
+oxidation: glucose,boolean,boolean,Metabolism,Oxidation
+oxidation: glucuronamide,boolean,boolean,Metabolism,Oxidation
+oxidation: glycerol,boolean,boolean,Metabolism,Oxidation
+oxidation: iodide,boolean,boolean,Metabolism,Oxidation
+oxidation: iron,boolean,boolean,Metabolism,Oxidation
+oxidation: lactate,boolean,boolean,Metabolism,Oxidation
+oxidation: manganese,boolean,boolean,Metabolism,Oxidation
+oxidation: methane,boolean,boolean,Metabolism,Oxidation
+oxidation: methanol,boolean,boolean,Metabolism,Oxidation
+oxidation: methyl pyruvate,boolean,boolean,Metabolism,Oxidation
+oxidation: proline,boolean,boolean,Metabolism,Oxidation
+oxidation: pyrite,boolean,boolean,Metabolism,Oxidation
+oxidation: pyruvate,boolean,boolean,Metabolism,Oxidation
+oxidation: sebacic acid,boolean,boolean,Metabolism,Oxidation
+oxidation: succinate,boolean,boolean,Metabolism,Oxidation
+oxidation: sulfide,boolean,boolean,Metabolism,Oxidation
+oxidation: tetrathionate,boolean,boolean,Metabolism,Oxidation
+oxidation: tetrazolium violet,boolean,boolean,Metabolism,Oxidation
+oxidation: thiosulfate,boolean,boolean,Metabolism,Oxidation
+oxidation: tryptophan,boolean,boolean,Metabolism,Oxidation
+oxygen preference,categorical,factor,Environmental preferences,Atmosphere
+pH growth,numeric (continuous),pH,Environmental preferences,pH
+pH maximum,numeric (continuous),pH,Environmental preferences,pH
+pH minimum,numeric (continuous),pH,Environmental preferences,pH
+pH preference,categorical,factor,Environmental preferences,pH
+pangenome openness,numeric (continuous),score,Genome,Pangenome
+presence of hemolysis,categorical,factor,Metabolites,Metabolite tests
+presence of motility,boolean,boolean,Physiology,Motility
+produces: (E)-4-Aminostyryl acetate,boolean,boolean,Metabolism,Produces metabolite
+produces: (R)-lactate,boolean,boolean,Metabolism,Produces metabolite
+produces: (S)-azetidine-2-carboxylic acid,boolean,boolean,Metabolism,Produces metabolite
+produces: (S)-lactate,boolean,boolean,Metabolism,Produces metabolite
+"produces: 2,5-didehydro-D-gluconate",boolean,boolean,Metabolism,Produces metabolite
+"produces: 2,5-didehydro-D-gluconic acid",boolean,boolean,Metabolism,Produces metabolite
+produces: 2-dehydro-D-gluconate,boolean,boolean,Metabolism,Produces metabolite
+produces: 3-hydroxybutyrate,boolean,boolean,Metabolism,Produces metabolite
+produces: 3-phenylpropionate,boolean,boolean,Metabolism,Produces metabolite
+produces: 3-trehalosamine,boolean,boolean,Metabolism,Produces metabolite
+produces: 4-fluoro-L-threonine,boolean,boolean,Metabolism,Produces metabolite
+produces: 4h-pyran-4-one,boolean,boolean,Metabolism,Produces metabolite
+"produces: 5,6-dihydro-5-azathymidine",boolean,boolean,Metabolism,Produces metabolite
+produces: 5-azacytidine,boolean,boolean,Metabolism,Produces metabolite
+produces: 5-dehydro-D-gluconate,boolean,boolean,Metabolism,Produces metabolite
+produces: 6-Aminopenicillanic acid,boolean,boolean,Metabolism,Produces metabolite
+produces: 7-Hydro-8-methylpteroylglutamylglutamic acid,boolean,boolean,Metabolism,Produces metabolite
+produces: 8-azaguanine,boolean,boolean,Metabolism,Produces metabolite
+produces: Bacteriochlorophyll alpha,boolean,boolean,Metabolism,Produces metabolite
+produces: Cetocycline,boolean,boolean,Metabolism,Produces metabolite
+produces: D-gluconate,boolean,boolean,Metabolism,Produces metabolite
+produces: D-glucose,boolean,boolean,Metabolism,Produces metabolite
+produces: D-lactate,boolean,boolean,Metabolism,Produces metabolite
+produces: D-mannitol,boolean,boolean,Metabolism,Produces metabolite
+produces: D-mannose,boolean,boolean,Metabolism,Produces metabolite
+produces: DL-lactate,boolean,boolean,Metabolism,Produces metabolite
+"produces: Ethylenediamine-N,N'-disuccinic acid",boolean,boolean,Metabolism,Produces metabolite
+produces: L-glutamate,boolean,boolean,Metabolism,Produces metabolite
+produces: L-lactate,boolean,boolean,Metabolism,Produces metabolite
+produces: L-serine,boolean,boolean,Metabolism,Produces metabolite
+produces: L-sorbosone,boolean,boolean,Metabolism,Produces metabolite
+produces: L-tryptophan,boolean,boolean,Metabolism,Produces metabolite
+produces: N-acetyltyramine,boolean,boolean,Metabolism,Produces metabolite
+produces: O-carbamyl-D-serine,boolean,boolean,Metabolism,Produces metabolite
+produces: O-nitrophenyl-beta-D-galactopyranosid,boolean,boolean,Metabolism,Produces metabolite
+produces: abikoviromycin,boolean,boolean,Metabolism,Produces metabolite
+produces: aburamycin A,boolean,boolean,Metabolism,Produces metabolite
+produces: abyssomicin B,boolean,boolean,Metabolism,Produces metabolite
+produces: abyssomicin C,boolean,boolean,Metabolism,Produces metabolite
+produces: abyssomicin D,boolean,boolean,Metabolism,Produces metabolite
+produces: abyssomicin G,boolean,boolean,Metabolism,Produces metabolite
+produces: abyssomicin H,boolean,boolean,Metabolism,Produces metabolite
+produces: acetate,boolean,boolean,Metabolism,Produces metabolite
+produces: acetic acid,boolean,boolean,Metabolism,Produces metabolite
+produces: acetoin,boolean,boolean,Metabolism,Produces metabolite
+produces: acetomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: acetone,boolean,boolean,Metabolism,Produces metabolite
+produces: acetylcholine,boolean,boolean,Metabolism,Produces metabolite
+produces: achromoviromycin,boolean,boolean,Metabolism,Produces metabolite
+produces: achromycin,boolean,boolean,Metabolism,Produces metabolite
+produces: actinohivin,boolean,boolean,Metabolism,Produces metabolite
+produces: actinomycetin,boolean,boolean,Metabolism,Produces metabolite
+produces: actinomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: actinomycin A,boolean,boolean,Metabolism,Produces metabolite
+produces: actinomycin B,boolean,boolean,Metabolism,Produces metabolite
+produces: actinomycin C,boolean,boolean,Metabolism,Produces metabolite
+produces: actinomycin D,boolean,boolean,Metabolism,Produces metabolite
+produces: actinomycin X,boolean,boolean,Metabolism,Produces metabolite
+produces: actinorhodin,boolean,boolean,Metabolism,Produces metabolite
+produces: actinotiocin,boolean,boolean,Metabolism,Produces metabolite
+produces: adenomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: alanine,boolean,boolean,Metabolism,Produces metabolite
+produces: alanosine,boolean,boolean,Metabolism,Produces metabolite
+produces: alazopeptin,boolean,boolean,Metabolism,Produces metabolite
+produces: albocycline,boolean,boolean,Metabolism,Produces metabolite
+produces: alboverticillin,boolean,boolean,Metabolism,Produces metabolite
+produces: alpha-Lipomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: althiomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: amicetin,boolean,boolean,Metabolism,Produces metabolite
+produces: amicoumacin B,boolean,boolean,Metabolism,Produces metabolite
+produces: ammonia,boolean,boolean,Metabolism,Produces metabolite
+produces: ammonium,boolean,boolean,Metabolism,Produces metabolite
+produces: amphomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: amphotericin A,boolean,boolean,Metabolism,Produces metabolite
+produces: amphotericin B,boolean,boolean,Metabolism,Produces metabolite
+produces: amphotericin b,boolean,boolean,Metabolism,Produces metabolite
+produces: angolamycin,boolean,boolean,Metabolism,Produces metabolite
+produces: angustmycin,boolean,boolean,Metabolism,Produces metabolite
+produces: anthracycline antibiotic,boolean,boolean,Metabolism,Produces metabolite
+produces: anthramycin,boolean,boolean,Metabolism,Produces metabolite
+produces: antimycin A3,boolean,boolean,Metabolism,Produces metabolite
+produces: apramycin,boolean,boolean,Metabolism,Produces metabolite
+produces: aquayamycin,boolean,boolean,Metabolism,Produces metabolite
+produces: ardacin A,boolean,boolean,Metabolism,Produces metabolite
+produces: ardacin B,boolean,boolean,Metabolism,Produces metabolite
+produces: ardacin C,boolean,boolean,Metabolism,Produces metabolite
+produces: aristeromycin,boolean,boolean,Metabolism,Produces metabolite
+produces: arizonin A1,boolean,boolean,Metabolism,Produces metabolite
+produces: arizonin B1,boolean,boolean,Metabolism,Produces metabolite
+produces: armentomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: ascamycin,boolean,boolean,Metabolism,Produces metabolite
+produces: ascomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: ascosin,boolean,boolean,Metabolism,Produces metabolite
+produces: astaxanthin,boolean,boolean,Metabolism,Produces metabolite
+produces: astromicin,boolean,boolean,Metabolism,Produces metabolite
+produces: atrop-abyssomicin C,boolean,boolean,Metabolism,Produces metabolite
+produces: aurachin RE,boolean,boolean,Metabolism,Produces metabolite
+produces: aureothricin,boolean,boolean,Metabolism,Produces metabolite
+produces: avermectin,boolean,boolean,Metabolism,Produces metabolite
+produces: avoparcin,boolean,boolean,Metabolism,Produces metabolite
+produces: azacolutin,boolean,boolean,Metabolism,Produces metabolite
+produces: azaserine,boolean,boolean,Metabolism,Produces metabolite
+produces: azomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: azureomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: bacteriochlorophyll a,boolean,boolean,Metabolism,Produces metabolite
+produces: bacteriochlorophyll alpha,boolean,boolean,Metabolism,Produces metabolite
+produces: bacteriocin ISK-1,boolean,boolean,Metabolism,Produces metabolite
+produces: bafilomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: balhimycin,boolean,boolean,Metabolism,Produces metabolite
+produces: bambermycin,boolean,boolean,Metabolism,Produces metabolite
+produces: bamicetin,boolean,boolean,Metabolism,Produces metabolite
+produces: bandamycin,boolean,boolean,Metabolism,Produces metabolite
+produces: berninamycin,boolean,boolean,Metabolism,Produces metabolite
+produces: beta-Lipomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: beta-ethynylserine,boolean,boolean,Metabolism,Produces metabolite
+produces: beta-hydroxybutyrate,boolean,boolean,Metabolism,Produces metabolite
+produces: beta-phenylethylamine,boolean,boolean,Metabolism,Produces metabolite
+produces: bicyclomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: bis(2-ethylhexyl)phthalate,boolean,boolean,Metabolism,Produces metabolite
+produces: blasticidin,boolean,boolean,Metabolism,Produces metabolite
+produces: blasticidin A,boolean,boolean,Metabolism,Produces metabolite
+produces: blasticidin S,boolean,boolean,Metabolism,Produces metabolite
+produces: bleomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: bleomycin A5,boolean,boolean,Metabolism,Produces metabolite
+produces: bluensomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: boromycin,boolean,boolean,Metabolism,Produces metabolite
+produces: borrelidin,boolean,boolean,Metabolism,Produces metabolite
+produces: bottromycin,boolean,boolean,Metabolism,Produces metabolite
+produces: bryamycin,boolean,boolean,Metabolism,Produces metabolite
+produces: butanol,boolean,boolean,Metabolism,Produces metabolite
+produces: butyrate,boolean,boolean,Metabolism,Produces metabolite
+produces: butyricin 7423,boolean,boolean,Metabolism,Produces metabolite
+produces: camphomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: canarius,boolean,boolean,Metabolism,Produces metabolite
+produces: candimycin,boolean,boolean,Metabolism,Produces metabolite
+produces: candiplanecin,boolean,boolean,Metabolism,Produces metabolite
+produces: canthaxanthin,boolean,boolean,Metabolism,Produces metabolite
+produces: capreomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: carbapenem,boolean,boolean,Metabolism,Produces metabolite
+produces: carbomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: carbon dioxide,boolean,boolean,Metabolism,Produces metabolite
+produces: carcinomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: carminomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: carotenoid,boolean,boolean,Metabolism,Produces metabolite
+produces: caryomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: casein,boolean,boolean,Metabolism,Produces metabolite
+produces: celesticetin,boolean,boolean,Metabolism,Produces metabolite
+produces: cellocidin,boolean,boolean,Metabolism,Produces metabolite
+produces: cellostatin,boolean,boolean,Metabolism,Produces metabolite
+produces: cellulose,boolean,boolean,Metabolism,Produces metabolite
+produces: cephalosporin,boolean,boolean,Metabolism,Produces metabolite
+produces: cephamycin A,boolean,boolean,Metabolism,Produces metabolite
+produces: cephamycin B,boolean,boolean,Metabolism,Produces metabolite
+produces: cephamycin C,boolean,boolean,Metabolism,Produces metabolite
+produces: cervicarcin,boolean,boolean,Metabolism,Produces metabolite
+produces: champamycin B,boolean,boolean,Metabolism,Produces metabolite
+produces: chaninin,boolean,boolean,Metabolism,Produces metabolite
+produces: chartreusin,boolean,boolean,Metabolism,Produces metabolite
+produces: chloramphenicol,boolean,boolean,Metabolism,Produces metabolite
+produces: chlororaphin,boolean,boolean,Metabolism,Produces metabolite
+produces: chlorothricin,boolean,boolean,Metabolism,Produces metabolite
+produces: chlortetracycline,boolean,boolean,Metabolism,Produces metabolite
+produces: chromomycin A3,boolean,boolean,Metabolism,Produces metabolite
+produces: cinerubin A,boolean,boolean,Metabolism,Produces metabolite
+produces: cinerubin R,boolean,boolean,Metabolism,Produces metabolite
+produces: cinnamycin,boolean,boolean,Metabolism,Produces metabolite
+produces: citrate,boolean,boolean,Metabolism,Produces metabolite
+produces: citromycin,boolean,boolean,Metabolism,Produces metabolite
+produces: cladomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: clavulanate,boolean,boolean,Metabolism,Produces metabolite
+produces: cobalamin,boolean,boolean,Metabolism,Produces metabolite
+produces: coformycin,boolean,boolean,Metabolism,Produces metabolite
+produces: collinomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: concanamycin A,boolean,boolean,Metabolism,Produces metabolite
+produces: congocidin,boolean,boolean,Metabolism,Produces metabolite
+produces: coumermycin A1,boolean,boolean,Metabolism,Produces metabolite
+produces: curamycin A,boolean,boolean,Metabolism,Produces metabolite
+produces: cyclodextrin,boolean,boolean,Metabolism,Produces metabolite
+produces: cycloheximide,boolean,boolean,Metabolism,Produces metabolite
+produces: cycloviracin B1,boolean,boolean,Metabolism,Produces metabolite
+produces: cycloviracin B2,boolean,boolean,Metabolism,Produces metabolite
+produces: cystargin,boolean,boolean,Metabolism,Produces metabolite
+produces: cytochrome,boolean,boolean,Metabolism,Produces metabolite
+produces: cytovaricin,boolean,boolean,Metabolism,Produces metabolite
+produces: cytovirin,boolean,boolean,Metabolism,Produces metabolite
+produces: dactimicin,boolean,boolean,Metabolism,Produces metabolite
+produces: daidzein,boolean,boolean,Metabolism,Produces metabolite
+produces: danomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: danubomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: daunorubicin,boolean,boolean,Metabolism,Produces metabolite
+produces: dealanylascamycin,boolean,boolean,Metabolism,Produces metabolite
+produces: decaplanin,boolean,boolean,Metabolism,Produces metabolite
+produces: decoyinine,boolean,boolean,Metabolism,Produces metabolite
+produces: demecycline,boolean,boolean,Metabolism,Produces metabolite
+produces: destomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: destomycin A,boolean,boolean,Metabolism,Produces metabolite
+produces: dextran,boolean,boolean,Metabolism,Produces metabolite
+produces: diacetyl,boolean,boolean,Metabolism,Produces metabolite
+produces: dihydrogen,boolean,boolean,Metabolism,Produces metabolite
+produces: dihydrostreptomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: dihydroxyacetone,boolean,boolean,Metabolism,Produces metabolite
+produces: dinitrogen,boolean,boolean,Metabolism,Produces metabolite
+produces: dinitrogen oxide,boolean,boolean,Metabolism,Produces metabolite
+produces: dopsisamine,boolean,boolean,Metabolism,Produces metabolite
+produces: doxorubicin,boolean,boolean,Metabolism,Produces metabolite
+produces: durhamycin,boolean,boolean,Metabolism,Produces metabolite
+produces: dynemicin,boolean,boolean,Metabolism,Produces metabolite
+produces: echinomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: elaiophylin,boolean,boolean,Metabolism,Produces metabolite
+produces: elemental sulfur,boolean,boolean,Metabolism,Produces metabolite
+produces: enteromycin,boolean,boolean,Metabolism,Produces metabolite
+produces: ericamycin,boolean,boolean,Metabolism,Produces metabolite
+produces: erythromycin,boolean,boolean,Metabolism,Produces metabolite
+produces: erythromycin A,boolean,boolean,Metabolism,Produces metabolite
+produces: erythromycin B,boolean,boolean,Metabolism,Produces metabolite
+produces: esculin,boolean,boolean,Metabolism,Produces metabolite
+produces: esculin ferric citrate,boolean,boolean,Metabolism,Produces metabolite
+produces: etabetacin,boolean,boolean,Metabolism,Produces metabolite
+produces: etamycin,boolean,boolean,Metabolism,Produces metabolite
+produces: ethanol,boolean,boolean,Metabolism,Produces metabolite
+produces: eurocidin,boolean,boolean,Metabolism,Produces metabolite
+produces: everninomicin,boolean,boolean,Metabolism,Produces metabolite
+produces: exfoliatin,boolean,boolean,Metabolism,Produces metabolite
+produces: exopolysaccharide,boolean,boolean,Metabolism,Produces metabolite
+produces: feldamycin,boolean,boolean,Metabolism,Produces metabolite
+produces: ferric citrate,boolean,boolean,Metabolism,Produces metabolite
+produces: ferrioxamine E,boolean,boolean,Metabolism,Produces metabolite
+produces: ferroverdin,boolean,boolean,Metabolism,Produces metabolite
+produces: fervenulin,boolean,boolean,Metabolism,Produces metabolite
+produces: ficellomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: fidaxomicin,boolean,boolean,Metabolism,Produces metabolite
+produces: filipin,boolean,boolean,Metabolism,Produces metabolite
+produces: flavensomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: flavin adenine dinucleotide,boolean,boolean,Metabolism,Produces metabolite
+produces: flavofungin,boolean,boolean,Metabolism,Produces metabolite
+produces: fluorescein,boolean,boolean,Metabolism,Produces metabolite
+produces: fluoroacetate,boolean,boolean,Metabolism,Produces metabolite
+produces: fluostatin B,boolean,boolean,Metabolism,Produces metabolite
+produces: fluostatin C,boolean,boolean,Metabolism,Produces metabolite
+produces: formamicin,boolean,boolean,Metabolism,Produces metabolite
+produces: formate,boolean,boolean,Metabolism,Produces metabolite
+produces: formycin,boolean,boolean,Metabolism,Produces metabolite
+produces: fortimicin B,boolean,boolean,Metabolism,Produces metabolite
+produces: fradicin,boolean,boolean,Metabolism,Produces metabolite
+produces: fungichromin,boolean,boolean,Metabolism,Produces metabolite
+produces: gamma-aminobutyric acid,boolean,boolean,Metabolism,Produces metabolite
+produces: gardimycin,boolean,boolean,Metabolism,Produces metabolite
+produces: gelatin,boolean,boolean,Metabolism,Produces metabolite
+produces: geldanamycin,boolean,boolean,Metabolism,Produces metabolite
+produces: gentamicin,boolean,boolean,Metabolism,Produces metabolite
+produces: gentamicin C2b,boolean,boolean,Metabolism,Produces metabolite
+produces: geomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: glebomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: glufosinate,boolean,boolean,Metabolism,Produces metabolite
+produces: glutamate,boolean,boolean,Metabolism,Produces metabolite
+produces: gramicidin,boolean,boolean,Metabolism,Produces metabolite
+produces: granaticin,boolean,boolean,Metabolism,Produces metabolite
+produces: grasseriomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: grisamine,boolean,boolean,Metabolism,Produces metabolite
+produces: grisemycin,boolean,boolean,Metabolism,Produces metabolite
+produces: griseolutein A,boolean,boolean,Metabolism,Produces metabolite
+produces: griseolutein B,boolean,boolean,Metabolism,Produces metabolite
+produces: griseoviridin,boolean,boolean,Metabolism,Produces metabolite
+produces: guamecycline,boolean,boolean,Metabolism,Produces metabolite
+produces: halomicin,boolean,boolean,Metabolism,Produces metabolite
+produces: helixin,boolean,boolean,Metabolism,Produces metabolite
+produces: hexanoate,boolean,boolean,Metabolism,Produces metabolite
+produces: hitachimycin,boolean,boolean,Metabolism,Produces metabolite
+produces: hopanoid,boolean,boolean,Metabolism,Produces metabolite
+produces: hortesin,boolean,boolean,Metabolism,Produces metabolite
+produces: hydrogen,boolean,boolean,Metabolism,Produces metabolite
+produces: hydrogen sulfide,boolean,boolean,Metabolism,Produces metabolite
+produces: hydroxystreptomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: hygromycin,boolean,boolean,Metabolism,Produces metabolite
+produces: hygromycin A,boolean,boolean,Metabolism,Produces metabolite
+produces: indigoidine,boolean,boolean,Metabolism,Produces metabolite
+produces: indochrome,boolean,boolean,Metabolism,Produces metabolite
+produces: indole,boolean,boolean,Metabolism,Produces metabolite
+produces: indole-3-acetate,boolean,boolean,Metabolism,Produces metabolite
+produces: indole-3-acetic acid,boolean,boolean,Metabolism,Produces metabolite
+produces: indolmycin,boolean,boolean,Metabolism,Produces metabolite
+produces: isobutyrate,boolean,boolean,Metabolism,Produces metabolite
+produces: isocaproate,boolean,boolean,Metabolism,Produces metabolite
+produces: isoleucine,boolean,boolean,Metabolism,Produces metabolite
+produces: isovalerate,boolean,boolean,Metabolism,Produces metabolite
+produces: kanamycin,boolean,boolean,Metabolism,Produces metabolite
+produces: kanchanomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: kasugamycin,boolean,boolean,Metabolism,Produces metabolite
+produces: ketomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: kijanimicin,boolean,boolean,Metabolism,Produces metabolite
+produces: lactacystin,boolean,boolean,Metabolism,Produces metabolite
+produces: lactate,boolean,boolean,Metabolism,Produces metabolite
+produces: lancovutide,boolean,boolean,Metabolism,Produces metabolite
+produces: leucine,boolean,boolean,Metabolism,Produces metabolite
+produces: leupeptin,boolean,boolean,Metabolism,Produces metabolite
+produces: levorin,boolean,boolean,Metabolism,Produces metabolite
+produces: limocrocin,boolean,boolean,Metabolism,Produces metabolite
+produces: lincomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: lipoxamycin,boolean,boolean,Metabolism,Produces metabolite
+produces: lomofungin,boolean,boolean,Metabolism,Produces metabolite
+produces: lucimycin,boolean,boolean,Metabolism,Produces metabolite
+produces: lydimycin,boolean,boolean,Metabolism,Produces metabolite
+produces: lysine,boolean,boolean,Metabolism,Produces metabolite
+produces: lysocellin,boolean,boolean,Metabolism,Produces metabolite
+produces: maltose,boolean,boolean,Metabolism,Produces metabolite
+produces: manumycin,boolean,boolean,Metabolism,Produces metabolite
+produces: marinostatin,boolean,boolean,Metabolism,Produces metabolite
+produces: matamycin,boolean,boolean,Metabolism,Produces metabolite
+produces: melanin,boolean,boolean,Metabolism,Produces metabolite
+produces: methane,boolean,boolean,Metabolism,Produces metabolite
+produces: methane from acetate,boolean,boolean,Metabolism,Produces metabolite
+produces: methane from formate,boolean,boolean,Metabolism,Produces metabolite
+produces: methylenomycin A,boolean,boolean,Metabolism,Produces metabolite
+produces: midecamycin,boolean,boolean,Metabolism,Produces metabolite
+produces: miharamycin A,boolean,boolean,Metabolism,Produces metabolite
+produces: miharamycin B,boolean,boolean,Metabolism,Produces metabolite
+produces: minimycin,boolean,boolean,Metabolism,Produces metabolite
+produces: minomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: mithramycin,boolean,boolean,Metabolism,Produces metabolite
+produces: mitomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: monazomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: mycobacidin,boolean,boolean,Metabolism,Produces metabolite
+produces: n-butanol,boolean,boolean,Metabolism,Produces metabolite
+produces: narbomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: natamycin,boolean,boolean,Metabolism,Produces metabolite
+produces: neoantimycin,boolean,boolean,Metabolism,Produces metabolite
+produces: neomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: neomycin E,boolean,boolean,Metabolism,Produces metabolite
+produces: neomycin F,boolean,boolean,Metabolism,Produces metabolite
+produces: netropsin,boolean,boolean,Metabolism,Produces metabolite
+produces: niacin,boolean,boolean,Metabolism,Produces metabolite
+produces: nicotinate,boolean,boolean,Metabolism,Produces metabolite
+produces: niddamycin,boolean,boolean,Metabolism,Produces metabolite
+produces: nigericin,boolean,boolean,Metabolism,Produces metabolite
+produces: nitraminoacetic acid,boolean,boolean,Metabolism,Produces metabolite
+produces: nitrate,boolean,boolean,Metabolism,Produces metabolite
+produces: nitrite,boolean,boolean,Metabolism,Produces metabolite
+produces: nocamycin,boolean,boolean,Metabolism,Produces metabolite
+produces: nocardicin A,boolean,boolean,Metabolism,Produces metabolite
+produces: nocardimicin G,boolean,boolean,Metabolism,Produces metabolite
+produces: nocardimicin H,boolean,boolean,Metabolism,Produces metabolite
+produces: nocardimicin I,boolean,boolean,Metabolism,Produces metabolite
+produces: noformicin,boolean,boolean,Metabolism,Produces metabolite
+produces: nogalamycin,boolean,boolean,Metabolism,Produces metabolite
+produces: nojirimycin,boolean,boolean,Metabolism,Produces metabolite
+produces: nonactin,boolean,boolean,Metabolism,Produces metabolite
+produces: nosiheptide,boolean,boolean,Metabolism,Produces metabolite
+produces: novobiocin,boolean,boolean,Metabolism,Produces metabolite
+produces: nucleocidin,boolean,boolean,Metabolism,Produces metabolite
+produces: nutriacholic acid,boolean,boolean,Metabolism,Produces metabolite
+produces: nystatin,boolean,boolean,Metabolism,Produces metabolite
+produces: ossamycin,boolean,boolean,Metabolism,Produces metabolite
+produces: oxamicetin,boolean,boolean,Metabolism,Produces metabolite
+produces: oxytetracycline,boolean,boolean,Metabolism,Produces metabolite
+produces: pactamycin,boolean,boolean,Metabolism,Produces metabolite
+produces: pamamycin,boolean,boolean,Metabolism,Produces metabolite
+produces: paromomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: penicillin N,boolean,boolean,Metabolism,Produces metabolite
+produces: phenazines,boolean,boolean,Metabolism,Produces metabolite
+produces: phenol,boolean,boolean,Metabolism,Produces metabolite
+produces: phenylacetate,boolean,boolean,Metabolism,Produces metabolite
+produces: phenylalanine,boolean,boolean,Metabolism,Produces metabolite
+produces: pholipomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: phoslactomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: phyllomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: piericidin,boolean,boolean,Metabolism,Produces metabolite
+produces: pikromycin,boolean,boolean,Metabolism,Produces metabolite
+produces: piloquinone,boolean,boolean,Metabolism,Produces metabolite
+produces: piperidin-2-one,boolean,boolean,Metabolism,Produces metabolite
+produces: plicacetin,boolean,boolean,Metabolism,Produces metabolite
+produces: plumbemycin A,boolean,boolean,Metabolism,Produces metabolite
+produces: plumbemycin B,boolean,boolean,Metabolism,Produces metabolite
+produces: pluramycin A,boolean,boolean,Metabolism,Produces metabolite
+produces: poly(L-lysine) polymer,boolean,boolean,Metabolism,Produces metabolite
+produces: poly-beta-hydroxyalkanoate,boolean,boolean,Metabolism,Produces metabolite
+produces: polyhydroxyalkanoate,boolean,boolean,Metabolism,Produces metabolite
+produces: polyhydroxybutyrate,boolean,boolean,Metabolism,Produces metabolite
+produces: polyoxin,boolean,boolean,Metabolism,Produces metabolite
+produces: polysaccharides,boolean,boolean,Metabolism,Produces metabolite
+produces: porfiromycin,boolean,boolean,Metabolism,Produces metabolite
+produces: porphyrin,boolean,boolean,Metabolism,Produces metabolite
+produces: pradimicin,boolean,boolean,Metabolism,Produces metabolite
+produces: primocarcin,boolean,boolean,Metabolism,Produces metabolite
+produces: pristinamycin,boolean,boolean,Metabolism,Produces metabolite
+produces: proline,boolean,boolean,Metabolism,Produces metabolite
+produces: propionate,boolean,boolean,Metabolism,Produces metabolite
+produces: proximicin A,boolean,boolean,Metabolism,Produces metabolite
+produces: prumycin,boolean,boolean,Metabolism,Produces metabolite
+produces: psicofuranine,boolean,boolean,Metabolism,Produces metabolite
+produces: pulvomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: pyochelin,boolean,boolean,Metabolism,Produces metabolite
+produces: pyocyanin,boolean,boolean,Metabolism,Produces metabolite
+produces: pyocyanine,boolean,boolean,Metabolism,Produces metabolite
+produces: pyridomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: pyrrolidin-2-one,boolean,boolean,Metabolism,Produces metabolite
+produces: pyrrolomycin A,boolean,boolean,Metabolism,Produces metabolite
+produces: pyrrolomycin B,boolean,boolean,Metabolism,Produces metabolite
+produces: pyruvate,boolean,boolean,Metabolism,Produces metabolite
+produces: racemomycin E,boolean,boolean,Metabolism,Produces metabolite
+produces: resistomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: rhodomycin A,boolean,boolean,Metabolism,Produces metabolite
+produces: rhodomycin B,boolean,boolean,Metabolism,Produces metabolite
+produces: ribostamycin,boolean,boolean,Metabolism,Produces metabolite
+produces: rifamycin,boolean,boolean,Metabolism,Produces metabolite
+produces: rifamycin O,boolean,boolean,Metabolism,Produces metabolite
+produces: rifamycin S,boolean,boolean,Metabolism,Produces metabolite
+produces: rifamycin SV,boolean,boolean,Metabolism,Produces metabolite
+produces: rimocidine,boolean,boolean,Metabolism,Produces metabolite
+produces: ristocetin,boolean,boolean,Metabolism,Produces metabolite
+produces: ristocetin A,boolean,boolean,Metabolism,Produces metabolite
+produces: ristocetin B,boolean,boolean,Metabolism,Produces metabolite
+produces: rosaramicin,boolean,boolean,Metabolism,Produces metabolite
+produces: roseoflavin,boolean,boolean,Metabolism,Produces metabolite
+produces: rubradirin,boolean,boolean,Metabolism,Produces metabolite
+produces: rubrolone,boolean,boolean,Metabolism,Produces metabolite
+produces: salinomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: sandramycin,boolean,boolean,Metabolism,Produces metabolite
+produces: sannamycin A,boolean,boolean,Metabolism,Produces metabolite
+produces: sannamycin B,boolean,boolean,Metabolism,Produces metabolite
+produces: sarcidin,boolean,boolean,Metabolism,Produces metabolite
+produces: sesaminol,boolean,boolean,Metabolism,Produces metabolite
+produces: setamycin,boolean,boolean,Metabolism,Produces metabolite
+produces: showdomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: siderophore,boolean,boolean,Metabolism,Produces metabolite
+produces: sisomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: spectinomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: spinosyn,boolean,boolean,Metabolism,Produces metabolite
+produces: spiramycin,boolean,boolean,Metabolism,Produces metabolite
+produces: sporangiomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: stallimycin,boolean,boolean,Metabolism,Produces metabolite
+produces: staphylomycin M1,boolean,boolean,Metabolism,Produces metabolite
+produces: staurosporine,boolean,boolean,Metabolism,Produces metabolite
+produces: steffimycin,boolean,boolean,Metabolism,Produces metabolite
+produces: streptolydigin,boolean,boolean,Metabolism,Produces metabolite
+produces: streptomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: streptothricin,boolean,boolean,Metabolism,Produces metabolite
+produces: streptothricin A,boolean,boolean,Metabolism,Produces metabolite
+produces: streptovaricin,boolean,boolean,Metabolism,Produces metabolite
+produces: streptozocin,boolean,boolean,Metabolism,Produces metabolite
+produces: succinate,boolean,boolean,Metabolism,Produces metabolite
+produces: sulfate,boolean,boolean,Metabolism,Produces metabolite
+produces: sulfide,boolean,boolean,Metabolism,Produces metabolite
+produces: synergistin A,boolean,boolean,Metabolism,Produces metabolite
+produces: tallysomycin A,boolean,boolean,Metabolism,Produces metabolite
+produces: tallysomycin B,boolean,boolean,Metabolism,Produces metabolite
+produces: taurocholate,boolean,boolean,Metabolism,Produces metabolite
+produces: tertiomycin A,boolean,boolean,Metabolism,Produces metabolite
+produces: tertiomycin B,boolean,boolean,Metabolism,Produces metabolite
+produces: tetrabromopyrrole,boolean,boolean,Metabolism,Produces metabolite
+produces: tetracycline,boolean,boolean,Metabolism,Produces metabolite
+produces: tetrodotoxin,boolean,boolean,Metabolism,Produces metabolite
+produces: texazone,boolean,boolean,Metabolism,Produces metabolite
+produces: thermorubin,boolean,boolean,Metabolism,Produces metabolite
+produces: thienamycin,boolean,boolean,Metabolism,Produces metabolite
+produces: thiolutin,boolean,boolean,Metabolism,Produces metabolite
+produces: thiostrepton,boolean,boolean,Metabolism,Produces metabolite
+produces: tobramycin,boolean,boolean,Metabolism,Produces metabolite
+produces: toluene,boolean,boolean,Metabolism,Produces metabolite
+produces: toyocamycin,boolean,boolean,Metabolism,Produces metabolite
+produces: trans-styrylacetic acid,boolean,boolean,Metabolism,Produces metabolite
+produces: transvalencin A,boolean,boolean,Metabolism,Produces metabolite
+produces: transvalencin Z,boolean,boolean,Metabolism,Produces metabolite
+produces: trichomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: trichostatin A,boolean,boolean,Metabolism,Produces metabolite
+produces: tryptophan,boolean,boolean,Metabolism,Produces metabolite
+produces: tubelactomicin A,boolean,boolean,Metabolism,Produces metabolite
+produces: tuberactinamine A,boolean,boolean,Metabolism,Produces metabolite
+produces: tuberactinomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: tubercidin,boolean,boolean,Metabolism,Produces metabolite
+produces: tylosin,boolean,boolean,Metabolism,Produces metabolite
+produces: urea,boolean,boolean,Metabolism,Produces metabolite
+produces: validamycin,boolean,boolean,Metabolism,Produces metabolite
+produces: valine,boolean,boolean,Metabolism,Produces metabolite
+produces: valinomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: vancomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: vancoresmycin,boolean,boolean,Metabolism,Produces metabolite
+produces: venturicidin A,boolean,boolean,Metabolism,Produces metabolite
+produces: venturicidin B,boolean,boolean,Metabolism,Produces metabolite
+produces: viomycin,boolean,boolean,Metabolism,Produces metabolite
+produces: viridogrisein,boolean,boolean,Metabolism,Produces metabolite
+produces: vitamin B12,boolean,boolean,Metabolism,Produces metabolite
+produces: vulgamycin,boolean,boolean,Metabolism,Produces metabolite
+produces: vulgarin,boolean,boolean,Metabolism,Produces metabolite
+produces: xanthocidin,boolean,boolean,Metabolism,Produces metabolite
+psychrophilic,boolean,boolean,Environmental preferences,Temperature
+"reduction: 1,1,2,2-tetrachloroethane",boolean,boolean,Metabolism,Reduction
+"reduction: 1,1,2-trichloroethane",boolean,boolean,Metabolism,Reduction
+"reduction: 1,2,3-trichloropropane",boolean,boolean,Metabolism,Reduction
+"reduction: 1,2-dichloroethane",boolean,boolean,Metabolism,Reduction
+"reduction: 1,2-dichloropropane",boolean,boolean,Metabolism,Reduction
+reduction: 3-O-methylgallate,boolean,boolean,Metabolism,Reduction
+reduction: L-cystine,boolean,boolean,Metabolism,Reduction
+reduction: acetic acid,boolean,boolean,Metabolism,Reduction
+reduction: acetylene,boolean,boolean,Metabolism,Reduction
+reduction: amorphous fe(iii) oxyhydroxid,boolean,boolean,Metabolism,Reduction
+reduction: amorphous iron (iii) oxide,boolean,boolean,Metabolism,Reduction
+reduction: arginine,boolean,boolean,Metabolism,Reduction
+reduction: arsenate,boolean,boolean,Metabolism,Reduction
+reduction: arsenate detoxification,boolean,boolean,Metabolism,Reduction
+reduction: butyrate,boolean,boolean,Metabolism,Reduction
+reduction: cefuroxime,boolean,boolean,Metabolism,Reduction
+reduction: chlorate,boolean,boolean,Metabolism,Reduction
+reduction: citrate,boolean,boolean,Metabolism,Reduction
+reduction: clindamycin,boolean,boolean,Metabolism,Reduction
+reduction: elemental sulfur,boolean,boolean,Metabolism,Reduction
+reduction: esculin,boolean,boolean,Metabolism,Reduction
+reduction: esculin hydrolysate,boolean,boolean,Metabolism,Reduction
+reduction: ferric iron,boolean,boolean,Metabolism,Reduction
+reduction: ferric oxide,boolean,boolean,Metabolism,Reduction
+reduction: ferrihydrite,boolean,boolean,Metabolism,Reduction
+reduction: glutathione oxidized,boolean,boolean,Metabolism,Reduction
+reduction: indole,boolean,boolean,Metabolism,Reduction
+reduction: iron,boolean,boolean,Metabolism,Reduction
+reduction: lactate,boolean,boolean,Metabolism,Reduction
+reduction: nitrate,boolean,boolean,Metabolism,Reduction
+reduction: nitrite,boolean,boolean,Metabolism,Reduction
+reduction: potassium tellurite,boolean,boolean,Metabolism,Reduction
+reduction: selenite,boolean,boolean,Metabolism,Reduction
+reduction: sulfate,boolean,boolean,Metabolism,Reduction
+reduction: sulfite,boolean,boolean,Metabolism,Reduction
+reduction: tellurite,boolean,boolean,Metabolism,Reduction
+reduction: thiosulfate,boolean,boolean,Metabolism,Reduction
+reduction: triphenyltetrazolium chloride,boolean,boolean,Metabolism,Reduction
+required for growth: 4-aminobenzoate,boolean,boolean,Metabolism,Required for growth
+required for growth: acetate,boolean,boolean,Metabolism,Required for growth
+required for growth: acetic acid,boolean,boolean,Metabolism,Required for growth
+required for growth: acetone,boolean,boolean,Metabolism,Required for growth
+required for growth: arabinose,boolean,boolean,Metabolism,Required for growth
+required for growth: ascorbate,boolean,boolean,Metabolism,Required for growth
+required for growth: biotin,boolean,boolean,Metabolism,Required for growth
+required for growth: butanol,boolean,boolean,Metabolism,Required for growth
+required for growth: butyrate,boolean,boolean,Metabolism,Required for growth
+required for growth: calcium(2+),boolean,boolean,Metabolism,Required for growth
+required for growth: casein,boolean,boolean,Metabolism,Required for growth
+required for growth: cellobiose,boolean,boolean,Metabolism,Required for growth
+required for growth: citrate,boolean,boolean,Metabolism,Required for growth
+required for growth: cobalamin,boolean,boolean,Metabolism,Required for growth
+required for growth: dihydrogen,boolean,boolean,Metabolism,Required for growth
+required for growth: elemental sulfur,boolean,boolean,Metabolism,Required for growth
+required for growth: methane,boolean,boolean,Metabolism,Required for growth
+required for growth: methanol,boolean,boolean,Metabolism,Required for growth
+required for growth: serum,boolean,boolean,Metabolism,Required for growth
+required for growth: sodium chloride,boolean,boolean,Metabolism,Required for growth
+required for growth: sterol,boolean,boolean,Metabolism,Required for growth
+required for growth: yeast extract,boolean,boolean,Metabolism,Required for growth
+respiration: (-)-quinic acid,boolean,boolean,Metabolism,Respiration
+respiration: (R)-lactate,boolean,boolean,Metabolism,Respiration
+respiration: (S)-lactate,boolean,boolean,Metabolism,Respiration
+respiration: 1 % sodium lactate,boolean,boolean,Metabolism,Respiration
+"respiration: 2,3-butanediol",boolean,boolean,Metabolism,Respiration
+respiration: 2-deoxyadenosine,boolean,boolean,Metabolism,Respiration
+respiration: 2-hydroxybutyrate,boolean,boolean,Metabolism,Respiration
+respiration: 2-oxobutanoate,boolean,boolean,Metabolism,Respiration
+respiration: 2-oxogluconate,boolean,boolean,Metabolism,Respiration
+respiration: 2-oxoglutarate,boolean,boolean,Metabolism,Respiration
+respiration: 2-oxopentanoate,boolean,boolean,Metabolism,Respiration
+respiration: 3-O-methyl-D-glucose,boolean,boolean,Metabolism,Respiration
+respiration: 3-hydroxybutyrate,boolean,boolean,Metabolism,Respiration
+respiration: 4-hydroxy-L-proline,boolean,boolean,Metabolism,Respiration
+respiration: 4-hydroxybenzoate,boolean,boolean,Metabolism,Respiration
+respiration: 4-hydroxybutyrate,boolean,boolean,Metabolism,Respiration
+respiration: 4-hydroxyphenylacetic acid,boolean,boolean,Metabolism,Respiration
+respiration: 5-oxoproline,boolean,boolean,Metabolism,Respiration
+respiration: D-alanine,boolean,boolean,Metabolism,Respiration
+respiration: D-arabitol,boolean,boolean,Metabolism,Respiration
+respiration: D-aspartate,boolean,boolean,Metabolism,Respiration
+respiration: D-fructose,boolean,boolean,Metabolism,Respiration
+respiration: D-fructose 6-phosphate,boolean,boolean,Metabolism,Respiration
+respiration: D-fucose,boolean,boolean,Metabolism,Respiration
+respiration: D-galactonate,boolean,boolean,Metabolism,Respiration
+respiration: D-galactonic acid lactone,boolean,boolean,Metabolism,Respiration
+respiration: D-galactose,boolean,boolean,Metabolism,Respiration
+respiration: D-galacturonic acid,boolean,boolean,Metabolism,Respiration
+respiration: D-glucarate,boolean,boolean,Metabolism,Respiration
+respiration: D-gluconate,boolean,boolean,Metabolism,Respiration
+respiration: D-glucosaminic acid,boolean,boolean,Metabolism,Respiration
+respiration: D-glucose,boolean,boolean,Metabolism,Respiration
+respiration: D-glucose 6-phosphate,boolean,boolean,Metabolism,Respiration
+respiration: D-glucuronate,boolean,boolean,Metabolism,Respiration
+respiration: D-mannitol,boolean,boolean,Metabolism,Respiration
+respiration: D-mannose,boolean,boolean,Metabolism,Respiration
+respiration: D-psicose,boolean,boolean,Metabolism,Respiration
+respiration: D-ribose,boolean,boolean,Metabolism,Respiration
+respiration: D-saccharate,boolean,boolean,Metabolism,Respiration
+respiration: D-serine,boolean,boolean,Metabolism,Respiration
+respiration: D-sorbitol,boolean,boolean,Metabolism,Respiration
+respiration: L-rhamnose,boolean,boolean,Metabolism,Respiration
+respiration: acetate,boolean,boolean,Metabolism,Respiration
+respiration: acetic acid,boolean,boolean,Metabolism,Respiration
+respiration: acetoacetate,boolean,boolean,Metabolism,Respiration
+respiration: adenosine,boolean,boolean,Metabolism,Respiration
+respiration: alpha-D-glucose,boolean,boolean,Metabolism,Respiration
+respiration: alpha-D-glucose 6-phosphate,boolean,boolean,Metabolism,Respiration
+respiration: alpha-cyclodextrin,boolean,boolean,Metabolism,Respiration
+respiration: alpha-lactose,boolean,boolean,Metabolism,Respiration
+respiration: amygdalin,boolean,boolean,Metabolism,Respiration
+respiration: arbutin,boolean,boolean,Metabolism,Respiration
+respiration: aspartate,boolean,boolean,Metabolism,Respiration
+respiration: aztreonam,boolean,boolean,Metabolism,Respiration
+respiration: beta-cyclodextrin,boolean,boolean,Metabolism,Respiration
+respiration: beta-d-glucose,boolean,boolean,Metabolism,Respiration
+respiration: beta-hydroxybutyrate,boolean,boolean,Metabolism,Respiration
+respiration: bromosuccinate,boolean,boolean,Metabolism,Respiration
+respiration: butyrate,boolean,boolean,Metabolism,Respiration
+respiration: carnitine,boolean,boolean,Metabolism,Respiration
+respiration: cellobiose,boolean,boolean,Metabolism,Respiration
+respiration: cis-aconitate,boolean,boolean,Metabolism,Respiration
+respiration: citrate,boolean,boolean,Metabolism,Respiration
+respiration: citric acid,boolean,boolean,Metabolism,Respiration
+respiration: dextrin,boolean,boolean,Metabolism,Respiration
+respiration: elemental sulfur,boolean,boolean,Metabolism,Respiration
+respiration: formate,boolean,boolean,Metabolism,Respiration
+respiration: galactarate,boolean,boolean,Metabolism,Respiration
+respiration: gamma-aminobutyric acid,boolean,boolean,Metabolism,Respiration
+respiration: gelatin,boolean,boolean,Metabolism,Respiration
+respiration: gentiobiose,boolean,boolean,Metabolism,Respiration
+respiration: glycogen,boolean,boolean,Metabolism,Respiration
+respiration: glycyl L-aspartic acid,boolean,boolean,Metabolism,Respiration
+respiration: iron,boolean,boolean,Metabolism,Respiration
+respiration: nitrate,boolean,boolean,Metabolism,Respiration
+respiration: nitrogen,boolean,boolean,Metabolism,Respiration
+respiration: tween 40,boolean,boolean,Metabolism,Respiration
+respiration: tween 80,boolean,boolean,Metabolism,Respiration
+salinity growth,numeric (continuous),% NaCl (w/v),Environmental preferences,Salinity
+salinity maximum,numeric (continuous),% NaCl (w/v),Environmental preferences,Salinity
+salinity minimum,numeric (continuous),% NaCl (w/v),Environmental preferences,Salinity
+salinity preference,categorical,factor,Environmental preferences,Salinity
+sporulation,boolean,boolean,Physiology,Sporulation
+sulfur source: cysteine,boolean,boolean,Metabolism,Sulfur source
+sulfur source: elemental sulfur,boolean,boolean,Metabolism,Sulfur source
+temperature growth,numeric (continuous),Celsius,Environmental preferences,Temperature
+temperature maximum,numeric (continuous),Celsius,Environmental preferences,Temperature
+temperature minimum,numeric (continuous),Celsius,Environmental preferences,Temperature
+temperature preference,categorical,factor,Environmental preferences,Temperature
+thermophilic,boolean,boolean,Environmental preferences,Temperature
+utilizes: (+)-D-galactose,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: (+)-D-glucosamine,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: (+)-D-mannose,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: (+)-D-xylose,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: (+)-L-aspartate,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: (+)-L-glutamate,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: (+)-L-lyxitol,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: (+)-L-ornithine,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: (+)-L-rhamnose,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: (2)-D-fructose,boolean,boolean,Metabolism,Utilizes metabolite
+"utilizes: 1,2-butandiol",boolean,boolean,Metabolism,Utilizes metabolite
+"utilizes: 1,2-propandiol",boolean,boolean,Metabolism,Utilizes metabolite
+"utilizes: 2,3-butanediol",boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: 2-dehydro-D-gluconate,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: 2-hydroxybutyrate,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: 2-oxogluconate,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: 2-oxoglutarate,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: 2-oxopentanoate,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: 4-aminobenzoate,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: 4-hydroxybutyrate,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: 4-nitrophenyl beta-D-galactopyranoside,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: 4-nitrophenyl beta-D-galactopyranoside hydrolysate,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: 4-oxopentanoate,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: 5-dehydro-D-gluconate,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: 5-oxoproline,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: D-arabitol,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: D-glucose,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: D-mannitol,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: D-mannose,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: D-sorbitol,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: D-xylose,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: L-phenylalanine,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: L-rhamnose,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: acetate,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: acetoin,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: adenine,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: adipate,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: alanine,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: arabinose,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: arbutin,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: arginine,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: butyrate,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: casein,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: cellobiose,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: cellulose,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: citrate,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: decanoate,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: dihydroxyacetone,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: elemental sulfur,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: esculin,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: ferric citrate,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: fructose,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: galactarate,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: galactitol,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: gelatin,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: glucose,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: glycine,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: hydrogen sulfide,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: indole,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: lactose,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: leucine,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: lysine,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: mannitol,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: mannose,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: methionine,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: methyl pyruvate,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: milk,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: myo-inositol,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: proline,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: raffinose,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: rhamnose,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: sucrose,boolean,boolean,Metabolism,Utilizes metabolite
+utilizes: xylose,boolean,boolean,Metabolism,Utilizes metabolite
+voges-proskauer test,boolean,boolean,Metabolism,Metabolite tests
