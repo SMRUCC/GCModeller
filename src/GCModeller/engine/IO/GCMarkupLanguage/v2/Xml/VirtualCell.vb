@@ -1,66 +1,67 @@
 ﻿#Region "Microsoft.VisualBasic::4747d2df0def19a7571807d753c1df0d, engine\IO\GCMarkupLanguage\v2\Xml\VirtualCell.vb"
 
-    ' Author:
-    ' 
-    '       asuka (amethyst.asuka@gcmodeller.org)
-    '       xie (genetics@smrucc.org)
-    '       xieguigang (xie.guigang@live.com)
-    ' 
-    ' Copyright (c) 2018 GPL3 Licensed
-    ' 
-    ' 
-    ' GNU GENERAL PUBLIC LICENSE (GPL3)
-    ' 
-    ' 
-    ' This program is free software: you can redistribute it and/or modify
-    ' it under the terms of the GNU General Public License as published by
-    ' the Free Software Foundation, either version 3 of the License, or
-    ' (at your option) any later version.
-    ' 
-    ' This program is distributed in the hope that it will be useful,
-    ' but WITHOUT ANY WARRANTY; without even the implied warranty of
-    ' MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-    ' GNU General Public License for more details.
-    ' 
-    ' You should have received a copy of the GNU General Public License
-    ' along with this program. If not, see <http://www.gnu.org/licenses/>.
+' Author:
+' 
+'       asuka (amethyst.asuka@gcmodeller.org)
+'       xie (genetics@smrucc.org)
+'       xieguigang (xie.guigang@live.com)
+' 
+' Copyright (c) 2018 GPL3 Licensed
+' 
+' 
+' GNU GENERAL PUBLIC LICENSE (GPL3)
+' 
+' 
+' This program is free software: you can redistribute it and/or modify
+' it under the terms of the GNU General Public License as published by
+' the Free Software Foundation, either version 3 of the License, or
+' (at your option) any later version.
+' 
+' This program is distributed in the hope that it will be useful,
+' but WITHOUT ANY WARRANTY; without even the implied warranty of
+' MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+' GNU General Public License for more details.
+' 
+' You should have received a copy of the GNU General Public License
+' along with this program. If not, see <http://www.gnu.org/licenses/>.
 
 
 
-    ' /********************************************************************************/
+' /********************************************************************************/
 
-    ' Summaries:
-
-
-    ' Code Statistics:
-
-    '   Total Lines: 135
-    '    Code Lines: 80 (59.26%)
-    ' Comment Lines: 28 (20.74%)
-    '    - Xml Docs: 100.00%
-    ' 
-    '   Blank Lines: 27 (20.00%)
-    '     File Size: 5.10 KB
+' Summaries:
 
 
-    '     Class Traits
-    ' 
-    '         Properties: phenotype
-    ' 
-    '         Function: ToString
-    ' 
-    '     Class VirtualCell
-    ' 
-    '         Properties: cellular_id, genome, metabolismStructure, taxonomy, traits
-    ' 
-    '         Constructor: (+2 Overloads) Sub New
-    '         Function: Summary, ToString
-    ' 
-    ' 
-    ' /********************************************************************************/
+' Code Statistics:
+
+'   Total Lines: 135
+'    Code Lines: 80 (59.26%)
+' Comment Lines: 28 (20.74%)
+'    - Xml Docs: 100.00%
+' 
+'   Blank Lines: 27 (20.00%)
+'     File Size: 5.10 KB
+
+
+'     Class Traits
+' 
+'         Properties: phenotype
+' 
+'         Function: ToString
+' 
+'     Class VirtualCell
+' 
+'         Properties: cellular_id, genome, metabolismStructure, taxonomy, traits
+' 
+'         Constructor: (+2 Overloads) Sub New
+'         Function: Summary, ToString
+' 
+' 
+' /********************************************************************************/
 
 #End Region
 
+Imports System.Runtime.CompilerServices
 Imports System.Text
 Imports System.Xml.Serialization
 Imports Microsoft.VisualBasic.ComponentModel.DataSourceModel
@@ -190,6 +191,11 @@ Namespace v2
             Next
 
             Return sb.ToString
+        End Function
+
+        <MethodImpl(MethodImplOptions.AggressiveInlining)>
+        Public Shared Function ReadXml(path As String) As VirtualCell
+            Return path.LoadXml(Of VirtualCell)(stripInvalidsCharacter:=True)
         End Function
 
         ''' <summary>
