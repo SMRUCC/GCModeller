@@ -278,7 +278,7 @@ Namespace ProteinStructure
 
                         repulsion(i) = ei
                     Next
-                    End Sub, minLength:=32)
+                End Sub, minLength:=32)
 
             Dim repulsionEnergy As Double = repulsion.SimdSum() * 0.5
             Dim electrostaticEnergy As Double = electrostatic.SimdSum() * 0.5
@@ -348,23 +348,4 @@ Namespace ProteinStructure
         End Function
     End Class
 
-    ''' <summary>
-    ''' Adapter that exposes the energy function to the L-BFGS-B solver.
-    ''' </summary>
-    Public NotInheritable Class EnergyGradientFunction : Inherits Microsoft.VisualBasic.Math.Framework.Optimization.LBFGSB.IGradFunction
-
-        Private ReadOnly energy As EnergyFunction
-
-        Public Sub New(energy As EnergyFunction)
-            Me.energy = energy
-        End Sub
-
-        Public Overrides Function evaluate(x As Double(), grad As Double()) As Double
-            Return energy.Evaluate(x, grad)
-        End Function
-
-        Public Overrides Function in_place_gradient() As Boolean
-            Return True
-        End Function
-    End Class
 End Namespace
