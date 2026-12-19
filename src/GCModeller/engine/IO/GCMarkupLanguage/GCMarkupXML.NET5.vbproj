@@ -634,14 +634,17 @@
 	  <OutputPath>../../../../../.nuget/</OutputPath>
 	</PropertyGroup>
 
-	<ItemGroup>
-	  <Compile Remove="FBA\**" />
-	  <Compile Remove="GCML_Documents\**" />
-	  <EmbeddedResource Remove="FBA\**" />
-	  <EmbeddedResource Remove="GCML_Documents\**" />
-	  <None Remove="FBA\**" />
-	  <None Remove="GCML_Documents\**" />
-	</ItemGroup>
+  <ItemGroup>
+    <Compile Remove="FBA\**" />
+    <Compile Remove="GCML_Documents\**" />
+    <Compile Remove="test\**" />
+    <EmbeddedResource Remove="FBA\**" />
+    <EmbeddedResource Remove="GCML_Documents\**" />
+    <EmbeddedResource Remove="test\**" />
+    <None Remove="FBA\**" />
+    <None Remove="GCML_Documents\**" />
+    <None Remove="test\**" />
+  </ItemGroup>
 
 	<ItemGroup>
 	  <Compile Remove="EquationGenerator.vb" />
