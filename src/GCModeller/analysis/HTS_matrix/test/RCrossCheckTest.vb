@@ -97,7 +97,7 @@ Friend Module RCrossCheckTest
 
             Call counts.SaveMatrix(Path.Combine(inputDir, "counts.csv"))
 
-            Using design As StreamWriter = New StreamWriter(Path.Combine(inputDir, "design.csv"), append:=False, Encoding.UTF8)
+            Using design As StreamWriter = New StreamWriter(Path.Combine(inputDir, "design.csv"), append:=False, New UTF8Encoding(False))
                 Call design.WriteLine("sample,group")
 
                 For i As Integer = 0 To samples.Length - 1

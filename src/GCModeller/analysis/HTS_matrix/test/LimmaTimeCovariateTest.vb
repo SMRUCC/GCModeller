@@ -105,7 +105,7 @@ Friend Module LimmaTimeCovariateTest
             ' 写 R 输入：counts.csv + metadata.csv（sample, group, time）
             Call counts.SaveMatrix(Path.Combine(inputDir, "counts.csv"))
 
-            Using writer As New StreamWriter(Path.Combine(inputDir, "metadata.csv"), append:=False, Encoding.UTF8)
+            Using writer As New StreamWriter(Path.Combine(inputDir, "metadata.csv"), append:=False, New UTF8Encoding(False))
                 Call writer.WriteLine("sample,group,time")
 
                 For i As Integer = 0 To counts.sample_count - 1

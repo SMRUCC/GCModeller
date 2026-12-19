@@ -66,6 +66,18 @@ Public Module LimmaTimeCovariate
     End Function
 
     ''' <summary>
+    ''' 时间协变量 limma 分析的重载入口，与 <see cref="LmFitTimeCovariate"/> 等价。
+    ''' </summary>
+    <Extension>
+    Public Function LmFit(x As Matrix,
+                          design As DataAnalysis,
+                          samples As IEnumerable(Of SampleInfo),
+                          Optional timeKey As String = "time") As IEnumerable(Of LimmaTable)
+
+        Return x.LmFitTimeCovariate(design, samples, timeKey)
+    End Function
+
+    ''' <summary>
     ''' 时间协变量 limma 分析的核心实现。
     ''' </summary>
     Private Function LmFitTimeCovariateInternal(x As Matrix,
@@ -151,12 +163,12 @@ Public Module LimmaTimeCovariate
         Next
 
         Dim p As Integer = 3
-        Dim X As Double(,) = New Double(n - 1, p - 1) {}
+        Dim designMatrix As Double(,) = New Double(n - 1, p - 1) {}
 
         For j As Integer = 0 To n - 1
-            X(j, 0) = 1.0
-            X(j, 1) = isTreat(j)
-            X(j, 2) = timeZ(j)
+            designMatrix(j, 0) = 1.0
+            designMatrix(j, 1) = isTreat(j)
+            designMatrix(j, 2) = timeZ(j)
         Next
 
         Dim XtX As Double(,) = New Double(p - 1, p - 1) {}
@@ -166,7 +178,7 @@ Public Module LimmaTimeCovariate
                 Dim sum As Double = 0
 
                 For j As Integer = 0 To n - 1
-                    sum += X(j, a) * X(j, b)
+                    sum += designMatrix(j, a) * designMatrix(j, b)
                 Next
 
                 XtX(a, b) = sum
@@ -201,7 +213,7 @@ Public Module LimmaTimeCovariate
                 Dim sum As Double = 0
 
                 For j As Integer = 0 To n - 1
-                    sum += X(j, k) * row(j)
+                    sum += designMatrix(j, k) * row(j)
                 Next
 
                 xTy(k) = sum

@@ -19,7 +19,7 @@
 #
 # 输出（<outputDir>）:
 #   limma_time.csv       logFC, AveExpr, t, P.Value, adj.P.Val, B
-#   limma_time_diag.txt  s2_prior / df_prior / df_total / var_prior / stdev_unscaled
+#   limma_time_diag.txt  s2_prior / df_prior / df_total / var_prior
 
 args <- commandArgs(trailingOnly = TRUE)
 
@@ -73,8 +73,7 @@ diagnostics <- c(
     s2_prior = fit$s2.prior,
     df_prior = as.numeric(fit$df.prior)[1],
     df_total = as.numeric(fit$df.total)[1],
-    var_prior = as.numeric(fit$var.prior)[1],
-    stdev_unscaled = unname(fit$stdev.unscaled[coefName, 1])
+    var_prior = as.numeric(fit$var.prior)[1]
 )
 
 writeLines(sprintf("%s=%.17g", names(diagnostics), diagnostics), file.path(outputDir, "limma_time_diag.txt"))
