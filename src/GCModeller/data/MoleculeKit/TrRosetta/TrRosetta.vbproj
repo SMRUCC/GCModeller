@@ -10,13 +10,14 @@
     <OptionExplicit>On</OptionExplicit>
     <OptionInfer>On</OptionInfer>
     <RemoveIntegerChecks>true</RemoveIntegerChecks>
-    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <GenerateDocumentationFile>True</GenerateDocumentationFile>
     <Title>Protein structure prediction from sequence</Title>
     <Description>De novo protein structure modelling from a single sequence using distance-restraint prediction, a Rosetta-like energy function, simulated annealing, L-BFGS refinement and PDB export through the RCSB-PDB library.</Description>
     <Copyright>Copyright © SMRUCC genomics, GuiLin China, 2026</Copyright>
     <Authors>xieguigang</Authors>
     <Company>SMRUCC genomics institute</Company>
     <Configurations>Debug;Release;Rsharp_app_release</Configurations>
+    <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
   </PropertyGroup>
 
   <ItemGroup>

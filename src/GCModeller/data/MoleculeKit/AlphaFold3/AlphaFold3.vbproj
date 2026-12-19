@@ -10,8 +10,8 @@
     <OptionExplicit>On</OptionExplicit>
     <OptionInfer>On</OptionInfer>
     <RemoveIntegerChecks>true</RemoveIntegerChecks>
-    <GenerateDocumentationFile>false</GenerateDocumentationFile>
-    <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
+    <GenerateDocumentationFile>True</GenerateDocumentationFile>
+    <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
     <Configurations>Debug;Release;Rsharp_app_release</Configurations>
     <Title>AlphaFold3 protein structure inference in VB.NET</Title>
     <Description>Inference-only port of the AlphaFold3 protein structure prediction model: reads AF3 model parameters, builds single-chain standard-residue features without MSA search, runs the Evoformer/diffusion/confidence forward pass, and exports all-atom PDB structures.</Description>
