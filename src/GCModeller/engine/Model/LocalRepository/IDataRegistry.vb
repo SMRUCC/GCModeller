@@ -11,7 +11,7 @@ Public Interface IDataRegistry
     ''' </summary>
     ''' <param name="id"></param>
     ''' <returns></returns>
-    Function GetMoleculeDataByID(id As UInteger) As Molecule
+    Function GetMoleculeDataByID(id As String) As Molecule
 
     ''' <summary>
     ''' QQuery the reaction by ec number

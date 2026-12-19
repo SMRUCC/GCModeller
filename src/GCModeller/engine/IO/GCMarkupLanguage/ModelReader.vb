@@ -31,7 +31,7 @@ Public Class ModelReader : Implements IDataRegistry
         Return Me
     End Function
 
-    Public Function GetMoleculeDataByID(id As UInteger) As Molecule Implements IDataRegistry.GetMoleculeDataByID
+    Public Function GetMoleculeDataByID(id As String) As Molecule Implements IDataRegistry.GetMoleculeDataByID
         Throw New NotImplementedException()
     End Function
 
