@@ -111,7 +111,9 @@ Public Module TermStreamAssignment
     ''' Make query group and convert as query hit collection
     ''' </summary>
     ''' <param name="diamond"></param>
-    ''' <returns></returns>
+    ''' <returns>
+    ''' group by input <see cref="DiamondAnnotation.QseqId"/>
+    ''' </returns>
     <Extension>
     Public Iterator Function HitCollection(diamond As IEnumerable(Of DiamondAnnotation)) As IEnumerable(Of HitCollection)
         For Each query As IGrouping(Of String, DiamondAnnotation) In diamond.GroupBy(Function(a) a.QseqId)
@@ -125,7 +127,7 @@ Public Module TermStreamAssignment
     <Extension>
     Private Iterator Function HitsCollection(query As IGrouping(Of String, DiamondAnnotation)) As IEnumerable(Of Hit)
         For Each hit As DiamondAnnotation In query
-            Dim ref = hit.SseqId.GetTagValue(" ", trim:=True)
+            Dim ref As NamedValue(Of String) = hit.SseqId.GetTagValue(" ", trim:=True)
 
             Yield New Hit With {
                 .evalue = hit.EValue,

@@ -885,13 +885,13 @@ Module workflows
     <ExportAPI("diamond_hitgroups")>
     <RApiReturn(GetType(HitCollection))>
     Public Function diamond_hitgroups(<RRawVectorArgument> x As Object, Optional env As Environment = Nothing) As Object
-        Dim pull As pipeline = pipeline.TryCreatePipeline(Of DiamondAnnotation)(x, env)
+        Dim pull As PipeIterator(Of DiamondAnnotation) = pipeline.Stream(Of DiamondAnnotation)(x, env)
 
         If pull.isError Then
             Return pull.getError
         End If
 
-        Return pull.populates(Of DiamondAnnotation)(env) _
+        Return pull _
             .HitCollection _
             .ToArray
     End Function
