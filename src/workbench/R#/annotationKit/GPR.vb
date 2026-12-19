@@ -278,6 +278,18 @@ Module GPR
         Return gpr.AssociateGenesToReactions.ToArray
     End Function
 
+    <ExportAPI("as_tabular")>
+    <RApiReturn(GetType(GPRScoreTable))>
+    Public Function tabular(<RRawVectorArgument(GetType(GeneAssociation))> result As Object, Optional env As Environment = Nothing) As Object
+        Dim pullResult As PipeIterator(Of GeneAssociation) = pipeline.Stream(Of GeneAssociation)(result, env)
+
+        If pullResult.isError Then
+            Return pullResult.getError
+        Else
+            Return GPRScoreTable.ExtractTable(pullResult).ToArray
+        End If
+    End Function
+
     <ExportAPI("kegg_pathways")>
     <RApiReturn(GetType(GPRLink.Pathway))>
     Public Function kegg_pathways(<RRawVectorArgument(GetType(Map))> maps As Object, <RRawVectorArgument(GetType(Reaction))> reactions As Object, Optional env As Environment = Nothing) As Object
