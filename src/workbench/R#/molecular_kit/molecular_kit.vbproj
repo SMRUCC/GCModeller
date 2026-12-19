@@ -15,6 +15,7 @@
     <ProjectReference Include="..\..\..\GCModeller\core\Bio.Assembly\biocore-netcore5.vbproj" />
     <ProjectReference Include="..\..\..\GCModeller\core\Bio.InteractionModel\InteractionModel.vbproj" />
     <ProjectReference Include="..\..\..\GCModeller\data\MoleculeKit\RCSB-pdb\RCSB-PDB.vbproj" />
+    <ProjectReference Include="..\..\..\GCModeller\data\MoleculeKit\AlphaFold3\AlphaFold3.vbproj" />
     <ProjectReference Include="..\..\..\GCModeller\data\MoleculeKit\ProteinStructureView\ProteinStructureView.vbproj" />
     <ProjectReference Include="..\..\..\GCModeller\data\MoleculeKit\SMILES\SMILESView\SMILESView.vbproj" />
     <ProjectReference Include="..\..\..\GCModeller\data\MoleculeKit\SMILES\SMILES\SMILES.vbproj" />

@@ -9,5 +9,6 @@ Public Module zzz
         Call pdbTools.Main()
         Call molecular_tools.Main()
         Call protein_optimizer_tools.Main()
+        Call alphafold3.Main()
     End Sub
 End Module
