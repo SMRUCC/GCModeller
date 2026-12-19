@@ -59,6 +59,9 @@ Namespace VFDB
     ''' <summary>
     ''' 
     ''' </summary>
+    ''' <remarks>
+    ''' https://www.mgc.ac.cn/VFs/Down/VFs.xls.gz
+    ''' </remarks>
     Public Class VFDBInfo
 
         Public Property VFID As String
