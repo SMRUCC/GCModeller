@@ -99,6 +99,7 @@ Namespace v2
         <XmlElement("go")> Public Property goTerms As String()
 
         <XmlAttribute("ko")> Public Property koTerm As String
+        <XmlAttribute("vf")> Public Property vfid As String
 
         ''' <summary>
         ''' 蛋白质所属的复合物的编号，非复合物成员的时候为空
