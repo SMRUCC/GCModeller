@@ -58,6 +58,9 @@ declare namespace modeller {
    /**
    */
    function kinetics_lambda(kinetics: object): object;
+   /**
+   */
+   function load_data(vcell: object): object;
    module read {
       /**
       */
