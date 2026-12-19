@@ -12,7 +12,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\GCModeller\analysis\AutoDock\MiniDock.vbproj" />
     <ProjectReference Include="..\..\..\GCModeller\analysis\AutoDock\DockingReporting\DockingReporting.vbproj" />
-    <ProjectReference Include="..\..\..\GCModeller\data\MoleculeKit\ProteinStructurePredictor\ProteinStructurePredictor.vbproj" />
+    <ProjectReference Include="..\..\..\GCModeller\data\MoleculeKit\ProteinStructurePredictor\TrRosetta.vbproj" />
     <ProjectReference Include="..\..\..\GCModeller\core\Bio.Assembly\biocore-netcore5.vbproj" />
     <ProjectReference Include="..\..\..\GCModeller\core\Bio.InteractionModel\InteractionModel.vbproj" />
     <ProjectReference Include="..\..\..\GCModeller\data\MoleculeKit\RCSB-pdb\RCSB-PDB.vbproj" />

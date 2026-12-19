@@ -4077,7 +4077,7 @@
       <BuildType Solution="nuget_release|x86" Project="Rsharp_app_release" />
       <Platform Solution="*|x64" Project="x64" />
     </Project>
-    <Project Path="GCModeller/data/MoleculeKit/ProteinStructurePredictor/ProteinStructurePredictor.vbproj">
+    <Project Path="GCModeller/data/MoleculeKit/ProteinStructurePredictor/TrRosetta.vbproj">
       <BuildType Solution="BioDeep_database|*" Project="Release" />
       <BuildType Solution="Biodeep_UNIX_x64|*" Project="Release" />
       <BuildType Solution="Biodeep|*" Project="Release" />
