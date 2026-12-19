@@ -1,4 +1,5 @@
-﻿Imports SMRUCC.genomics.ComponentModel.Annotation
+﻿Imports Microsoft.VisualBasic.ApplicationServices.Terminal.ProgressBar.Tqdm
+Imports SMRUCC.genomics.ComponentModel.Annotation
 
 ''' <summary>
 ''' 潜在多亚基酶复合体检测。
@@ -29,7 +30,9 @@ Public Class EnzymeComplexDetector
 
         Dim visited As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
 
-        For i As Integer = 0 To order.Length - 2
+        Call "check of the possible enzyme complex".debug
+
+        For Each i As Integer In TqdmWrapper.Range(0, order.Length - 1)
             Dim seed As GeneTable = order(i)
             If visited.Contains(seed.locus_id) Then Continue For
 

@@ -1,4 +1,5 @@
-﻿Imports Microsoft.VisualBasic.Linq
+﻿Imports Microsoft.VisualBasic.ApplicationServices.Terminal.ProgressBar.Tqdm
+Imports Microsoft.VisualBasic.Linq
 Imports SMRUCC.genomics.ComponentModel.EquaionModel.DefaultTypes
 Imports SMRUCC.genomics.MetabolicModel
 
@@ -91,7 +92,9 @@ Public Class ContextIndices
         Dim list As New List(Of Pathway)
 
         If pathways IsNot Nothing Then
-            For Each pathway As Pathway In pathways
+            Call "make pathway index".debug
+
+            For Each pathway As Pathway In TqdmWrapper.Wrap(pathways.ToArray)
                 If pathway Is Nothing Then Continue For
 
                 ' 同一编号的通路只登记一次，避免重复灌入同一条通路的反应
@@ -159,7 +162,9 @@ Public Class ContextIndices
     ''' 构建"产物即下游底物"的一步反应邻接索引。
     ''' </summary>
     Private Sub BuildReactionAdjacency()
-        For Each consumer As KeyValuePair(Of String, List(Of MetabolicReaction)) In SubstrateToReactions
+        Call "build reaction adjacency.".debug
+
+        For Each consumer As KeyValuePair(Of String, List(Of MetabolicReaction)) In TqdmWrapper.Wrap(SubstrateToReactions)
             For Each downstream As MetabolicReaction In consumer.Value
                 Dim substrates As String() = SafeCompounds(downstream.left)
 

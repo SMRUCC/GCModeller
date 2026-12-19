@@ -89,11 +89,11 @@ Public Class MetabolicAssociator
         End Get
     End Property
 
-    Sub New(opt As GPRParameters,
-            genome As IEnumerable(Of GeneTable),
-            pathways As Pathway(),
+    Sub New(opt As GPRParameters, genome As IEnumerable(Of GeneTable), pathways As Pathway(),
             Optional coexpData As CoexpressionAnalyzer = Nothing,
             Optional syntenyData As ConservedSyntenyAnalyzer = Nothing)
+
+        Call "make context data for GPR assignment.".info
 
         Me.opt = If(opt, New GPRParameters)
         Me.genome = New Genome(genome)
@@ -273,9 +273,13 @@ Public Class MetabolicAssociator
         Dim groups As New List(Of List(Of Integer))
         Dim current As New List(Of Integer)
 
-        If genes Is Nothing OrElse genes.Length = 0 Then Return groups
+        If genes Is Nothing OrElse genes.Length = 0 Then
+            Return groups
+        Else
+            Call "make identify of the potential operons.".info
+        End If
 
-        For i As Integer = 0 To genes.Length - 1
+        For Each i As Integer In TqdmWrapper.Range(0, genes.Length)
             If current.Count = 0 Then
                 current.Add(i)
                 Continue For
@@ -291,7 +295,10 @@ Public Class MetabolicAssociator
             If sameStrand AndAlso closeEnough Then
                 current.Add(i)
             Else
-                If current.Count >= 2 Then groups.Add(current)
+                If current.Count >= 2 Then
+                    groups.Add(current)
+                End If
+
                 current = New List(Of Integer) From {i}
             End If
         Next

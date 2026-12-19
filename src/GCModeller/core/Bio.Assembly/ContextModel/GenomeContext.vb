@@ -191,7 +191,7 @@ Namespace ContextModel
         ''' <param name="genome">基因组特征的集合。</param>
         ''' <param name="name">上下文名称，默认为 "unnamed"。</param>
         Sub New(genome As IEnumerable(Of T), Optional name$ = "unnamed")
-            Dim source = genome.ToArray()
+            Dim source As T() = genome.ToArray()
 
             contextName = name
             featureTags = genome _
