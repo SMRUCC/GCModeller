@@ -158,6 +158,9 @@ Namespace v2
         ''' <returns></returns>
         <XmlAttribute> Public Property direction As ReactionDirection
 
+        Public Property confidence As String
+        Public Property gpr_score As Double
+
         Sub New()
         End Sub
 
