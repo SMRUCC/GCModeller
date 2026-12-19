@@ -136,6 +136,7 @@ Namespace v2
         ''' </summary>
         ''' <returns></returns>
         <XmlElement("go")> Public Property goTerms As String()
+        <XmlAttribute("ko")> Public Property koTerm As String
 
         ''' <summary>
         ''' 基因在染色体上面的着丝粒相对位置，取值范围为[0,1]
