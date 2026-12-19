@@ -1,0 +1,12 @@
+GCModeller :: virtual cell model repository test
+completed: 2026-12-19 21:46:33
+elapsed: 00:00:05.6276456
+models: 6
+assertions: 120, failures: 0
+
+  Acetobacter pasteurianus IFO 3283-01 IFO 3283.xml
+  Lacticaseibacillus casei DSM 20011 = JCM 1134 = ATCC 393.xml
+  Lentilactobacillus buchneri ATCC 4005.xml
+  Levilactobacillus brevis NCTC13768.xml
+  Limosilactobacillus fermentum LMT2-75.xml
+  Limosilactobacillus reuteri subsp. reuteri JCM 1112.xml
