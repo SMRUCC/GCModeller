@@ -31,7 +31,32 @@ Module GPR
 
     <RGenericOverloads("as.data.frame")>
     Private Function score_table(result As GeneAssociation(), args As list, env As Environment) As dataframe
-        Dim df As New dataframe With {.columns = New Dictionary(Of String, Array)}
+        Dim rows As New List(Of KeyValuePair(Of GeneAssociation, ScoredReaction))
+
+        If result IsNot Nothing Then
+            For Each gene As GeneAssociation In result
+                If gene Is Nothing OrElse gene.Reactions Is Nothing Then Continue For
+
+                For Each reaction As ScoredReaction In gene.Reactions.Values
+                    If reaction Is Nothing Then Continue For
+                    rows.Add(New KeyValuePair(Of GeneAssociation, ScoredReaction)(gene, reaction))
+                Next
+            Next
+        End If
+
+        Dim df As New dataframe With {
+            .columns = New Dictionary(Of String, Array),
+            .rownames = rows _
+                .Select(Function(row) $"{row.Key.GeneId}:{row.Value.Id}") _
+                .ToArray
+        }
+
+        Call df.add("gene_id", From row In rows Select row.Key.GeneId)
+        Call df.add("reaction_id", From row In rows Select row.Value.Id)
+        Call df.add("score", From row In rows Select row.Value.Score)
+        Call df.add("confidence", From row In rows Select row.Value.ConfidenceLevel)
+        Call df.add("evidence", From row In rows Select row.Value.EvidenceSummary)
+        Call df.add("unmapped", From row In rows Select row.Value.Unmapped)
 
         Return df
     End Function
