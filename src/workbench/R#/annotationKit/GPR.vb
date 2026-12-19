@@ -14,8 +14,65 @@ Module GPR
     End Sub
 
     <ExportAPI("options")>
-    Public Function createOptions() As GPRParameters
-        Return New GPRParameters
+    Public Function createOptions(Optional DirectMatchScore As Double = 0.9,
+                                  Optional MaxOperonDistance As Integer = 500,
+                                  Optional MaxWindowSpan As Integer = 10,
+                                  Optional MaxPhysicalDistance As Integer = 15000,
+                                  Optional SameStrandWeight As Double = 1.0,
+                                  Optional DiffStrandWeight As Double = 0.3,
+                                  Optional SameOperonBonus As Double = 0.3,
+                                  Optional BaseContextScore As Double = 0.5,
+                                  Optional ComplexMaxDistance As Integer = 1000,
+                                  Optional MinComplexGenes As Integer = 2,
+                                  Optional BaseComplexScore As Double = 0.4,
+                                  Optional FusionBaseScore As Double = 0.3,
+                                  Optional FusionContinuityGain As Double = 0.5,
+                                  Optional FusionMinECNumbers As Integer = 2,
+                                  Optional PathwayCompletenessThreshold As Double = 0.7,
+                                  Optional PathwayCompletenessWeight As Double = 0.45,
+                                  Optional MaxGapInPathway As Integer = 3,
+                                  Optional ReactionContinuityWeight As Double = 0.35,
+                                  Optional CoexpressionThreshold As Double = 0.7,
+                                  Optional BaseCoexpressionScore As Double = 0.4,
+                                  Optional MaxCoexpressionPartners As Integer = 10,
+                                  Optional BaseSyntenyScore As Double = 0.6,
+                                  Optional SyntenyClusterSize As Integer = 5,
+                                  Optional SyntenySimilarityThreshold As Double = 0.7,
+                                  Optional ConfidenceThreshold As Double = 0.3,
+                                  Optional ScoreCap As Double = 1.0,
+                                  Optional CorroborationGain As Double = 0.1,
+                                  Optional UnmappedScore As Double = 0.2) As GPRParameters
+
+        Return New GPRParameters With {
+            .DirectMatchScore = DirectMatchScore,
+            .MaxOperonDistance = MaxOperonDistance,
+            .MaxWindowSpan = MaxWindowSpan,
+            .MaxPhysicalDistance = MaxPhysicalDistance,
+            .SameStrandWeight = SameStrandWeight,
+            .DiffStrandWeight = DiffStrandWeight,
+            .SameOperonBonus = SameOperonBonus,
+            .BaseContextScore = BaseContextScore,
+            .ComplexMaxDistance = ComplexMaxDistance,
+            .MinComplexGenes = MinComplexGenes,
+            .BaseComplexScore = BaseComplexScore,
+            .FusionBaseScore = FusionBaseScore,
+            .FusionContinuityGain = FusionContinuityGain,
+            .FusionMinECNumbers = FusionMinECNumbers,
+            .PathwayCompletenessThreshold = PathwayCompletenessThreshold,
+            .PathwayCompletenessWeight = PathwayCompletenessWeight,
+            .MaxGapInPathway = MaxGapInPathway,
+            .ReactionContinuityWeight = ReactionContinuityWeight,
+            .CoexpressionThreshold = CoexpressionThreshold,
+            .BaseCoexpressionScore = BaseCoexpressionScore,
+            .MaxCoexpressionPartners = MaxCoexpressionPartners,
+            .BaseSyntenyScore = BaseSyntenyScore,
+            .SyntenyClusterSize = SyntenyClusterSize,
+            .SyntenySimilarityThreshold = SyntenySimilarityThreshold,
+            .ConfidenceThreshold = ConfidenceThreshold,
+            .ScoreCap = ScoreCap,
+            .CorroborationGain = CorroborationGain,
+            .UnmappedScore = UnmappedScore
+        }
     End Function
 
     <ExportAPI("new")>
