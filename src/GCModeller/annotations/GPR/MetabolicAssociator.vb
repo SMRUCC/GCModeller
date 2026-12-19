@@ -155,7 +155,7 @@ Public Class MetabolicAssociator
         Me.complexDetector = New EnzymeComplexDetector()
 
         ' 预计算不依赖动态打分的结构
-        Me.operonGroups = IdentifyPotentialOperons(Me.genes)
+        Me.operonGroups = IdentifyPotentialOperons(Me.genes, opt.MaxOperonDistance)
         Me.geneComplexes = complexDetector.DetectComplexes(Me.genes, Me.opt)
 
         For Each group As List(Of Integer) In Me.operonGroups
