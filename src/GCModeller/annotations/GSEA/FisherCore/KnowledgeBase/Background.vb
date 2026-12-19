@@ -60,6 +60,7 @@ Imports Microsoft.VisualBasic.ComponentModel
 Imports Microsoft.VisualBasic.ComponentModel.Collection.Generic
 Imports Microsoft.VisualBasic.ComponentModel.DataSourceModel.Repository
 Imports Microsoft.VisualBasic.Linq
+Imports SMRUCC.genomics.Assembly.KEGG.DBGET.BriteHEntry
 
 ''' <summary>
 ''' a collection of the functional related gene consist of this background model.
@@ -177,5 +178,29 @@ Public Class Background : Inherits XmlDataModel
 
     Public Overrides Function ToString() As String
         Return name
+    End Function
+
+    ''' <summary>
+    ''' gene/protein KO id background
+    ''' </summary>
+    ''' <returns>
+    ''' A reference background of the kegg pathway by parse the internal resource file.
+    ''' </returns>
+    Public Shared Function CreateKOReference() As Background
+        Dim ko00001 = htext.ko00001.Hierarchical.categoryItems
+        Dim clusters As Cluster() = ko00001 _
+            .Select(Function(category)
+                        Return category.KO_category
+                    End Function) _
+            .IteratesALL _
+            .ToArray
+
+        Return New Background With {
+            .clusters = clusters,
+            .build = Now,
+            .comments = "The KEGG orthology reference pathway model",
+            .id = NameOf(ko00001),
+            .name = "KEGG Orthology (KO)"
+        }
     End Function
 End Class

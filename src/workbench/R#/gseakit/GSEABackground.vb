@@ -1335,21 +1335,7 @@ Public Module GSEABackground
     ''' </returns>
     <ExportAPI("KO_reference")>
     Public Function CreateKOReference() As Background
-        Dim ko00001 = htext.ko00001.Hierarchical.categoryItems
-        Dim clusters As Cluster() = ko00001 _
-            .Select(Function(category)
-                        Return category.KO_category
-                    End Function) _
-            .IteratesALL _
-            .ToArray
-
-        Return New Background With {
-            .clusters = clusters,
-            .build = Now,
-            .comments = "The KEGG orthology reference pathway model",
-            .id = NameOf(ko00001),
-            .name = "KEGG Orthology (KO)"
-        }
+        Return Background.CreateKOReference
     End Function
 
     ''' <summary>

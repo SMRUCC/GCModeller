@@ -53,6 +53,10 @@
 
 Public Class Time_series : Inherits SampleInfo
 
-    Public Property TimePoint As String
+    Public ReadOnly Property TimePoint As String
+        Get
+            Return Me!time
+        End Get
+    End Property
 
 End Class

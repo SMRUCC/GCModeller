@@ -58,6 +58,9 @@ Imports Microsoft.VisualBasic.Text.Xml.Models
 Imports SMRUCC.genomics.Assembly.KEGG.DBGET.BriteHEntry
 Imports SMRUCC.genomics.ComponentModel.Annotation
 
+''' <summary>
+''' An internal KEGG background helper
+''' </summary>
 Public Module KEGG
 
     Public Function IDCategoryFromBackground(background As Background) As ClassProfiles
