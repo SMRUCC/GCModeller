@@ -14,8 +14,8 @@ Imports SMRUCC.genomics.Molecule.SMILES.Graph
 Imports SMRUCC.genomics.Molecule.SMILES.PDBExport
 Imports SMRUCC.genomics.Molecule.VinaDock.Core
 Imports SMRUCC.genomics.Molecule.VinaDock.Model
-Imports SMRUCC.genomics.MoleculeKit.ProteinStructure
 Imports SMRUCC.genomics.MoleculeKit.ProteinStructureView
+Imports SMRUCC.genomics.MoleculeKit.TrRosetta.ProteinFolder
 Imports SMRUCC.Rsharp
 Imports SMRUCC.Rsharp.Runtime
 Imports SMRUCC.Rsharp.Runtime.Components

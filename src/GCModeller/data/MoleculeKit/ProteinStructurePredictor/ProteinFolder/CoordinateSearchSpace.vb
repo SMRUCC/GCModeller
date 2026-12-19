@@ -1,6 +1,7 @@
 ﻿Imports System.Runtime.CompilerServices
 Imports Microsoft.VisualBasic.Math
 Imports Microsoft.VisualBasic.Optimization.Core
+Imports SMRUCC.genomics.MoleculeKit.TrRosetta.Protein
 
 Namespace ProteinFolder
 

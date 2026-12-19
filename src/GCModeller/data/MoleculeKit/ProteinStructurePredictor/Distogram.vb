@@ -1,4 +1,4 @@
-
+Imports SMRUCC.genomics.MoleculeKit.TrRosetta.Protein
 
 ''' <summary>
 ''' trRosetta style inter-residue distance distribution. 36 bins cover

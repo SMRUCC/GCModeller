@@ -1,4 +1,5 @@
 ﻿Imports SMRUCC.genomics.Data.RCSB.PDB.Structures
+Imports SMRUCC.genomics.MoleculeKit.TrRosetta.Protein
 
 Namespace ProteinFolder
 

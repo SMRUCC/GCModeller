@@ -1,18 +1,23 @@
+Imports System.Runtime.CompilerServices
 Imports Microsoft.VisualBasic.Math.Framework.Optimization.LBFGSB
 Imports Microsoft.VisualBasic.Optimization.Core
 Imports Microsoft.VisualBasic.Optimization.Metaheuristics
+Imports SMRUCC.genomics.MoleculeKit.TrRosetta.Protein
 
 Namespace ProteinFolder
 
     ''' <summary>Main entry point of the sequence to structure pipeline.</summary>
     Public Module ProteinFolder
 
+        <MethodImpl(MethodImplOptions.AggressiveInlining)>
         Public Function Fold(sequence As String, Optional options As FoldingOptions = Nothing,
                              Optional restraints As DistanceRestraint() = Nothing) As FoldingResult
             Return Fold(New ProteinSequence(sequence), options, restraints)
         End Function
 
         ''' <summary>Fold the first sequence of a FASTA file.</summary>
+        ''' 
+        <MethodImpl(MethodImplOptions.AggressiveInlining)>
         Public Function FoldFasta(file As String, Optional options As FoldingOptions = Nothing) As FoldingResult
             Return Fold(ProteinSequence.FromFasta(file), options)
         End Function

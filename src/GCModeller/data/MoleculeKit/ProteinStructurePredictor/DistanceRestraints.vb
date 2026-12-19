@@ -1,5 +1,7 @@
 
 
+Imports SMRUCC.genomics.MoleculeKit.TrRosetta.Protein
+
 ''' <summary>
 ''' A flat-bottom distance restraint between two C-alpha atoms.
 ''' Indices are zero based. No energy is applied while the distance is inside
@@ -118,8 +120,7 @@ Public NotInheritable Class PhysicsDistancePredictor : Implements IDistancePredi
         Return result.ToArray()
     End Function
 
-    Private Shared Function LocalTargetDistance(sequence As ProteinSequence,
-                                                i As Integer, j As Integer, sep As Integer) As Double
+    Private Shared Function LocalTargetDistance(sequence As ProteinSequence, i As Integer, j As Integer, sep As Integer) As Double
         Dim si As Integer = ResidueProperties.SecondaryStructure(sequence, i)
         Dim sj As Integer = ResidueProperties.SecondaryStructure(sequence, j)
         Dim state As Integer = If(si = sj, si, 0)
