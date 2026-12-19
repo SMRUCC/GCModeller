@@ -30,6 +30,7 @@ Public Class MetabolicAssociator
     ReadOnly opt As GPRParameters
     ReadOnly genome As Genome
     ReadOnly context As ContextIndices
+    ReadOnly genes As GeneTable()
 
     ReadOnly complexDetector As EnzymeComplexDetector
     ReadOnly fusionAnalyzer As FusionGeneAnalyzer
@@ -46,6 +47,47 @@ Public Class MetabolicAssociator
     ''' 潜在酶复合体分组
     ''' </summary>
     ReadOnly geneComplexes As List(Of List(Of GeneTable))
+
+    ReadOnly operonByGene As New Dictionary(Of Integer, List(Of Integer))
+    ReadOnly complexByGene As New Dictionary(Of GeneTable, List(Of GeneTable))
+    ReadOnly ecHitsByGene As New Dictionary(Of GeneTable, List(Of EcReactionHit))
+
+    Private NotInheritable Class EcReactionHit
+        Friend ReadOnly EC As String
+        Friend ReadOnly Reaction As MetabolicReaction
+
+        Sub New(ec As String, reaction As MetabolicReaction)
+            Me.EC = ec
+            Me.Reaction = reaction
+        End Sub
+    End Class
+
+    Private NotInheritable Class EvidenceBucket
+        Friend ReadOnly Reactions As New Dictionary(Of String, List(Of AssociationEvidence))(StringComparer.OrdinalIgnoreCase)
+        Private ReadOnly seen As New Dictionary(Of String, HashSet(Of String))(StringComparer.OrdinalIgnoreCase)
+
+        Friend Sub Add(hit As ReactionEvidence)
+            If String.IsNullOrEmpty(hit.ReactionID) OrElse hit.Evidence Is Nothing Then Return
+            If hit.Evidence.Contribution <= 0 Then Return
+
+            Dim key As String = hit.Evidence.Kind.ToString & vbLf & If(hit.Evidence.Source, "")
+            Dim keys As HashSet(Of String) = Nothing
+            If Not seen.TryGetValue(hit.ReactionID, keys) Then
+                keys = New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+                seen(hit.ReactionID) = keys
+            End If
+
+            ' 同一来源、同一类型的证据只记一次，避免重复计数破坏分数的可复现性
+            If Not keys.Add(key) Then Return
+
+            Dim list As List(Of AssociationEvidence) = Nothing
+            If Not Reactions.TryGetValue(hit.ReactionID, list) Then
+                list = New List(Of AssociationEvidence)
+                Reactions(hit.ReactionID) = list
+            End If
+            list.Add(hit.Evidence)
+        End Sub
+    End Class
 
     ''' <summary>
     ''' 基因组上下文与关联结果（算法内部使用的唯一实例）
@@ -96,7 +138,13 @@ Public Class MetabolicAssociator
         Call "make context data for GPR assignment.".info
 
         Me.opt = If(opt, New GPRParameters)
-        Me.genome = New Genome(genome)
+
+        ' 所有位置分析共享同一份按物理坐标稳定排序的基因数组
+        Me.genes = If(genome, New GeneTable() {}) _
+            .Where(Function(gene) gene IsNot Nothing) _
+            .OrderBy(Function(gene) gene.left) _
+            .ToArray()
+        Me.genome = New Genome(Me.genes)
         Me.context = New ContextIndices(pathways)
 
         ' 初始化各类证据分析器
@@ -107,10 +155,24 @@ Public Class MetabolicAssociator
         Me.complexDetector = New EnzymeComplexDetector()
 
         ' 预计算不依赖动态打分的结构
-        Dim genes As GeneTable() = Me.genome.AsEnumerable.ToArray
+        Me.operonGroups = IdentifyPotentialOperons(Me.genes)
+        Me.geneComplexes = complexDetector.DetectComplexes(Me.genes, Me.opt)
 
-        Me.operonGroups = IdentifyPotentialOperons(genes)
-        Me.geneComplexes = complexDetector.DetectComplexes(genes, Me.opt)
+        For Each group As List(Of Integer) In Me.operonGroups
+            For Each index As Integer In group
+                Me.operonByGene(index) = group
+            Next
+        Next
+
+        For Each complex As List(Of GeneTable) In Me.geneComplexes
+            For Each member As GeneTable In complex
+                Me.complexByGene(member) = complex
+            Next
+        Next
+
+        For Each gene As GeneTable In Me.genes
+            Me.ecHitsByGene(gene) = ResolveEcHits(gene)
+        Next
     End Sub
 
     ''' <summary>
@@ -119,8 +181,7 @@ Public Class MetabolicAssociator
     ''' 返回的集合与 <see cref="Genome.MetabolicNetwork"/> 完全一致。
     ''' </summary>
     Public Function AssociateGenesToReactions() As IEnumerable(Of GeneAssociation)
-        Dim genes As GeneTable() = genome.AsEnumerable.ToArray()
-        Dim evidences As New Dictionary(Of String, Dictionary(Of String, List(Of AssociationEvidence)))(StringComparer.OrdinalIgnoreCase)
+        Dim evidences As New Dictionary(Of String, EvidenceBucket)(StringComparer.OrdinalIgnoreCase)
 
         ' ======================================================
         ' 阶段 1：基因级直接证据
@@ -128,11 +189,11 @@ Public Class MetabolicAssociator
         Call "phase 1/6: gene level direct evidence...".info
 
         For Each gene As GeneTable In genes
-            Dim bucket As New Dictionary(Of String, List(Of AssociationEvidence))(StringComparer.OrdinalIgnoreCase)
+            Dim bucket As New EvidenceBucket
             evidences(gene.locus_id) = bucket
 
             For Each hit As ReactionEvidence In CollectDirectEvidence(gene)
-                AddEvidence(bucket, hit)
+                bucket.Add(hit)
             Next
         Next
 
@@ -148,7 +209,7 @@ Public Class MetabolicAssociator
 
         For i As Integer = 0 To genes.Length - 1
             For Each hit As ReactionEvidence In CollectStructuralEvidence(i, genes)
-                AddEvidence(evidences(genes(i).locus_id), hit)
+                evidences(genes(i).locus_id).Add(hit)
             Next
         Next
 
@@ -158,17 +219,17 @@ Public Class MetabolicAssociator
         Call "phase 3/6: coexpression / conserved synteny evidence...".info
 
         For i As Integer = 0 To genes.Length - 1
-            Dim bucket As Dictionary(Of String, List(Of AssociationEvidence)) = evidences(genes(i).locus_id)
+            Dim bucket As EvidenceBucket = evidences(genes(i).locus_id)
 
             If coexpressionAnalyzer IsNot Nothing Then
                 For Each hit As ReactionEvidence In coexpressionAnalyzer.CollectEvidence(genes(i), genome, opt)
-                    AddEvidence(bucket, hit)
+                    bucket.Add(hit)
                 Next
             End If
 
             If syntenyAnalyzer IsNot Nothing Then
                 For Each hit As ReactionEvidence In syntenyAnalyzer.CollectEvidence(genes(i), genes, i, context, opt)
-                    AddEvidence(bucket, hit)
+                    bucket.Add(hit)
                 Next
             End If
         Next
@@ -179,27 +240,27 @@ Public Class MetabolicAssociator
         Call "phase 4/6: pathway completeness / reaction continuity evidence...".info
 
         For Each gene As GeneTable In genes
-            Dim bucket As Dictionary(Of String, List(Of AssociationEvidence)) = evidences(gene.locus_id)
+            Dim bucket As EvidenceBucket = evidences(gene.locus_id)
 
             ' 参与网络一致性推断的"已支持"反应，只使用阶段 1~3 的证据，避免自我强化
-            Dim supported As String() = bucket _
+            Dim supported As String() = bucket.Reactions _
                 .Where(Function(kv) kv.Value.Combine(opt.ScoreCap, opt.CorroborationGain) >= opt.ConfidenceThreshold) _
                 .Select(Function(kv) kv.Key) _
                 .ToArray
 
             If supported.Length = 0 Then Continue For
 
-            Dim directSupported As String() = bucket _
+            Dim directSupported As String() = bucket.Reactions _
                 .Where(Function(kv) kv.Value.Any(Function(e) e.Kind = EvidenceKind.DirectEC)) _
                 .Select(Function(kv) kv.Key) _
                 .ToArray
 
             For Each hit As ReactionEvidence In CollectCompletenessEvidence(directSupported)
-                AddEvidence(bucket, hit)
+                bucket.Add(hit)
             Next
 
             For Each hit As ReactionEvidence In continuityChecker.CollectEvidence(supported, context, opt)
-                AddEvidence(bucket, hit)
+                bucket.Add(hit)
             Next
         Next
 
@@ -228,29 +289,42 @@ Public Class MetabolicAssociator
     ''' 基因级直接证据：自身 EC 匹配 + 多结构域融合酶
     ''' </summary>
     Private Iterator Function CollectDirectEvidence(gene As GeneTable) As IEnumerable(Of ReactionEvidence)
-        For Each ec As String In DistinctEC(gene)
-            For Each reaction As MetabolicReaction In context.GetReactionsByEC(ec)
-                Yield New ReactionEvidence(reaction.id, New AssociationEvidence With {
+        Dim hits As List(Of EcReactionHit) = Nothing
+        If ecHitsByGene.TryGetValue(gene, hits) Then
+            For Each hit As EcReactionHit In hits
+                Yield New ReactionEvidence(hit.Reaction.id, New AssociationEvidence With {
                     .Kind = EvidenceKind.DirectEC,
                     .Weight = opt.DirectMatchScore,
                     .RawScore = 1.0,
-                    .Source = $"gene EC {ec}"
+                    .Source = $"gene EC {hit.EC}"
                 })
             Next
-        Next
+        End If
 
         For Each hit As ReactionEvidence In fusionAnalyzer.CollectEvidence(gene, opt)
             Yield hit
         Next
     End Function
 
+    Private Function ResolveEcHits(gene As GeneTable) As List(Of EcReactionHit)
+        Dim hits As New List(Of EcReactionHit)
+
+        For Each ec As String In DistinctEC(gene)
+            For Each reaction As MetabolicReaction In context.GetReactionsByEC(ec)
+                hits.Add(New EcReactionHit(ec, reaction))
+            Next
+        Next
+
+        Return hits
+    End Function
+
     Private Function CollectSeedReactions(genes As GeneTable(),
-                                          evidences As Dictionary(Of String, Dictionary(Of String, List(Of AssociationEvidence)))) As Dictionary(Of String, String())
+                                          evidences As Dictionary(Of String, EvidenceBucket)) As Dictionary(Of String, String())
 
         Dim seeds As New Dictionary(Of String, String())(StringComparer.OrdinalIgnoreCase)
 
         For Each gene As GeneTable In genes
-            seeds(gene.locus_id) = evidences(gene.locus_id) _
+            seeds(gene.locus_id) = evidences(gene.locus_id).Reactions _
                 .Where(Function(kv) kv.Value.Any(Function(e) e.Kind = EvidenceKind.DirectEC)) _
                 .Select(Function(kv) kv.Key) _
                 .ToArray
@@ -279,27 +353,33 @@ Public Class MetabolicAssociator
             Call "make identify of the potential operons.".info
         End If
 
-        For Each i As Integer In TqdmWrapper.Range(0, genes.Length)
+        Dim currentRight As Integer = 0
+
+        For i As Integer = 0 To genes.Length - 1
             If current.Count = 0 Then
                 current.Add(i)
+                currentRight = genes(i).right
                 Continue For
             End If
 
             Dim previous As GeneTable = genes(current(current.Count - 1))
             Dim target As GeneTable = genes(i)
 
-            Dim distance As Integer = Math.Max(0, target.left - previous.right)
+            ' 以组内最大 right 作为边界，避免嵌套短基因让边界回退
+            Dim distance As Integer = Math.Max(0, target.left - currentRight)
             Dim sameStrand As Boolean = String.Equals(target.strand, previous.strand, StringComparison.Ordinal)
             Dim closeEnough As Boolean = distance <= opt.MaxOperonDistance
 
             If sameStrand AndAlso closeEnough Then
                 current.Add(i)
+                currentRight = Math.Max(currentRight, target.right)
             Else
                 If current.Count >= 2 Then
                     groups.Add(current)
                 End If
 
                 current = New List(Of Integer) From {i}
+                currentRight = target.right
             End If
         Next
 
@@ -316,7 +396,8 @@ Public Class MetabolicAssociator
         Dim results As New List(Of ReactionEvidence)
 
         Dim gene As GeneTable = genes(geneIndex)
-        Dim operon As List(Of Integer) = operonGroups.FirstOrDefault(Function(o) o.Contains(geneIndex))
+        Dim operon As List(Of Integer) = Nothing
+        operonByGene.TryGetValue(geneIndex, operon)
 
         ' 操纵子内部：权重为 BaseContextScore * (1 + SameOperonBonus)
         If operon IsNot Nothing Then
@@ -334,7 +415,11 @@ Public Class MetabolicAssociator
 
         For j As Integer = startIdx To endIdx
             If j = geneIndex Then Continue For
-            If operon IsNot Nothing AndAlso operon.Contains(j) Then Continue For
+
+            Dim neighbourOperon As List(Of Integer) = Nothing
+            If operon IsNot Nothing AndAlso
+               operonByGene.TryGetValue(j, neighbourOperon) AndAlso
+               neighbourOperon Is operon Then Continue For
 
             Dim neighbour As GeneTable = genes(j)
             Dim distance As Integer = Math.Abs(gene.left - neighbour.left)
@@ -350,12 +435,12 @@ Public Class MetabolicAssociator
         Next
 
         ' 酶复合体
-        Dim complex As List(Of GeneTable) = geneComplexes.FirstOrDefault(
-            Function(c) c.Any(Function(g) String.Equals(g.locus_id, gene.locus_id, StringComparison.OrdinalIgnoreCase)))
+        Dim complex As List(Of GeneTable) = Nothing
+        complexByGene.TryGetValue(gene, complex)
 
         If complex IsNot Nothing Then
             For Each member As GeneTable In complex
-                If String.Equals(member.locus_id, gene.locus_id, StringComparison.OrdinalIgnoreCase) Then Continue For
+                If member Is gene Then Continue For
                 results.AddRange(NeighbourReactions(member, EvidenceKind.EnzymeComplex, opt.BaseComplexScore, 1.0))
             Next
         End If
@@ -376,15 +461,16 @@ Public Class MetabolicAssociator
         If neighbour Is Nothing Then Return results
         If weight <= 0 OrElse raw <= 0 Then Return results
 
-        For Each ec As String In DistinctEC(neighbour)
-            For Each reaction As MetabolicReaction In context.GetReactionsByEC(ec)
-                results.Add(New ReactionEvidence(reaction.id, New AssociationEvidence With {
-                    .Kind = kind,
-                    .Weight = weight,
-                    .RawScore = raw,
-                    .Source = $"{neighbour.locus_id} ({ec})"
-                }))
-            Next
+        Dim hits As List(Of EcReactionHit) = Nothing
+        If Not ecHitsByGene.TryGetValue(neighbour, hits) Then Return results
+
+        For Each item As EcReactionHit In hits
+            results.Add(New ReactionEvidence(item.Reaction.id, New AssociationEvidence With {
+                .Kind = kind,
+                .Weight = weight,
+                .RawScore = raw,
+                .Source = $"{neighbour.locus_id} ({item.EC})"
+            }))
         Next
 
         Return results
@@ -414,9 +500,19 @@ Public Class MetabolicAssociator
         Dim supported As New HashSet(Of String)(directSupported, StringComparer.OrdinalIgnoreCase)
         Dim maxGap As Integer = Math.Max(1, opt.MaxGapInPathway)
 
-        For Each pathway As Pathway In context.Pathways
-            Dim key As String = If(String.IsNullOrEmpty(pathway.ID), pathway.name, pathway.ID)
+        ' 只考察包含直接支持反应的通路，避免每个基因扫描全部参考通路
+        Dim candidateKeys As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
 
+        For Each reactionId As String In supported
+            Dim pathways As List(Of Pathway) = Nothing
+            If Not context.ReactionToPathways.TryGetValue(reactionId, pathways) Then Continue For
+
+            For Each pathway As Pathway In pathways
+                candidateKeys.Add(ContextIndices.PathwayKey(pathway))
+            Next
+        Next
+
+        For Each key As String In candidateKeys.OrderBy(Function(id) id, StringComparer.OrdinalIgnoreCase)
             Dim members As List(Of MetabolicReaction) = Nothing
             If Not context.PathwayReactions.TryGetValue(key, members) Then Continue For
             If members.Count = 0 Then Continue For
@@ -457,38 +553,13 @@ Public Class MetabolicAssociator
 
 #Region "聚合与输出"
 
-    Private Shared Sub AddEvidence(bucket As Dictionary(Of String, List(Of AssociationEvidence)), hit As ReactionEvidence)
-        If bucket Is Nothing Then Return
-        If String.IsNullOrEmpty(hit.ReactionID) OrElse hit.Evidence Is Nothing Then Return
-        If hit.Evidence.Contribution <= 0 Then Return
-
-        Dim list As List(Of AssociationEvidence) = Nothing
-
-        If Not bucket.TryGetValue(hit.ReactionID, list) Then
-            list = New List(Of AssociationEvidence)
-            bucket(hit.ReactionID) = list
-        End If
-
-        ' 同一来源、同一类型的证据只记一次，避免重复计数破坏分数的可复现性
-        Dim duplicated As Boolean = list.Any(
-            Function(e)
-                Return e.Kind = hit.Evidence.Kind AndAlso
-                       String.Equals(e.Source, hit.Evidence.Source, StringComparison.OrdinalIgnoreCase)
-            End Function)
-
-        If duplicated Then Return
-
-        list.Add(hit.Evidence)
-    End Sub
-
-    Private Function BuildAssociation(gene As GeneTable,
-                                      bucket As Dictionary(Of String, List(Of AssociationEvidence))) As GeneAssociation
+    Private Function BuildAssociation(gene As GeneTable, bucket As EvidenceBucket) As GeneAssociation
 
         Dim association As New GeneAssociation With {.GeneId = gene.locus_id}
 
         Dim accepted As New List(Of ScoredReaction)
 
-        For Each item As KeyValuePair(Of String, List(Of AssociationEvidence)) In bucket
+        For Each item As KeyValuePair(Of String, List(Of AssociationEvidence)) In bucket.Reactions
             Dim score As Double = item.Value.Combine(opt.ScoreCap, opt.CorroborationGain)
 
             If score < opt.ConfidenceThreshold Then Continue For

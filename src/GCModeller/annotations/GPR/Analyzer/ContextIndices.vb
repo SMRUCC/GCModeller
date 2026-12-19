@@ -202,7 +202,7 @@ Public Class ContextIndices
         Return accepted.ToArray
     End Function
 
-    Private Shared Function PathwayKey(pathway As Pathway) As String
+    Friend Shared Function PathwayKey(pathway As Pathway) As String
         Return If(String.IsNullOrEmpty(pathway.ID), pathway.name, pathway.ID)
     End Function
 
@@ -367,11 +367,12 @@ Public Class ContextIndices
     ''' 判断反应是否属于指定的通路
     ''' </summary>
     Public Function IsReactionInPathway(pathwayId As String, reactionId As String) As Boolean
-        Dim members As List(Of MetabolicReaction) = Nothing
         If String.IsNullOrEmpty(pathwayId) OrElse String.IsNullOrEmpty(reactionId) Then Return False
-        If Not PathwayReactions.TryGetValue(pathwayId, members) Then Return False
 
-        Return members.Any(Function(r) String.Equals(r.id, reactionId, StringComparison.OrdinalIgnoreCase))
+        Dim scope As HashSet(Of String) = Nothing
+        If Not pathwayMemberSets.TryGetValue(pathwayId, scope) Then Return False
+
+        Return scope.Contains(reactionId)
     End Function
 
     ''' <summary>
