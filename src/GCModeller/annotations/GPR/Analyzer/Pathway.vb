@@ -20,6 +20,16 @@ Public Class Pathway : Inherits MetabolicPathway
         Me.ReactionNetwork = BuildReactionNetwork(Me.metabolicNetwork)
     End Sub
 
+    Sub New(pathway As MetabolicPathway)
+        Call Me.New(pathway.metabolicNetwork)
+
+        Me.description = pathway.description
+        Me.genes = pathway.genes
+        Me.ID = pathway.ID
+        Me.metabolites = pathway.metabolites
+        Me.name = pathway.name
+    End Sub
+
     ''' <summary>
     ''' 构建反应网络图。
     ''' 
