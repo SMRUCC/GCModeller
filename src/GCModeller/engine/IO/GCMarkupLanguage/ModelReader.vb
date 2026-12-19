@@ -7,8 +7,8 @@ Imports SMRUCC.genomics.GCModeller.Assembly.GCMarkupLanguage.v2
 Imports SMRUCC.genomics.GCModeller.ModellingEngine.Model
 Imports SMRUCC.genomics.GCModeller.ModellingEngine.Model.WebJSON
 Imports SMRUCC.genomics.MetabolicModel
-Imports Reaction = SMRUCC.genomics.GCModeller.ModellingEngine.Model.WebJSON.Reaction
 Imports CellReaction = SMRUCC.genomics.GCModeller.Assembly.GCMarkupLanguage.v2.Reaction
+Imports Reaction = SMRUCC.genomics.GCModeller.ModellingEngine.Model.WebJSON.Reaction
 
 ''' <summary>
 ''' Use the virtual cell model file as the data analysis repository
@@ -25,8 +25,7 @@ Public Class ModelReader : Implements IDataRegistry
     ''' <summary>
     ''' KEGG Orthology 层次表只在第一次访问的时候解析一次
     ''' </summary>
-    Private Shared ReadOnly KeggKOTable As New Lazy(Of Dictionary(Of String, BriteHText))(
-        Function() htext.ko00001().GetEntryDictionary)
+    Shared ReadOnly KeggKOTable As New Lazy(Of Dictionary(Of String, BriteHText))(Function() htext.ko00001().GetEntryDictionary)
 
     Dim opt As New QueryOptions
     Dim pathways As MetabolicPathway()

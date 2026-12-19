@@ -68,6 +68,7 @@ Imports SMRUCC.genomics.Data.SABIORK.docuRESTfulWeb
 Imports SMRUCC.genomics.GCModeller.Assembly.GCMarkupLanguage
 Imports SMRUCC.genomics.GCModeller.Assembly.GCMarkupLanguage.v2
 Imports SMRUCC.genomics.GCModeller.Compiler
+Imports SMRUCC.genomics.GCModeller.ModellingEngine.Model
 Imports SMRUCC.genomics.GCModeller.ModellingEngine.Model.Cellular.Process
 Imports SMRUCC.genomics.Metagenomics
 Imports SMRUCC.Rsharp.Runtime
@@ -128,6 +129,11 @@ Public Module vcellModeller
             Case Else
                 Throw New InvalidProgramException($"Unknown file format with extension suffix name: {path.ExtensionSuffix}!")
         End Select
+    End Function
+
+    <ExportAPI("load_data")>
+    Public Function loadData(vcell As VirtualCell) As IDataRegistry
+        Return New ModelReader(vcell)
     End Function
 
     ''' <summary>
