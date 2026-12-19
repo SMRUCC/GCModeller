@@ -158,8 +158,7 @@ Namespace v2
         ''' <returns></returns>
         <XmlAttribute> Public Property direction As ReactionDirection
 
-        Public Property confidence As String
-        Public Property gpr_score As Double
+        Public Property gpr As GPRScore
 
         Sub New()
         End Sub
@@ -175,6 +174,19 @@ Namespace v2
                 Return formula.lambda
             End If
         End Function
+
+    End Class
+
+    Public Class GPRScore
+
+        <XmlAttribute> Public Property confidence As String
+        <XmlText> Public Property score As Double
+
+        Public Shared ReadOnly Property low As GPRScore
+            Get
+                Return New GPRScore With {.confidence = "low"}
+            End Get
+        End Property
 
     End Class
 
