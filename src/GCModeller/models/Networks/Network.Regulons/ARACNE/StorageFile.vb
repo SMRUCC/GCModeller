@@ -114,8 +114,8 @@ Namespace ARACNE
                     Throw New InvalidDataException($"unsupported ARACNE model format '{version}', the expected format is {FORMAT_VERSION}.")
                 End If
 
-                Dim genes As String()
-                Dim tfFlags As Boolean()
+                Dim genes As String() = Nothing
+                Dim tfFlags As Boolean() = Nothing
 
                 Call readGenes(zip, genes, tfFlags)
 
@@ -1006,7 +1006,7 @@ Namespace ARACNE
         ''' <param name="key"></param>
         ''' <returns></returns>
         Private Function getValue(values As Dictionary(Of String, String), key As String) As String
-            Dim text As String
+            Dim text As String = Nothing
 
             If values.TryGetValue(key, text) Then
                 Return text
@@ -1089,7 +1089,7 @@ Namespace ARACNE
         ''' <returns></returns>
         Private Function getEnum(Of T As Structure)(values As Dictionary(Of String, String), key As String, fallback As T) As T
             Dim text As String = getValue(values, key)
-            Dim value As T
+            Dim value As T = Nothing
 
             If text IsNot Nothing AndAlso text.Length > 0 AndAlso [Enum].TryParse(Of T)(text, value) Then
                 Return value

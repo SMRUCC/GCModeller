@@ -335,7 +335,7 @@ Public Class SquiDiff : Implements InsilicoPerturbationExperiment
                 "尚未注入对照细胞：请先调用 SetContext 指定扰动的起点，扩散模型没有默认细胞")
         End If
 
-        Dim delta As Tensor
+        Dim delta As Tensor = Nothing
 
         If Not Space.TryGet(geneName, delta) Then
             Throw New KeyNotFoundException(
