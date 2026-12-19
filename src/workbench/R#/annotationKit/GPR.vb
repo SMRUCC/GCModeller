@@ -1,7 +1,11 @@
 ﻿Imports Microsoft.VisualBasic.CommandLine.Reflection
 Imports Microsoft.VisualBasic.Scripting.MetaData
+Imports SMRUCC.genomics.Assembly.KEGG.DBGET.bGetObject
+Imports SMRUCC.genomics.Assembly.KEGG.WebServices.XML
 Imports SMRUCC.genomics.ComponentModel.Annotation
+Imports SMRUCC.genomics.GCModeller.CompilerServices
 Imports SMRUCC.genomics.GCModeller.CompilerServices.GPRLink
+Imports SMRUCC.genomics.MetabolicModel
 Imports SMRUCC.Rsharp.Runtime
 Imports SMRUCC.Rsharp.Runtime.Internal.[Object]
 Imports SMRUCC.Rsharp.Runtime.Interop
@@ -212,11 +216,11 @@ Module GPR
     <RApiReturn(GetType(MetabolicAssociator))>
     Public Function createLinker(pars As GPRParameters,
                                  <RRawVectorArgument(GetType(GeneTable))> genome As Object,
-                                 <RRawVectorArgument(GetType(Pathway))> pathways As Object,
+                                 <RRawVectorArgument(GetType(GPRLink.Pathway))> pathways As Object,
                                  Optional env As Environment = Nothing) As Object
 
         Dim pullGenome As PipeIterator(Of GeneTable) = pipeline.Stream(Of GeneTable)(genome, env)
-        Dim pullPathway As PipeIterator(Of Pathway) = pipeline.Stream(Of Pathway)(pathways, env)
+        Dim pullPathway As PipeIterator(Of GPRLink.Pathway) = pipeline.Stream(Of GPRLink.Pathway)(pathways, env)
 
         If pullGenome.isError Then
             Return pullGenome.getError
@@ -239,6 +243,23 @@ Module GPR
     <RApiReturn(GetType(GeneAssociation))>
     Public Function makeLink(gpr As MetabolicAssociator) As Object
         Return gpr.AssociateGenesToReactions.ToArray
+    End Function
+
+    <ExportAPI("kegg_pathways")>
+    <RApiReturn(GetType(MetabolicPathway))>
+    Public Function kegg_pathways(<RRawVectorArgument(GetType(Map))> maps As Object, <RRawVectorArgument(GetType(Reaction))> reactions As Object, Optional env As Environment = Nothing) As Object
+        Dim pullMaps As PipeIterator(Of Map) = pipeline.Stream(Of Map)(maps, env)
+        Dim pullFlux As PipeIterator(Of Reaction) = pipeline.Stream(Of Reaction)(reactions, env)
+
+        If pullMaps.isError Then
+            Return pullMaps.getError
+        ElseIf pullFlux.isError Then
+            Return pullFlux.getError
+        Else
+            Return GPRLink.Pathway _
+                .FromKEGGPathways(pullMaps, pullFlux) _
+                .ToArray
+        End If
     End Function
 
 End Module
