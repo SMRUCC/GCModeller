@@ -11,6 +11,7 @@
 ' ============================================================================
 
 Imports System.IO
+Imports Microsoft.VisualBasic.ApplicationServices.Terminal.ProgressBar.Tqdm
 Imports Microsoft.VisualBasic.MachineLearning.Bootstrapping.Ensemble.Persistence
 Imports Microsoft.VisualBasic.MachineLearning.SVM
 Imports Microsoft.VisualBasic.MachineLearning.SVM.StorageProcedure
@@ -367,18 +368,24 @@ Namespace Traitar
 
                 Throw New FileNotFoundException($"the model index file '{indexFile}' is not exists!", indexFile)
             End If
+
+            Dim bar As ProgressBar = Nothing
             Dim n As Integer = 0
 
             loader.Index = store.models
             loader.BuildIndexLookup(store.models)
 
-            For Each item As PhenotypeModelIndex In store.models
+            Call "load all phenotype trait models...".debug
+
+            For Each item As PhenotypeModelIndex In TqdmWrapper.Wrap(store.models, bar:=bar)
                 If lazy Then
                     ' 懒加载：只保留索引，数值状态在 GetModel 时读取
                     If String.IsNullOrEmpty(item.status) Then
                         item.status = "trained"
                     End If
                     Continue For
+                Else
+                    Call bar.SetLabel(item.ToString)
                 End If
 
                 Dim model As Models.PhenotypeModel = LoadOne(dir, item)

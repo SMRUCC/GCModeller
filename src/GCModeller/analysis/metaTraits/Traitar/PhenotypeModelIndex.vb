@@ -41,6 +41,10 @@
         ''' <summary>该表型的关键 Pfam 特征（加载时还原）</summary>
         Public Property keyFeatures As Modules.KeyFeature()
 
+        Public Overrides Function ToString() As String
+            Return $"[{data_type}] {trait_name} as {unit} #{ensembleFile}"
+        End Function
+
     End Class
 
 End Namespace
