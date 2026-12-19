@@ -89,7 +89,7 @@ Public Class MetabolicAssociator
         End Get
     End Property
 
-    Sub New(opt As GPRParameters, genome As IEnumerable(Of GeneTable), pathways As Pathway(),
+    Sub New(opt As GPRParameters, genome As IEnumerable(Of GeneTable), pathways As IEnumerable(Of Pathway),
             Optional coexpData As CoexpressionAnalyzer = Nothing,
             Optional syntenyData As ConservedSyntenyAnalyzer = Nothing)
 
