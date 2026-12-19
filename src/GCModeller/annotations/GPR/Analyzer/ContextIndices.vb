@@ -77,7 +77,7 @@ Public Class ContextIndices
     ''' </summary>
     Public Property Pathways As Pathway()
 
-    Private ReadOnly reactionCompounds As New Dictionary(Of String, ReactionCompounds)(StringComparer.OrdinalIgnoreCase)
+    Private ReadOnly compoundsByReaction As New Dictionary(Of String, ReactionCompounds)(StringComparer.OrdinalIgnoreCase)
     Private ReadOnly pathwayMemberSets As New Dictionary(Of String, HashSet(Of String))(StringComparer.OrdinalIgnoreCase)
     Private ReadOnly pathwayAdjacency As New Dictionary(Of String, Dictionary(Of String, String()))(StringComparer.OrdinalIgnoreCase)
     Private ReadOnly reachability As New Dictionary(Of String, Dictionary(Of String, Integer))(StringComparer.OrdinalIgnoreCase)
@@ -208,10 +208,10 @@ Public Class ContextIndices
 
     Private Function CompoundsOf(reaction As MetabolicReaction) As ReactionCompounds
         Dim compounds As ReactionCompounds = Nothing
-        If reactionCompounds.TryGetValue(reaction.id, compounds) Then Return compounds
+        If compoundsByReaction.TryGetValue(reaction.id, compounds) Then Return compounds
 
         compounds = New ReactionCompounds(reaction)
-        reactionCompounds(reaction.id) = compounds
+        compoundsByReaction(reaction.id) = compounds
         Return compounds
     End Function
 
@@ -250,11 +250,11 @@ Public Class ContextIndices
                 If Not ReactionIndex.TryGetValue(upstreamId, upstream) Then Continue For
 
                 Dim upCompounds As ReactionCompounds = CompoundsOf(upstream)
-                Dim shared As Integer = SharedCompoundCount(upCompounds, downCompounds)
-                If shared = 0 Then Continue For
+                Dim overlapCount As Integer = SharedCompoundCount(upCompounds, downCompounds)
+                If overlapCount = 0 Then Continue For
 
                 Dim denominator As Integer = Math.Max(upCompounds.Products.Length, downCompounds.Substrates.Length)
-                Dim coverage As Double = If(denominator = 0, 0, CDbl(shared) / denominator)
+                Dim coverage As Double = If(denominator = 0, 0, CDbl(overlapCount) / denominator)
 
                 Dim links As Dictionary(Of String, ReactionLink) = Nothing
                 If Not linksByUpstream.TryGetValue(upstreamId, links) Then
