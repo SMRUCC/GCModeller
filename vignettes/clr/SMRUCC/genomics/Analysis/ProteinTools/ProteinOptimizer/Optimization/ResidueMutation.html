@@ -30,11 +30,12 @@
             <code id="clr_ts">
 # namespace SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Optimization
 export class ResidueMutation {
-   # Gets the wild-type residue at <a href="cref:P:SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Optimization.ResidueMutation.Position">ResidueMutation.Position</a>.
+   Edit: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/ProteinTools/ProteinOptimizer/Optimization/EditType.html">EditType</a>;
+   # Gets the wild-type residue at <a href="cref:P:SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Optimization.ResidueMutation.Position">ResidueMutation.Position</a>. (omit in <a href="cref:F:SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Optimization.EditType.Delete">EditType.Delete</a>)
    FromResidue: string;
    # Gets the one-based residue position.
    Position: integer;
-   # Gets the substituted residue at <a href="cref:P:SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Optimization.ResidueMutation.Position">ResidueMutation.Position</a>.
+   # Gets the substituted residue at <a href="cref:P:SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Optimization.ResidueMutation.Position">ResidueMutation.Position</a>. (omit in <a href="cref:F:SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Optimization.EditType.Delete">EditType.Delete</a> and <a href="cref:F:SMRUCC.genomics.Analysis.ProteinTools.ProteinOptimizer.Optimization.EditType.Insert">EditType.Insert</a>)
    ToResidue: string;
 }
 </code>
@@ -42,7 +43,9 @@ export class ResidueMutation {
 
         <h3>.NET clr type reference tree</h3>
 
-        this clr type has no other .net clr type reference.
+        <ol>
+<li>use by <i>property</i> member <code>Edit</code>: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/ProteinTools/ProteinOptimizer/Optimization/EditType.html">EditType</a></li>
+</ol>
 
 
         <hr />
