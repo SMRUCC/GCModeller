@@ -4,9 +4,10 @@
 
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-blue.svg)](LICENSE)
 [![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4.svg)](https://dotnet.microsoft.com/)
+[![NuGet: sciBASIC feed](https://img.shields.io/badge/NuGet-sciBASIC%20feed-004880.svg)](https://nuget.scibasic.net/tags.html?tag=gcmodeller)
 [![DOI](https://zenodo.org/badge/48901128.svg)](https://zenodo.org/badge/latestdoi/48901128)
 
-GCModeller is a .NET / R# workbench for systems biology and synthetic biology. It combines reusable bioinformatics algorithms, omics-analysis workflows, biological data models, network and metabolic modelling tools, and molecular modelling utilities. The core implementation is written primarily in VB.NET and is exposed to R# scripts through dedicated API packages.
+GCModeller is a .NET / R# workbench for systems biology and synthetic biology. It combines reusable bioinformatics algorithms, omics-analysis workflows, biological data models, network and metabolic modelling tools, and molecular modelling utilities. The core implementation is written primarily in VB.NET and is exposed to R# scripts through dedicated API packages. GCModeller is developed on the sciBASIC.NET framework, and its compiled `SMRUCC.genomics.*` DLL libraries are distributed as NuGet packages through the sciBASIC NuGet server.
 
 The codebase is organized around three complementary layers:
 
@@ -161,6 +162,33 @@ The primary solution targets .NET 10. If you modify the R# host or shared runtim
 dotnet build src/R-sharp/R_system.NET5.slnx -c Rsharp_app_release -p:Platform=x64
 ```
 
+### NuGet packages
+
+GCModeller is developed on the sciBASIC.NET framework, and compiled `SMRUCC.genomics.*` binary DLL libraries are published as NuGet packages on the sciBASIC NuGet server.
+
+- Browse published packages: <https://nuget.scibasic.net/tags.html?tag=gcmodeller>
+- NuGet v3 package source: `https://nuget.scibasic.net/v3/index.json`
+
+Register the feed and install a package from the command line:
+
+```powershell
+dotnet nuget add source https://nuget.scibasic.net/v3/index.json -n sciBASIC
+dotnet add package SMRUCC.genomics.Core --source sciBASIC
+```
+
+To make restore reproducible across machines and CI, commit a `NuGet.config` with the package source:
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<configuration>
+  <packageSources>
+    <add key="sciBASIC" value="https://nuget.scibasic.net/v3/index.json" />
+  </packageSources>
+</configuration>
+```
+
+In Visual Studio, the same source can be added under **Tools → NuGet Package Manager → Package Manager Settings → Package Sources** with the name `sciBASIC` and the v3 feed URL above. Package downloads are anonymous. The [gcmodeller tag page](https://nuget.scibasic.net/tags.html?tag=gcmodeller) lists the currently published libraries and versions; source builds may contain changes that have not yet been published as packages.
+
 ### Run an R# script
 
 The R# host resolves its runtime configuration and native libraries relative to its application directory, so start it from `src/R-sharp/App/net10.0`. `--attach` accepts the R# package root directory, not the `assembly` directory; multiple packages can be separated with `;`.
@@ -186,6 +214,7 @@ GCModeller is a research-oriented, continuously evolving codebase. Interfaces, f
 - Contributions are welcome; please read [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md).
 - Project home: <http://gcmodeller.org>
 - Source code: <https://github.com/SMRUCC/GCModeller>
+- NuGet packages: <https://nuget.scibasic.net/tags.html?tag=gcmodeller>
 - bio.tools entry: <https://bio.tools/gcmodeller>
 
 ## Citation and license
