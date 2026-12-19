@@ -62,5 +62,6 @@ Public Class zzz
         Call ReactomeTools.Main()
         Call PTFCache.Main()
         Call metaTraitsTool.Main()
+        Call GPR.Main()
     End Sub
 End Class

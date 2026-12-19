@@ -15,3 +15,4 @@ let gpr = GPR::new(default, genome, pathway_maps);
 let result = gpr |> make_link();
 
 writeLines(jsonlite::toJSON(result), con = "Z:/gpr-result.json");
+write.csv(as.data.frame(result), file = "Z:/gpr-result.csv");

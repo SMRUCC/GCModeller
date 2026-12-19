@@ -9,6 +9,7 @@ Imports SMRUCC.genomics.MetabolicModel
 Imports SMRUCC.Rsharp.Runtime
 Imports SMRUCC.Rsharp.Runtime.Internal.[Object]
 Imports SMRUCC.Rsharp.Runtime.Interop
+Imports RInternal = SMRUCC.Rsharp.Runtime.Internal
 
 ''' <summary>
 ''' R# API wrappers for the gene-protein-reaction (GPR) association workflow.
@@ -25,8 +26,15 @@ Module GPR
     ''' Reserved module entry point. No operation is performed by this procedure.
     ''' </summary>
     Sub Main()
-
+        Call RInternal.Object.Converts.makeDataframe.addHandler(GetType(GeneAssociation()), AddressOf score_table)
     End Sub
+
+    <RGenericOverloads("as.data.frame")>
+    Private Function score_table(result As GeneAssociation(), args As list, env As Environment) As dataframe
+        Dim df As New dataframe With {.columns = New Dictionary(Of String, Array)}
+
+        Return df
+    End Function
 
     ''' <summary>
     ''' Creates a parameter object that carries all scoring weights, thresholds, and
