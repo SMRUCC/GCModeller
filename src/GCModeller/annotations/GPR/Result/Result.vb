@@ -3,7 +3,6 @@ Imports Microsoft.VisualBasic.Linq
 Imports Microsoft.VisualBasic.Math.Statistics.Linq
 Imports SMRUCC.genomics.ComponentModel.Annotation
 Imports SMRUCC.genomics.ContextModel
-Imports SMRUCC.genomics.MetabolicModel
 
 ''' <summary>
 ''' 一条"基因 -&gt; 反应"关联的打分结果。

@@ -55,12 +55,7 @@
 
 Imports System.Runtime.CompilerServices
 Imports Microsoft.VisualBasic.ComponentModel.Collection
-Imports Microsoft.VisualBasic.Data.Bootstrapping
 Imports Microsoft.VisualBasic.Linq
-Imports Microsoft.VisualBasic.Math
-Imports Microsoft.VisualBasic.Math.LinearAlgebra
-Imports Microsoft.VisualBasic.Math.Statistics
-Imports Microsoft.VisualBasic.Math.Statistics.Linq
 Imports SMRUCC.genomics.GCModeller.Workbench.ExperimentDesigner
 Imports std = System.Math
 

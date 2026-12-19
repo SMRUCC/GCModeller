@@ -1,9 +1,7 @@
 Imports System.Globalization
-Imports System.Linq
 Imports System.Runtime.CompilerServices
 Imports System.Text.RegularExpressions
 Imports Microsoft.VisualBasic.Linq
-Imports Microsoft.VisualBasic.Math.Statistics.Linq
 Imports SMRUCC.genomics.GCModeller.Workbench.ExperimentDesigner
 Imports std = System.Math
 

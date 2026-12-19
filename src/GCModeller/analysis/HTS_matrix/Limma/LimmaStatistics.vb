@@ -1,7 +1,6 @@
-Imports System.Runtime.CompilerServices
 Imports Microsoft.VisualBasic.Math.Statistics.Linq
-Imports std = System.Math
 Imports cephes = Microsoft.VisualBasic.Math.Statistics.SpecialFunctions
+Imports std = System.Math
 
 ''' <summary>
 ''' limma 经验贝叶斯调节所需要的统计基元。
