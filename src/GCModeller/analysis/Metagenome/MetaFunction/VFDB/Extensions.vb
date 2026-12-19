@@ -59,6 +59,9 @@ Imports SMRUCC.genomics.Analysis.HTS.GSEA
 
 Namespace VFDB
 
+    ''' <summary>
+    ''' VFDB enrichment background helper
+    ''' </summary>
     Public Module Extensions
 
         <MethodImpl(MethodImplOptions.AggressiveInlining)>

@@ -87,8 +87,7 @@ Namespace VFDB
             Next
         End Function
 
-        Public Shared Function ParseHeader(fasta As FastaSeq) As VFs
-            Dim title = Strings.Trim(fasta.Title)
+        Public Shared Function ParseHeader(title As String) As VFs
             Dim orgName = title.Matches("\[.+?\]").Last
             Dim xref = title.Split.First
 
@@ -113,10 +112,17 @@ Namespace VFDB
                 .geneName = geneName,
                 .fullName = title,
                 .organism = orgName,
-                .sequence = fasta.SequenceData,
+                .sequence = Nothing,
                 .VFCID = VFCID,
                 .VFID = VFID
             }
+        End Function
+
+        Public Shared Function ParseHeader(fasta As FastaSeq) As VFs
+            Dim title = Strings.Trim(fasta.Title)
+            Dim vf As VFs = ParseHeader(title)
+            vf.sequence = fasta.SequenceData
+            Return vf
         End Function
     End Class
 
