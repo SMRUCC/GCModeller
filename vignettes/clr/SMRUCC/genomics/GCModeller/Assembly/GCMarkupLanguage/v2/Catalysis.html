@@ -31,12 +31,11 @@
 # namespace SMRUCC.genomics.GCModeller.Assembly.GCMarkupLanguage.v2
 export class Catalysis {
    characters: string;
-   confidence: string;
    # 酶的动力学反应方向
    direction: <a href="/vignettes/clr/SMRUCC/genomics/GCModeller/Assembly/GCMarkupLanguage/v2/ReactionDirection.html">ReactionDirection</a>;
    # 通过sabio-rk数据库得到的动力学函数方程
    formula: <a href="/vignettes/clr/Microsoft/VisualBasic/Math/Scripting/MathExpression/FunctionElement.html">FunctionElement</a>;
-   gpr_score: double;
+   gpr: <a href="/vignettes/clr/SMRUCC/genomics/GCModeller/Assembly/GCMarkupLanguage/v2/GPRScore.html">GPRScore</a>;
    # 动力学方程的参数列表
    parameter: <a href="/vignettes/clr/SMRUCC/genomics/GCModeller/Assembly/GCMarkupLanguage/v2/KineticsParameter.html">KineticsParameter[]</a>;
    # The reaction id
@@ -52,6 +51,7 @@ export class Catalysis {
         <ol>
 <li>use by <i>property</i> member <code>direction</code>: <a href="/vignettes/clr/SMRUCC/genomics/GCModeller/Assembly/GCMarkupLanguage/v2/ReactionDirection.html">ReactionDirection</a></li>
 <li>use by <i>property</i> member <code>formula</code>: <a href="/vignettes/clr/Microsoft/VisualBasic/Math/Scripting/MathExpression/FunctionElement.html">FunctionElement</a></li>
+<li>use by <i>property</i> member <code>gpr</code>: <a href="/vignettes/clr/SMRUCC/genomics/GCModeller/Assembly/GCMarkupLanguage/v2/GPRScore.html">GPRScore</a></li>
 <li>use by <i>property</i> member <code>parameter</code>: <a href="/vignettes/clr/SMRUCC/genomics/GCModeller/Assembly/GCMarkupLanguage/v2/KineticsParameter.html">KineticsParameter</a></li>
 </ol>
 
