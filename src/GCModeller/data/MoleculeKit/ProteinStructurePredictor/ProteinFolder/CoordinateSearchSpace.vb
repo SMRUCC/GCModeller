@@ -1,4 +1,5 @@
-﻿Imports Microsoft.VisualBasic.Math
+﻿Imports System.Runtime.CompilerServices
+Imports Microsoft.VisualBasic.Math
 Imports Microsoft.VisualBasic.Optimization.Core
 
 Namespace ProteinStructure
@@ -21,6 +22,7 @@ Namespace ProteinStructure
             reference = New CoordinateSolution(InitialConformation(sequence, rnd))
         End Sub
 
+        <MethodImpl(MethodImplOptions.AggressiveInlining)>
         Public Function Sample(rnd As Random) As CoordinateSolution Implements ISearchSpace(Of CoordinateSolution).Sample
             Return New CoordinateSolution(DirectCast(reference.Coordinates.Clone(), Double()))
         End Function
@@ -44,16 +46,17 @@ Namespace ProteinStructure
             Return New CoordinateSolution(copy)
         End Function
 
-        Public Function Crossover(a As CoordinateSolution, b As CoordinateSolution,
-                                  rnd As Random) As IEnumerable(Of CoordinateSolution) Implements ISearchSpace(Of CoordinateSolution).Crossover
+        <MethodImpl(MethodImplOptions.AggressiveInlining)>
+        Public Function Crossover(a As CoordinateSolution, b As CoordinateSolution, rnd As Random) As IEnumerable(Of CoordinateSolution) Implements ISearchSpace(Of CoordinateSolution).Crossover
             Return New CoordinateSolution() {}
         End Function
 
-        Public Function Neighbors(solution As CoordinateSolution,
-                                  rnd As Random) As IEnumerable(Of CoordinateSolution) Implements ISearchSpace(Of CoordinateSolution).Neighbors
+        <MethodImpl(MethodImplOptions.AggressiveInlining)>
+        Public Function Neighbors(solution As CoordinateSolution, rnd As Random) As IEnumerable(Of CoordinateSolution) Implements ISearchSpace(Of CoordinateSolution).Neighbors
             Return {Mutate(solution, rnd)}
         End Function
 
+        <MethodImpl(MethodImplOptions.AggressiveInlining)>
         Public Function EnumerateNeighborhood(solution As CoordinateSolution) As IEnumerable(Of CoordinateSolution) Implements ISearchSpace(Of CoordinateSolution).EnumerateNeighborhood
             Return New CoordinateSolution() {}
         End Function
