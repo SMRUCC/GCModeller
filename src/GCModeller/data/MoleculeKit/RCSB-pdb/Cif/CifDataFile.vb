@@ -306,7 +306,7 @@ Namespace Cif
         Public Function Parse() As CifDataFile
             Dim file As New CifDataFile()
             Dim block As CifDataBlock = Nothing
-            Dim token As CifToken
+            Dim token As New CifToken()
 
             While NextToken(token)
                 Select Case token.Kind
@@ -326,7 +326,7 @@ Namespace Cif
                         If block Is Nothing Then
                             Throw New InvalidDataException($"tag '{token.Text}' encountered before any data_ block at line {token.Line}")
                         End If
-                        Dim valueToken As CifToken
+                        Dim valueToken As New CifToken
                         If Not NextToken(valueToken) Then
                             Throw New InvalidDataException($"missing value for CIF tag '{token.Text}' at line {token.Line}")
                         End If
@@ -347,7 +347,7 @@ Namespace Cif
 
         Private Sub ParseLoop(block As CifDataBlock, loopLine As Integer)
             Dim tags As New List(Of String)()
-            Dim token As CifToken
+            Dim token As New CifToken()
 
             While True
                 If Not NextToken(token) Then Exit While

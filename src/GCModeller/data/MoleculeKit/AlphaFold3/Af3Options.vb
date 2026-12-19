@@ -15,6 +15,13 @@ Public NotInheritable Class Af3Options
     Public Property ModelDirectory As String
 
     ''' <summary>
+    ''' Optional external CCD resource path for the feature builder.
+    ''' Supports AlphaFold3 <c>ccd.msgpack</c> and mmCIF (<c>components.cif</c>/<c>.mmcif</c>) files.
+    ''' When empty, the embedded <c>protein_ccd_standard20.json</c> resource is used.
+    ''' </summary>
+    Public Property CcdResourcePath As String
+
+    ''' <summary>
     ''' Enables the CUDA backend when a compatible GPU is available. Falls back to CPU when disabled or unavailable.
     ''' </summary>
     Public Property UseGpu As Boolean = True
@@ -73,6 +80,7 @@ Public NotInheritable Class Af3Options
         Return New Af3Options With {
             .WeightsPath = WeightsPath,
             .ModelDirectory = ModelDirectory,
+            .CcdResourcePath = CcdResourcePath,
             .UseGpu = UseGpu,
             .UseCpu = UseCpu,
             .Seed = Seed,

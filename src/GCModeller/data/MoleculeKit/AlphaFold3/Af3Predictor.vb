@@ -97,6 +97,11 @@ Public Module Af3Predictor
         If options.NumSamples < 1 Then Throw New ArgumentOutOfRangeException(NameOf(options.NumSamples))
         If options.DiffusionSteps < 1 Then Throw New ArgumentOutOfRangeException(NameOf(options.DiffusionSteps))
         If options.MaxTokens < 1 Then Throw New ArgumentOutOfRangeException(NameOf(options.MaxTokens))
+        If Not String.IsNullOrWhiteSpace(options.CcdResourcePath) AndAlso
+           Not System.IO.File.Exists(options.CcdResourcePath) Then
+            Throw New System.IO.FileNotFoundException(
+                $"CCD resource file not found: '{options.CcdResourcePath}'", options.CcdResourcePath)
+        End If
     End Sub
 
 End Module

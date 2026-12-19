@@ -66,6 +66,22 @@ Namespace Ccd
             m_aminoAcids = New Dictionary(Of String, CcdResidueEntry)(resource.AminoAcids, StringComparer.OrdinalIgnoreCase)
         End Sub
 
+        Friend Sub New(residues As Dictionary(Of String, CcdResidueEntry))
+            If residues Is Nothing OrElse residues.Count = 0 Then
+                Throw New InvalidDataException("CCD resource contains no amino acid definitions")
+            End If
+            m_aminoAcids = New Dictionary(Of String, CcdResidueEntry)(residues, StringComparer.OrdinalIgnoreCase)
+        End Sub
+
+        ''' <summary>
+        ''' Loads a CCD resource from an external file. Supported formats are AlphaFold3
+        ''' <c>ccd.msgpack</c> and mmCIF (<c>components.cif</c>). The embedded JSON resource remains
+        ''' the default when no path is supplied.
+        ''' </summary>
+        Public Shared Function LoadFromFile(path As String) As StandardProteinCcd
+            Return CcdResourceLoader.Load(path)
+        End Function
+
         Private Shared Function LoadEmbedded() As StandardProteinCcd
             Dim assemblyObj As System.Reflection.Assembly = GetType(StandardProteinCcd).Assembly
             Using stream As Stream = assemblyObj.GetManifestResourceStream(ResourceName)

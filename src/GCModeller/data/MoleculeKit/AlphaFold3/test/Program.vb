@@ -2,7 +2,9 @@ Imports System.IO
 Imports System.Linq
 Imports Microsoft.VisualBasic.ApplicationServices.Debugging
 Imports SMRUCC.genomics.Data.RCSB.PDB
+Imports SMRUCC.genomics.Data.RCSB.PDB.Cif
 Imports SMRUCC.genomics.Data.RCSB.PDB.Structures
+Imports SMRUCC.genomics.MoleculeKit.AlphaFold3.Ccd
 Imports SMRUCC.genomics.MoleculeKit.AlphaFold3.Features
 Imports SMRUCC.genomics.MoleculeKit.AlphaFold3.Output
 
@@ -56,9 +58,10 @@ Friend Module Program
             TestCcdResource()
             TestFeatureBuilder()
             TestPdbBuilder(workspace)
+            TestExternalCcdResources(GetArgument(args, "-ccd-dir", "C:\Users\Administrator\Downloads\af3_ccd_resources"))
             If args IsNot Nothing AndAlso args.Any(Function(a) String.Equals(a, "-smoke", StringComparison.OrdinalIgnoreCase)) Then
                 Dim useGpu As Boolean = args.Any(Function(a) String.Equals(a, "-gpu", StringComparison.OrdinalIgnoreCase))
-                TestEndToEndSmoke(workspace, weightsPath, useGpu)
+                TestEndToEndSmoke(workspace, weightsPath, useGpu, GetArgument(args, "-ccd", Nothing))
             End If
         Catch ex As Exception
             Call Capture("exception", ex.ToString())
@@ -214,7 +217,127 @@ Friend Module Program
         Call DebugAudit.Capture(name, value)
     End Sub
 
-    Private Sub TestEndToEndSmoke(workspace As String, weightsPath As String, useGpu As Boolean)
+    Private Sub TestExternalCcdResources(ccdDir As String)
+        If String.IsNullOrWhiteSpace(ccdDir) OrElse Not Directory.Exists(ccdDir) Then
+            Call DebugAudit.Mark("external CCD directory not present; skipped", ccdDir)
+            Return
+        End If
+
+        Dim cifPath As String = Path.Combine(ccdDir, "components.cif")
+        Dim msgpackPath As String = Path.Combine(ccdDir, "ccd.msgpack")
+
+        If File.Exists(cifPath) Then
+            Dim doc As CifDataFile = CifDataFile.Load(cifPath)
+            Call Capture("cifBlockCount", doc.Blocks.Count)
+            Call DebugAudit.Test(doc.Blocks.Count = 20, "RCSB-PDB CIF parser reads 20 CCD data blocks")
+
+            Dim ala As CifDataBlock = doc.GetBlock("ALA")
+            Dim atomIds As String() = ala.GetValues("_chem_comp_atom.atom_id")
+            Dim bondIds As String() = ala.GetValues("_chem_comp_bond.atom_id_1")
+            Call Capture("cifAlaAtomCount", atomIds.Length)
+            Call Capture("cifAlaBondCount", bondIds.Length)
+            Call Capture("cifAlaFirstAtoms", String.Join(",", atomIds.Take(6)))
+            Call DebugAudit.Test(atomIds.Length = 13 AndAlso atomIds(0) = "N" AndAlso atomIds(1) = "CA" AndAlso atomIds(4) = "CB" AndAlso atomIds(5) = "OXT",
+                "CIF parser preserves CCD atom order and OXT slot")
+            Call DebugAudit.Test(bondIds.Length > 0, "CIF parser reads _chem_comp_bond loop columns")
+        Else
+            Call DebugAudit.Mark("components.cif missing; skipped", cifPath)
+        End If
+
+        Dim candidates As New List(Of Tuple(Of String, String))()
+        If File.Exists(msgpackPath) Then Call candidates.Add(Tuple.Create("msgpack", msgpackPath))
+        If File.Exists(cifPath) Then Call candidates.Add(Tuple.Create("cif", cifPath))
+        Call DebugAudit.Test(candidates.Count > 0, "external CCD resources are present for testing")
+
+        Dim baselineCcd As StandardProteinCcd = StandardProteinCcd.SharedInstance
+        Dim baselineFeatures As Af3Features = BuildCcdTestFeatures(Nothing)
+
+        For Each candidate In candidates
+            Dim label As String = candidate.Item1
+            Dim path As String = candidate.Item2
+            Try
+                Dim ccd As StandardProteinCcd = StandardProteinCcd.LoadFromFile(path)
+                Call Capture($"{label}CcdResidueCount", ccd.ResidueNames.Count())
+                Dim match As Boolean = True
+                Dim detail As String = Nothing
+
+                For Each code As String In baselineCcd.ResidueNames
+                    Dim expected As CcdResidueEntry = baselineCcd.GetResidue(code)
+                    Dim actual As CcdResidueEntry = Nothing
+                    If Not ccd.TryGetResidue(code, actual) OrElse actual Is Nothing Then
+                        match = False : detail = $"missing residue {code}" : Exit For
+                    End If
+                    If expected.Aatype <> actual.Aatype OrElse expected.OneLetter <> actual.OneLetter OrElse
+                       expected.Atoms.Length <> actual.Atoms.Length Then
+                        match = False : detail = $"metadata mismatch for {code}" : Exit For
+                    End If
+                    For i As Integer = 0 To expected.Atoms.Length - 1
+                        Dim ea As CcdAtomEntry = expected.Atoms(i)
+                        Dim aa As CcdAtomEntry = actual.Atoms(i)
+                        If ea.Name <> aa.Name OrElse ea.Element <> aa.Element OrElse
+                           ea.AtomicNumber <> aa.AtomicNumber OrElse ea.Charge <> aa.Charge OrElse
+                           Math.Abs(ea.X - aa.X) > 0.000001 OrElse Math.Abs(ea.Y - aa.Y) > 0.000001 OrElse
+                           Math.Abs(ea.Z - aa.Z) > 0.000001 OrElse ea.Leaving <> aa.Leaving Then
+                            match = False
+                            detail = $"{code} atom {i}: expected {ea.Name}/{ea.Element}/{ea.AtomicNumber}/{ea.Charge} vs {aa.Name}/{aa.Element}/{aa.AtomicNumber}/{aa.Charge}"
+                            Exit For
+                        End If
+                    Next
+                    If Not match Then Exit For
+                Next
+
+                Call DebugAudit.Test(match, $"{label} CCD atom table matches embedded JSON resource", detail)
+
+                Dim features As Af3Features = BuildCcdTestFeatures(path)
+                Dim sameFlat As Boolean = features.FlatAtoms.Length = baselineFeatures.FlatAtoms.Length
+                If sameFlat Then
+                    For i As Integer = 0 To features.FlatAtoms.Length - 1
+                        Dim a As Af3FlatAtom = features.FlatAtoms(i)
+                        Dim b As Af3FlatAtom = baselineFeatures.FlatAtoms(i)
+                        If a.AtomName <> b.AtomName OrElse a.Element <> b.Element OrElse
+                           a.ResName <> b.ResName OrElse a.ResId <> b.ResId OrElse
+                           a.TokenIndex <> b.TokenIndex OrElse a.AtomSlot <> b.AtomSlot Then
+                            sameFlat = False : Exit For
+                        End If
+                    Next
+                End If
+
+                Dim sameRef As Boolean = features.RefPositions.Length = baselineFeatures.RefPositions.Length AndAlso
+                                         features.RefMask.SequenceEqual(baselineFeatures.RefMask)
+                If sameRef Then
+                    For i As Integer = 0 To features.RefPositions.Length - 1
+                        If Math.Abs(features.RefPositions(i) - baselineFeatures.RefPositions(i)) > 0.00001F Then
+                            sameRef = False : Exit For
+                        End If
+                    Next
+                End If
+
+                Call Capture($"{label}FeatureFlatAtomCount", features.FlatAtoms.Length)
+                Call DebugAudit.Test(sameFlat, $"{label} CCD resource drives identical feature atom layout")
+                Call DebugAudit.Test(sameRef, $"{label} CCD resource drives identical reference structure features")
+            Catch ex As Exception
+                Call Capture($"{label}CcdError", ex.ToString())
+                Call DebugAudit.Test(False, $"{label} CCD resource failed to load: {ex.Message}")
+            End Try
+        Next
+
+        Dim cloned As Af3Options = New Af3Options With {.CcdResourcePath = "custom.ccd"}.Clone()
+        Call DebugAudit.Test(cloned.CcdResourcePath = "custom.ccd", "Af3Options.Clone preserves CcdResourcePath")
+    End Sub
+
+    Private Function BuildCcdTestFeatures(ccdPath As String) As Af3Features
+        Dim seq As New Af3Sequence("ACDEFGHIKLMNPQRSTVWY", "ccd-test")
+        Dim opt As New Af3Options With {
+            .WeightsPath = "unused",
+            .CcdResourcePath = ccdPath,
+            .Buckets = {20},
+            .MaxTokens = 128,
+            .Seed = 1234
+        }
+        Return Af3FeatureBuilder.Build(seq, opt)
+    End Function
+
+    Private Sub TestEndToEndSmoke(workspace As String, weightsPath As String, useGpu As Boolean, Optional ccdPath As String = Nothing)
         If String.IsNullOrEmpty(weightsPath) Then
             weightsPath = "C:\Users\Administrator\Downloads\af3.bin.zst"
         End If
@@ -222,6 +345,7 @@ Friend Module Program
         Dim seq As String = "ACDE"
         Dim opts As New Af3Options With {
             .WeightsPath = weightsPath,
+            .CcdResourcePath = ccdPath,
             .Buckets = {seq.Length},
             .MaxTokens = 128,
             .NumRecycles = 0,
@@ -244,6 +368,7 @@ Friend Module Program
             Call Capture("tinyElapsedSeconds", result.ElapsedSeconds)
             Call Capture("tinyUsedGpu", result.UsedGpu)
             Call Capture("tinyGpuError", result.GpuError)
+            Call Capture("tinyCcdResourcePath", result.Options.CcdResourcePath)
             Call Capture("tinyFirstLddt", sample.PredictedLddt(0))
             Call DebugAudit.Test(result.Samples.Length = 1, "smoke run produced one diffusion sample")
             Call DebugAudit.Test(sample.Model.Atoms.Count > 0, "smoke model contains atoms")

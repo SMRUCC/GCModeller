@@ -20,7 +20,12 @@ Namespace Features
                     $"sequence length {sequence.Length} exceeds MaxTokens {opt.MaxTokens}")
             End If
 
-            Dim ccd As StandardProteinCcd = StandardProteinCcd.SharedInstance
+            Dim ccd As StandardProteinCcd
+            If String.IsNullOrWhiteSpace(opt.CcdResourcePath) Then
+                ccd = StandardProteinCcd.SharedInstance
+            Else
+                ccd = StandardProteinCcd.LoadFromFile(opt.CcdResourcePath)
+            End If
             Dim r As Integer = sequence.Length
             Dim n As Integer = CalculateBucketSize(r, opt.Buckets)
             If n > opt.MaxTokens Then
