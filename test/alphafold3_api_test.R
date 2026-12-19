@@ -23,7 +23,8 @@
 #   pdb::read.pdb
 #   pdb::plot_protein
 #
-# Flow:
+# Flow (uses reduced inference settings for fast reproducible verification:
+# 0 recycles, 1 sample, 10 diffusion steps and an exact-length token bucket):
 #   1. download a reference PDB model from the AlphaFold DB web API
 #   2. extract the one-letter protein sequence from the downloaded PDB
 #   3. run AlphaFold3 inference on the extracted sequence
@@ -159,7 +160,7 @@ let options = alphafold3::af3_options(
     seed = 42,
     num_recycles = 0,
     num_samples = 1,
-    diffusion_steps = 1,
+    diffusion_steps = 10,
     buckets = c(sequence_length),
     max_tokens = 128,
     chain_id = "A",
@@ -168,7 +169,7 @@ let options = alphafold3::af3_options(
 print(options);
 DebugAudit::check([options]::NumSamples == 1, "options request one diffusion sample");
 DebugAudit::check([options]::NumRecycles == 0, "options disable extra trunk recycles");
-DebugAudit::check([options]::DiffusionSteps == 1, "options request one diffusion step");
+DebugAudit::check([options]::DiffusionSteps == 10, "options request ten diffusion steps");
 DebugAudit::check([options]::CcdResourcePath == ccd_msgpack, "options use the external CCD msgpack resource");
 report_lines <- c(report_lines,
     paste("options_weights", [options]::WeightsPath),
@@ -272,6 +273,7 @@ DebugAudit::check(!is.na(sequence_identity) && sequence_identity > 0.999, "predi
 DebugAudit::check(ref_residue_count == pred_residue_count && pred_residue_count == sequence_length, "residue counts match the input sequence");
 DebugAudit::check(ref_atom_count > 0 && pred_atom_count > 0, "both structures contain atom records");
 DebugAudit::check(!is.na(ca_rmsd) && ca_rmsd >= 0, "C-alpha RMSD after superposition is a non-negative finite number");
+DebugAudit::check(ca_rmsd < 100, "predicted structure is compact at molecular scale (CA RMSD < 100 A)");
 DebugAudit::check(!is.na(ref_mean_plddt) && !is.na(pred_mean_plddt), "official and predicted pLDDT statistics are available");
 DebugAudit::check(!is.na(mean_plddt_diff) && mean_plddt_diff >= 0, "mean pLDDT absolute difference is available");
 DebugAudit::check(file.exists(comparison_csv), "comparison CSV written");
