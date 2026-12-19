@@ -13,6 +13,10 @@
 */
 declare namespace GPR {
    /**
+     * @param env default value Is ``null``.
+   */
+   function kegg_pathways(maps: any, reactions: any, env?: object): object;
+   /**
     * Runs the GPR association pipeline and returns gene-to-reaction links.
     * 
     * 

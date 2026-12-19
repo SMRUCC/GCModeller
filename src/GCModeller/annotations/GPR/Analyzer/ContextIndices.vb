@@ -1,6 +1,8 @@
 ﻿Imports System.Diagnostics
 Imports System.Globalization
 Imports Microsoft.VisualBasic.ApplicationServices.Terminal.ProgressBar.Tqdm
+Imports Microsoft.VisualBasic.ComponentModel.Collection
+Imports Microsoft.VisualBasic.Data.Trinity
 Imports Microsoft.VisualBasic.Linq
 Imports SMRUCC.genomics.ComponentModel.EquaionModel.DefaultTypes
 Imports SMRUCC.genomics.MetabolicModel
@@ -107,6 +109,9 @@ Public Class ContextIndices
         Me.ReactionNeighbours = New Dictionary(Of String, List(Of ReactionLink))(StringComparer.OrdinalIgnoreCase)
 
         Me.Pathways = BuildIndices(pathways)
+
+        Call $"accept {Me.Pathways.TryCount} metabolic pathway models!".debug
+        Call Me.Pathways.Keys.Concatenate.info
     End Sub
 
     Private Function BuildIndices(pathways As IEnumerable(Of Pathway)) As Pathway()
