@@ -156,6 +156,12 @@ Namespace ComponentModel.Annotation
         ''' <returns></returns>
         Public Property type As String
 
+        ''' <summary>
+        ''' other additional cross reference id
+        ''' </summary>
+        ''' <returns></returns>
+        Public Property db_xrefs As Dictionary(Of String, String)
+
         Public Overrides Function ToString() As String
             Return locus_id & ": " & commonName
         End Function
