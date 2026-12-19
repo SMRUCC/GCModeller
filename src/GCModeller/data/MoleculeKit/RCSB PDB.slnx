@@ -46,6 +46,14 @@
     <BuildType Solution="Rsharp_app_release|*" Project="Release" />
     <Platform Solution="Debug|x64" Project="x64" />
   </Project>
+  <Project Path="AlphaFold3/AlphaFold3.vbproj">
+    <Platform Solution="*|x64" Project="x64" />
+  </Project>
+  <Project Path="AlphaFold3/test/test.vbproj">
+    <BuildType Solution="nuget_release|*" Project="Release" />
+    <BuildType Solution="Rsharp_app_release|*" Project="Release" />
+    <Platform Solution="Debug|x64" Project="x64" />
+  </Project>
   <Project Path="ProteinStructureView/ProteinStructureView.vbproj">
     <Platform Solution="*|x64" Project="x64" />
   </Project>

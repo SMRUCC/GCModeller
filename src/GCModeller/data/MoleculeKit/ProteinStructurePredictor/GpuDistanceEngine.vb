@@ -1,6 +1,5 @@
 Imports Microsoft.VisualBasic.Computing.ILCuda.Math
 Imports Microsoft.VisualBasic.Computing.ILCuda.Runtime
-Imports Microsoft.VisualBasic.Computing.ILCuda.Runtime.CudaEngine
 Imports Microsoft.VisualBasic.Math.SIMD
 Imports std = System.Math
 

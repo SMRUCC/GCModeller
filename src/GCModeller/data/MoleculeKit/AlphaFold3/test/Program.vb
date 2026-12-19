@@ -44,7 +44,7 @@ Friend Module Program
         Call Capture("length", seq.Length)
         Call Capture("threeLetter", String.Join(",", seq.ToThreeLetterNames()))
 
-        Call DebugAudit.Test(seq.Length = 10, "sequence accepts standard residues, removes whitespace and upper-cases")
+        Call DebugAudit.Test(seq.Length = 9, "sequence accepts standard residues, removes whitespace and upper-cases")
         Call DebugAudit.Test(seq.Sequence = "ACDEFGHIK", "sequence content is normalised")
         Call DebugAudit.Test(Af3Sequence.ThreeLetterName("W"c) = "TRP", "one-letter to three-letter mapping works")
         Call DebugAudit.Test(Af3Sequence.FromFastaText(">demo" & vbLf & "ACD" & vbLf & "EFG" & vbCrLf).Sequence = "ACDEFG",
