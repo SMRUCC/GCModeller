@@ -37,6 +37,8 @@ export class GeneTable {
    # The COG feature
    COG: string;
    commonName: string;
+   # other additional cross reference id
+   db_xrefs: list;
    EC_Number: string;
    # The gene product function description
    function: string;
@@ -74,6 +76,7 @@ export class GeneTable {
         <h3>.NET clr type reference tree</h3>
 
         <ol>
+<li>use by <i>property</i> member <code>db_xrefs</code>: list</li>
 <li>use by <i>property</i> member <code>Location</code>: <a href="/vignettes/clr/SMRUCC/genomics/ComponentModel/Loci/NucleotideLocation.html">NucleotideLocation</a></li>
 </ol>
 
