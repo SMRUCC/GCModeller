@@ -6,7 +6,19 @@ Public Interface IDataRegistry
 
     Function SetOptions(opt As QueryOptions) As IDataRegistry
 
+    ''' <summary>
+    ''' get the metabolic molecule data model by its unique reference id
+    ''' </summary>
+    ''' <param name="id"></param>
+    ''' <returns></returns>
     Function GetMoleculeDataByID(id As UInteger) As Molecule
+
+    ''' <summary>
+    ''' QQuery the reaction by ec number
+    ''' </summary>
+    ''' <param name="enzyme">the ec number string provider</param>
+    ''' <param name="simple"></param>
+    ''' <returns></returns>
     Function GetAssociatedReactions(enzyme As IEnzymeObject, Optional simple As Boolean = False) As Dictionary(Of String, Reaction)
 
     ''' <summary>

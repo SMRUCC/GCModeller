@@ -16,10 +16,15 @@ Public Class ModelReader : Implements IDataRegistry
     ''' </summary>
     Dim opt As New QueryOptions
     Dim pathways As MetabolicPathway()
+    Dim enzymatic As Dictionary(Of String, Reaction)
 
     Sub New(vcell As VirtualCell)
-
+        enzymatic = IndexECReaction(vcell)
     End Sub
+
+    Private Function IndexECReaction(vcell As VirtualCell) As Dictionary(Of String, Reaction)
+
+    End Function
 
     Public Function SetOptions(opt As QueryOptions) As IDataRegistry Implements IDataRegistry.SetOptions
         Me.opt = opt
