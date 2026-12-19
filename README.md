@@ -1,222 +1,195 @@
-# GCModeller <a href="https://gcmodeller.org"><img src="assets/logo.png" width="150" align="right" border="1px" ></a>
-GCModeller: genomics CAD(Computer Assistant Design) Modeller system in .NET language
+# GCModeller <a href="https://gcmodeller.org"><img src="assets/logo.png" width="150" align="right" alt="GCModeller logo"></a>
 
+**Genomics CAD (Computer Assistant Design) Modeller System**
+
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-blue.svg)](LICENSE)
+[![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4.svg)](https://dotnet.microsoft.com/)
 [![DOI](https://zenodo.org/badge/48901128.svg)](https://zenodo.org/badge/latestdoi/48901128)
-[![Github All Releases](https://img.shields.io/github/downloads/SMRUCC/GCModeller/total.svg?maxAge=2592000?style=flat-square)]()
-[![GPL Licence](https://badges.frapsoft.com/os/gpl/gpl.svg?v=103)](https://opensource.org/licenses/GPL-3.0/)
-[![Build Status](https://travis-ci.org/SMRUCC/GCModeller.svg?branch=master)](https://travis-ci.org/SMRUCC/GCModeller)
 
-###### [WARNING] This project is a work in progress and is not recommended for production use.
+GCModeller is a .NET / R# workbench for systems biology and synthetic biology. It combines reusable bioinformatics algorithms, omics-analysis workflows, biological data models, network and metabolic modelling tools, and molecular modelling utilities. The core implementation is written primarily in VB.NET and is exposed to R# scripts through dedicated API packages.
 
-> + HOME: http://gcmodeller.org
-> + Github: https://github.com/SMRUCC/GCModeller
-> + BioTools: https://bio.tools/gcmodeller
+The codebase is organized around three complementary layers:
 
-**Supported platform:** ``Microsoft Windows``, ``GNU Linux``, ``MAC``, ``Microsoft Azure Cloud`` <br />
-**Development:** Microsoft VisualStudio 2019 | VisualBasic.NET<br />
-**Runtime environment:** [sciBASIC#](https://www.nuget.org/packages/sciBASIC/) v2.1.5 beta &amp; ``.NET Framework 4.7`` (or ``mono 6.4``)<br />
-**Installation:** ``VS2019`` is required of compiles this project. After the source code have been clone using git, just open solution file **[/src/GCModeller.sln](./src/GCModeller.sln)**, and when restore nuget packages finished, then you are good to go of compile GCModeller project.<br />
+- **Algorithm and model core** (`src/GCModeller/`) for sequence analysis, functional genomics, systems analysis, biological data I/O, and visualization.
+- **R# scripting interface** (`src/workbench/R#/`) that exposes the core libraries as importable R# modules.
+- **Optional tool integrations** (`src/interops/`) for workflows that call external bioinformatics programs such as BLAST+, DIAMOND, MEME Suite, Circos, Cytoscape, and PHYLIP.
 
-> **NOTE:** Due to the reason of this project is using git submodule for manage some runtime component, so that **please do not directly download** the project source code from github by using the ``Donwload Zip`` button. The internal github client in the VisualStudio is recommended using for download the project source code.
+GCModeller is research software under active development. Component maturity varies, and some workflows require external tools, model weights, reference databases, or optional R/Bioconductor packages that are not distributed in this repository.
 
-#### Docker and Database
+## Repository layout
 
-**Dependency:** Part of the GCModeller function required running Linux tools through [Darwinism](https://github.com/xieguigang/Darwinism) Docker environment for VB.NET (If you are running GCModeller on Windows Platform). This toolkit required of these environment installed on your windows server:
+| Path | Purpose |
+|---|---|
+| `src/GCModeller/` | Public core algorithm and model projects; key areas include `core`, `data`, `analysis`, `annotations`, `models`, `sub-system`, `visualize`, `CLI_tools`, and `foundation`. |
+| `src/interops/` | Adapters and data parsers for external tools (`localblast`, `meme_suite`, `RNA-Seq`, and `visualize`). |
+| `src/workbench/R#/` | R# API kits that expose core functionality through `imports` modules. |
+| `src/R-sharp/` | R# language host and runtime (Git submodule). |
+| `src/runtime/` | Shared runtime and supporting third-party submodules. These are general runtime dependencies rather than the biological algorithm implementations. |
+| `src/repository/` | Repository and database client projects used by some data services. |
+| `test/`, `test/demo/` | R# API tests, example scripts, fixtures, and generated reports. |
+| `R/`, `man/`, `vignettes/`, `DESCRIPTION`, `NAMESPACE` | R# package wrapper, generated reference documentation, and package metadata. |
 
- + Microsoft PowerShell SDK 3.0
- + Latest version of Docker for X64
- + Then pull environment container image via: ``docker pull xieguigang/gcmodeller-env``.
+## Core capabilities
 
-The docker container image contains these utils that required by GCModeller:
+The following sections summarize selected public components. Paths are relative to `src/GCModeller/` unless noted otherwise.
 
-> + MEME suite for motif analysis
-> + Mothur for construct OTU
+### Sequence analysis and genome annotation
 
-**Install Database:** Some feature in GCModeller required the fasta sequence database was installed on a specific location on your server's filesystem, please follow this [instruction]() to install the database for GCModeller.
+- **Alignment, clustering, and homology search** (`analysis/SequenceToolkit/`): managed multiple-sequence alignment components (including Clustal Omega-style progressive alignment), DIAMOND-style protein search and MiniBlast, CD-HIT-style clustering, Smith-Waterman/BLOSUM scoring, and sequence-tool command-line utilities.
+- **Profile HMM and motif analysis** (`analysis/SequenceToolkit/Pfam-HMM/`, `MotifFinder/`, `MotifScanner/`, `SequenceLogo/`, `SequencePatterns/`): HMMER/Pfam domain annotation, Gibbs/EM-style de novo motif discovery, PWM and pattern scanning, sequence logos, motif graphs, and virtual footprint models.
+- **CRISPR, primers, and regulatory sites** (`analysis/Motifs/CRISPR/`, `analysis/Motifs/PrimerDesigner/`, `analysis/Motifs/VirtualFootprint/`): CRISPR-locus detection, sgRNA helper workflows, primer and restriction-site utilities, and transcription-factor binding-site models.
+- **Gene and transcript annotation** (`analysis/RNA-Seq/TSSAR/`, `annotations/Bifrost/Prodigal/`, `annotations/Bifrost/MetaEuk/`): TSS/UTR annotation for dRNA-seq data and managed prokaryotic/eukaryotic gene-calling components.
 
----------------------------------------------------------------------------------------------------
+### Comparative genomics and functional enrichment
 
-<img src="http://gcmodeller.org/DNA.png" width=40 height=48 />``GCModeller`` is an open source cloud computing platform for the geneticist and systems biology. You can easily build a local computing server cluster for ``GCModeller`` on the large amount biological data analysis.
+- **Comparative genome analysis** (`analysis/SequenceToolkit/DNA_Comparative/`, `gwANI/`, `SNP/`, `ClusterMatrix/`, `analysis/OperonMapper/`): genome-signature calculations, genome-wide ANI, SNP extraction and annotation, homology matrices, and operon prediction.
+- **Functional enrichment and co-expression** (`annotations/GSEA/`, `annotations/GO/`, `annotations/KEGG/`, `annotations/WGCNA/`): GSEA, GSVA/ssGSEA-style scoring, multi-omics GSVA, PFSNet subnetwork enrichment, FELLA diffusion/PageRank enrichment, GO and KEGG enrichment, and WGCNA module analysis.
+- **Gene-protein-reaction associations** (`annotations/GPR/`): gene-to-metabolic-reaction association scoring using co-expression, conserved synteny, operon context, enzyme-complex evidence, and reaction continuity.
 
-The ``GCModeller`` platform is original writen in ``VisualBasic.NET`` language, a feature bioinformatics analysis environment that .NET language hybrids programming with R language was included, which its SDK is available at repository:
-https://github.com/SMRUCC/R.Bioinformatics
+### Omics and systems analysis
 
-Currently the ``R`` language hybrids programming environment just provides some ``bioconductor`` API for the analysis in ``GCModeller``.
+- **Transcriptomics, proteomics, and multi-omics** (`analysis/RNA-Seq/`, `analysis/Microarray/`, `analysis/HTS_matrix/`, `annotations/Proteomics/`): expression-matrix construction and normalization, differential-expression utilities, label-free and iTRAQ proteomics summaries, sparse single-cell count statistics, and multi-omics integration helpers.
+- **Metagenomics and phenotype models** (`analysis/Metagenome/`, `analysis/metaTraits/`): De Bruijn assembly helpers, contig/MAG binning, diversity metrics (including UniFrac-style measures), k-mer classification, functional annotation including PICRUSt-style KO prediction and CARD/VFDB references, and ensemble trait models.
+- **Metabolic and dynamical modelling** (`sub-system/FBA/`, `sub-system/PLAS.NET/`, `sub-system/Metaboliq/`): flux balance analysis with linear-programming solvers, S-system/SGrid dynamics and topology exploration, and metabolic time-series models using structured liquid networks.
 
-``GCModeller`` is a set of utility tools working on the annotation of the whole cell system, this including the whole genome regulation annotation, transcriptome analysis toolkits, metabolism pathway analysis toolkits. And some common bioinformatics problem utils tools and common biological database I/O tools is also available in GCModeller for the .NET language programming.
+### Regulatory networks and cellular modelling
 
-### Directory Roadmap
-+ [/GCModeller](./GCModeller) : The location of GCModeller compile output, I have config all of the project output in the path ``./GCModeller/bin/``
-+ [/src](./src)
-	+ [/src/GCModeller](./src/GCModeller) : GCModeller basic library and analysis protocols
-	+ [/src/interops](./src/interops) : GCModeller tools that dependent on the external programs
-	+ [/src/R.Bioconductor](./src/R.Bioconductor) : R language hybrids environment
-	+ [/src/R-sharp](./src/R-sharp) : The GCModeller R# language scripting engine
-	+ [/src/repository](./src/repository) : GCModeller data repository system
-	+ [/src/runtime](./src/runtime) : Third part library and VisualBasic runtime source code
-+ [/tools](./tools)
+- **Network construction and inference** (`models/Networks/`, `sub-system/BNLearn/`, `sub-system/GeneTree/`, `sub-system/GEARS/`, `sub-system/GPS/`, `sub-system/SpikingLoop/`): ARACNE/DPI mutual-information networks, elastic-net and partial-correlation methods, Bayesian and dynamic Bayesian networks, XGBoost gene-regulatory models, graph-neural and graph-transformer perturbation models, and spiking-network models.
+- **Phenotype and regulatory-dynamics models** (`sub-system/CellPhenotype/`, `sub-system/FuzzyGene/`): links between co-expression/GRN evidence and metabolic phenotype models, plus neuro-fuzzy gene-regulatory models with steady-state and perturbation solvers.
+- **Single-cell perturbation models** (`sub-system/CellularAI/`, `sub-system/Squiiff/`): perturbation-response synthesis, conditional diffusion autoencoders, and sparse single-cell count utilities.
 
-### Data Standards
-+ GCModeller supports the ``SBML`` and ``BIOM`` data standards for exchanges the analysis and model data with other bioinformatics softwares.
-+ Supports ``PSI`` data for the biological interaction network model
-+ Supports ``OBO`` data for ontology database like ``go``.
+### Molecular modelling and design
 
-<a href="http://sbml.org/Main_Page"><img src="./src/GCModeller/models/images/sbml-logo-70.png" width=80></a> <a href="http://biom-format.org/"><img src="./src/GCModeller/models/images/biom-format.png" width=80></a> <a href="http://www.psidev.info/overview"><img src="./images/data_standards/PSI_logo_s.png" width=80></a> <a href="http://www.obofoundry.org/"><img src="./images/data_standards/foundrylogo.png" width=80></a>
+- **Structure prediction and molecular structure utilities** (`data/MoleculeKit/`): single-chain AlphaFold3 inference code, TrRosetta-style distance-restraint folding, PDB/mmCIF and SMILES readers/writers, and a protein-structure viewer. The AlphaFold3 component is inference code and requires externally supplied model weights; TrRosetta-style folding can use a physics prior when no trained predictor is provided.
+- **Docking, retrosynthesis, and enzyme design** (`analysis/AutoDock/`, `analysis/MetabolicRouter/`, `analysis/ProteinTools/`): managed Vina-style docking and pose-search components (library-level MiniDock implementation), RetroPath-style retrosynthetic route search, CataPro-style enzyme kinetic prediction, protein-family embedding/clustering tools, protease cleavage simulation, and NSGA-II-based protein optimization. CataPro workflows require external model weights and encoders.
+- **Protein interaction and structure-feature tools** (`analysis/ProteinTools/Embedding/`, `ProteinMatrix/`, `ProteinTools.Interactions/`): protein embeddings, k-mer/TF-IDF family clustering, and Bayesian protein-protein interaction models.
 
-### Modules &amp; Functions
+### Data standards, databases, and visualization
 
-GCModeller provides a set of .NET libraries and CLI tools for processing biological analysis data. Currently **GCModeller** can provides these productive ready libraries:
+- **Biological data standards** (`models/`, `foundation/`): object models and parsers for SBML, BioPAX, BIOM (v1.0 JSON and v2.0/v2.1 HDF5), PathVisio GPML, OBO ontologies, and PSI-MI MITAB/MIF interaction formats.
+- **Biological database readers** (`models/BioCyc/`, `data/`, `core/Bio.Assembly/`, `core/Bio.Annotation/`): BioCyc/MetaCyc PGDB data, Gene Ontology/OBO and GAF annotations, Reactome, Rhea, BRENDA, SABIO-RK, STRING, RegPrecise/RegulonDB, Pfam/Xfam, NCBI GenBank/taxonomy, GFF/PTF, and related annotation tables.
+- **Visualization** (`visualize/ChromosomeMap/`, `visualize/SyntenyVisual/`, `visualize/Metabopolis/`, `visualize/DataVisualizationExtensions/`): circular and linear chromosome/plasmid maps, comparative synteny plots, heuristic pathway-map layout and routing, enrichment/volcano/heatmap/UpSet plots, and publication-oriented graphics helpers.
+- **Command-line front ends** (`CLI_tools/`): executable tools for sequence, enrichment, KEGG, metagenome, proteomics, and annotation workflows. Target frameworks vary across this directory; some older projects remain on .NET Framework and are not part of the primary solution.
 
-###### 1.Basically libraries
+### External tool integrations
 
-+ NCBI data analysis toolkit: Genbank/Taxonomy/nt/nr database
-+ Common Data: FastA database, FastQ, SAM data file I/O class
-+ Biological Data Standard Supports: SBML(level 3), BIOM(level1), PSI, OBO
-+ Biological Pathway Database: MetaCyc, Reactome, KEGG data tools for .NET language
+The projects under `src/interops/` provide integration layers, parsers, and supporting workflows for external programs and file formats:
 
-###### 2.Biological Data Visualization software API for .NET
+- `src/interops/localblast/`: BLAST+ and DIAMOND command generation, parallel batch search, BLAST result parsing, best-hit/bidirectional-best-hit processing, protein clustering, pangenome analysis, and assembly helpers.
+- `src/interops/meme_suite/`: MEME, MAST, and TomTom command wrappers; parsers for MEME/MAST/TomTom outputs; motif scanning and virtual-footprint workflows.
+- `src/interops/RNA-Seq/`: FASTQ/SAM/BAM and RNA-seq data models, assembly helpers, and a Rockhopper integration layer.
+- `src/interops/visualize/`: Circos configuration and rendering APIs, Cytoscape network models (XGMML, cyjs, SIF, CYS) with cyREST automation, and PHYLIP/Newick/Nexus tree utilities.
 
-+ Circos API(genomic visualizing)
-+ Cytoscape DataModel API(Biological network visualizing)
-+ SequenceLogo(Molecular motif site visualize)
-+ KEGG pathway map visualizer
+External executables must be installed and configured separately when using the adapters that invoke them.
 
-###### 3.Annotation Tools:
+## R# scripting interface
 
-+ A complete NCBI localblast toolkit for proteins and nucleotide sequence analysis, includes parallel task library for Win/Linux Server and data analysis protocol.
-+ SNP toolkit
-+ Nucleotide sequence topology feature site analysis toolkit.
-+ RegPrecise database tool and MEME software toolkit for the annotation of bacterial genomics regulation network.
-+ Go(Gene Ontology) annotation tools
-+ KEGG/GO GSEA functional enrichment tools and reference genome background model creator based on UniProt database.
+Each directory under `src/workbench/R#/` is compiled as an R# API kit. Scripts import selected modules from a kit and call the exported functions directly:
 
-###### 4.R language hybrids environment for bioinformatics
-
-+ Includes basically R language API wrapper for VisualBasic, like Api in ``base``, ``utils``, ``stats`` namespace from R base.
-+ and some R package wrapper API from CRAN and Bioconductor is also included.
-+ GCModeller ``R#`` language scripting
-
-###### 5.WebAPI wrapper for KEGG database and RegPrecise Database
-
-###### 6.Feature tools 
-
-+ Cellular module simulator, and virtual cell model generator protocol.
-+ Proteomics data analysis toolkit
-+ Single-cell data analysis toolkit
-
-### GCModeller R# scripting
-
-Here is a code snapshot of R# scripting for drawing sequence logo, input data is accepted from the commandline input:  
-
-```R
-# Demo script for create sequence logo based on the MSA alignment analysis
-# nt base frequency is created based on the MSA alignment operation.
-
-imports "bioseq.sequenceLogo" from "seqtoolkit.dll";
-imports "bioseq.fasta" from "seqtoolkit.dll";
-
-# script cli usage
-#
-# R# sequenceLogo.R --seq input.fasta [--title <logo.title> --save output.png] 
-#
-
-# get input data from commandline arguments and
-# fix for the optional arguments default value
-# by apply or default syntax for non-logical values
-let seq.fasta as string = ?"--seq"   || stop("No sequence input data for draw sequence logo!");
-let logo.png as string  = ?"--save"  || `${seq.fasta}.logo.png`;
-let title as string     = ?"--title" || basename(seq.fasta);
-
-# read sequence and then do MSA alignment
-# finally count the nucleotide base frequency
-# and then draw the sequence logo
-# by invoke sequence logo drawer api
-seq.fasta
-:> read.fasta
-:> MSA.of
-:> plot.seqLogo(title)
-:> save.graphics( file = logo.png );
+```rsharp
+imports "bioseq.patterns" from "seqtoolkit";
+imports "bioseq.fasta" from "seqtoolkit";
 ```
 
-Run the R# script from commandline:
+The root R# package is loaded with `require(GCModeller)` when using the package wrapper. Individual kits can also be attached directly during development.
 
-```cmd
-@echo off
+| Kit | Main scope |
+|---|---|
+| `seqtoolkit` | FASTA/sequence-pattern helpers, BLAST/HMMER workflows, primers, UniProt/GO terms, and Bifrost annotation interfaces. |
+| `comparative_toolkit` | Genome signatures, pangenome analysis, and operon mapping. |
+| `annotationKit` | BioCyc, NCBI, Reactome, Rhea, UniProt, OBO/DAG, GPR, metaTraits, and metabolic-network annotation interfaces. |
+| `gokit` | Gene Ontology annotation, DAG, and file helpers. |
+| `rnaseq` | FASTQ QC, quantification, and Rockhopper-related helpers. |
+| `gseakit` | GSEA, GSVA, KEGG/KOBAS, background models, expression profiles, and UniProt helpers. |
+| `kegg_kit` | KEGG repository, BRITE, pathway/metabolism/network queries, and reports. |
+| `phenotype_kit` | Gene-expression analysis, WGCNA/PFSNet, MOFA/mixOmics interfaces, causal modelling, and sample metadata. |
+| `metagenomics_kit` | BIOM/OTU tables, HMP and microbiome data, taxonomy, k-mers, and diversity helpers. |
+| `proteomics_toolkit` | Label-free proteomics, PTF tables, and proteomics summaries. |
+| `TRNtoolkit` | Transcriptional regulatory network construction, WGCNA, ARACNE, linear/motif analyses, miRNA, and RegPrecise interfaces. |
+| `biosystem` | FBA, S-system/SGrid, SBML/SABIO-RK tools, Bayesian and neural network modelling, and metabolic-model APIs. |
+| `vcellkit` | R# APIs for model editing and compilation, simulation setup, model-data XML helpers, and result analysis. |
+| `molecular_kit` | PDB handling, AlphaFold3 inference, docking/Vina workflows, enzyme and kcat prediction, and protein optimization. |
+| `visualkit` | Chromosome maps, synteny, UpSet plots, and general visual plotting. |
+| `circoskit` | Circos documents, track plots, and configuration API. |
+| `cytoscape_toolkit` | Cytoscape/PathVisio/XGMML models, automation, and KEGG/TRN visual helpers. |
+| `kb` | PubMed and MeSH knowledge-base tools. |
 
-R# ./sequenceLogo.R --seq LexA.fasta --save LexA.png --title "LexA"
+`Rscript_shared` contains shared scripting helpers and is not a user-facing API kit.
+
+### Example: sequence logo from a FASTA alignment
+
+The following is a minimal version of [`test/demo/sequenceLogo.R`](test/demo/sequenceLogo.R), which imports the API kit modules from `seqtoolkit`:
+
+```rsharp
+imports "bioseq.patterns" from "seqtoolkit";
+imports "bioseq.fasta" from "seqtoolkit";
+
+let seq.fasta as string = ?"--seq" || stop("No sequence data provided!");
+let logo.png as string = ?"--save" || `${seq.fasta}-seqlogo.png`;
+let title as string = ?"--title" || basename(seq.fasta);
+
+let msa = seq.fasta
+|> read.fasta
+|> MSA.of
+;
+
+bitmap(file = logo.png) {
+    plot.seqLogo(msa, title);
+}
 ```
 
-![](assets/images/LexA.png)
+## Getting started
 
-### Publications
+### Requirements
 
-Here listing the scientific paperworks that based on the analysis services of GCModeller:
+- [.NET 10 SDK](https://dotnet.microsoft.com/) or a compatible MSBuild/Visual Studio installation.
+- Git submodules initialized as needed, especially `src/R-sharp` and the runtime components under `src/runtime/`.
+- For the full `src/GCModeller.slnx` build, the companion `Microsoft.VisualBasic.Drawing` repository must be checked out as a sibling directory of this repository (for example, `GCModeller` and `Microsoft.VisualBasic.Drawing` under the same parent directory).
+- Some projects target `net10.0-windows`. Older projects under `CLI_tools/` use legacy non-SDK .NET Framework projects and require the corresponding targeting packs and MSBuild tooling to build separately.
 
-+ _Niu, X.-N., et al. (2015)._ **"Complete sequence and detailed analysis of the first indigenous plasmid from Xanthomonas oryzae pv. oryzicola."** BMC Microbiol 15(1): 1-15.
+### Build
 
-    + **DOI:** 10.1186/s12866-015-0562-x
+From the repository root:
 
-> Bacterial plasmids have a major impact on metabolic function and adaptation of their hosts. An indigenous plasmid was identified in a Chinese isolate (GX01) of the invasive phytopathogen Xanthomonas oryzae pv. oryzicola (Xoc), the causal agent of rice bacterial leaf streak (BLS). To elucidate the biological functions of the plasmid, we have sequenced and comprehensively annotated the plasmid.
-
-![](./2016-05-17.png)
-
-## Gallery
-
-![](./src/GCModeller/analysis/SingleCell/STdeconvolve/demo/raw/pixels.png)
-
-single cell data toolkit includes in GCModeller:
-
-+ [PhenoGraph](./src/GCModeller/analysis/SingleCell/PhenoGraph/PhenoGraph)
-+ [STdeconvolve](./src/GCModeller/analysis/SingleCell/STdeconvolve/STdeconvolve)
-
-![](./images/cmeans_keggSet.png)
-![](./images/upsetPlot.png)
-[![](./src/workbench/R%23/demo/HTS/patterns.png)](./src/workbench/R%23/demo/HTS/expression_patterns.R)
-![](./images/vocano.plot.png)
-![](./images/KEGG-pathway-network-clusters.png)
-![](./images/RSD-P.density.png)
-![](./images/clusters.scatter.png)
-![](./images/xcb_TCS_uniprot-taxonomy_314565_GO_enrichment_converts.GO_enrichment.pvalue=0.05.png)
-<img src="images/biological_process.png" width=285 />
-<img src="images/cellular_component.png" width=285 />
-<img src="images/molecular_function.png" width=285 />
-<img src="./manual/KEGG/Unigenes.blast.m8.filter-KO.Catalogs/kegg-level-A.png" width=435 /><img src="/images/GO-enrichment.png" width=435 />
-![](./images/FUR-lightbox.png)
-![](./images/Xanthomonas_oryzae_oryzicola_BLS256_uid16740-lightbox.png)
-![](./images/pXOCGX01-lightbox.png)
-![](./images/phenotypic-bTree-lightbox.png)
-![](./images/pxocgx01_blastx-lightbox.png)
-
-Visit our project home: http://gcmodeller.org
-
-## For developers
-Here are some released library of the ``GCModeller`` is published on nuget, then you can install these library in ``VisualStudio`` from **Package Manager Console**:
-
-```bash
-# Install Microsoft VisualBasic sciBASIC# runtime via nuget:
-# https://github.com/xieguigang/sciBASIC/
-PM>  Install-Package sciBASIC -Pre
-
-# The GCModeller core base library was released:
-# https://github.com/SMRUCC/GCModeller.Core
-PM>  Install-Package GCModeller.Core
-
-# The NCBI localblast analysis toolkit:
-# https://github.com/SMRUCC/ncbi-localblast
-PM>  Install-Package NCBI_localblast
+```powershell
+dotnet build src/GCModeller.slnx -c Rsharp_app_release -p:Platform=x64
 ```
 
-## For User
+The primary solution targets .NET 10. If you modify the R# host or shared runtime base libraries, rebuild the R# system solution to refresh the host binaries and assemblies under `src/R-sharp/App/net10.0`:
 
-The GCModeller demo script and data for user tutorials can be download from these public data repository:
-+ [[Xanthomonas campestris pv. campestris 8004] GCModeller genomics Modelling Project](https://github.com/SMRUCC/Xanthomonas_campestris_8004_uid15).
+```powershell
+dotnet build src/R-sharp/R_system.NET5.slnx -c Rsharp_app_release -p:Platform=x64
+```
 
-###### genome map plot of Xanthomonas campestris pv. campestris 8004
+### Run an R# script
 
-[![](https://raw.githubusercontent.com/SMRUCC/Xanthomonas_campestris_8004_uid15/master/thumbnails/map-part-A.png)](https://github.com/SMRUCC/Xanthomonas_campestris_8004_uid15/tree/master/genome/chromsome-map)
-[![](https://raw.githubusercontent.com/SMRUCC/Xanthomonas_campestris_8004_uid15/master/thumbnails/map-part-B.png)](https://github.com/SMRUCC/Xanthomonas_campestris_8004_uid15/tree/master/genome/chromsome-map)
+The R# host resolves its runtime configuration and native libraries relative to its application directory, so start it from `src/R-sharp/App/net10.0`. `--attach` accepts the R# package root directory, not the `assembly` directory; multiple packages can be separated with `;`.
 
-----------------------------------------------------------------------------------------------------
-<img src="./images/links/osi-certified.png" width="40px"/> ![](./images/links/github.ico)
+```powershell
+cd src/R-sharp/App/net10.0
+./R#.exe ../../../../test/demo/sequenceLogo.R --attach ../../../.. --debug=none --seq ../../../../test/demo/LexA.fasta --save LexA.png --title "LexA"
+```
 
-Copyleft &copy; [SMRUCC genomics](http://smrucc.org) 2016. All rights reversed.
+The complete demo also exports the alignment as JSON. See `test/demo/sequenceLogo.R` and the other scripts under `test/` for additional API usage examples.
+
+### Optional dependencies
+
+- **External bioinformatics programs**: BLAST+, DIAMOND, HMMER, MEME Suite, Circos, Cytoscape, and PHYLIP are only needed for the workflows and adapters that invoke them.
+- **GNU R / Bioconductor**: required only by specific R-backed utilities, comparison tests, or legacy workflows under `analysis/` and `annotations/`; the core managed algorithms do not require a GNU R installation.
+- **Model weights and large reference data**: AlphaFold3, CataPro, and some other model-based workflows expect model weights or reference databases to be supplied separately.
+- **Optional GPU acceleration**: several tensor, embedding, and structural-inference components provide GPU/CUDA variants or backends; not every workflow requires GPU acceleration.
+
+## Project status and contributing
+
+GCModeller is a research-oriented, continuously evolving codebase. Interfaces, file formats, and module organization may change between versions, and different components have different levels of completeness. Validate workflows on your own data before relying on them in production settings.
+
+- Contributions are welcome; please read [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md).
+- Project home: <http://gcmodeller.org>
+- Source code: <https://github.com/SMRUCC/GCModeller>
+- bio.tools entry: <https://bio.tools/gcmodeller>
+
+## Citation and license
+
+If you use GCModeller in academic work, cite it using the metadata in [`CITATION.cff`](CITATION.cff). The Zenodo DOI badge at the top of this file links to the archived releases.
+
+GCModeller is distributed under the **GNU General Public License v3.0 or later**. See [`LICENSE`](LICENSE) for the full license text.
