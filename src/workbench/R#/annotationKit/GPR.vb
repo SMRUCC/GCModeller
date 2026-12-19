@@ -6,13 +6,117 @@ Imports SMRUCC.Rsharp.Runtime
 Imports SMRUCC.Rsharp.Runtime.Internal.[Object]
 Imports SMRUCC.Rsharp.Runtime.Interop
 
+''' <summary>
+''' R# API wrappers for the gene-protein-reaction (GPR) association workflow.
+''' </summary>
+''' <remarks>
+''' This module exposes three operations: create a scoring parameter object with
+''' <c>options</c>, construct a metabolic associator with <c>new</c>, and materialize
+''' gene-to-reaction links with <c>make_link</c>.
+''' </remarks>
 <Package("GPR")>
 Module GPR
 
+    ''' <summary>
+    ''' Reserved module entry point. No operation is performed by this procedure.
+    ''' </summary>
     Sub Main()
 
     End Sub
 
+    ''' <summary>
+    ''' Creates a parameter object that carries all scoring weights, thresholds, and
+    ''' limits used by the GPR association algorithm.
+    ''' </summary>
+    ''' <remarks>
+    ''' Every argument is optional. Omitted arguments use the built-in defaults of
+    ''' <c>GPRParameters</c>, so a no-argument call returns the standard default configuration.
+    ''' </remarks>
+    ''' <param name="DirectMatchScore">
+    ''' Evidence weight assigned when a gene EC number directly matches a reaction EC number.
+    ''' </param>
+    ''' <param name="MaxOperonDistance">
+    ''' Maximum allowed gene-index distance between two genes in the same operon.
+    ''' </param>
+    ''' <param name="MaxWindowSpan">
+    ''' Number of genes inspected upstream and downstream in the physical-context sliding window.
+    ''' </param>
+    ''' <param name="MaxPhysicalDistance">
+    ''' Maximum physical genomic distance within which genes may be treated as part of the same gene cluster.
+    ''' </param>
+    ''' <param name="SameStrandWeight">
+    ''' Weight multiplier for contextual evidence from genes located on the same strand.
+    ''' </param>
+    ''' <param name="DiffStrandWeight">
+    ''' Weight multiplier for contextual evidence from genes located on the opposite strand.
+    ''' </param>
+    ''' <param name="SameOperonBonus">
+    ''' Relative bonus applied to context evidence when the supporting gene lies in the same operon.
+    ''' </param>
+    ''' <param name="BaseContextScore">
+    ''' Base weight for evidence inferred from physical gene adjacency.
+    ''' </param>
+    ''' <param name="ComplexMaxDistance">
+    ''' Maximum physical distance allowed between members of a putative enzyme complex.
+    ''' </param>
+    ''' <param name="MinComplexGenes">
+    ''' Minimum number of genes required to form an enzyme complex.
+    ''' </param>
+    ''' <param name="BaseComplexScore">
+    ''' Base weight for enzyme-complex evidence.
+    ''' </param>
+    ''' <param name="FusionBaseScore">
+    ''' Base weight for fused-gene evidence.
+    ''' </param>
+    ''' <param name="FusionContinuityGain">
+    ''' Amount added to fused-gene evidence as pathway continuity increases.
+    ''' </param>
+    ''' <param name="FusionMinECNumbers">
+    ''' Minimum number of EC numbers required before fused-gene analysis is triggered.
+    ''' </param>
+    ''' <param name="PathwayCompletenessThreshold">
+    ''' Minimum pathway coverage required before completeness evidence is produced.
+    ''' </param>
+    ''' <param name="PathwayCompletenessWeight">
+    ''' Weight for pathway-completeness evidence.
+    ''' </param>
+    ''' <param name="MaxGapInPathway">
+    ''' Maximum number of intervening reactions allowed when evaluating pathway continuity for fused genes.
+    ''' </param>
+    ''' <param name="ReactionContinuityWeight">
+    ''' Weight for evidence based on reaction continuity.
+    ''' </param>
+    ''' <param name="CoexpressionThreshold">
+    ''' Minimum correlation coefficient required to accept a coexpression relationship.
+    ''' </param>
+    ''' <param name="BaseCoexpressionScore">
+    ''' Weight for coexpression evidence.
+    ''' </param>
+    ''' <param name="MaxCoexpressionPartners">
+    ''' Maximum number of coexpressed partners considered per gene, preventing over-propagation of evidence.
+    ''' </param>
+    ''' <param name="BaseSyntenyScore">
+    ''' Weight for conserved-synteny evidence.
+    ''' </param>
+    ''' <param name="SyntenyClusterSize">
+    ''' Number of flanking genes included on each side when computing conserved-cluster similarity.
+    ''' </param>
+    ''' <param name="SyntenySimilarityThreshold">
+    ''' Minimum similarity required to match a conserved gene cluster.
+    ''' </param>
+    ''' <param name="ConfidenceThreshold">
+    ''' Minimum confidence for a predicted association to be retained in the output.
+    ''' </param>
+    ''' <param name="ScoreCap">
+    ''' Upper bound applied to association scores.
+    ''' </param>
+    ''' <param name="CorroborationGain">
+    ''' Bounded relative gain for each additional correlated piece of evidence of the same kind.
+    ''' </param>
+    ''' <param name="UnmappedScore">
+    ''' Placeholder score used to flag EC numbers with no mapped reaction; it is not written to the association table.
+    ''' </param>
+    ''' <returns>A populated <c>GPRParameters</c> instance.</returns>
     <ExportAPI("options")>
     Public Function createOptions(Optional DirectMatchScore As Double = 0.9,
                                   Optional MaxOperonDistance As Integer = 500,
@@ -75,6 +179,35 @@ Module GPR
         }
     End Function
 
+    ''' <summary>
+    ''' Creates a metabolic associator from an annotated genome and a set of reference pathways.
+    ''' </summary>
+    ''' <param name="pars">
+    ''' Scoring and filtering settings, typically obtained from <c>options</c>.
+    ''' </param>
+    ''' <param name="genome">
+    ''' Raw vector of <c>GeneTable</c> annotations that is streamed into the associator.
+    ''' </param>
+    ''' <param name="pathways">
+    ''' Raw vector of reference <c>Pathway</c> objects that is streamed into the associator.
+    ''' </param>
+    ''' <param name="env">
+    ''' R# runtime environment used for input streaming and error reporting.
+    ''' </param>
+    ''' <returns>
+    ''' A configured <c>MetabolicAssociator</c>, or the pipeline error object if either input stream cannot be read.
+    ''' </returns>
+    ''' <example>
+    ''' require(GCModeller);
+    ''' 
+    ''' imports "GPR" from "annotationKit";
+    ''' 
+    ''' let default = GPR::options();
+    ''' let gpr = GPR::new(default, genome, pathways);
+    ''' let result = gpr |> make_link();
+    ''' 
+    ''' writeLines(jsonlite::toJSON(result), con = "gpr-result.json");
+    ''' </example>
     <ExportAPI("new")>
     <RApiReturn(GetType(MetabolicAssociator))>
     Public Function createLinker(pars As GPRParameters,
@@ -94,6 +227,14 @@ Module GPR
         End If
     End Function
 
+    ''' <summary>
+    ''' Runs the GPR association pipeline and returns gene-to-reaction links.
+    ''' </summary>
+    ''' <param name="gpr">A configured metabolic associator.</param>
+    ''' <returns>
+    ''' An array of <c>GeneAssociation</c> objects containing the scored reactions for each gene.
+    ''' The lazy result sequence is materialized into an array before it is returned to R#.
+    ''' </returns>
     <ExportAPI("make_link")>
     <RApiReturn(GetType(GeneAssociation))>
     Public Function makeLink(gpr As MetabolicAssociator) As Object
