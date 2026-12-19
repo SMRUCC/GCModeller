@@ -343,7 +343,7 @@ Public Class MetabolicAssociator
     ''' 修复：原实现在循环结束之后没有 flush 最后一个操纵子，导致基因组尾部的操纵子永远丢失；
     ''' 同时把间距改为受下界 0 保护，避免基因重叠时产生负数间距进而吞并整条染色体。
     ''' </summary>
-    Private Function IdentifyPotentialOperons(genes As GeneTable()) As List(Of List(Of Integer))
+    Public Shared Function IdentifyPotentialOperons(genes As GeneTable(), Optional maxOperonDistance As Integer = 500) As List(Of List(Of Integer))
         Dim groups As New List(Of List(Of Integer))
         Dim current As New List(Of Integer)
 
@@ -368,7 +368,7 @@ Public Class MetabolicAssociator
             ' 以组内最大 right 作为边界，避免嵌套短基因让边界回退
             Dim distance As Integer = Math.Max(0, target.left - currentRight)
             Dim sameStrand As Boolean = String.Equals(target.strand, previous.strand, StringComparison.Ordinal)
-            Dim closeEnough As Boolean = distance <= opt.MaxOperonDistance
+            Dim closeEnough As Boolean = distance <= maxOperonDistance
 
             If sameStrand AndAlso closeEnough Then
                 current.Add(i)
