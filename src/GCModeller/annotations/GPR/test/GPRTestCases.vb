@@ -28,6 +28,7 @@ Public Module GPRTestCases
         CaseDegenerateInputs(runner)
         CasePhysicalOrdering(runner)
         CaseIndexIntegrity(runner)
+        CaseSharedPathwayStress(runner)
 
         Dim demo As (Associator As MetabolicAssociator, Data As SyntheticCase) = CaseDemo(runner)
 
@@ -436,10 +437,38 @@ Public Module GPRTestCases
 
 #End Region
 
-#Region "用例 13：综合演示与结果完整性"
+#Region "用例 13：共享通路的索引放大"
+
+    Private Sub CaseSharedPathwayStress(runner As TestRunner)
+        runner.BeginCase("13. 共享通路的索引放大")
+
+        Dim data As SyntheticCase = SyntheticData.SharedPathwayStress()
+        Dim watch As Stopwatch = Stopwatch.StartNew()
+        Dim assoc As MetabolicAssociator = Compute(data)
+        watch.Stop()
+
+        Dim context As ContextIndices = assoc.ContextIndex
+        Dim duplicatedSubstrates As Boolean = context.SubstrateToReactions.Values.Any(
+            Function(list) list.Select(Function(r) r.id).Distinct(StringComparer.OrdinalIgnoreCase).Count() <> list.Count)
+        Dim duplicatedProducts As Boolean = context.ProductToReactions.Values.Any(
+            Function(list) list.Select(Function(r) r.id).Distinct(StringComparer.OrdinalIgnoreCase).Count() <> list.Count)
+        Dim duplicatedLinks As Boolean = context.ReactionNeighbours.Values.Any(
+            Function(list) list.Select(Function(link) link.ReactionID).Distinct(StringComparer.OrdinalIgnoreCase).Count() <> list.Count)
+
+        runner.AssertFalse("共享反应在底物索引中不重复", duplicatedSubstrates)
+        runner.AssertFalse("共享反应在产物索引中不重复", duplicatedProducts)
+        runner.AssertFalse("反应邻接中同一反应对不重复", duplicatedLinks)
+        runner.AssertTrue("共享通路压力场景完成时间在 10 秒以内",
+                          watch.ElapsedMilliseconds < 10000,
+                          $"实际 {watch.ElapsedMilliseconds} ms")
+    End Sub
+
+#End Region
+
+#Region "用例 14：综合演示与结果完整性"
 
     Private Function CaseDemo(runner As TestRunner) As (Associator As MetabolicAssociator, Data As SyntheticCase)
-        runner.BeginCase("13. 综合演示与结果完整性")
+        runner.BeginCase("14. 综合演示与结果完整性")
 
         Dim data As SyntheticCase = SyntheticData.Demo()
         Dim assoc As MetabolicAssociator = Compute(data)
@@ -500,10 +529,10 @@ Public Module GPRTestCases
 
 #End Region
 
-#Region "用例 14：规模与性能"
+#Region "用例 15：规模与性能"
 
     Private Sub CaseStress(runner As TestRunner)
-        runner.BeginCase("14. 规模与性能")
+        runner.BeginCase("15. 规模与性能")
 
         Dim data As SyntheticCase = SyntheticData.Stress(600)
         Dim watch As Stopwatch = Stopwatch.StartNew()

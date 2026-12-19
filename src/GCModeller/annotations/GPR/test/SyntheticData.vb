@@ -531,6 +531,28 @@ Public Module SyntheticData
     ''' 生成一个较大的基因组（默认 600 个基因 / 12 条通路 / 120 个反应），
     ''' 用于验证算法在大规模输入下不会出现性能退化，并且结果完全可复现。
     ''' </summary>
+    ''' <summary>
+    ''' 同一批反应被多条通路共享，用于验证全局索引和邻接不会随通路数重复放大。
+    ''' </summary>
+    Public Function SharedPathwayStress(Optional reactionCount As Integer = 240,
+                                        Optional pathwayCount As Integer = 40) As SyntheticCase
+        Dim shared As Pathway = MakeChain("SHARED", "shared reactions", reactionCount)
+        Dim pathways As New List(Of Pathway)
+
+        For p As Integer = 1 To pathwayCount
+            pathways.Add(MakePathway($"SP{p}", $"shared pathway SP{p}", shared.metabolicNetwork))
+        Next
+
+        Dim genes As GeneTable() = New GeneTable() {
+            MakeGene("g_shared", 1000, PlusStrand, OneEC(EcOf("SHARED", 1)))
+        }
+
+        Return NewCase(
+            $"共享反应压力 ({reactionCount} 反应 / {pathwayCount} 通路)",
+            "同一批反应同时属于多条通路，检查全局化合物索引与反应邻接的唯一性。",
+            genes, pathways.ToArray())
+    End Function
+
     Public Function Stress(geneCount As Integer,
                            Optional pathwayCount As Integer = 12,
                            Optional reactionPerPathway As Integer = 10) As SyntheticCase
