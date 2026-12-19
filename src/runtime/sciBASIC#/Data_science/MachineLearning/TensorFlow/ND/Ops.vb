@@ -222,15 +222,15 @@ Namespace ND
             Dim bShape As Integer() = b.Shape
 
             If NDShape.ShapeEquals(aShape, bShape) Then
-                Dim srcA As Double() = a.Data
-                Dim srcB As Double() = b.Data
-                Dim dst(srcA.Length - 1) As Double
+                Dim sameA As Double() = a.Data
+                Dim sameB As Double() = b.Data
+                Dim sameDst(sameA.Length - 1) As Double
 
-                For i As Integer = 0 To srcA.Length - 1
-                    dst(i) = op(srcA(i), srcB(i))
+                For i As Integer = 0 To sameA.Length - 1
+                    sameDst(i) = op(sameA(i), sameB(i))
                 Next
 
-                Return Tensor.Wrap(dst, CType(aShape.Clone(), Integer()))
+                Return Tensor.Wrap(sameDst, CType(aShape.Clone(), Integer()))
             End If
 
             Dim outShape As Integer() = NDShape.BroadcastShape(aShape, bShape)
@@ -955,8 +955,8 @@ Namespace ND
                 outShapeList.Add(t.Shape(d))
             Next
 
-            For Each dim As Integer In indices.Shape
-                outShapeList.Add(dim)
+            For Each extent As Integer In indices.Shape
+                outShapeList.Add(extent)
             Next
 
             For d As Integer = a + 1 To rank - 1
