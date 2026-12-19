@@ -98,6 +98,8 @@ Namespace v2
         ''' <returns></returns>
         <XmlElement("go")> Public Property goTerms As String()
 
+        <XmlAttribute> Public Property koTerm As String
+
         ''' <summary>
         ''' 蛋白质所属的复合物的编号，非复合物成员的时候为空
         ''' </summary>
