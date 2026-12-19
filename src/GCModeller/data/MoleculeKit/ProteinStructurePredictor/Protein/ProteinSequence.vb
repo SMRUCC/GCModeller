@@ -1,7 +1,7 @@
 Imports System.Text
 Imports SMRUCC.genomics.SequenceModel.Polypeptides
 
-Namespace ProteinStructure
+Namespace Protein
 
     ''' <summary>
     ''' A validated protein sequence used by the folding pipeline. Whitespace and

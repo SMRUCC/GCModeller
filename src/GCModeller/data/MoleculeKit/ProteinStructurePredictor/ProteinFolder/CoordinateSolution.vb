@@ -1,4 +1,4 @@
-﻿Namespace ProteinStructure
+﻿Namespace ProteinFolder
 
     ''' <summary>
     ''' A C-alpha coordinate candidate. Every mutation receives a fresh id so the

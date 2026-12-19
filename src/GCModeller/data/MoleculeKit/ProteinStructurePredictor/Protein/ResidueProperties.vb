@@ -1,6 +1,6 @@
 ﻿Imports SMRUCC.genomics.SequenceModel.Polypeptides
 
-Namespace ProteinStructure
+Namespace Protein
 
     ''' <summary>
     ''' Residue level physico-chemical properties required by the energy function

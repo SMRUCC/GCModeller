@@ -2,7 +2,7 @@
 Imports Microsoft.VisualBasic.Math
 Imports Microsoft.VisualBasic.Optimization.Core
 
-Namespace ProteinStructure
+Namespace ProteinFolder
 
     ''' <summary>
     ''' Continuous coordinate search space used by the simulated annealing stage.

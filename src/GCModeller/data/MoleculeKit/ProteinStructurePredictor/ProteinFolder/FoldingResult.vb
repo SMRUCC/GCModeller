@@ -1,6 +1,6 @@
 ﻿Imports SMRUCC.genomics.Data.RCSB.PDB.Structures
 
-Namespace ProteinStructure
+Namespace ProteinFolder
 
     ''' <summary>Result of a complete folding run.</summary>
     Public NotInheritable Class FoldingResult

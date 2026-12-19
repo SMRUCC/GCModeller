@@ -1,4 +1,4 @@
-﻿Namespace ProteinStructure
+﻿Namespace ProteinFolder
 
     ''' <summary>Controls the two stage folding protocol.</summary>
     Public NotInheritable Class FoldingOptions

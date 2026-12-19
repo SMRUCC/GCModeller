@@ -1,7 +1,7 @@
 ﻿Imports System.Runtime.CompilerServices
 Imports Microsoft.VisualBasic.Optimization.Core
 
-Namespace ProteinStructure
+Namespace ProteinFolder
 
     Friend NotInheritable Class CoordinateObjective : Implements IObjectiveFunction(Of CoordinateSolution)
 

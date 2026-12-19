@@ -2,7 +2,7 @@ Imports Microsoft.VisualBasic.Math.Framework.Optimization.LBFGSB
 Imports Microsoft.VisualBasic.Optimization.Core
 Imports Microsoft.VisualBasic.Optimization.Metaheuristics
 
-Namespace ProteinStructure
+Namespace ProteinFolder
 
     ''' <summary>Main entry point of the sequence to structure pipeline.</summary>
     Public Module ProteinFolder
