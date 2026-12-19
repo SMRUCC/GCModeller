@@ -16,6 +16,7 @@
     <Copyright>Copyright © SMRUCC genomics, GuiLin China, 2026</Copyright>
     <Authors>xieguigang</Authors>
     <Company>SMRUCC genomics institute</Company>
+    <Configurations>Debug;Release;Rsharp_app_release</Configurations>
   </PropertyGroup>
 
   <ItemGroup>
