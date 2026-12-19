@@ -1,0 +1,34 @@
+.\" man page create by R# package system.
+.TH ALPHAFOLD3 2 2000-1月 "af3_compare_pdb" "af3_compare_pdb"
+.SH NAME
+af3_compare_pdb \- Compare a reference PDB structure with an AlphaFold3 predicted PDB structure.
+.SH SYNOPSIS
+\fIaf3_compare_pdb(\fBreference_pdb\fR as string, 
+\fBpredicted_pdb\fR as string, 
+\fBchain_id\fR as string = "A", 
+[\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+Compare a reference PDB structure with an AlphaFold3 predicted PDB structure.
+.PP
+.SH OPTIONS
+.PP
+\fBreference_pdb\fB \fR\- The downloaded reference PDB file.. 
+.PP
+.PP
+\fBpredicted_pdb\fB \fR\- The AlphaFold3 predicted PDB file.. 
+.PP
+.PP
+\fBchain_id\fB \fR\- Chain identifier to compare; defaults to `A`.. 
+.PP
+.PP
+\fBenv\fB \fR\- Optional R# runtime environment.. 
+.PP
+.SH SEE ALSO
+alphafold3
+.SH FILES
+.PP
+molecular_kit.dll
+.PP
+.SH AUTHOR
+Written by \fBxie.guigang@gcmodeller.org\fR

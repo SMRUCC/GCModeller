@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SMRUCC.genomics.MoleculeKit.AlphaFold3.Af3Options</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>Af3Options {SMRUCC.genomics.MoleculeKit.AlphaFold3}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>Af3Options</h2>
+
+        <h3>Description</h3>
+
+        <p>Options controlling AlphaFold3 inference. Training is not supported.</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace SMRUCC.genomics.MoleculeKit.AlphaFold3
+export class Af3Options {
+   # Token padding buckets. Defaults to the official AF3 CLI bucket list.
+   Buckets: integer;
+   # Optional external CCD resource path for the feature builder. Supports AlphaFold3 <code>ccd.msgpack</code> and mmCIF (<code>components.cif</code>/<code>.mmcif</code>) files. When empty, the embedded <code>protein_ccd_standard20.json</code> resource is used.
+   CcdResourcePath: string;
+   # Chain identifier written to the generated PDB file.
+   ChainId: string;
+   # Number of EDM denoising steps per sample (official default is 200).
+   DiffusionSteps: integer;
+   # Hard guard above which token counts are rejected before allocating pair representation memory.
+   MaxTokens: integer;
+   # Directory containing AF3 parameter files. Used when <a href="cref:P:SMRUCC.genomics.MoleculeKit.AlphaFold3.Af3Options.WeightsPath">Af3Options.WeightsPath</a> is empty.
+   ModelDirectory: string;
+   # Number of additional trunk passes (official default is 10, giving 11 trunk evaluations).
+   NumRecycles: integer;
+   # Number of diffusion samples generated per input (official default is 5).
+   NumSamples: integer;
+   # Random seed controlling feature augmentation and diffusion sampling.
+   Seed: integer;
+   # Simulates bfloat16 rounding at parameter/activation boundaries when using the FP32 reference path.
+   SimulateBf16: boolean;
+   # Optional structure title. Defaults to the sequence title.
+   Title: string;
+   # If false, the CPU reference backend is used even when CUDA is available.
+   UseCpu: boolean;
+   # Enables the CUDA backend when a compatible GPU is available. Falls back to CPU when disabled or unavailable.
+   UseGpu: boolean;
+   # Path to the compressed AF3 parameter file (for example <code>af3.bin.zst</code>). Multi-part files (<code>*.bin.zst.N</code>, <code>*.N.bin.zst</code>, etc.) are resolved next to it.
+   WeightsPath: string;
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        this clr type has no other .net clr type reference.
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>

@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Create an [Af3Options](cref:T:SMRUCC.genomics.MoleculeKit.AlphaFold3.Af3Options) object for AlphaFold3 inference.</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>af3_options {alphafold3}</td>
+                <td style="text-align: right;">R Documentation</td>
+            </tr>
+        </table>
+
+        <h2>Create an [Af3Options](cref:T:SMRUCC.genomics.MoleculeKit.AlphaFold3.Af3Options) object for AlphaFold3 inference.</h2>
+
+        <h3>Description</h3>
+
+        
+
+        <h3>Usage</h3>
+
+        <div style="width: 100%; padding-left: 3%; color: black;">
+            <pre><code class='language-R' style="color: black; font-weight:normal;"><strong>af3_options</strong>(
+    <i>weights</i> = <span style='color: blue !important;'>NULL</span>,
+    <i>model.dir</i> = <span style='color: blue !important;'>NULL</span>,
+    <i>ccd.resource</i> = <span style='color: blue !important;'>NULL</span>,
+    <i>use.gpu</i> = <span style='color: blue !important;'>TRUE</span>,
+    <i>use.cpu</i> = <span style='color: blue !important;'>FALSE</span>,
+    <i>seed</i> = <span style='color: green;'>42</span>,
+    <i>num.recycles</i> = <span style='color: green;'>10</span>,
+    <i>num.samples</i> = <span style='color: green;'>5</span>,
+    <i>diffusion.steps</i> = <span style='color: green;'>200</span>,
+    <i>buckets</i> = <span style='color: blue !important;'>NULL</span>,
+    <i>max.tokens</i> = <span style='color: green;'>5120</span>,
+    <i>chain.id</i> = <span style='color: brown;'><strong>"A"</strong></span>,
+    <i>title</i> = <span style='color: blue !important;'>NULL</span>,
+    <i>simulate.bf16</i> = <span style='color: blue !important;'>FALSE</span>);</code></pre>
+        </div>
+
+        <h3>Arguments</h3>
+
+        <table>
+            
+<dt>weights</dt>
+<dd><p>Path to the AF3 parameter file (such as <code>af3.bin.zst</code>). [as string]</p></dd>
+
+
+<dt>model.dir</dt>
+<dd><p>Directory containing AF3 parameter files, used when <strong>weights</strong> is empty. [as string]</p></dd>
+
+
+<dt>ccd.resource</dt>
+<dd><p>Optional external CCD resource file (<code>ccd.msgpack</code> or <code>components.cif</code>). [as string]</p></dd>
+
+
+<dt>use.gpu</dt>
+<dd><p>Enables the CUDA backend when available. [as boolean]</p></dd>
+
+
+<dt>use.cpu</dt>
+<dd><p>Forces the CPU reference backend when true. [as boolean]</p></dd>
+
+
+<dt>seed</dt>
+<dd><p>Random seed. [as integer]</p></dd>
+
+
+<dt>num.recycles</dt>
+<dd><p>Number of extra trunk passes. [as integer]</p></dd>
+
+
+<dt>num.samples</dt>
+<dd><p>Number of diffusion samples. [as integer]</p></dd>
+
+
+<dt>diffusion.steps</dt>
+<dd><p>Number of EDM denoising steps. [as integer]</p></dd>
+
+
+<dt>buckets</dt>
+<dd><p>Optional token padding bucket list; defaults to the official AF3 bucket list. [as integer]</p></dd>
+
+
+<dt>max.tokens</dt>
+<dd><p>Hard token guard. [as integer]</p></dd>
+
+
+<dt>chain.id</dt>
+<dd><p>Chain identifier written to generated PDB files. [as string]</p></dd>
+
+
+<dt>title</dt>
+<dd><p>Optional structure title. [as string]</p></dd>
+
+
+<dt>simulate.bf16</dt>
+<dd><p>Enables bfloat16 rounding simulation on the FP32 CPU path. [as boolean]</p></dd>
+
+
+<dt>env</dt>
+<dd><p>Optional R# runtime environment. [as <a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Environment.html">Environment</a>]</p></dd>
+
+        </table>
+
+
+        <h3 style="display: none;">Details</h3>
+
+        
+
+        <h3 style="display: block">Authors</h3>
+
+        molecular_kit
+
+        <h3>Value</h3>
+
+        <p>An <a href="cref:T:SMRUCC.genomics.MoleculeKit.AlphaFold3.Af3Options">Af3Options</a> object or an R# error object.</p><h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/genomics/MoleculeKit/AlphaFold3/Af3Options.html">Af3Options</a></li></ul>
+
+        <h3 style="display: none;">Examples</h3>
+
+        
+
+        <hr />
+        <div style="text-align: center;">[Package <em>alphafold3</em> version 1.0.0.0 <a
+                href="../alphafold3.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("example_r");</script>
+
+</html>

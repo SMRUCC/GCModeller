@@ -1,0 +1,239 @@
+<!DOCTYPE html><html lang="zh-CN">
+  <head>
+    <meta http-equiv="content-type" content="text/html; charset=UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=Edge" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, minimum-scale=1.0, maximum-scale=1.0" />
+    <title>alphafold3</title>
+    <meta name="author" content="xie.guigang@gcmodeller.org" />
+    <meta name="copyright" content="SMRUCC genomics Copyright (c) 2022" />
+    <meta name="keywords" content="R#; alphafold3; molecular_kit" />
+    <meta name="generator" content="https://github.com/rsharp-lang" />
+    <meta name="theme-color" content="#333" />
+    <meta name="description" content="R# scripting interface for the AlphaFold3 single-chain inference..." />
+    <meta class="foundation-data-attribute-namespace" />
+    <meta class="foundation-mq-xxlarge" />
+    <meta class="foundation-mq-xlarge" />
+    <meta class="foundation-mq-large" />
+    <meta class="foundation-mq-medium" />
+    <meta class="foundation-mq-small" />
+    <meta class="foundation-mq-topbar" />
+    <style>
+
+.table-three-line {
+border-collapse:collapse; /* 关键属性：合并表格内外边框(其实表格边框有2px，外面1px，里面还有1px哦) */
+border:solid #000000; /* 设置边框属性；样式(solid=实线)、颜色(#999=灰) */
+border-width:2px 0 2px 0px; /* 设置边框状粗细：上 右 下 左 = 对应：1px 0 0 1px */
+}
+.left-1{
+    border:solid #000000;border-width:1px 1px 2px 0px;padding:2px;
+    font-weight:bolder;
+}
+.right-1{
+    border:solid #000000;border-width:1px 0px 2px 1px;padding:2px;
+    font-weight:bolder;
+}
+.mid-1{
+    border:solid #000000;border-width:1px 1px 2px 1px;padding:2px;
+    font-weight:bolder;
+}
+.left{
+    border:solid #000000;border-width:1px 1px 1px 0px;padding:2px;
+}
+.right{
+    border:solid #000000;border-width:1px 0px 1px 1px;padding:2px;
+}
+.mid{
+    border:solid #000000;border-width:1px 1px 1px 1px;padding:2px;
+}
+table caption {font-size:14px;font-weight:bolder;}
+</style>
+  </head>
+  <body>
+    <table width="100%" summary="page for {alphafold3}">
+      <tbody>
+        <tr>
+          <td>{alphafold3}</td>
+          <td style="text-align: right;">R# Documentation</td>
+        </tr>
+      </tbody>
+    </table>
+    <h1>alphafold3</h1>
+    <hr />
+    <p style="     font-size: 1.125em;     line-height: .8em;     margin-left: 0.5%;     background-color: #fbfbfb;     padding: 24px; ">
+      <code>
+        <span style="color: blue;">require</span>(<span style="color: black; font-weight: bold;">GCModeller</span>);
+                               <br /><br /><span style="color: green;">#' R# scripting interface for the AlphaFold3 single-chain inference library.</span><br /><span style="color: blue;">imports</span><span style="color: brown"> "alphafold3"</span><span style="color: blue;"> from</span><span style="color: brown"> "molecular_kit"</span>;
+                           </code>
+    </p>
+    <p><p>R# scripting interface for the AlphaFold3 single-chain inference library.</p></p>
+    <blockquote>
+      <p style="font-style: italic; font-size: 0.9em;">
+                           <p>The exported functions wrap the sequence/options/result types of the <code>AlphaFold3.vbproj</code> project plus thin helpers for downloading reference structures through the RCSB-PDB web services, recovering a sequence from a PDB file and comparing two PDB structures.</p>
+                           </p>
+    </blockquote>
+    <div id="main-wrapper">
+      <table class="table-three-line" style="display: none">
+        <caption>.NET clr type export</caption>
+        <tbody></tbody>
+      </table>
+      <br />
+      <br />
+      <table class="table-three-line">
+        <caption>.NET clr function exports</caption>
+        <tbody><tr>
+  <td id="af3_sequence">
+    <a href="./alphafold3/af3_sequence.html">af3_sequence</a>
+  </td>
+  <td><p>Create a validated single-chain standard amino-acid sequence object.</p></td>
+</tr>
+<tr>
+  <td id="af3_sequence_from_fasta">
+    <a href="./alphafold3/af3_sequence_from_fasta.html">af3_sequence_from_fasta</a>
+  </td>
+  <td><p>Read the first sequence from a FASTA file.</p></td>
+</tr>
+<tr>
+  <td id="af3_sequence_from_fasta_text">
+    <a href="./alphafold3/af3_sequence_from_fasta_text.html">af3_sequence_from_fasta_text</a>
+  </td>
+  <td><p>Parse the first sequence from FASTA text or a bare one-letter sequence.</p></td>
+</tr>
+<tr>
+  <td id="af3_pdb_sequence">
+    <a href="./alphafold3/af3_pdb_sequence.html">af3_pdb_sequence</a>
+  </td>
+  <td><p>Extract the one-letter amino-acid sequence from the C-alpha trace of a PDB chain.</p></td>
+</tr>
+<tr>
+  <td id="af3_sequence_from_pdb">
+    <a href="./alphafold3/af3_sequence_from_pdb.html">af3_sequence_from_pdb</a>
+  </td>
+  <td><p>Extract the sequence from a PDB chain and wrap it as an <a href="cref:T:SMRUCC.genomics.MoleculeKit.AlphaFold3.Af3Sequence">Af3Sequence</a>.</p></td>
+</tr>
+<tr>
+  <td id="af3_to_fasta">
+    <a href="./alphafold3/af3_to_fasta.html">af3_to_fasta</a>
+  </td>
+  <td><p>Format an <a href="cref:T:SMRUCC.genomics.MoleculeKit.AlphaFold3.Af3Sequence">Af3Sequence</a> as FASTA text.</p></td>
+</tr>
+<tr>
+  <td id="af3_three_letter_names">
+    <a href="./alphafold3/af3_three_letter_names.html">af3_three_letter_names</a>
+  </td>
+  <td><p>Get the three-letter residue names of an <a href="cref:T:SMRUCC.genomics.MoleculeKit.AlphaFold3.Af3Sequence">Af3Sequence</a>.</p></td>
+</tr>
+<tr>
+  <td id="af3_options">
+    <a href="./alphafold3/af3_options.html">af3_options</a>
+  </td>
+  <td><p>Create an <a href="cref:T:SMRUCC.genomics.MoleculeKit.AlphaFold3.Af3Options">Af3Options</a> object for AlphaFold3 inference.</p></td>
+</tr>
+<tr>
+  <td id="af3_ccd_load">
+    <a href="./alphafold3/af3_ccd_load.html">af3_ccd_load</a>
+  </td>
+  <td><p>Load an external CCD resource (<code>ccd.msgpack</code> or mmCIF such as <code>components.cif</code>).</p></td>
+</tr>
+<tr>
+  <td id="af3_ccd_table">
+    <a href="./alphafold3/af3_ccd_table.html">af3_ccd_table</a>
+  </td>
+  <td><p>List the standard amino-acid entries of the embedded or an external CCD resource.</p></td>
+</tr>
+<tr>
+  <td id="af3_predict">
+    <a href="./alphafold3/af3_predict.html">af3_predict</a>
+  </td>
+  <td><p>Predict a single-chain protein structure from a one-letter sequence string.</p></td>
+</tr>
+<tr>
+  <td id="af3_predict_sequence">
+    <a href="./alphafold3/af3_predict_sequence.html">af3_predict_sequence</a>
+  </td>
+  <td><p>Predict a single-chain protein structure from an <a href="cref:T:SMRUCC.genomics.MoleculeKit.AlphaFold3.Af3Sequence">Af3Sequence</a> object.</p></td>
+</tr>
+<tr>
+  <td id="af3_predict_fasta">
+    <a href="./alphafold3/af3_predict_fasta.html">af3_predict_fasta</a>
+  </td>
+  <td><p>Read the first sequence from a FASTA file and predict its structure.</p></td>
+</tr>
+<tr>
+  <td id="af3_predict_pdb">
+    <a href="./alphafold3/af3_predict_pdb.html">af3_predict_pdb</a>
+  </td>
+  <td><p>Extract the sequence from a PDB chain and immediately predict its structure.</p></td>
+</tr>
+<tr>
+  <td id="af3_samples">
+    <a href="./alphafold3/af3_samples.html">af3_samples</a>
+  </td>
+  <td><p>Get all diffusion samples of an AlphaFold3 result.</p></td>
+</tr>
+<tr>
+  <td id="af3_primary">
+    <a href="./alphafold3/af3_primary.html">af3_primary</a>
+  </td>
+  <td><p>Get the primary (first) diffusion sample of an AlphaFold3 result.</p></td>
+</tr>
+<tr>
+  <td id="af3_save_pdb">
+    <a href="./alphafold3/af3_save_pdb.html">af3_save_pdb</a>
+  </td>
+  <td><p>Save the primary structure of an AlphaFold3 result to a PDB file.</p></td>
+</tr>
+<tr>
+  <td id="af3_sample_save_pdb">
+    <a href="./alphafold3/af3_sample_save_pdb.html">af3_sample_save_pdb</a>
+  </td>
+  <td><p>Save one <a href="cref:T:SMRUCC.genomics.MoleculeKit.AlphaFold3.Af3Sample">Af3Sample</a> to a PDB file.</p></td>
+</tr>
+<tr>
+  <td id="af3_sample_pdb">
+    <a href="./alphafold3/af3_sample_pdb.html">af3_sample_pdb</a>
+  </td>
+  <td><p>Get the parsed PDB structure of an <a href="cref:T:SMRUCC.genomics.MoleculeKit.AlphaFold3.Af3Sample">Af3Sample</a>.</p></td>
+</tr>
+<tr>
+  <td id="af3_result_info">
+    <a href="./alphafold3/af3_result_info.html">af3_result_info</a>
+  </td>
+  <td><p>Summarise an <a href="cref:T:SMRUCC.genomics.MoleculeKit.AlphaFold3.Af3Result">Af3Result</a> as a single-row data.frame.</p></td>
+</tr>
+<tr>
+  <td id="af3_sample_metrics">
+    <a href="./alphafold3/af3_sample_metrics.html">af3_sample_metrics</a>
+  </td>
+  <td><p>Summarise one <a href="cref:T:SMRUCC.genomics.MoleculeKit.AlphaFold3.Af3Sample">Af3Sample</a> (atom count, residue count and pLDDT statistics).</p></td>
+</tr>
+<tr>
+  <td id="af3_alphafold_entry">
+    <a href="./alphafold3/af3_alphafold_entry.html">af3_alphafold_entry</a>
+  </td>
+  <td><p>Query a canonical AlphaFold DB prediction entry through the RCSB-PDB AlphaFold web API.</p></td>
+</tr>
+<tr>
+  <td id="af3_download_alphafold_model">
+    <a href="./alphafold3/af3_download_alphafold_model.html">af3_download_alphafold_model</a>
+  </td>
+  <td><p>Download an AlphaFold DB model PDB/MMCIF file through the RCSB-PDB web API.</p></td>
+</tr>
+<tr>
+  <td id="af3_download_rcsb_pdb">
+    <a href="./alphafold3/af3_download_rcsb_pdb.html">af3_download_rcsb_pdb</a>
+  </td>
+  <td><p>Download a PDB structure from RCSB through the PDBEntry web API.</p></td>
+</tr>
+<tr>
+  <td id="af3_compare_pdb">
+    <a href="./alphafold3/af3_compare_pdb.html">af3_compare_pdb</a>
+  </td>
+  <td><p>Compare a reference PDB structure with an AlphaFold3 predicted PDB structure.</p></td>
+</tr></tbody>
+      </table>
+    </div>
+    <hr />
+    <div style="text-align: center;">[<a href="../index.html">Document Index</a>]</div>
+  </body>
+</html>

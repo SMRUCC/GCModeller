@@ -1,0 +1,82 @@
+.\" man page create by R# package system.
+.TH ALPHAFOLD3 2 2000-1月 "af3_options" "af3_options"
+.SH NAME
+af3_options \- Create an [Af3Options](cref:T:SMRUCC.genomics.MoleculeKit.AlphaFold3.Af3Options) object for AlphaFold3 inference.
+.SH SYNOPSIS
+\fIaf3_options(\fBweights\fR as string = \fB<NULL>\fR, 
+\fBmodel_dir\fR as string = \fB<NULL>\fR, 
+\fBccd_resource\fR as string = \fB<NULL>\fR, 
+\fBuse_gpu\fR as boolean = TRUE, 
+\fBuse_cpu\fR as boolean = FALSE, 
+\fBseed\fR as integer = 42, 
+\fBnum_recycles\fR as integer = 10, 
+\fBnum_samples\fR as integer = 5, 
+\fBdiffusion_steps\fR as integer = 200, 
+\fBbuckets\fR as integer = \fB<NULL>\fR, 
+\fBmax_tokens\fR as integer = 5120, 
+\fBchain_id\fR as string = "A", 
+\fBtitle\fR as string = \fB<NULL>\fR, 
+\fBsimulate_bf16\fR as boolean = FALSE, 
+[\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+Create an [Af3Options](cref:T:SMRUCC.genomics.MoleculeKit.AlphaFold3.Af3Options) object for AlphaFold3 inference.
+.PP
+.SH OPTIONS
+.PP
+\fBweights\fB \fR\- Path to the AF3 parameter file (such as `af3.bin.zst`).. 
+.PP
+.PP
+\fBmodel_dir\fB \fR\- Directory containing AF3 parameter files, used when **weights** is empty.. 
+.PP
+.PP
+\fBccd_resource\fB \fR\- Optional external CCD resource file (`ccd.msgpack` or `components.cif`).. 
+.PP
+.PP
+\fBuse_gpu\fB \fR\- Enables the CUDA backend when available.. 
+.PP
+.PP
+\fBuse_cpu\fB \fR\- Forces the CPU reference backend when true.. 
+.PP
+.PP
+\fBseed\fB \fR\- Random seed.. 
+.PP
+.PP
+\fBnum_recycles\fB \fR\- Number of extra trunk passes.. 
+.PP
+.PP
+\fBnum_samples\fB \fR\- Number of diffusion samples.. 
+.PP
+.PP
+\fBdiffusion_steps\fB \fR\- Number of EDM denoising steps.. 
+.PP
+.PP
+\fBbuckets\fB \fR\- Optional token padding bucket list; defaults to the official AF3 bucket list.. 
+.PP
+.PP
+\fBmax_tokens\fB \fR\- Hard token guard.. 
+.PP
+.PP
+\fBchain_id\fB \fR\- Chain identifier written to generated PDB files.. 
+.PP
+.PP
+\fBtitle\fB \fR\- Optional structure title.. 
+.PP
+.PP
+\fBsimulate_bf16\fB \fR\- Enables bfloat16 rounding simulation on the FP32 CPU path.. 
+.PP
+.PP
+\fBenv\fB \fR\- Optional R# runtime environment.. 
+.PP
+.SH VALUE
+.PP
+An [Af3Options](cref:T:SMRUCC.genomics.MoleculeKit.AlphaFold3.Af3Options) object or an R# error object.
+.PP
+.SH SEE ALSO
+alphafold3
+.SH FILES
+.PP
+molecular_kit.dll
+.PP
+.SH AUTHOR
+Written by \fBxie.guigang@gcmodeller.org\fR

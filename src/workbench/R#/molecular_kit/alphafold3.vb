@@ -1,9 +1,7 @@
 ﻿Imports System.IO
-Imports System.Linq
 Imports Microsoft.VisualBasic.CommandLine.Reflection
 Imports Microsoft.VisualBasic.Scripting.MetaData
 Imports SMRUCC.genomics.Data.RCSB.PDB
-Imports SMRUCC.genomics.Data.RCSB.PDB.Structures
 Imports SMRUCC.genomics.Data.RCSB.PDB.WebServices
 Imports SMRUCC.genomics.Data.RCSB.PDB.WebServices.AlphaFold
 Imports SMRUCC.genomics.MoleculeKit.AlphaFold3
