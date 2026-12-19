@@ -3,7 +3,29 @@
 '  Optimization\ResidueMutation.vb
 ' /********************************************************************************/
 
+Imports System.ComponentModel
+
 Namespace Optimization
+
+    Public Enum EditType
+        ''' <summary>
+        ''' Replace the amino acid from current one to another
+        ''' </summary>
+        <Description("X")> Replace
+
+        ' 20261219 需要特别注意：下面两种突变操作都会让突变位点后面的突变的position位置产生位移
+
+        ''' <summary>
+        ''' Delete one amino acid from the sequence.
+        ''' NOTE: this edit will make <see cref="ResidueMutation.Position"/> offset +1/-1
+        ''' </summary>
+        <Description("D")> Delete
+        ''' <summary>
+        ''' Insert one amino acid into the sequence.
+        ''' NOTE: this edit will make <see cref="ResidueMutation.Position"/> offset +1/-1
+        ''' </summary>
+        <Description("I")> Insert
+    End Enum
 
     ''' <summary>
     ''' A single residue substitution relative to the wild-type sequence.
@@ -15,13 +37,15 @@ Namespace Optimization
         ''' </summary>
         Public ReadOnly Property Position As Integer
         ''' <summary>
-        ''' Gets the wild-type residue at <see cref="Position"/>.
+        ''' Gets the wild-type residue at <see cref="Position"/>. (omit in <see cref="EditType.Delete"/>)
         ''' </summary>
         Public ReadOnly Property FromResidue As Char
         ''' <summary>
-        ''' Gets the substituted residue at <see cref="Position"/>.
+        ''' Gets the substituted residue at <see cref="Position"/>. (omit in <see cref="EditType.Delete"/> and <see cref="EditType.Insert"/>)
         ''' </summary>
         Public ReadOnly Property ToResidue As Char
+
+        Public ReadOnly Property Edit As EditType
 
         ''' <summary>
         ''' Initializes a new residue mutation record.
@@ -43,7 +67,15 @@ Namespace Optimization
         ''' </summary>
         ''' <returns>The formatted mutation string.</returns>
         Public Overrides Function ToString() As String
-            Return $"{FromResidue}{Position}{ToResidue}"
+            Select Case Edit
+                Case EditType.Delete
+                    Return $"D{Position}"
+                Case EditType.Insert
+                    Return $"I{Position}{FromResidue}"
+                Case Else
+                    ' Replace
+                    Return $"X{FromResidue}{Position}{ToResidue}"
+            End Select
         End Function
 
         ''' <summary>
