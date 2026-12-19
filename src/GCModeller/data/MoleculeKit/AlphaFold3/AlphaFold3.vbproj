@@ -35,7 +35,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Resources\protein_ccd_standard20.json" Condition="Exists('Resources\protein_ccd_standard20.json')" />
+    <EmbeddedResource Include="Resources\protein_ccd_standard20.json" Condition="Exists('Resources\protein_ccd_standard20.json')">
+      <LogicalName>protein_ccd_standard20.json</LogicalName>
+    </EmbeddedResource>
   </ItemGroup>
 
   <ItemGroup>

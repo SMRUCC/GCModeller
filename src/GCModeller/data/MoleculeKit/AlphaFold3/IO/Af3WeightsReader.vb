@@ -1,4 +1,5 @@
 Imports System.IO
+Imports System.Linq
 Imports System.Text
 Imports SMRUCC.genomics.MoleculeKit.AlphaFold3.Parameters
 
@@ -152,6 +153,62 @@ Namespace IO
             Return BitConverter.ToSingle(BitConverter.GetBytes(u), 0)
         End Function
 
+        ''' <summary>
+        ''' Reads only record headers (skipping tensor payloads) for schema inspection and format validation.
+        ''' </summary>
+        Public Function Probe(path As String, Optional modelName As String = Nothing) As List(Of Af3RecordHeader)
+            Dim fileSet As Af3WeightFileSet = Af3WeightFileSet.Resolve(path, modelName)
+            Dim list As New List(Of Af3RecordHeader)()
+            Dim header(HeaderSize - 1) As Byte
+            Dim skipBuffer(65535) As Byte
+
+            Using stream As Stream = fileSet.OpenRead()
+                While True
+                    Dim n As Integer = ReadFully(stream, header, 0, HeaderSize, allowEofAtStart:=True)
+                    If n = 0 Then Exit While
+                    If n < HeaderSize Then Throw New InvalidDataException("truncated AF3 parameter record header")
+                    Dim scopeLen As Integer = ReadInt32LE(header, 0)
+                    Dim nameLen As Integer = ReadInt32LE(header, 4)
+                    Dim dtypeLen As Integer = ReadInt32LE(header, 8)
+                    Dim shapeLen As Integer = ReadInt32LE(header, 12)
+                    Dim bufferLen As Integer = ReadInt32LE(header, 16)
+                    If scopeLen < 0 OrElse nameLen < 0 OrElse dtypeLen < 0 OrElse shapeLen < 0 OrElse bufferLen < 0 Then
+                        Throw New InvalidDataException("invalid negative length in AF3 record header")
+                    End If
+                    Dim scopeBytes(scopeLen - 1) As Byte
+                    Dim nameBytes(nameLen - 1) As Byte
+                    Dim dtypeBytes(dtypeLen - 1) As Byte
+                    Dim shape(shapeLen - 1) As Integer
+                    If scopeLen > 0 Then ReadExact(stream, scopeBytes, "scope")
+                    If nameLen > 0 Then ReadExact(stream, nameBytes, "name")
+                    If dtypeLen > 0 Then ReadExact(stream, dtypeBytes, "dtype")
+                    If shapeLen > 0 Then
+                        Dim shapeBytes(shapeLen * 4 - 1) As Byte
+                        ReadExact(stream, shapeBytes, "shape")
+                        For i As Integer = 0 To shapeLen - 1
+                            shape(i) = ReadInt32LE(shapeBytes, i * 4)
+                        Next
+                    End If
+                    Dim remaining As Integer = bufferLen
+                    While remaining > 0
+                        Dim chunk As Integer = Math.Min(remaining, skipBuffer.Length)
+                        ReadExact(stream, skipBuffer.Take(chunk).ToArray(), "payload")
+                        remaining -= chunk
+                    End While
+
+                    Call list.Add(New Af3RecordHeader With {
+                        .Scope = Encoding.UTF8.GetString(scopeBytes),
+                        .Name = Encoding.UTF8.GetString(nameBytes),
+                        .DType = Encoding.UTF8.GetString(dtypeBytes),
+                        .Shape = shape,
+                        .BufferLength = bufferLen
+                    })
+                End While
+            End Using
+
+            Return list
+        End Function
+
         Private Function ReadInt32LE(bytes As Byte(), offset As Integer) As Integer
             Return bytes(offset) Or (CInt(bytes(offset + 1)) << 8) Or
                    (CInt(bytes(offset + 2)) << 16) Or (CInt(bytes(offset + 3)) << 24)
@@ -180,5 +237,20 @@ Namespace IO
         End Function
 
     End Module
+
+    ''' <summary>Header metadata for one AF3 parameter record.</summary>
+    Public NotInheritable Class Af3RecordHeader
+        Public Property Scope As String
+        Public Property Name As String
+        Public Property DType As String
+        Public Property Shape As Integer()
+        Public Property BufferLength As Integer
+
+        Public ReadOnly Property QualifiedName As String
+            Get
+                Return $"{Scope}:{Name}"
+            End Get
+        End Property
+    End Class
 
 End Namespace
