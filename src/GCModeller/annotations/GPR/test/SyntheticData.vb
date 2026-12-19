@@ -536,11 +536,11 @@ Public Module SyntheticData
     ''' </summary>
     Public Function SharedPathwayStress(Optional reactionCount As Integer = 240,
                                         Optional pathwayCount As Integer = 40) As SyntheticCase
-        Dim shared As Pathway = MakeChain("SHARED", "shared reactions", reactionCount)
+        Dim basePathway As Pathway = MakeChain("SHARED", "shared reactions", reactionCount)
         Dim pathways As New List(Of Pathway)
 
         For p As Integer = 1 To pathwayCount
-            pathways.Add(MakePathway($"SP{p}", $"shared pathway SP{p}", shared.metabolicNetwork))
+            pathways.Add(MakePathway($"SP{p}", $"shared pathway SP{p}", basePathway.metabolicNetwork))
         Next
 
         Dim genes As GeneTable() = New GeneTable() {
