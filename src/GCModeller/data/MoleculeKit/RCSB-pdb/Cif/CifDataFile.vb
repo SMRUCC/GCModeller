@@ -103,11 +103,11 @@ Namespace Cif
     Friend Enum CifTokenKind
         Value = 0
         Tag = 1
-        Loop = 2
-        Data = 3
-        Save = 4
-        Stop = 5
-        Global = 6
+        LoopHeader = 2
+        DataBlock = 3
+        SaveFrame = 4
+        StopMarker = 5
+        GlobalBlock = 6
     End Enum
 
     Friend Structure CifToken
@@ -282,11 +282,11 @@ Namespace Cif
         Private Shared Function ClassifyToken(text As String, quoted As Boolean) As CifTokenKind
             If quoted Then Return CifTokenKind.Value
             Dim lower As String = text.ToLowerInvariant()
-            If lower.StartsWith("data_") Then Return CifTokenKind.Data
-            If lower = "loop_" Then Return CifTokenKind.Loop
-            If lower.StartsWith("save_") Then Return CifTokenKind.Save
-            If lower = "stop_" Then Return CifTokenKind.Stop
-            If lower = "global_" Then Return CifTokenKind.Global
+            If lower.StartsWith("data_") Then Return CifTokenKind.DataBlock
+            If lower = "loop_" Then Return CifTokenKind.LoopHeader
+            If lower.StartsWith("save_") Then Return CifTokenKind.SaveFrame
+            If lower = "stop_" Then Return CifTokenKind.StopMarker
+            If lower = "global_" Then Return CifTokenKind.GlobalBlock
             If text.StartsWith("_") Then Return CifTokenKind.Tag
             Return CifTokenKind.Value
         End Function
@@ -310,14 +310,14 @@ Namespace Cif
 
             While NextToken(token)
                 Select Case token.Kind
-                    Case CifTokenKind.Data
+                    Case CifTokenKind.DataBlock
                         Dim name As String = token.Text.Substring(5).Trim()
                         If name.Length = 0 Then
                             Throw New InvalidDataException($"empty data_ block name at line {token.Line}")
                         End If
                         block = New CifDataBlock(name)
                         file.Blocks(name) = block
-                    Case CifTokenKind.Loop
+                    Case CifTokenKind.LoopHeader
                         If block Is Nothing Then
                             Throw New InvalidDataException($"loop_ encountered before any data_ block at line {token.Line}")
                         End If
@@ -335,7 +335,7 @@ Namespace Cif
                                 $"invalid value for CIF tag '{token.Text}' at line {token.Line}: got '{valueToken.Text}'")
                         End If
                         block.Fields(token.Text) = {valueToken.Text}
-                    Case CifTokenKind.Save, CifTokenKind.Stop, CifTokenKind.Global
+                    Case CifTokenKind.SaveFrame, CifTokenKind.StopMarker, CifTokenKind.GlobalBlock
                         ' Save frames / stop_ are not needed by CCD extraction.
                     Case Else
                         ' Ignore stray value tokens outside loops/tags.
