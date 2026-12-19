@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SMRUCC.genomics.GCModeller.CompilerServices.GPRLink.Genome</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>Genome {SMRUCC.genomics.GCModeller.CompilerServices.GPRLink}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>Genome</h2>
+
+        <h3>Description</h3>
+
+        <p>基因组上下文 + 基因-反应关联结果的统一容器。</p>
+
+<p><a href="cref:P:SMRUCC.genomics.GCModeller.CompilerServices.GPRLink.Genome.MetabolicNetwork">Genome.MetabolicNetwork</a>、反应到基因的反向索引以及直接证据种子集合， 全部由 <a href="cref:M:SMRUCC.genomics.GCModeller.CompilerServices.GPRLink.Genome.RebuildNetwork(System.Collections.Generic.IEnumerable{SMRUCC.genomics.GCModeller.CompilerServices.GPRLink.GeneAssociation})">Genome.RebuildNetwork()</a> / <a href="cref:M:SMRUCC.genomics.GCModeller.CompilerServices.GPRLink.Genome.SetSeedReactions(System.Collections.Generic.Dictionary{System.String,System.String[]})">Genome.SetSeedReactions()</a> 这两个统一入口维护， 避免出现"算法内部使用一份数据、对外输出另一份数据"的不一致问题。</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace SMRUCC.genomics.GCModeller.CompilerServices.GPRLink
+export class Genome extends <a href="/vignettes/clr/SMRUCC/genomics/ContextModel/GenomeContext`1.html">GenomeContext`1</a> {
+   AllFeatureKeys: string;
+   AverageGeneLength: double;
+   AverageIntergenicDistance: double;
+   contextName: string;
+   # 基因编号 -&gt; 关联结果
+   MetabolicNetwork: list;
+   N: integer;
+   size: integer;
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        <ol>
+<li>this class extends from <a href="/vignettes/clr/SMRUCC/genomics/ContextModel/GenomeContext`1.html">GenomeContext`1</a> class: <a href="/vignettes/clr/SMRUCC/genomics/ContextModel/GenomeContext`1.html">GenomeContext`1</a></li>
+<li>use by <i>property</i> member <code>MetabolicNetwork</code>: list</li>
+</ol>
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>

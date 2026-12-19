@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SMRUCC.genomics.GCModeller.CompilerServices.GPRLink.GeneAssociation</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>GeneAssociation {SMRUCC.genomics.GCModeller.CompilerServices.GPRLink}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>GeneAssociation</h2>
+
+        <h3>Description</h3>
+
+        <p>一个基因的全部基因-反应关联结果</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace SMRUCC.genomics.GCModeller.CompilerServices.GPRLink
+export class GeneAssociation {
+   # 该基因出现过的全部证据类型
+   EvidenceKinds: string;
+   GeneId: string;
+   # 关联的反应条目总数
+   GPRLinks: integer;
+   # 已映射到真实反应的关联条目数
+   MappedLinks: integer;
+   MaxScore: double;
+   MeanScore: double;
+   MedianScore: double;
+   # 反应编号 -&gt; 打分结果
+   Reactions: list;
+   # 高于该基因平均分的关联（按分数降序）
+   TopGPRLinks: string;
+   # 该基因携带、但在参考反应网络中找不到任何对应反应的 EC 编号。
+   # 
+   # 这些 EC 编号以独立字段保存，不会被伪装成反应编号写入 <a href="cref:P:SMRUCC.genomics.GCModeller.CompilerServices.GPRLink.GeneAssociation.Reactions">GeneAssociation.Reactions</a>， 从而保证结果表中的反应编号始终是真实的反应标识。
+   UnmappedECNumbers: string;
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        <ol>
+<li>use by <i>property</i> member <code>Reactions</code>: list</li>
+</ol>
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>

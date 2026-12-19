@@ -1,0 +1,194 @@
+.\" man page create by R# package system.
+.TH GPR 1 2000-1月 "options" "options"
+.SH NAME
+options \- Creates a parameter object that carries all scoring weights, thresholds, and
+.SH SYNOPSIS
+\fIoptions(\fBDirectMatchScore\fR as double = 0.9, 
+\fBMaxOperonDistance\fR as integer = 500, 
+\fBMaxWindowSpan\fR as integer = 10, 
+\fBMaxPhysicalDistance\fR as integer = 15000, 
+\fBSameStrandWeight\fR as double = 1, 
+\fBDiffStrandWeight\fR as double = 0.3, 
+\fBSameOperonBonus\fR as double = 0.3, 
+\fBBaseContextScore\fR as double = 0.5, 
+\fBComplexMaxDistance\fR as integer = 1000, 
+\fBMinComplexGenes\fR as integer = 2, 
+\fBBaseComplexScore\fR as double = 0.4, 
+\fBFusionBaseScore\fR as double = 0.3, 
+\fBFusionContinuityGain\fR as double = 0.5, 
+\fBFusionMinECNumbers\fR as integer = 2, 
+\fBPathwayCompletenessThreshold\fR as double = 0.7, 
+\fBPathwayCompletenessWeight\fR as double = 0.45, 
+\fBMaxGapInPathway\fR as integer = 3, 
+\fBReactionContinuityWeight\fR as double = 0.35, 
+\fBCoexpressionThreshold\fR as double = 0.7, 
+\fBBaseCoexpressionScore\fR as double = 0.4, 
+\fBMaxCoexpressionPartners\fR as integer = 10, 
+\fBBaseSyntenyScore\fR as double = 0.6, 
+\fBSyntenyClusterSize\fR as integer = 5, 
+\fBSyntenySimilarityThreshold\fR as double = 0.7, 
+\fBConfidenceThreshold\fR as double = 0.3, 
+\fBScoreCap\fR as double = 1, 
+\fBCorroborationGain\fR as double = 0.1, 
+\fBUnmappedScore\fR as double = 0.2);\fR
+.SH DESCRIPTION
+.PP
+Creates a parameter object that carries all scoring weights, thresholds, and
+ limits used by the GPR association algorithm.
+.PP
+.SH OPTIONS
+.PP
+\fBDirectMatchScore\fB \fR\- 
+ Evidence weight assigned when a gene EC number directly matches a reaction EC number.
+. 
+.PP
+.PP
+\fBMaxOperonDistance\fB \fR\- 
+ Maximum allowed gene-index distance between two genes in the same operon.
+. 
+.PP
+.PP
+\fBMaxWindowSpan\fB \fR\- 
+ Number of genes inspected upstream and downstream in the physical-context sliding window.
+. 
+.PP
+.PP
+\fBMaxPhysicalDistance\fB \fR\- 
+ Maximum physical genomic distance within which genes may be treated as part of the same gene cluster.
+. 
+.PP
+.PP
+\fBSameStrandWeight\fB \fR\- 
+ Weight multiplier for contextual evidence from genes located on the same strand.
+. 
+.PP
+.PP
+\fBDiffStrandWeight\fB \fR\- 
+ Weight multiplier for contextual evidence from genes located on the opposite strand.
+. 
+.PP
+.PP
+\fBSameOperonBonus\fB \fR\- 
+ Relative bonus applied to context evidence when the supporting gene lies in the same operon.
+. 
+.PP
+.PP
+\fBBaseContextScore\fB \fR\- 
+ Base weight for evidence inferred from physical gene adjacency.
+. 
+.PP
+.PP
+\fBComplexMaxDistance\fB \fR\- 
+ Maximum physical distance allowed between members of a putative enzyme complex.
+. 
+.PP
+.PP
+\fBMinComplexGenes\fB \fR\- 
+ Minimum number of genes required to form an enzyme complex.
+. 
+.PP
+.PP
+\fBBaseComplexScore\fB \fR\- 
+ Base weight for enzyme-complex evidence.
+. 
+.PP
+.PP
+\fBFusionBaseScore\fB \fR\- 
+ Base weight for fused-gene evidence.
+. 
+.PP
+.PP
+\fBFusionContinuityGain\fB \fR\- 
+ Amount added to fused-gene evidence as pathway continuity increases.
+. 
+.PP
+.PP
+\fBFusionMinECNumbers\fB \fR\- 
+ Minimum number of EC numbers required before fused-gene analysis is triggered.
+. 
+.PP
+.PP
+\fBPathwayCompletenessThreshold\fB \fR\- 
+ Minimum pathway coverage required before completeness evidence is produced.
+. 
+.PP
+.PP
+\fBPathwayCompletenessWeight\fB \fR\- 
+ Weight for pathway-completeness evidence.
+. 
+.PP
+.PP
+\fBMaxGapInPathway\fB \fR\- 
+ Maximum number of intervening reactions allowed when evaluating pathway continuity for fused genes.
+. 
+.PP
+.PP
+\fBReactionContinuityWeight\fB \fR\- 
+ Weight for evidence based on reaction continuity.
+. 
+.PP
+.PP
+\fBCoexpressionThreshold\fB \fR\- 
+ Minimum correlation coefficient required to accept a coexpression relationship.
+. 
+.PP
+.PP
+\fBBaseCoexpressionScore\fB \fR\- 
+ Weight for coexpression evidence.
+. 
+.PP
+.PP
+\fBMaxCoexpressionPartners\fB \fR\- 
+ Maximum number of coexpressed partners considered per gene, preventing over-propagation of evidence.
+. 
+.PP
+.PP
+\fBBaseSyntenyScore\fB \fR\- 
+ Weight for conserved-synteny evidence.
+. 
+.PP
+.PP
+\fBSyntenyClusterSize\fB \fR\- 
+ Number of flanking genes included on each side when computing conserved-cluster similarity.
+. 
+.PP
+.PP
+\fBSyntenySimilarityThreshold\fB \fR\- 
+ Minimum similarity required to match a conserved gene cluster.
+. 
+.PP
+.PP
+\fBConfidenceThreshold\fB \fR\- 
+ Minimum confidence for a predicted association to be retained in the output.
+. 
+.PP
+.PP
+\fBScoreCap\fB \fR\- 
+ Upper bound applied to association scores.
+. 
+.PP
+.PP
+\fBCorroborationGain\fB \fR\- 
+ Bounded relative gain for each additional correlated piece of evidence of the same kind.
+. 
+.PP
+.PP
+\fBUnmappedScore\fB \fR\- 
+ Placeholder score used to flag EC numbers with no mapped reaction; it is not written to the association table.
+. 
+.PP
+.SH VALUE
+.PP
+A populated `GPRParameters` instance.
+.PP
+.SH DETAILS
+.PP
+Every argument is optional. Omitted arguments use the built-in defaults of
+ `GPRParameters`, so a no-argument call returns the standard default configuration.
+.PP
+.SH SEE ALSO
+GPR
+.SH FILES
+.PP
+annotationKit.dll
+.PP

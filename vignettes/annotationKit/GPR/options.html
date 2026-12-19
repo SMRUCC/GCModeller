@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Creates a parameter object that carries all scoring weights, thresholds, and</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>options {GPR}</td>
+                <td style="text-align: right;">R Documentation</td>
+            </tr>
+        </table>
+
+        <h2>Creates a parameter object that carries all scoring weights, thresholds, and</h2>
+
+        <h3>Description</h3>
+
+        <p>limits used by the GPR association algorithm.</p>
+
+        <h3>Usage</h3>
+
+        <div style="width: 100%; padding-left: 3%; color: black;">
+            <pre><code class='language-R' style="color: black; font-weight:normal;"><strong>options</strong>(
+    <i>DirectMatchScore</i> = <span style='color: green;'>0.9</span>,
+    <i>MaxOperonDistance</i> = <span style='color: green;'>500</span>,
+    <i>MaxWindowSpan</i> = <span style='color: green;'>10</span>,
+    <i>MaxPhysicalDistance</i> = <span style='color: green;'>15000</span>,
+    <i>SameStrandWeight</i> = <span style='color: green;'>1</span>,
+    <i>DiffStrandWeight</i> = <span style='color: green;'>0.3</span>,
+    <i>SameOperonBonus</i> = <span style='color: green;'>0.3</span>,
+    <i>BaseContextScore</i> = <span style='color: green;'>0.5</span>,
+    <i>ComplexMaxDistance</i> = <span style='color: green;'>1000</span>,
+    <i>MinComplexGenes</i> = <span style='color: green;'>2</span>,
+    <i>BaseComplexScore</i> = <span style='color: green;'>0.4</span>,
+    <i>FusionBaseScore</i> = <span style='color: green;'>0.3</span>,
+    <i>FusionContinuityGain</i> = <span style='color: green;'>0.5</span>,
+    <i>FusionMinECNumbers</i> = <span style='color: green;'>2</span>,
+    <i>PathwayCompletenessThreshold</i> = <span style='color: green;'>0.7</span>,
+    <i>PathwayCompletenessWeight</i> = <span style='color: green;'>0.45</span>,
+    <i>MaxGapInPathway</i> = <span style='color: green;'>3</span>,
+    <i>ReactionContinuityWeight</i> = <span style='color: green;'>0.35</span>,
+    <i>CoexpressionThreshold</i> = <span style='color: green;'>0.7</span>,
+    <i>BaseCoexpressionScore</i> = <span style='color: green;'>0.4</span>,
+    <i>MaxCoexpressionPartners</i> = <span style='color: green;'>10</span>,
+    <i>BaseSyntenyScore</i> = <span style='color: green;'>0.6</span>,
+    <i>SyntenyClusterSize</i> = <span style='color: green;'>5</span>,
+    <i>SyntenySimilarityThreshold</i> = <span style='color: green;'>0.7</span>,
+    <i>ConfidenceThreshold</i> = <span style='color: green;'>0.3</span>,
+    <i>ScoreCap</i> = <span style='color: green;'>1</span>,
+    <i>CorroborationGain</i> = <span style='color: green;'>0.1</span>,
+    <i>UnmappedScore</i> = <span style='color: green;'>0.2</span>);</code></pre>
+        </div>
+
+        <h3>Arguments</h3>
+
+        <table>
+            
+<dt>DirectMatchScore</dt>
+<dd><p>Evidence weight assigned when a gene EC number directly matches a reaction EC number. [as double]</p></dd>
+
+
+<dt>MaxOperonDistance</dt>
+<dd><p>Maximum allowed gene-index distance between two genes in the same operon. [as integer]</p></dd>
+
+
+<dt>MaxWindowSpan</dt>
+<dd><p>Number of genes inspected upstream and downstream in the physical-context sliding window. [as integer]</p></dd>
+
+
+<dt>MaxPhysicalDistance</dt>
+<dd><p>Maximum physical genomic distance within which genes may be treated as part of the same gene cluster. [as integer]</p></dd>
+
+
+<dt>SameStrandWeight</dt>
+<dd><p>Weight multiplier for contextual evidence from genes located on the same strand. [as double]</p></dd>
+
+
+<dt>DiffStrandWeight</dt>
+<dd><p>Weight multiplier for contextual evidence from genes located on the opposite strand. [as double]</p></dd>
+
+
+<dt>SameOperonBonus</dt>
+<dd><p>Relative bonus applied to context evidence when the supporting gene lies in the same operon. [as double]</p></dd>
+
+
+<dt>BaseContextScore</dt>
+<dd><p>Base weight for evidence inferred from physical gene adjacency. [as double]</p></dd>
+
+
+<dt>ComplexMaxDistance</dt>
+<dd><p>Maximum physical distance allowed between members of a putative enzyme complex. [as integer]</p></dd>
+
+
+<dt>MinComplexGenes</dt>
+<dd><p>Minimum number of genes required to form an enzyme complex. [as integer]</p></dd>
+
+
+<dt>BaseComplexScore</dt>
+<dd><p>Base weight for enzyme-complex evidence. [as double]</p></dd>
+
+
+<dt>FusionBaseScore</dt>
+<dd><p>Base weight for fused-gene evidence. [as double]</p></dd>
+
+
+<dt>FusionContinuityGain</dt>
+<dd><p>Amount added to fused-gene evidence as pathway continuity increases. [as double]</p></dd>
+
+
+<dt>FusionMinECNumbers</dt>
+<dd><p>Minimum number of EC numbers required before fused-gene analysis is triggered. [as integer]</p></dd>
+
+
+<dt>PathwayCompletenessThreshold</dt>
+<dd><p>Minimum pathway coverage required before completeness evidence is produced. [as double]</p></dd>
+
+
+<dt>PathwayCompletenessWeight</dt>
+<dd><p>Weight for pathway-completeness evidence. [as double]</p></dd>
+
+
+<dt>MaxGapInPathway</dt>
+<dd><p>Maximum number of intervening reactions allowed when evaluating pathway continuity for fused genes. [as integer]</p></dd>
+
+
+<dt>ReactionContinuityWeight</dt>
+<dd><p>Weight for evidence based on reaction continuity. [as double]</p></dd>
+
+
+<dt>CoexpressionThreshold</dt>
+<dd><p>Minimum correlation coefficient required to accept a coexpression relationship. [as double]</p></dd>
+
+
+<dt>BaseCoexpressionScore</dt>
+<dd><p>Weight for coexpression evidence. [as double]</p></dd>
+
+
+<dt>MaxCoexpressionPartners</dt>
+<dd><p>Maximum number of coexpressed partners considered per gene, preventing over-propagation of evidence. [as integer]</p></dd>
+
+
+<dt>BaseSyntenyScore</dt>
+<dd><p>Weight for conserved-synteny evidence. [as double]</p></dd>
+
+
+<dt>SyntenyClusterSize</dt>
+<dd><p>Number of flanking genes included on each side when computing conserved-cluster similarity. [as integer]</p></dd>
+
+
+<dt>SyntenySimilarityThreshold</dt>
+<dd><p>Minimum similarity required to match a conserved gene cluster. [as double]</p></dd>
+
+
+<dt>ConfidenceThreshold</dt>
+<dd><p>Minimum confidence for a predicted association to be retained in the output. [as double]</p></dd>
+
+
+<dt>ScoreCap</dt>
+<dd><p>Upper bound applied to association scores. [as double]</p></dd>
+
+
+<dt>CorroborationGain</dt>
+<dd><p>Bounded relative gain for each additional correlated piece of evidence of the same kind. [as double]</p></dd>
+
+
+<dt>UnmappedScore</dt>
+<dd><p>Placeholder score used to flag EC numbers with no mapped reaction; it is not written to the association table. [as double]</p></dd>
+
+        </table>
+
+
+        <h3 style="display: block;">Details</h3>
+
+        <p>Every argument is optional. Omitted arguments use the built-in defaults of <code>GPRParameters</code>, so a no-argument call returns the standard default configuration.</p>
+
+        <h3 style="display: block">Authors</h3>
+
+        annotationKit
+
+        <h3>Value</h3>
+
+        <p>A populated <code>GPRParameters</code> instance.</p><h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/genomics/GCModeller/CompilerServices/GPRLink/GPRParameters.html">GPRParameters</a></li></ul>
+
+        <h3 style="display: none;">Examples</h3>
+
+        
+
+        <hr />
+        <div style="text-align: center;">[Package <em>GPR</em> version 1.0.0.0 <a
+                href="../GPR.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("example_r");</script>
+
+</html>

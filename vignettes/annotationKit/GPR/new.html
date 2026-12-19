@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Creates a metabolic associator from an annotated genome and a set of reference pathways.</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>new {GPR}</td>
+                <td style="text-align: right;">R Documentation</td>
+            </tr>
+        </table>
+
+        <h2>Creates a metabolic associator from an annotated genome and a set of reference pathways.</h2>
+
+        <h3>Description</h3>
+
+        
+
+        <h3>Usage</h3>
+
+        <div style="width: 100%; padding-left: 3%; color: black;">
+            <pre><code class='language-R' style="color: black; font-weight:normal;"><strong>new</strong>(<i>pars</i>, <i>genome</i>, <i>pathways</i>);</code></pre>
+        </div>
+
+        <h3>Arguments</h3>
+
+        <table>
+            
+<dt>pars</dt>
+<dd><p>Scoring and filtering settings, typically obtained from <code>options</code>. [as <a href="/vignettes/clr/SMRUCC/genomics/GCModeller/CompilerServices/GPRLink/GPRParameters.html">GPRParameters</a>]</p></dd>
+
+
+<dt>genome</dt>
+<dd><p>Raw vector of <code>GeneTable</code> annotations that is streamed into the associator.</p></dd>
+
+
+<dt>pathways</dt>
+<dd><p>Raw vector of reference <code>Pathway</code> objects that is streamed into the associator.</p></dd>
+
+
+<dt>env</dt>
+<dd><p>R# runtime environment used for input streaming and error reporting. [as <a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Environment.html">Environment</a>]</p></dd>
+
+        </table>
+
+
+        <h3 style="display: none;">Details</h3>
+
+        
+
+        <h3 style="display: block">Authors</h3>
+
+        annotationKit
+
+        <h3>Value</h3>
+
+        <p>A configured <code>MetabolicAssociator</code>, or the pipeline error object if either input stream cannot be read.</p><h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/genomics/GCModeller/CompilerServices/GPRLink/MetabolicAssociator.html">MetabolicAssociator</a></li></ul>
+
+        <h3 style="display: block;">Examples</h3>
+
+        <pre><code id="example_r"> require(GCModeller);
+ 
+ imports "GPR" from "annotationKit";
+ 
+ let default = GPR::options();
+ let gpr = GPR::new(default, genome, pathways);
+ let result = gpr |> make_link();
+ 
+ writeLines(jsonlite::toJSON(result), con = "gpr-result.json");</code></pre>
+
+        <hr />
+        <div style="text-align: center;">[Package <em>GPR</em> version 1.0.0.0 <a
+                href="../GPR.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("example_r");</script>
+
+</html>

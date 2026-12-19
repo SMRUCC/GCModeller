@@ -1,0 +1,25 @@
+.\" man page create by R# package system.
+.TH GPR 1 2000-1月 "make_link" "make_link"
+.SH NAME
+make_link \- Runs the GPR association pipeline and returns gene-to-reaction links.
+.SH SYNOPSIS
+\fImake_link(\fBgpr\fR as <generic> MetabolicAssociator);\fR
+.SH DESCRIPTION
+.PP
+Runs the GPR association pipeline and returns gene-to-reaction links.
+.PP
+.SH OPTIONS
+.PP
+\fBgpr\fB \fR\- A configured metabolic associator.. 
+.PP
+.SH VALUE
+.PP
+An array of `GeneAssociation` objects containing the scored reactions for each gene.
+ The lazy result sequence is materialized into an array before it is returned to R#.
+.PP
+.SH SEE ALSO
+GPR
+.SH FILES
+.PP
+annotationKit.dll
+.PP

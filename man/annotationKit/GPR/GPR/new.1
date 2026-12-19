@@ -1,0 +1,56 @@
+.\" man page create by R# package system.
+.TH GPR 1 2000-1月 "new" "new"
+.SH NAME
+new \- Creates a metabolic associator from an annotated genome and a set of reference pathways.
+.SH SYNOPSIS
+\fInew(\fBpars\fR as <generic> GPRParameters, 
+\fBgenome\fR as any, 
+\fBpathways\fR as any, 
+[\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+Creates a metabolic associator from an annotated genome and a set of reference pathways.
+.PP
+.SH OPTIONS
+.PP
+\fBpars\fB \fR\- 
+ Scoring and filtering settings, typically obtained from `options`.
+. 
+.PP
+.PP
+\fBgenome\fB \fR\- 
+ Raw vector of `GeneTable` annotations that is streamed into the associator.
+. 
+.PP
+.PP
+\fBpathways\fB \fR\- 
+ Raw vector of reference `Pathway` objects that is streamed into the associator.
+. 
+.PP
+.PP
+\fBenv\fB \fR\- 
+ R# runtime environment used for input streaming and error reporting.
+. 
+.PP
+.SH VALUE
+.PP
+A configured `MetabolicAssociator`, or the pipeline error object if either input stream cannot be read.
+.PP
+.SH EXAMPLES
+.PP
+require(GCModeller);
+ 
+ imports "GPR" from "annotationKit";
+ 
+ let default = GPR::options();
+ let gpr = GPR::new(default, genome, pathways);
+ let result = gpr |> make_link();
+ 
+ writeLines(jsonlite::toJSON(result), con = "gpr-result.json");
+.PP
+.SH SEE ALSO
+GPR
+.SH FILES
+.PP
+annotationKit.dll
+.PP

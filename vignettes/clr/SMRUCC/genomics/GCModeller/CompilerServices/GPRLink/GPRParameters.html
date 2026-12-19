@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SMRUCC.genomics.GCModeller.CompilerServices.GPRLink.GPRParameters</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>GPRParameters {SMRUCC.genomics.GCModeller.CompilerServices.GPRLink}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>GPRParameters</h2>
+
+        <h3>Description</h3>
+
+        <p>GPR 关联算法的参数集合。</p>
+
+<p>约定：所有参与打分的数值都必须来自这里，算法实现中不允许出现硬编码的魔法数字。 每一项证据的贡献都是 <code>Weight * RawScore</code>，其中 <code>Weight</code> 由本类提供， <code>RawScore</code> 由具体的证据分析器根据实际情况（距离、相关系数、完整度等）计算。</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace SMRUCC.genomics.GCModeller.CompilerServices.GPRLink
+export class GPRParameters {
+   # 共表达证据权重
+   BaseCoexpressionScore: double;
+   # 酶复合体证据权重
+   BaseComplexScore: double;
+   # 基于基因物理邻接上下文推断的证据基础权重
+   BaseContextScore: double;
+   # 保守共线性证据权重
+   BaseSyntenyScore: double;
+   # 判定共表达所需的相关系数阈值
+   CoexpressionThreshold: double;
+   # 复合体成员之间允许的最大物理距离
+   ComplexMaxDistance: integer;
+   # 关联结果的最低置信度阈值，低于该分数的关联不会出现在结果中
+   ConfidenceThreshold: double;
+   # 同类证据的旁证增益。
+   # 
+   # 同一种证据（例如"物理邻接上下文"）可能由多个邻居基因同时给出， 这些证据高度相关、彼此冗余。因此每多一条同类证据只给予一个有界的相对提升， 避免"邻居越多、分数越接近 1"的灌分退化。
+   CorroborationGain: double;
+   # 异链权重
+   DiffStrandWeight: double;
+   # 基因 EC 编号与反应 EC 编号直接匹配时的证据权重。
+   # 
+   # 默认取 0.9 而不是 1.0：EC 注释本身存在错误标注的可能，因此保留 0.1 的不确定性， 允许操纵子、共表达等其它独立证据把这个分数进一步提升到 1.0。
+   DirectMatchScore: double;
+   # 融合基因证据的基础权重
+   FusionBaseScore: double;
+   # 融合基因证据随通路连续性的增长量
+   FusionContinuityGain: double;
+   # 触发融合基因分析所需的最少 EC 数目
+   FusionMinECNumbers: integer;
+   # 参与共表达推断的最大共表达基因数量，防止单个基因被过度"传染"
+   MaxCoexpressionPartners: integer;
+   # 通路中允许的最大反应间隔（用于融合基因的通路连续性判定）
+   MaxGapInPathway: integer;
+   # 操纵子内允许的最大基因间距
+   MaxOperonDistance: integer;
+   # 最大物理距离阈值，超过此距离的基因不再视为处于同一基因簇
+   MaxPhysicalDistance: integer;
+   # 滑动窗口跨度（向上下游各看几个基因）
+   MaxWindowSpan: integer;
+   # 构成复合体所需的最少基因数
+   MinComplexGenes: integer;
+   # 通路完整度阈值，只有覆盖率不低于该阈值时才产生完整度证据
+   PathwayCompletenessThreshold: double;
+   # 通路完整度证据权重
+   PathwayCompletenessWeight: double;
+   # 反应连续性证据权重
+   ReactionContinuityWeight: double;
+   # 同操纵子奖励系数，操纵子上下文的权重为 <code>BaseContextScore * (1 + SameOperonBonus)</code>
+   SameOperonBonus: double;
+   # 同链权重
+   SameStrandWeight: double;
+   # 分数上限
+   ScoreCap: double;
+   # 计算保守簇相似度时向两侧扩展的基因数目
+   SyntenyClusterSize: integer;
+   # 保守簇匹配所需的相似度阈值
+   SyntenySimilarityThreshold: double;
+   # 未映射 EC 的占位分数（只用于标记，不进入关联表）
+   UnmappedScore: double;
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        this clr type has no other .net clr type reference.
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>
