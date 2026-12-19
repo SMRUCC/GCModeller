@@ -133,6 +133,90 @@ Public Class Background : Inherits XmlDataModel
     End Function
 
     ''' <summary>
+    ''' 按目标注释词条集合对背景模型剪枝：只保留命中目标词条的成员，
+    ''' 并丢弃已经没有任何成员的功能条目。
+    ''' </summary>
+    ''' <param name="targetTerms">
+    ''' 目标基因组的注释词条集合，例如 <c>Background.CreateKOReference()</c>
+    ''' 对应的菌株基因组 KO 编号集合。
+    ''' </param>
+    ''' <param name="genomeSize">
+    ''' 剪枝后背景的基因（词条）总数；小于零时使用保留成员的去重成员数。
+    ''' 供 Fisher 精确检验等需要 universe 的算法使用。
+    ''' </param>
+    ''' <returns>剪枝后的新背景模型</returns>
+    ''' <remarks>
+    ''' 成员匹配口径与 <see cref="Cluster.Intersect"/> 相同：
+    ''' 使用 <see cref="BackgroundGene.EnumerateAllIds"/> 检查 accessionID /
+    ''' alias / locus_tag / term_id。
+    ''' 每一个保留的 <see cref="Cluster"/> 都会重新构造，不能原地修改
+    ''' <see cref="Cluster.members"/> —— Cluster.Intersect 会缓存索引，
+    ''' 原地修改成员会出现过期索引。
+    ''' </remarks>
+    Public Function Prune(targetTerms As IEnumerable(Of String), Optional genomeSize As Integer = -1) As Background
+        Dim terms As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+
+        If targetTerms IsNot Nothing Then
+            For Each term As String In targetTerms.SafeQuery
+                If Not term.StringEmpty(, True) Then
+                    Call terms.Add(term.Trim())
+                End If
+            Next
+        End If
+
+        If terms.Count = 0 Then
+            Return New Background With {
+                .build = Date.Now,
+                .clusters = New Cluster() {},
+                .comments = comments,
+                .id = id,
+                .name = name,
+                .size = 0
+            }
+        End If
+
+        Dim kept As New List(Of Cluster)
+
+        For Each cluster As Cluster In clusters.SafeQuery
+            If cluster Is Nothing OrElse cluster.members.IsNullOrEmpty Then
+                Continue For
+            End If
+
+            Dim members As BackgroundGene() = cluster.members _
+                .Where(Function(gene)
+                           Return gene IsNot Nothing AndAlso
+                               gene.EnumerateAllIds().Any(Function(id) terms.Contains(id))
+                       End Function) _
+                .ToArray
+
+            If members.Length = 0 Then
+                Continue For
+            End If
+
+            Call kept.Add(New Cluster With {
+                .ID = cluster.ID,
+                .names = cluster.names,
+                .description = cluster.description,
+                .category = cluster.category,
+                .[class] = cluster.[class],
+                .members = members
+            })
+        Next
+
+        Dim clustersOut As Cluster() = kept.ToArray
+        Dim total As Integer = If(genomeSize >= 0, genomeSize, clustersOut.BackgroundSize)
+
+        Return New Background With {
+            .build = Date.Now,
+            .clusters = clustersOut,
+            .comments = comments,
+            .id = id,
+            .name = name,
+            .size = total
+        }
+    End Function
+
+    ''' <summary>
     ''' 
     ''' </summary>
     ''' <param name="geneId"></param>

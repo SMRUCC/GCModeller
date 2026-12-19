@@ -90,7 +90,7 @@ Public Class Pathway : Inherits MetabolicPathway
         Return g
     End Function
 
-    Public Shared Iterator Function FromKEGGPathways(pathways As IEnumerable(Of Map), reactions As IEnumerable(Of Reaction)) As IEnumerable(Of Pathway)
+    Public Shared Iterator Function FromKEGGPathways(pathways As IEnumerable(Of Map), reactions As IEnumerable(Of Reaction)) As IEnumerable(Of MetabolicPathway)
         Dim reactionIndex As Dictionary(Of String, MetabolicReaction) = reactions _
             .Where(Function(r)
                        ' 20260506 filter out the possible empty equation
@@ -121,7 +121,7 @@ Public Class Pathway : Inherits MetabolicPathway
                         End Function) _
                 .ToArray
 
-            Yield New Pathway(network) With {
+            Yield New MetabolicPathway With {
                 .ID = map.EntryId,
                 .metabolicNetwork = network,
                 .metabolites = metabolites,
