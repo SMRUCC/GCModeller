@@ -1,0 +1,119 @@
+﻿{
+  "captures": {
+    "weights": "\"C:/Users/Administrator/Downloads/af3.bin.zst\"",
+    "accession": "\"P0A7P5\"",
+    "output_directory": "\"G:/GCModeller/test/alphafold3_api_test_output\"",
+    "embedded_ccd_residues": "20",
+    "msgpack_ccd_residues": "20",
+    "cif_ccd_residues": "20",
+    "official_sequence_length": "46",
+    "official_global_plddt": "95.38"
+  },
+  "failureCount": 0,
+  "records": [
+    {
+      "time": "2026-12-19T19:55:39.185",
+      "kind": "Mark",
+      "level": "infom",
+      "expression": null,
+      "message": "weights = \"C:/Users/Administrator/Downloads/af3.bin.zst\"",
+      "sourceFile": "G:\\GCModeller\\src\\R-sharp\\studio\\Rsharp_kit\\devkit\\debugAudit.vb",
+      "line": 405,
+      "member": "mark",
+      "threadId": 4,
+      "elapsedMs": 0,
+      "succeeded": true
+    },
+    {
+      "time": "2026-12-19T19:55:39.186",
+      "kind": "Mark",
+      "level": "infom",
+      "expression": null,
+      "message": "accession = \"P0A7P5\"",
+      "sourceFile": "G:\\GCModeller\\src\\R-sharp\\studio\\Rsharp_kit\\devkit\\debugAudit.vb",
+      "line": 405,
+      "member": "mark",
+      "threadId": 4,
+      "elapsedMs": 0,
+      "succeeded": true
+    },
+    {
+      "time": "2026-12-19T19:55:39.187",
+      "kind": "Mark",
+      "level": "infom",
+      "expression": null,
+      "message": "output_directory = \"G:/GCModeller/test/alphafold3_api_test_output\"",
+      "sourceFile": "G:\\GCModeller\\src\\R-sharp\\studio\\Rsharp_kit\\devkit\\debugAudit.vb",
+      "line": 405,
+      "member": "mark",
+      "threadId": 4,
+      "elapsedMs": 0,
+      "succeeded": true
+    },
+    {
+      "time": "2026-12-19T19:55:39.200",
+      "kind": "Mark",
+      "level": "infom",
+      "expression": null,
+      "message": "embedded_ccd_residues = 20",
+      "sourceFile": "G:\\GCModeller\\src\\R-sharp\\studio\\Rsharp_kit\\devkit\\debugAudit.vb",
+      "line": 405,
+      "member": "mark",
+      "threadId": 4,
+      "elapsedMs": 0,
+      "succeeded": true
+    },
+    {
+      "time": "2026-12-19T19:55:39.211",
+      "kind": "Mark",
+      "level": "infom",
+      "expression": null,
+      "message": "msgpack_ccd_residues = 20",
+      "sourceFile": "G:\\GCModeller\\src\\R-sharp\\studio\\Rsharp_kit\\devkit\\debugAudit.vb",
+      "line": 405,
+      "member": "mark",
+      "threadId": 4,
+      "elapsedMs": 0,
+      "succeeded": true
+    },
+    {
+      "time": "2026-12-19T19:55:39.230",
+      "kind": "Mark",
+      "level": "infom",
+      "expression": null,
+      "message": "cif_ccd_residues = 20",
+      "sourceFile": "G:\\GCModeller\\src\\R-sharp\\studio\\Rsharp_kit\\devkit\\debugAudit.vb",
+      "line": 405,
+      "member": "mark",
+      "threadId": 4,
+      "elapsedMs": 0,
+      "succeeded": true
+    },
+    {
+      "time": "2026-12-19T19:55:39.779",
+      "kind": "Mark",
+      "level": "infom",
+      "expression": null,
+      "message": "official_sequence_length = 46",
+      "sourceFile": "G:\\GCModeller\\src\\R-sharp\\studio\\Rsharp_kit\\devkit\\debugAudit.vb",
+      "line": 405,
+      "member": "mark",
+      "threadId": 4,
+      "elapsedMs": 0,
+      "succeeded": true
+    },
+    {
+      "time": "2026-12-19T19:55:39.779",
+      "kind": "Mark",
+      "level": "infom",
+      "expression": null,
+      "message": "official_global_plddt = 95.38",
+      "sourceFile": "G:\\GCModeller\\src\\R-sharp\\studio\\Rsharp_kit\\devkit\\debugAudit.vb",
+      "line": 405,
+      "member": "mark",
+      "threadId": 4,
+      "elapsedMs": 0,
+      "succeeded": true
+    }
+  ]
+}

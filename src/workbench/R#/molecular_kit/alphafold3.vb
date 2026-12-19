@@ -552,11 +552,9 @@ Public Module alphafold3
         Dim atoms = sample.Model.Atoms
         Dim lddt As Double() = (From a In atoms Select a.TempFactor).ToArray()
         Dim residueCount As Integer = (From a In atoms
-                                       Select New With {
-                                           .Chain = If(a.ChainID, " ").Trim(),
-                                           .ResSeq = a.ResSeq,
-                                           .Insertion = If(a.InsertionCode, " ").Trim()
-                                       } Distinct).Count()
+                                       Select ChainResidueKey(If(a.ChainID, " ").Trim(),
+                                                              a.ResSeq,
+                                                              If(a.InsertionCode, " ").Trim()) Distinct).Count()
         Dim n As Integer = lddt.Length
         Dim meanLddt As Double = If(n = 0, Double.NaN, lddt.Average())
         Dim minLddt As Double = If(n = 0, Double.NaN, lddt.Min())
@@ -750,6 +748,10 @@ Public Module alphafold3
         Catch ex As Exception
             Return RInternal.debug.stop($"failed to compare PDB structures: {ex.Message}", env)
         End Try
+    End Function
+
+    Private Function ChainResidueKey(chain As String, resSeq As Integer, insertion As String) As ValueTuple(Of String, Integer, String)
+        Return (chain, resSeq, insertion)
     End Function
 
     Private Function caAtoms(pdb As PDB, chain As String) As SMRUCC.genomics.Data.RCSB.PDB.Keywords.AtomUnit()
