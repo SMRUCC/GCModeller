@@ -246,7 +246,7 @@ Module GPR
     End Function
 
     <ExportAPI("kegg_pathways")>
-    <RApiReturn(GetType(MetabolicPathway))>
+    <RApiReturn(GetType(GPRLink.Pathway))>
     Public Function kegg_pathways(<RRawVectorArgument(GetType(Map))> maps As Object, <RRawVectorArgument(GetType(Reaction))> reactions As Object, Optional env As Environment = Nothing) As Object
         Dim pullMaps As PipeIterator(Of Map) = pipeline.Stream(Of Map)(maps, env)
         Dim pullFlux As PipeIterator(Of Reaction) = pipeline.Stream(Of Reaction)(reactions, env)
@@ -258,6 +258,7 @@ Module GPR
         Else
             Return GPRLink.Pathway _
                 .FromKEGGPathways(pullMaps, pullFlux) _
+                .Select(Function(p) New GPRLink.Pathway(p)) _
                 .ToArray
         End If
     End Function
