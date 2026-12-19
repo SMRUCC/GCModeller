@@ -122,7 +122,7 @@ Public Module KEGG
                 .Replace("[BR:ko]", "") _
                 .Replace("[PATH:ko]", "") _
                 .Trim,
-            .members = pathway.categoryItems _
+            .members = If(pathway.categoryItems, New BriteHText() {}) _
                 .SafeQuery _
                 .Select(Function(ko)
                             Return New BackgroundGene With {
