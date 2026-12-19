@@ -72,7 +72,7 @@ Namespace Parameters
                 Throw New ArgumentException("leading index count must be less than the parameter rank", NameOf(leading))
             End If
 
-            Dim stride As Long = 1
+            Dim stride As Long = 0
             For i As Integer = 0 To leading.Length - 1
                 If leading(i) < 0 OrElse leading(i) >= Shape(i) Then
                     Throw New ArgumentOutOfRangeException(NameOf(leading), $"index {leading(i)} out of range for shape({i})={Shape(i)}")

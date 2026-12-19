@@ -46,6 +46,7 @@ Public NotInheritable Class Af3Result
     Public Property Samples As Af3Sample()
     Public Property ElapsedSeconds As Double
     Public Property UsedGpu As Boolean
+    Public Property GpuError As String
 
     ''' <summary>
     ''' First diffusion sample, kept as the default structure for callers expecting one prediction.

@@ -56,6 +56,10 @@ Friend Module Program
             TestCcdResource()
             TestFeatureBuilder()
             TestPdbBuilder(workspace)
+            If args IsNot Nothing AndAlso args.Any(Function(a) String.Equals(a, "-smoke", StringComparison.OrdinalIgnoreCase)) Then
+                Dim useGpu As Boolean = args.Any(Function(a) String.Equals(a, "-gpu", StringComparison.OrdinalIgnoreCase))
+                TestEndToEndSmoke(workspace, weightsPath, useGpu)
+            End If
         Catch ex As Exception
             Call Capture("exception", ex.ToString())
             Call DebugAudit.Test(False, "scaffold tests failed: " & ex.Message)
@@ -208,6 +212,48 @@ Friend Module Program
 
     Private Sub LocalCapture(name As String, value As Object)
         Call DebugAudit.Capture(name, value)
+    End Sub
+
+    Private Sub TestEndToEndSmoke(workspace As String, weightsPath As String, useGpu As Boolean)
+        If String.IsNullOrEmpty(weightsPath) Then
+            weightsPath = "C:\Users\Administrator\Downloads\af3.bin.zst"
+        End If
+
+        Dim seq As String = "ACDE"
+        Dim opts As New Af3Options With {
+            .WeightsPath = weightsPath,
+            .Buckets = {seq.Length},
+            .MaxTokens = 128,
+            .NumRecycles = 0,
+            .NumSamples = 1,
+            .DiffusionSteps = 1,
+            .Seed = 42,
+            .ChainId = "A",
+            .UseGpu = useGpu
+        }
+
+        Using DebugAudit.Watch("tiny AF3 end-to-end inference")
+            Dim result As Af3Result = Af3Predictor.Predict(seq, opts)
+            Dim sample As Af3Sample = result.Primary
+            Dim outPath As String = Path.Combine(workspace, "af3-tiny.pdb")
+            Dim saved As String = sample.SavePdb(outPath)
+            Dim reloaded As PDB = PDB.Load(saved)
+
+            Call Capture("tinyAtomCount", sample.Model.Atoms.Count)
+            Call Capture("tinySampleCount", result.Samples.Length)
+            Call Capture("tinyElapsedSeconds", result.ElapsedSeconds)
+            Call Capture("tinyUsedGpu", result.UsedGpu)
+            Call Capture("tinyGpuError", result.GpuError)
+            Call Capture("tinyFirstLddt", sample.PredictedLddt(0))
+            Call DebugAudit.Test(result.Samples.Length = 1, "smoke run produced one diffusion sample")
+            Call DebugAudit.Test(sample.Model.Atoms.Count > 0, "smoke model contains atoms")
+            Call DebugAudit.Test(sample.TokenAtomCoordinates.All(Function(v) Not Single.IsNaN(v) AndAlso Not Single.IsInfinity(v)),
+                "predicted coordinates are finite")
+            Call DebugAudit.Test(sample.PredictedLddt(0) >= 0.0F AndAlso sample.PredictedLddt(0) <= 100.0F,
+                "pLDDT is in 0..100 range")
+            Call DebugAudit.Test(File.Exists(saved) AndAlso reloaded.AtomStructures.SelectMany(Function(m) m.Atoms).Count() = sample.Model.Atoms.Count,
+                "small AF3 PDB writes and reads back")
+        End Using
     End Sub
 
     Private Function GetArgument(args As String(), name As String, fallback As String) As String

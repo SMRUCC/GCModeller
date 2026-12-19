@@ -159,7 +159,7 @@ Namespace Model
             Dim v As TensorF = Linear(xNorm, basePath, leafPrefix & "v_projection", False, l0, l1)
 
             Dim logits As TensorF = Einsum("...qhc,...khc->...hqk",
-                                           MulScalar(q, CSng(1.0 / Math.Sqrt(CDbl(keyDim)))), k)
+                                           ScaleTensor(q, CSng(1.0 / System.Math.Sqrt(CDbl(keyDim)))), k)
             Dim bias As TensorF = BiasFromKeyMask(mask)
             logits = Add(logits, bias)
             If pairLogits IsNot Nothing Then logits = Add(logits, pairLogits)
@@ -190,7 +190,7 @@ Namespace Model
             Dim v As TensorF = Linear(kNorm, basePath, leafPrefix & "v_projection", False, l0, l1)
 
             Dim logits As TensorF = Einsum("...qhc,...khc->...hqk",
-                                           MulScalar(q, CSng(1.0 / Math.Sqrt(CDbl(keyDim)))), k)
+                                           ScaleTensor(q, CSng(1.0 / System.Math.Sqrt(CDbl(keyDim)))), k)
             logits = Add(logits, CrossAttentionBias(maskQ, maskK))
             If pairLogits IsNot Nothing Then logits = Add(logits, pairLogits)
             Dim weights As TensorF = Softmax(logits, -1)
@@ -224,7 +224,7 @@ Namespace Model
 
             Dim chargeData(F.RefCharge.Length - 1) As Single
             For i As Integer = 0 To chargeData.Length - 1
-                chargeData(i) = CSng(Math.Asinh(F.RefCharge(i)))
+                chargeData(i) = CSng(System.Math.Asinh(F.RefCharge(i)))
             Next
             Dim charge3 As TensorF = Wrap(chargeData, n, d, 1)
             act = Add(act, Linear(charge3, basePath, prefix & "_embed_ref_charge"))
@@ -249,10 +249,12 @@ Namespace Model
                                              keysSingleCond As TensorF,
                                              pairCond As TensorF,
                                              moduleBase As String,
+                                             moduleName As String,
                                              numBlocks As Integer,
                                              numHead As Integer,
                                              keyDim As Integer,
                                              valueDim As Integer) As TensorF
+            If String.IsNullOrEmpty(moduleName) Then moduleName = moduleBase.Substring(moduleBase.LastIndexOf("/"c) + 1)
             Dim stackBase As String = moduleBase & "/__layer_stack_with_per_layer"
             Dim pairNorm As TensorF = LayerNorm(pairCond, moduleBase, "pair_input_layer_norm",
                                                -1, -1, -1, createScale:=True, createOffset:=False, fastVariance:=False)
@@ -265,10 +267,10 @@ Namespace Model
                 Dim keysAct As TensorF = GatherConvert(queriesAct, queriesToKeys, 0, 2)
                 Dim attn As TensorF = CrossAttention(queriesAct, keysAct, queriesMask, keysMask, blockLogits,
                                                      queriesSingleCond, keysSingleCond,
-                                                     stackBase, moduleBase, block, -1,
+                                                     stackBase, moduleName, block, -1,
                                                      numHead, keyDim, valueDim)
                 queriesAct = Add(queriesAct, attn)
-                Dim ffwPrefix As String = moduleBase & "ffw_"
+                Dim ffwPrefix As String = moduleName & "ffw_"
                 Dim trans As TensorF = DiffusionTransitionBlock(queriesAct, queriesSingleCond,
                                                                stackBase, ffwPrefix, block, -1, 2)
                 queriesAct = Add(queriesAct, trans)
@@ -399,7 +401,7 @@ Namespace Model
             Dim transformerBase As String = moduleBase & "/" & prefix & "_atom_transformer_encoder"
             queriesAct = CrossAttTransformer(queriesAct, queriesMask, F.QueriesToKeys, keysMask,
                                              queriesSingleCond, keysSingleCond, pairAct,
-                                             transformerBase, 3, 4, 128, 128)
+                                             transformerBase, prefix & "_atom_transformer_encoder", 3, 4, 128, 128)
             queriesAct = Mul(queriesAct, ExpandDims(queriesMask, -1))
             Dim skipConnection As TensorF = queriesAct
 
@@ -436,7 +438,7 @@ Namespace Model
             Dim transformerBase As String = moduleBase & "/" & prefix & "_atom_transformer_decoder"
             queriesAct = CrossAttTransformer(queriesAct, enc.QueriesMask, F.QueriesToKeys, enc.KeysMask,
                                              enc.QueriesSingleCond, enc.KeysSingleCond, enc.PairCond,
-                                             transformerBase, 3, 4, 128, 128)
+                                             transformerBase, prefix & "_atom_transformer_decoder", 3, 4, 128, 128)
             queriesAct = Mul(queriesAct, ExpandDims(enc.QueriesMask, -1))
 
             Dim norm As TensorF = LayerNorm(queriesAct, moduleBase, prefix & "_atom_features_layer_norm",

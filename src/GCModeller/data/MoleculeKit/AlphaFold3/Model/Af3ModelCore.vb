@@ -243,6 +243,16 @@ Namespace Model
         End Function
 
         Private Shared Function Einsum(eq As String, ParamArray ops As TensorF()) As TensorF
+            ' AF3 equations such as "...qhc,...khc->...hqk" are also used with zero ellipsis dims
+            ' (rank equals explicit label count). ND.EinsumPlan rejects an output ellipsis in that case.
+            If eq.Contains("...") AndAlso ops.Length > 0 Then
+                Dim lhs As String = eq.Substring(0, eq.IndexOf("->", StringComparison.Ordinal))
+                Dim firstOperand As String = lhs.Split(","c)(0).Replace(" ", "")
+                Dim explicitLabels As Integer = firstOperand.Replace(".", "").Length
+                If ops(0).Rank = explicitLabels Then
+                    eq = eq.Replace("...", "")
+                End If
+            End If
             Return EinsumF.einsum(eq, ops)
         End Function
 
@@ -276,7 +286,7 @@ Namespace Model
             Return OpsF.add_scalar(t, v)
         End Function
 
-        Private Shared Function MulScalar(t As TensorF, v As Single) As TensorF
+        Private Shared Function ScaleTensor(t As TensorF, v As Single) As TensorF
             Return OpsF.multiply_scalar(t, v)
         End Function
 
