@@ -478,7 +478,54 @@ Public Module SyntheticData
 
 #End Region
 
-#Region "用例 10：规模与性能"
+#Region "用例 10：位置顺序与边界"
+
+    ''' <summary>
+    ''' 按坐标相邻的两个基因在输入数组中相隔超过窗口跨度，用于验证位置分析不依赖调用方的数组顺序。
+    ''' </summary>
+    Public Function UnsortedPhysicalOrder() As SyntheticCase
+        Dim p1 As Pathway = MakeChain("P1", "synthetic pathway P1", 1)
+        Dim genes As New List(Of GeneTable) From {
+            MakeGene("g_target", 1000, PlusStrand, EmptyEC()),
+            MakeGene("g_neighbor_ec", 2000, PlusStrand, OneEC(EcOf("P1", 1)))
+        }
+
+        For i As Integer = 1 To 11
+            genes.Add(MakeGene($"g_far_{i}", 500000 + i * 100000, PlusStrand, EmptyEC()))
+        Next
+
+        ' 把携带 EC 的邻居放到输入数组末尾，使未排序时它落在目标基因的窗口之外
+        Dim neighbour As GeneTable = genes(1)
+        genes.RemoveAt(1)
+        genes.Add(neighbour)
+
+        Return NewCase(
+            "未排序的物理顺序",
+            "g_target 与 g_neighbor_ec 坐标相邻但输入数组中相隔 11 个远端基因，位置分析应当先按坐标排序。",
+            genes.ToArray(), New Pathway() {p1})
+    End Function
+
+    ''' <summary>
+    ''' 一个长基因内嵌套一个短基因，后续基因的间距应按操纵子当前最大 right 计算。
+    ''' </summary>
+    Public Function OverlappingOperon() As SyntheticCase
+        Dim p1 As Pathway = MakeChain("P1", "synthetic pathway P1", 1)
+
+        Dim genes As GeneTable() = New GeneTable() {
+            MakeGene("g_long", 1000, 3000, PlusStrand, OneEC(EcOf("P1", 1))),
+            MakeGene("g_nested", 1500, 100, PlusStrand, EmptyEC()),
+            MakeGene("g_after", 4300, GeneLength, PlusStrand, EmptyEC())
+        }
+
+        Return NewCase(
+            "重叠基因的操纵子边界",
+            "g_nested 嵌套在 g_long 内，g_after 与 g_long 的末端相距 300bp，仍属于同一个操纵子。",
+            genes, New Pathway() {p1})
+    End Function
+
+#End Region
+
+#Region "用例 11：规模与性能"
 
     ''' <summary>
     ''' 生成一个较大的基因组（默认 600 个基因 / 12 条通路 / 120 个反应），

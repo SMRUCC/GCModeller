@@ -1,6 +1,7 @@
 Imports System.Diagnostics
 Imports System.Text
 Imports SMRUCC.genomics.GCModeller.CompilerServices.GPRLink
+Imports SMRUCC.genomics.MetabolicModel
 
 ''' <summary>
 ''' GPR 关联算法的测试用例集合。
@@ -25,6 +26,8 @@ Public Module GPRTestCases
         CaseCoexpression(runner)
         CaseConservedSynteny(runner)
         CaseDegenerateInputs(runner)
+        CasePhysicalOrdering(runner)
+        CaseIndexIntegrity(runner)
 
         Dim demo As (Associator As MetabolicAssociator, Data As SyntheticCase) = CaseDemo(runner)
 
@@ -357,10 +360,86 @@ Public Module GPRTestCases
 
 #End Region
 
-#Region "用例 12：综合演示与结果完整性"
+#Region "用例 11：物理顺序与操纵子边界"
+
+    Private Sub CasePhysicalOrdering(runner As TestRunner)
+        runner.BeginCase("11. 物理顺序与操纵子边界")
+
+        Dim unsortedData As SyntheticCase = SyntheticData.UnsortedPhysicalOrder()
+        Dim unsorted As MetabolicAssociator = Compute(unsortedData)
+
+        runner.AssertContains("未排序输入中坐标相邻的基因仍通过操纵子获得关联",
+                              ReactionsOf(unsorted, "g_target"), "P1_R1")
+        runner.AssertContains("坐标相邻的基因被识别为同一操纵子",
+                              KindsOf(unsorted, "g_target", "P1_R1"), "OperonContext")
+
+        Dim overlapData As SyntheticCase = SyntheticData.OverlappingOperon()
+        Dim overlap As MetabolicAssociator = Compute(overlapData)
+
+        runner.AssertContains("嵌套基因之后与最大 right 相邻的基因仍属于同一操纵子",
+                              ReactionsOf(overlap, "g_after"), "P1_R1")
+        runner.AssertContains("边界计算使用操纵子当前最大 right",
+                              KindsOf(overlap, "g_after", "P1_R1"), "OperonContext")
+    End Sub
+
+#End Region
+
+#Region "用例 12：索引去重与邻接覆盖度"
+
+    Private Sub CaseIndexIntegrity(runner As TestRunner)
+        runner.BeginCase("12. 索引去重与邻接覆盖度")
+
+        Dim upstream As MetabolicReaction = SyntheticData.MakeReaction(
+            "R_UP", "T.1.1.1",
+            New String() {"C_A"},
+            New String() {"C_B", "C_C"})
+        Dim downstream As MetabolicReaction = SyntheticData.MakeReaction(
+            "R_DOWN", "T.2.2.2",
+            New String() {"C_B", "C_C", "C_D"},
+            New String() {"C_E"})
+        Dim other1 As MetabolicReaction = SyntheticData.MakeReaction(
+            "R_OTHER1", "T.3.3.3",
+            New String() {"C_X1"}, New String() {"C_Y1"})
+        Dim other2 As MetabolicReaction = SyntheticData.MakeReaction(
+            "R_OTHER2", "T.4.4.4",
+            New String() {"C_X2"}, New String() {"C_Y2"})
+
+        Dim p1 As Pathway = SyntheticData.MakePathway(
+            "P1", "shared reactions P1",
+            New MetabolicReaction() {upstream, downstream, other1})
+        Dim p2 As Pathway = SyntheticData.MakePathway(
+            "P2", "shared reactions P2",
+            New MetabolicReaction() {upstream, downstream, other2})
+
+        Dim context As New ContextIndices(New Pathway() {p1, p2})
+
+        runner.AssertEqual("同一反应跨通路出现时只登记一次底物索引",
+                           1, context.SubstrateToReactions("C_B").Count)
+        runner.AssertEqual("同一反应跨通路出现时只登记一次产物索引",
+                           1, context.ProductToReactions("C_C").Count)
+        runner.AssertEqual("底物索引不重复登记下游反应",
+                           1, context.SubstrateToReactions("C_D").Count)
+        runner.AssertEqual("反应只保留一份规范对象",
+                           1, context.ReactionIndex.Values.Where(Function(r) String.Equals(r.id, "R_UP", StringComparison.OrdinalIgnoreCase)).Count())
+
+        Dim links As List(Of ReactionLink) = context.ReactionNeighbours("R_UP")
+        runner.AssertEqual("多个共享化合物只产生一条反应邻接", 1, links.Count)
+
+        Dim link As ReactionLink = links.FirstOrDefault()
+        runner.AssertTrue("邻接目标为下游反应",
+                          link IsNot Nothing AndAlso String.Equals(link.ReactionID, "R_DOWN", StringComparison.OrdinalIgnoreCase))
+        If link IsNot Nothing Then
+            runner.AssertNear("覆盖度 = 共享化合物数 / max(|上游产物|, |下游底物|)",
+                              2.0 / 3.0, link.Coverage)
+        End If
+    End Sub
+
+#End Region
+
+#Region "用例 13：综合演示与结果完整性"
 
     Private Function CaseDemo(runner As TestRunner) As (Associator As MetabolicAssociator, Data As SyntheticCase)
-        runner.BeginCase("11. 综合演示与结果完整性")
+        runner.BeginCase("13. 综合演示与结果完整性")
 
         Dim data As SyntheticCase = SyntheticData.Demo()
         Dim assoc As MetabolicAssociator = Compute(data)
@@ -421,10 +500,10 @@ Public Module GPRTestCases
 
 #End Region
 
-#Region "用例 13：规模与性能"
+#Region "用例 14：规模与性能"
 
     Private Sub CaseStress(runner As TestRunner)
-        runner.BeginCase("12. 规模与性能")
+        runner.BeginCase("14. 规模与性能")
 
         Dim data As SyntheticCase = SyntheticData.Stress(600)
         Dim watch As Stopwatch = Stopwatch.StartNew()
