@@ -181,7 +181,7 @@ console.log("const:" + (http.STATUS_CODES[404] === "Not Found") + ":" + http.MET
     <Fact>
     Public Sub FailedAsyncHttpTestSurfacesAsUnhandledRejection()
         Dim ex = Assert.Throws(Of JsRuntimeException)(Sub()
-                                                         run((<js><![CDATA[
+                                                         run(<js><![CDATA[
 (async function () {
     await Promise.resolve();
     throw new Error("async assertion failed");
@@ -191,7 +191,7 @@ console.log("const:" + (http.STATUS_CODES[404] === "Not Found") + ":" + http.MET
         Assert.Contains("Unhandled promise rejection", ex.Message)
         Assert.Contains("async assertion failed", ex.Message)
 
-        Dim lines = run((<js><![CDATA[
+        Dim lines = run(<js><![CDATA[
 (async function () {
     try { await fetch("bad url"); }
     catch (e) { console.log("handled:" + e.name); }
