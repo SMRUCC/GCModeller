@@ -1,0 +1,22 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>FluteJS</RootNamespace>
+    <TargetFramework>net10.0</TargetFramework>
+    <OptionStrict>On</OptionStrict>
+    <OptionExplicit>On</OptionExplicit>
+    <Platforms>AnyCPU;x64</Platforms>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Runtime\Prelude.js" LogicalName="FluteJS.Runtime.Prelude.js" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Flute\Flute.NET5.vbproj" />
+    <ProjectReference Include="..\SessionManager\Flute.SessionManager.vbproj" />
+    <ProjectReference Include="..\..\..\sciBASIC#\vs_solutions\JavaScript\LiteJs.vbproj" />
+  </ItemGroup>
+
+</Project>

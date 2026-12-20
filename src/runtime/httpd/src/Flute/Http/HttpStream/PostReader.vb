@@ -209,7 +209,7 @@ Namespace Core.HttpStream
                     Else
                         _Objects = parseJSON(json)
                     End If
-                ElseIf ContentType = "application/x-www-form-urlencoded" Then
+                ElseIf ContentType.Split(";"c)(0).Trim().Equals("application/x-www-form-urlencoded", StringComparison.OrdinalIgnoreCase) Then
                     ' probably is a jquery post
                     Dim byts As Byte() = inputStream _
                         .PopulateBlocks _

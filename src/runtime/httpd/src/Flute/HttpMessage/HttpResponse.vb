@@ -447,6 +447,78 @@ Namespace Core.Message
         ''' data payload to the browser.
         ''' </remarks>
         Public Function WriteHttp(content As Content) As HttpResponse
+            Call writeHttpCore(content, 200, Nothing)
+            Return Me
+        End Function
+
+        ''' <summary>
+        ''' write a complete response with an explicit http status code, content type,
+        ''' raw body and any number of independent <c>Set-Cookie</c> header values.
+        ''' </summary>
+        ''' <param name="statusCode">the http status code, from 100 to 999.</param>
+        ''' <param name="contentType">the mime type of <paramref name="body"/>.</param>
+        ''' <param name="body">the response body; an empty body is allowed.</param>
+        ''' <param name="setCookies">fully formatted <c>Set-Cookie</c> header values.</param>
+        Public Sub WriteResponse(statusCode As Integer, contentType As String, body As Byte(), Optional setCookies As IEnumerable(Of String) = Nothing)
+            ReturnStatus(statusCode)
+
+            If String.IsNullOrWhiteSpace(contentType) Then
+                contentType = "application/octet-stream"
+            End If
+
+            If body Is Nothing Then
+                body = {}
+            End If
+
+            body = compress(body, contentType)
+            m_writeData = True
+            m_writeHTML = True
+
+            Call writeHttpCore(New Content With {.length = body.Length, .type = contentType}, statusCode, setCookies)
+
+            If body.Length > 0 Then
+                Call response.BaseStream.Write(body, Scan0, body.Length)
+                Call response.BaseStream.Flush()
+            End If
+        End Sub
+
+        Private Shared Sub ReturnStatus(statusCode As Integer)
+            If statusCode < 100 OrElse statusCode > 999 Then
+                Throw New ArgumentOutOfRangeException(NameOf(statusCode), "http status code must be between 100 and 999")
+            End If
+        End Sub
+
+        Private Shared Function statusText(code As Integer) As String
+            Select Case code
+                Case 200 : Return "OK"
+                Case 201 : Return "Created"
+                Case 202 : Return "Accepted"
+                Case 204 : Return "No Content"
+                Case 206 : Return "Partial Content"
+                Case 301 : Return "Moved Permanently"
+                Case 302 : Return "Found"
+                Case 304 : Return "Not Modified"
+                Case 400 : Return "Bad Request"
+                Case 401 : Return "Unauthorized"
+                Case 403 : Return "Forbidden"
+                Case 404 : Return "Not Found"
+                Case 405 : Return "Method Not Allowed"
+                Case 409 : Return "Conflict"
+                Case 413 : Return "Payload Too Large"
+                Case 415 : Return "Unsupported Media Type"
+                Case 418 : Return "I'm a Teapot"
+                Case 422 : Return "Unprocessable Entity"
+                Case 429 : Return "Too Many Requests"
+                Case 500 : Return "Internal Server Error"
+                Case 501 : Return "Not Implemented"
+                Case 502 : Return "Bad Gateway"
+                Case 503 : Return "Service Unavailable"
+                Case 504 : Return "Gateway Timeout"
+                Case Else : Return "Status"
+            End Select
+        End Function
+
+        Private Sub writeHttpCore(content As Content, statusCode As Integer, setCookies As IEnumerable(Of String))
             ' HTTP/1.1 keeps the connection alive by default unless the client
             ' explicitly asked to close it. The Connection header is handled
             ' case-insensitively per RFC 7230.
@@ -457,7 +529,7 @@ Namespace Core.Message
                 keepAlive = Not String.Equals(connValue, "close", StringComparison.OrdinalIgnoreCase)
             End If
 
-            response.WriteLine("HTTP/1.1 200 OK")
+            response.WriteLine($"HTTP/1.1 {statusCode} {statusText(statusCode)}")
             ' these are the HTTP headers...          
             response.WriteLine("Content-Type: " & content.type)
             response.WriteLine("Connection: " & If(keepAlive, "keep-alive", "close"))
@@ -478,12 +550,20 @@ Namespace Core.Message
                 response.WriteLine($"{header.Key}: {header.Value}")
             Next
 
+            If setCookies IsNot Nothing Then
+                For Each value As String In setCookies
+                    If value Is Nothing OrElse value.IndexOfAny({ControlChars.Cr, ControlChars.Lf}) >= 0 Then
+                        Throw New ArgumentException("invalid Set-Cookie header value", NameOf(setCookies))
+                    End If
+
+                    response.WriteLine("Set-Cookie: " & value)
+                Next
+            End If
+
             ' this terminates the HTTP headers.. everything after this is HTTP body..
             response.WriteLine()
             response.Flush()
-
-            Return Me
-        End Function
+        End Sub
 
         ''' <summary>
         ''' %s %d, etc
