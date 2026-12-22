@@ -79,6 +79,36 @@ Public Class MetabolicLiquidNetwork : Implements InsilicoPerturbationExperiment
     ''' <summary>该边界代谢物是否被固定覆盖</summary>
     Private ReadOnly _boundaryFixed As Boolean()
 
+    ' ==================== 混合机理通量/状态耦合 ====================
+
+    Public ReadOnly Property Kinetics As ReactionKineticsContext
+    Public ReadOnly Property KineticsMode As KineticsHybridMode
+    Public ReadOnly Property KineticsCoupling As Double
+
+    ''' <summary>每个反应一个可学习混合门控 logit；无动力学反应固定为 +20（α ≈ 1）</summary>
+    Private ReadOnly _kineticsMixLogit As Tensor
+    Private ReadOnly _kineticsMixGradient As Tensor
+    Private ReadOnly _kineticsActive As Boolean()
+    Private ReadOnly _kineticsInternalToAll As Integer()
+    Private ReadOnly _kineticsBoundaryToAll As Integer()
+    Private ReadOnly _kineticsAllToInternal As Integer()
+    Private ReadOnly _kineticsStoich As List(Of StoichEntry)
+    Private ReadOnly _driftRecords As New List(Of HybridDriftRecord)
+
+    Private Const KineticMixAlphaInit As Double = 0.05
+    Private Const KineticClip As Double = 8.0
+
+    Private Shared Function SigmoidKinetic(x As Double) As Double
+        If x > 30.0 Then Return 1.0
+        If x < -30.0 Then Return 0.0
+        Return 1.0 / (1.0 + System.Math.Exp(-x))
+    End Function
+
+    Private Shared Function LogitKinetic(alpha As Double) As Double
+        Dim a As Double = System.Math.Min(0.999999, System.Math.Max(0.000001, alpha))
+        Return System.Math.Log(a / (1.0 - a))
+    End Function
+
 #End Region
 
 #Region "构造函数"
@@ -102,12 +132,24 @@ Public Class MetabolicLiquidNetwork : Implements InsilicoPerturbationExperiment
                    Optional mode As LiquidMode = LiquidMode.LTC,
                    Optional solver As String = "rk4",
                    Optional seed As Integer? = 42,
-                   Optional lightweight As Boolean = False)
+                   Optional lightweight As Boolean = False,
+                   Optional kinetics As ReactionKineticsContext = Nothing,
+                   Optional kineticsMode As KineticsHybridMode = KineticsHybridMode.Off,
+                   Optional kineticsCoupling As Double = 1.0)
+
         Me.Graph = graph
         Me.MetaboliteCount = graph.MetaboliteCount
         Me.ReactionCount = graph.ReactionCount
         Me.InputSize = graph.InputSize
         Me.Mode = mode
+        Me.Kinetics = kinetics
+        Me.KineticsCoupling = If(kineticsCoupling > 0.0, kineticsCoupling, 1.0)
+
+        If kinetics IsNot Nothing AndAlso kineticsMode <> KineticsHybridMode.Off AndAlso kinetics.HasActiveSpecs Then
+            Me.KineticsMode = kineticsMode
+        Else
+            Me.KineticsMode = KineticsHybridMode.Off
+        End If
 
         Dim m = MetaboliteCount
         Dim nIn = InputSize
@@ -146,7 +188,96 @@ Public Class MetabolicLiquidNetwork : Implements InsilicoPerturbationExperiment
             _enzymeLevel(j) = 1.0
         Next
 
+        ' ---- 混合动力学门控与坐标映射 ----
+        _kineticsActive = New Boolean(r - 1) {}
+
+        If Me.KineticsMode <> KineticsHybridMode.Off AndAlso kinetics IsNot Nothing Then
+            _kineticsMixLogit = Tensor.Zeros({r})
+            _kineticsMixGradient = Tensor.Zeros({r})
+
+            Dim initLogit As Double = LogitKinetic(KineticMixAlphaInit)
+
+            For j = 0 To r - 1
+                If kinetics.IsActive(j) Then
+                    _kineticsActive(j) = True
+                    _kineticsMixLogit(j) = initLogit
+                Else
+                    _kineticsMixLogit(j) = 20.0
+                End If
+            Next
+        End If
+
+        _kineticsInternalToAll = New Integer(m - 1) {}
+        For i As Integer = 0 To m - 1
+            _kineticsInternalToAll(i) = graph.ToMetaboliteIndex(i)
+        Next
+
+        _kineticsBoundaryToAll = New Integer(graph.BoundaryCount - 1) {}
+        For k As Integer = 0 To graph.BoundaryCount - 1
+            _kineticsBoundaryToAll(k) = graph.IndexOfMetabolite(graph.BoundaryIds(k))
+        Next
+
+        _kineticsAllToInternal = New Integer(graph.MetaboliteIds.Length - 1) {}
+        For i As Integer = 0 To _kineticsAllToInternal.Length - 1
+            _kineticsAllToInternal(i) = -1
+        Next
+        For i As Integer = 0 To m - 1
+            If _kineticsInternalToAll(i) >= 0 AndAlso _kineticsInternalToAll(i) < _kineticsAllToInternal.Length Then
+                _kineticsAllToInternal(_kineticsInternalToAll(i)) = i
+            End If
+        Next
+
+        _kineticsStoich = BuildKineticsStoich(graph)
+
         Call ApplyStructuralMasks()
+    End Sub
+
+    Private Shared Function BuildKineticsStoich(graph As MetabolicNetworkGraph) As List(Of StoichEntry)
+        Dim list As New List(Of StoichEntry)
+        Dim r As Integer = graph.ReactionCount
+
+        If r = 0 Then Return list
+
+        Dim internalMap As New Dictionary(Of String, Integer)(StringComparer.OrdinalIgnoreCase)
+
+        For i As Integer = 0 To graph.InternalIds.Length - 1
+            internalMap(graph.InternalIds(i)) = i
+        Next
+
+        For j As Integer = 0 To r - 1
+            Dim reaction = graph.Reactions(j)
+
+            If reaction Is Nothing Then Continue For
+
+            For Each item In If(reaction.left, New SMRUCC.genomics.ComponentModel.EquaionModel.DefaultTypes.CompoundSpecieReference() {})
+                If item Is Nothing Then Continue For
+                Dim idx As Integer
+
+                If internalMap.TryGetValue(item.ID, idx) Then
+                    Dim coeff As Double = item.Stoichiometry
+                    If coeff = 0.0 Then coeff = 1.0
+                    Call list.Add(New StoichEntry(idx, j, -coeff))
+                End If
+            Next
+
+            For Each item In If(reaction.right, New SMRUCC.genomics.ComponentModel.EquaionModel.DefaultTypes.CompoundSpecieReference() {})
+                If item Is Nothing Then Continue For
+                Dim idx As Integer
+
+                If internalMap.TryGetValue(item.ID, idx) Then
+                    Dim coeff As Double = item.Stoichiometry
+                    If coeff = 0.0 Then coeff = 1.0
+                    Call list.Add(New StoichEntry(idx, j, coeff))
+                End If
+            Next
+        Next
+
+        Return list
+    End Function
+
+    ''' <summary>清空 StateCoupled 前向记录（MetabolicTrainer 每次 ForwardPass 前调用）</summary>
+    Public Sub ResetHybridHistory()
+        _driftRecords.Clear()
     End Sub
 
     ''' <summary>

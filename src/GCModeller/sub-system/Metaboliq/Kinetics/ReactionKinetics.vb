@@ -8,12 +8,10 @@
 
 Imports System.Globalization
 Imports Microsoft.VisualBasic.Linq
-Imports Microsoft.VisualBasic.Math.Scripting.ExpressionCompiler
 Imports Microsoft.VisualBasic.Math.Scripting
 Imports Microsoft.VisualBasic.Math.Scripting.MathExpression
-Imports Microsoft.VisualBasic.Math.Scripting.MathExpression.Impl
-Imports ScriptExpression = Microsoft.VisualBasic.Math.Scripting.MathExpression.Impl.Expression
 Imports SMRUCC.genomics.MetabolicModel
+Imports ScriptExpression = Microsoft.VisualBasic.Math.Scripting.MathExpression.Impl.Expression
 
 Namespace SMRUCC.genomics.Analysis.Metaboliq
 
