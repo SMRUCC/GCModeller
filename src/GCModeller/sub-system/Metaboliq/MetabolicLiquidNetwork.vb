@@ -788,6 +788,13 @@ Public Class MetabolicLiquidNetwork : Implements InsilicoPerturbationExperiment
             End If
 
             Dim vmc As Double = raw / System.Math.Max(1.0E-12, spec.ReferenceFlux)
+
+            ' 公式未显式包含 E 时（例如 Vmax*S/(Km+S)），用酶容量系数（u_j）缩放机理通量，
+            ' 保证敲除 / 过表达 / kcat 编辑对所有动力学反应都生效。
+            If Not spec.HasEnzymeBinding Then
+                vmc *= enzyme
+            End If
+
             vmc = ClipKinetic(vmc)
 
             If Not Graph.Reversible(j) AndAlso vmc < 0.0 Then
@@ -1180,14 +1187,14 @@ Public Class MetabolicLiquidNetwork : Implements InsilicoPerturbationExperiment
             End If
         Next
 
-        Dim drift(m - 1) As Double
+        Dim result As New Tensor(m)
 
         For i As Integer = 0 To m - 1
             Dim scale As Double = OutputWeightDiag(i)
-            drift(i) = KineticsCoupling * driftOut(i) / scale
+            result(i) = KineticsCoupling * driftOut(i) / scale
         Next
 
-        Return New Tensor(drift)
+        Return result
     End Function
 
     Private Function OutputWeightDiag(i As Integer) As Double

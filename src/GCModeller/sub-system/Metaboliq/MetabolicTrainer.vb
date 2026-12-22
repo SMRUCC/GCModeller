@@ -256,6 +256,12 @@ Public Class MetabolicTrainer
     ''' <param name="context">反归一化参数 + Keq 先验</param>
     Public Sub SetThermo(context As ThermoContext)
         _thermo = If(context Is Nothing, Nothing, New ThermoFeasibility(Model.Graph, context))
+
+        If context IsNot Nothing AndAlso Model.Kinetics IsNot Nothing Then
+            Model.Kinetics.SetNormalization(
+                context.InternalMeans, context.InternalStds,
+                context.BoundaryMeans, context.BoundaryStds)
+        End If
     End Sub
 
     ''' <summary>

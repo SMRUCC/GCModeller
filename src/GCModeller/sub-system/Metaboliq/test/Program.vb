@@ -27,6 +27,11 @@ Module Program
     Sub Main(args As String())
         Console.OutputEncoding = System.Text.Encoding.UTF8
 
+        If Array.IndexOf(args, "--kinetics-test") >= 0 Then
+            Call RunKineticsTests()
+            Return
+        End If
+
         ' ------------------------------------------------------------------
         ' 路径准备：从 bin 目录向上回到 test 目录，data/ 与 result/ 都放在它下面
         ' ------------------------------------------------------------------
@@ -679,5 +684,186 @@ Module Program
     End Function
 
 #End Region
+
+    ' ==================================================================
+    ' 混合机理通量/状态耦合单元测试
+    ' ==================================================================
+    Private Sub RunKineticsTests()
+        Console.WriteLine("=== kinetics hybrid tests ===")
+
+        Dim graph As New MetabolicNetworkGraph(DemoData.BuildReactions(), DemoData.BoundaryIds)
+        Dim definitions As New List(Of ReactionKineticDefinition)
+
+        Dim hexDef As New ReactionKineticDefinition With {
+            .ReactionId = "HEX1",
+            .Formula = "(kcat * E * S) / (Km + S)",
+            .ParameterNames = {"kcat", "E", "S", "Km"}
+        }
+        Call hexDef.Parameters.Add(New KineticParameterDefinition With {.Name = "kcat", .Value = 2.0})
+        Call hexDef.Parameters.Add(New KineticParameterDefinition With {.Name = "E", .Target = "enzyme - test", .Value = 0.0})
+        Call hexDef.Parameters.Add(New KineticParameterDefinition With {.Name = "S", .Target = "glc_e", .Value = 0.0})
+        Call hexDef.Parameters.Add(New KineticParameterDefinition With {.Name = "Km", .Value = 1.0})
+        Call definitions.Add(hexDef)
+
+        Dim pgiDef As New ReactionKineticDefinition With {
+            .ReactionId = "PGI",
+            .Formula = "(kcat * E * S) / (Km + S)",
+            .ParameterNames = {"kcat", "E", "S", "Km"}
+        }
+        Call pgiDef.Parameters.Add(New KineticParameterDefinition With {.Name = "kcat", .Value = 2.0})
+        Call pgiDef.Parameters.Add(New KineticParameterDefinition With {.Name = "E", .Target = "enzyme - test", .Value = 0.0})
+        Call pgiDef.Parameters.Add(New KineticParameterDefinition With {.Name = "S", .Target = "g6p", .Value = 0.0})
+        Call pgiDef.Parameters.Add(New KineticParameterDefinition With {.Name = "Km", .Value = 1.0})
+        Call definitions.Add(pgiDef)
+
+        Dim ctx As ReactionKineticsContext = ReactionKineticsContext.Build(graph, definitions)
+        Console.WriteLine($"  kinetics active : {ctx.ActiveCount}/{graph.ReactionCount}, warnings={ctx.Warnings.Count}")
+
+        If ctx.ActiveCount <> 2 Then
+            Throw New Exception($"expected 2 active kinetic specs, actual {ctx.ActiveCount}")
+        End If
+
+        Dim r As Integer = graph.ReactionCount
+        Dim m As Integer = graph.MetaboliteCount
+        Dim nB As Integer = graph.BoundaryCount
+        Dim jHex As Integer = graph.IndexOfReaction("HEX1")
+        Dim jPgi As Integer = graph.IndexOfReaction("PGI")
+        Dim kGlc As Integer = graph.IndexOfBoundary("glc_e")
+        Dim kG6p As Integer = graph.IndexOfInternal("g6p")
+
+        Dim model As New MetabolicLiquidNetwork(
+            graph, LiquidMode.LTC, "rk4", seed:=42,
+            kinetics:=ctx, kineticsMode:=KineticsHybridMode.FluxReadout, kineticsCoupling:=1.0)
+        Dim h As New Tensor(m)
+        Dim outNorm As New Tensor(m)
+        For i As Integer = 0 To m - 1
+            h(i) = 0.1
+            outNorm(i) = 0.5
+        Next
+        Dim boundaryNorm As New Tensor(nB)
+        boundaryNorm(kGlc) = 4.0
+        Dim u As New Tensor(graph.InputSize)
+        u(jHex) = 1.0
+        u(jPgi) = 1.0
+        u(r + kGlc) = 4.0
+
+        Dim hs As HybridFluxStep = model.EvaluateHybridFlux(h, u, outNorm, boundaryNorm, needBackward:=True)
+        Dim expectedHex As Double = 4.0 / 5.0
+        Console.WriteLine($"  HEX1 mech flux  : {hs.MechanisticFlux(jHex):F6} (expected {expectedHex:F6}), alpha={hs.Alpha(jHex):F4}")
+
+        If std.Abs(hs.MechanisticFlux(jHex) - expectedHex) > 0.000001 Then
+            Throw New Exception("mechanistic flux does not match Michaelis-Menten expectation")
+        End If
+
+        Dim expectedMix As Double = (1.0 - hs.Alpha(jHex)) * expectedHex + hs.Alpha(jHex) * hs.NeuralFlux(jHex)
+        If std.Abs(hs.Flux(jHex) - expectedMix) > 0.000001 Then
+            Throw New Exception("hybrid flux does not match blend equation")
+        End If
+
+        ' 酶水平为 0 时机理通量与神经通量都应归零
+        Dim uKO As Tensor = CType(u.Clone(), Tensor)
+        uKO(jHex) = 0.0
+        Dim hsKO As HybridFluxStep = model.EvaluateHybridFlux(h, uKO, outNorm, boundaryNorm, needBackward:=False)
+        If std.Abs(hsKO.MechanisticFlux(jHex)) > 1.0E-12 OrElse std.Abs(hsKO.Flux(jHex)) > 1.0E-12 Then
+            Throw New Exception("enzyme knockout must produce zero hybrid flux")
+        End If
+
+        ' 反向对 outNorm 的梯度与有限差分对拍（PGI 的底物 g6p 为内部代谢物）
+        Dim adjV As New Tensor(r)
+        adjV(jPgi) = 1.0
+        Dim adj As HybridFluxAdjoint = model.HybridFluxBackward(adjV, hs)
+        Dim eps As Double = 0.0001
+        Dim outPert As Tensor = CType(outNorm.Clone(), Tensor)
+        outPert(kG6p) = outPert(kG6p) + eps
+        Dim hsPert As HybridFluxStep = model.EvaluateHybridFlux(h, u, outPert, boundaryNorm, needBackward:=False)
+        Dim finiteDiff As Double = (hsPert.Flux(jPgi) - hs.Flux(jPgi)) / eps
+        Console.WriteLine($"  PGI dOut        : analytic={adj.DOut(kG6p):F6}, finite={finiteDiff:F6}")
+
+        If std.Abs(adj.DOut(kG6p) - finiteDiff) > 0.001 Then
+            Throw New Exception("hybrid flux dOut gradient does not match finite difference")
+        End If
+
+        ' StateCoupled 状态推进应与 FluxReadout 产生可见差异
+        Dim modelState As New MetabolicLiquidNetwork(
+            graph, LiquidMode.LTC, "rk4", seed:=42,
+            kinetics:=ctx, kineticsMode:=KineticsHybridMode.StateCoupled, kineticsCoupling:=5.0)
+        Dim modelRead As New MetabolicLiquidNetwork(
+            graph, LiquidMode.LTC, "rk4", seed:=42,
+            kinetics:=ctx, kineticsMode:=KineticsHybridMode.FluxReadout, kineticsCoupling:=1.0)
+
+        Dim cellS = modelState.Liquid.LiquidLayer.Cells(0)
+        Dim cellR = modelRead.Liquid.LiquidLayer.Cells(0)
+        Dim h0 As New Tensor(m)
+        For i As Integer = 0 To m - 1
+            h0(i) = 0.1
+        Next
+        modelState.Liquid.ResetState()
+        modelRead.Liquid.ResetState()
+        Call cellS.SetState(h0)
+        Call cellR.SetState(h0)
+
+        Dim ub As New Tensor(graph.InputSize)
+        For j As Integer = 0 To r - 1
+            ub(j) = 0.2
+        Next
+        ub(jHex) = 1.0
+        For k As Integer = 0 To nB - 1
+            ub(r + k) = 0.0
+        Next
+        ub(r + kGlc) = 4.0
+
+        Call modelState.StepInterval(ub, 0.1)
+        Call modelRead.StepInterval(ub, 0.1)
+
+        Dim outS As Tensor = modelState.Liquid.ComputeOutputFrom(cellS.State)
+        Dim outR As Tensor = modelRead.Liquid.ComputeOutputFrom(cellR.State)
+        Dim stateDelta As Double = outS(kG6p) - outR(kG6p)
+
+        Console.WriteLine($"  coupled delta   : g6p={stateDelta:E3}")
+        If std.Abs(stateDelta) < 1.0E-8 Then
+            Throw New Exception("StateCoupled did not change state trajectory vs FluxReadout")
+        End If
+
+        ' 训练器前向/反向冒烟：StateCoupled 模式 1 个 epoch
+        Dim T As Integer = 2
+        Dim times As Double() = {0.0, 1.0}
+        Dim observed As New Tensor(T, m)
+        Dim enzymes As New Tensor(T, r)
+        Dim boundarySeries As New Tensor(T, nB)
+        For ti As Integer = 0 To T - 1
+            For i As Integer = 0 To m - 1
+                observed(ti, i) = 0.2
+            Next
+            For j As Integer = 0 To r - 1
+                enzymes(ti, j) = 0.2
+            Next
+            enzymes(ti, jHex) = 1.0
+            boundarySeries(ti, kGlc) = 4.0
+        Next
+
+        Dim cfg As New MetabolicTrainerConfig With {
+            .LambdaData = 1.0,
+            .LambdaMass = 0.5,
+            .LambdaThermo = 0.0,
+            .LambdaFlux = 0.0,
+            .Epochs = 1,
+            .WarmupEpochs = 1,
+            .LearningRate = 0.001,
+            .Verbose = False,
+            .TeacherForcingStart = 0.0,
+            .TeacherForcingEnd = 0.0
+        }
+        Dim trainer As New MetabolicTrainer(modelState, cfg)
+        Dim before = trainer.Evaluate(times, observed, enzymes, boundarySeries)
+        Dim hist = trainer.Fit(times, observed, enzymes, boundarySeries)
+        Dim after = hist(0)
+        Console.WriteLine($"  trainer smoke   : before={before} after={after}")
+
+        If Double.IsNaN(after.Total) OrElse Double.IsInfinity(after.Total) Then
+            Throw New Exception("hybrid trainer loss is not finite")
+        End If
+
+        Console.WriteLine("kinetics hybrid tests passed.")
+    End Sub
 
 End Module

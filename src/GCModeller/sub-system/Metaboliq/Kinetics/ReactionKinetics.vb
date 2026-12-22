@@ -78,6 +78,13 @@ Imports ScriptExpression = Microsoft.VisualBasic.Math.Scripting.MathExpression.I
         Public Property Formula As String
         Public Property Warnings As New List(Of String)
 
+        ''' <summary>公式中是否已经显式包含酶浓度符号 E（否则由调用方乘酶容量系数）</summary>
+        Public ReadOnly Property HasEnzymeBinding As Boolean
+            Get
+                Return Bindings.Any(Function(b) b.Kind = KineticBindingKind.Enzyme)
+            End Get
+        End Property
+
         ''' <summary>公式中出现过的代谢物在 graph.MetaboliteIds 中的索引（去重）</summary>
         Public ReadOnly Property BoundMetaboliteIndices As Integer()
             Get
