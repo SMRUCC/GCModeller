@@ -81,13 +81,13 @@ Public Class MetabolicLiquidNetwork : Implements InsilicoPerturbationExperiment
 
     ' ==================== 混合机理通量/状态耦合 ====================
 
-    Public ReadOnly Property Kinetics As ReactionKineticsContext
-    Public ReadOnly Property KineticsMode As KineticsHybridMode
-    Public ReadOnly Property KineticsCoupling As Double
+    Public Property Kinetics As ReactionKineticsContext
+    Public Property KineticsMode As KineticsHybridMode
+    Public Property KineticsCoupling As Double
 
     ''' <summary>每个反应一个可学习混合门控 logit；无动力学反应固定为 +20（α ≈ 1）</summary>
-    Private ReadOnly _kineticsMixLogit As Tensor
-    Private ReadOnly _kineticsMixGradient As Tensor
+    Private _kineticsMixLogit As Tensor
+    Private _kineticsMixGradient As Tensor
     Private ReadOnly _kineticsActive As Boolean()
     Private ReadOnly _kineticsInternalToAll As Integer()
     Private ReadOnly _kineticsBoundaryToAll As Integer()
@@ -278,6 +278,32 @@ Public Class MetabolicLiquidNetwork : Implements InsilicoPerturbationExperiment
     ''' <summary>清空 StateCoupled 前向记录（MetabolicTrainer 每次 ForwardPass 前调用）</summary>
     Public Sub ResetHybridHistory()
         _driftRecords.Clear()
+    End Sub
+
+    ''' <summary>从模板复制混合门控参数（供细胞独立训练/克隆副本）</summary>
+    Public Sub CopyHybridParametersFrom(source As MetabolicLiquidNetwork)
+        If source Is Nothing Then Return
+
+        If source.Kinetics IsNot Nothing AndAlso Me.Kinetics Is Nothing Then
+            Me.Kinetics = source.Kinetics
+            Me.KineticsMode = source.KineticsMode
+            Me.KineticsCoupling = source.KineticsCoupling
+        End If
+
+        If source._kineticsMixLogit IsNot Nothing Then
+            If _kineticsMixLogit Is Nothing OrElse _kineticsMixLogit.Length <> source._kineticsMixLogit.Length Then
+                _kineticsMixLogit = Tensor.Zeros({source._kineticsMixLogit.Length})
+                _kineticsMixGradient = Tensor.Zeros({source._kineticsMixLogit.Length})
+            End If
+
+            Call Array.Copy(source._kineticsMixLogit.Data, _kineticsMixLogit.Data,
+                            source._kineticsMixLogit.Length)
+            Call _kineticsMixLogit.MarkHostModified()
+
+            If _kineticsMixGradient Is Nothing OrElse _kineticsMixGradient.Length <> _kineticsMixLogit.Length Then
+                _kineticsMixGradient = Tensor.Zeros({_kineticsMixLogit.Length})
+            End If
+        End If
     End Sub
 
     ''' <summary>
@@ -732,8 +758,8 @@ Public Class MetabolicLiquidNetwork : Implements InsilicoPerturbationExperiment
         Dim mechNorm As New Tensor(r)
         Dim alpha(r - 1) As Double
         Dim active(r - 1) As Boolean
-        Dim boundIdx(r - 1) As Integer()
-        Dim derivatives(r - 1) As Double()
+        Dim boundIdx(r - 1)() As Integer
+        Dim derivatives(r - 1)() As Double
 
         For j As Integer = 0 To r - 1
             Dim nn As Double = SafeDouble(neural(j))
@@ -826,13 +852,13 @@ Public Class MetabolicLiquidNetwork : Implements InsilicoPerturbationExperiment
     ''' 混合通量反向：返回对 outNorm 的梯度（并入 dOut）与需要传给 FluxBackward 的 nn 分支 adjoint；
     ''' 同时累加 mixLogit 梯度。
     ''' </summary>
-    Public Function HybridFluxBackward(adjV As Tensor, step As HybridFluxStep) As HybridFluxAdjoint
+    Public Function HybridFluxBackward(adjV As Tensor, fluxStep As HybridFluxStep) As HybridFluxAdjoint
         Dim r As Integer = ReactionCount
         Dim m As Integer = MetaboliteCount
         Dim dOut As New Tensor(m)
         Dim adjVNeural As New Tensor(r)
 
-        If step Is Nothing OrElse Not step.HasKinetics OrElse step.Active Is Nothing Then
+        If fluxStep Is Nothing OrElse Not fluxStep.HasKinetics OrElse fluxStep.Active Is Nothing Then
             For j As Integer = 0 To r - 1
                 adjVNeural(j) = adjV(j)
             Next
@@ -843,14 +869,14 @@ Public Class MetabolicLiquidNetwork : Implements InsilicoPerturbationExperiment
         For j As Integer = 0 To r - 1
             Dim av As Double = SafeDouble(adjV(j))
 
-            If Not step.Active(j) Then
+            If Not fluxStep.Active(j) Then
                 adjVNeural(j) = av
                 Continue For
             End If
 
-            Dim a As Double = step.Alpha(j)
-            Dim nn As Double = SafeDouble(step.NeuralFlux(j))
-            Dim vmc As Double = SafeDouble(step.MechanisticFlux(j))
+            Dim a As Double = fluxStep.Alpha(j)
+            Dim nn As Double = SafeDouble(fluxStep.NeuralFlux(j))
+            Dim vmc As Double = SafeDouble(fluxStep.MechanisticFlux(j))
 
             If _kineticsMixGradient IsNot Nothing Then
                 _kineticsMixGradient(j) += av * a * (1.0 - a) * (nn - vmc)
@@ -862,8 +888,8 @@ Public Class MetabolicLiquidNetwork : Implements InsilicoPerturbationExperiment
 
             If System.Math.Abs(factor) < 1.0E-18 Then Continue For
 
-            Dim idxs As Integer() = If(step.BoundMetaboliteIndices IsNot Nothing, step.BoundMetaboliteIndices(j), Nothing)
-            Dim ders As Double() = If(step.Derivatives IsNot Nothing, step.Derivatives(j), Nothing)
+            Dim idxs As Integer() = If(fluxStep.BoundMetaboliteIndices IsNot Nothing, fluxStep.BoundMetaboliteIndices(j), Nothing)
+            Dim ders As Double() = If(fluxStep.Derivatives IsNot Nothing, fluxStep.Derivatives(j), Nothing)
 
             If idxs Is Nothing OrElse ders Is Nothing Then Continue For
 
@@ -878,9 +904,9 @@ Public Class MetabolicLiquidNetwork : Implements InsilicoPerturbationExperiment
 
                 Dim chain As Double = 1.0
 
-                If step.OutNorm IsNot Nothing AndAlso internalIdx < step.OutNorm.Length Then
+                If fluxStep.OutNorm IsNot Nothing AndAlso internalIdx < fluxStep.OutNorm.Length Then
                     chain = Kinetics.DenormalizationChain(
-                        Kinetics.InternalMeans, Kinetics.InternalStds, internalIdx, step.OutNorm(internalIdx))
+                        Kinetics.InternalMeans, Kinetics.InternalStds, internalIdx, fluxStep.OutNorm(internalIdx))
                 End If
 
                 dOut(internalIdx) += factor * ders(b) * chain
@@ -1196,17 +1222,37 @@ Public Class MetabolicLiquidNetwork : Implements InsilicoPerturbationExperiment
             Return fallback
         End If
 
-        Dim g As Tensor = adjH
+        Dim m As Integer = MetaboliteCount
+        Dim gAfter As Tensor = CType(adjH.Clone(), Tensor)
+        Dim carry As Tensor = Liquid.GetBackwardCarry()
+
+        If carry IsNot Nothing AndAlso carry.Length = gAfter.Length Then
+            For i As Integer = 0 To m - 1
+                gAfter(i) = SafeDouble(gAfter(i)) + SafeDouble(carry(i))
+            Next
+        End If
+
+        Dim finalCarry As Tensor = Nothing
 
         For k As Integer = 1 To substeps
             Dim idx As Integer = _driftRecords.Count - 1
             Dim rec As HybridDriftRecord = _driftRecords(idx)
             Call _driftRecords.RemoveAt(idx)
-            g = BackwardDriftRecord(g, rec)
-            g = Liquid.BackwardLiquid(g)
+
+            Call Liquid.ClearBackwardCarry()
+            Dim gBefore As Tensor = BackwardDriftRecord(gAfter, rec)
+            Call Liquid.BackwardLiquid(gBefore)
+            finalCarry = Liquid.GetBackwardCarry()
+
+            If finalCarry Is Nothing Then
+                finalCarry = New Tensor(m)
+            End If
+
+            gAfter = finalCarry
         Next
 
-        Return g
+        Call Liquid.SetBackwardCarry(finalCarry)
+        Return finalCarry
     End Function
 
     Private Function BackwardDriftRecord(adjAfter As Tensor, rec As HybridDriftRecord) As Tensor
@@ -1347,7 +1393,11 @@ Public Class MetabolicLiquidNetwork : Implements InsilicoPerturbationExperiment
                 Throw New InvalidOperationException($"新拓扑的反应数 {rDst} 少于模板的 {rSrc}，无法扩展")
             End If
 
-            Dim dst As New MetabolicLiquidNetwork(graph, mode, solver, Nothing, lightweight:=True)
+            Dim dst As New MetabolicLiquidNetwork(
+                graph, mode, solver, Nothing, lightweight:=True,
+                kinetics:=template.Kinetics,
+                kineticsMode:=template.KineticsMode,
+                kineticsCoupling:=template.KineticsCoupling)
             Dim sourceCell As LiquidCell = template.Liquid.LiquidLayer.Cells(0)
 
             Call dst.SetTauBounds(sourceCell.TauMin, sourceCell.TauMax)
@@ -1410,6 +1460,15 @@ Public Class MetabolicLiquidNetwork : Implements InsilicoPerturbationExperiment
                 Call dst.FluxBias.MarkHostModified()
             End If
 
+            ' 4.4 混合门控：旧反应原位复制，新反应保持默认 +20
+            If dst._kineticsMixLogit IsNot Nothing AndAlso template._kineticsMixLogit IsNot Nothing Then
+                For j As Integer = 0 To System.Math.Min(rSrc, dst._kineticsMixLogit.Length) - 1
+                    If j < template._kineticsMixLogit.Length Then
+                        dst._kineticsMixLogit(j) = template._kineticsMixLogit(j)
+                    End If
+                Next
+            End If
+
             Return dst
         End Function
 
@@ -1446,6 +1505,17 @@ Public Class MetabolicLiquidNetwork : Implements InsilicoPerturbationExperiment
                 target.FluxBias = Tensor.Zeros(source.FluxBias.Shape)
                 Call Array.Copy(source.FluxBias.Data, target.FluxBias.Data, source.FluxBias.Length)
                 Call target.FluxBias.MarkHostModified()
+            End If
+
+            If source._kineticsMixLogit IsNot Nothing Then
+                If target._kineticsMixLogit Is Nothing OrElse
+                   target._kineticsMixLogit.Length <> source._kineticsMixLogit.Length Then
+                    target._kineticsMixLogit = Tensor.Zeros({source._kineticsMixLogit.Length})
+                    target._kineticsMixGradient = Tensor.Zeros({source._kineticsMixLogit.Length})
+                End If
+
+                Call Array.Copy(source._kineticsMixLogit.Data, target._kineticsMixLogit.Data,
+                                source._kineticsMixLogit.Length)
             End If
         End Sub
 
@@ -1537,6 +1607,21 @@ Public Class MetabolicLiquidNetwork : Implements InsilicoPerturbationExperiment
             Me._FluxWeight = template._FluxWeight
             Me._FluxBias = template._FluxBias
             Me._reversibleMask = template._reversibleMask
+
+            If template._kineticsMixLogit IsNot Nothing Then
+                If _kineticsMixLogit Is Nothing OrElse _kineticsMixLogit.Length <> template._kineticsMixLogit.Length Then
+                    _kineticsMixLogit = Tensor.Zeros({template._kineticsMixLogit.Length})
+                    _kineticsMixGradient = Tensor.Zeros({template._kineticsMixLogit.Length})
+                End If
+
+                _kineticsMixLogit = template._kineticsMixLogit
+            End If
+
+            If Me.Kinetics Is Nothing AndAlso template.Kinetics IsNot Nothing Then
+                Me.Kinetics = template.Kinetics
+                Me.KineticsMode = template.KineticsMode
+                Me.KineticsCoupling = template.KineticsCoupling
+            End If
         End Sub
 
         ''' <summary>创建批量状态矩阵 <c>[B, m]</c>（零初值）。</summary>
@@ -1572,13 +1657,47 @@ Public Class MetabolicLiquidNetwork : Implements InsilicoPerturbationExperiment
                 Throw New ArgumentException($"时间区间长度必须为正，当前为 {span}")
             End If
 
-            Dim n As Integer = CInt(std.Ceiling(span / std.Max(0.0000001, MaxSubStep)))
+        Dim n As Integer = CInt(std.Ceiling(span / std.Max(0.0000001, MaxSubStep)))
 
-            If n < 1 Then n = 1
-            If n > MaxSubStepsPerInterval Then n = MaxSubStepsPerInterval
+        If n < 1 Then n = 1
+        If n > MaxSubStepsPerInterval Then n = MaxSubStepsPerInterval
 
-            Return Liquid.ForwardBatch(batchState, batchU, span, n)
-        End Function
+        If KineticsMode = KineticsHybridMode.StateCoupled AndAlso Kinetics IsNot Nothing AndAlso Kinetics.HasActiveSpecs Then
+            Dim dt As Double = span / n
+            Dim batchSize As Integer = batchState.Shape(0)
+            Dim m As Integer = MetaboliteCount
+            Dim nIn As Integer = InputSize
+
+            For k As Integer = 1 To n
+                Call Liquid.ForwardBatch(batchState, batchU, dt, 1)
+
+                For b As Integer = 0 To batchSize - 1
+                    Dim hRow As New Tensor(m)
+                    Dim uRow As New Tensor(nIn)
+
+                    For i As Integer = 0 To m - 1
+                        hRow(i) = batchState(b, i)
+                    Next
+                    For i As Integer = 0 To nIn - 1
+                        uRow(i) = batchU(b, i)
+                    Next
+
+                    Dim outRow As Tensor = Liquid.ComputeOutputFrom(hRow)
+                    Dim fluxStep As HybridFluxStep = EvaluateHybridFlux(
+                        hRow, uRow, outRow, BoundaryOfInput(uRow), needBackward:=False)
+                    Dim drift As Tensor = ComputeStateDrift(fluxStep.Flux)
+
+                    For i As Integer = 0 To m - 1
+                        batchState(b, i) = SafeDouble(batchState(b, i)) + dt * SafeDouble(drift(i))
+                    Next
+                Next
+            Next
+
+            Return n
+        End If
+
+        Return Liquid.ForwardBatch(batchState, batchU, span, n)
+    End Function
 
         ''' <summary>
         ''' 批量浓度读出：<c>ĉ = h · OutputWeight + OutputBias</c>，就地写入 <paramref name="output"/>。
@@ -1592,8 +1711,53 @@ Public Class MetabolicLiquidNetwork : Implements InsilicoPerturbationExperiment
         ''' </summary>
         ''' <remarks>与 <see cref="ComputeFlux"/> 逐项对应（含可逆反应的 2σ−1 与预激活 ±30 夹断）。</remarks>
         Public Sub ComputeFluxBatch(batchState As Tensor, batchU As Tensor, output As Tensor)
+            If KineticsMode = KineticsHybridMode.Off OrElse Kinetics Is Nothing OrElse Not Kinetics.HasActiveSpecs Then
+                Call Tensor.computeKernel.FluxHeadBatch(batchState, batchU, _FluxWeight, _FluxBias,
+                                                       ReversibleMask, output)
+                Return
+            End If
+
+            Dim batchOutNorm As Tensor = Tensor.Zeros({batchState.Shape(0), MetaboliteCount})
+            Call ComputeOutputFromBatch(batchState, batchOutNorm)
+            Call ComputeFluxBatch(batchState, batchU, batchOutNorm, output)
+        End Sub
+
+        ''' <summary>批量混合通量读取（调用方已有批量浓度读出时使用）</summary>
+        Public Sub ComputeFluxBatch(batchState As Tensor, batchU As Tensor,
+                                    batchOutNorm As Tensor, output As Tensor)
             Call Tensor.computeKernel.FluxHeadBatch(batchState, batchU, _FluxWeight, _FluxBias,
                                                    ReversibleMask, output)
+
+            If KineticsMode = KineticsHybridMode.Off OrElse Kinetics Is Nothing OrElse Not Kinetics.HasActiveSpecs Then
+                Return
+            End If
+
+            Dim batchSize As Integer = batchState.Shape(0)
+            Dim m As Integer = MetaboliteCount
+            Dim nIn As Integer = InputSize
+            Dim r As Integer = ReactionCount
+
+            For b As Integer = 0 To batchSize - 1
+                Dim hRow As New Tensor(m)
+                Dim uRow As New Tensor(nIn)
+                Dim outRow As New Tensor(m)
+
+                For i As Integer = 0 To m - 1
+                    hRow(i) = batchState(b, i)
+                    outRow(i) = If(batchOutNorm IsNot Nothing AndAlso b < batchOutNorm.Shape(0) AndAlso i < batchOutNorm.Shape(1),
+                                   batchOutNorm(b, i), 0.0)
+                Next
+                For i As Integer = 0 To nIn - 1
+                    uRow(i) = batchU(b, i)
+                Next
+
+                Dim hybridStep As HybridFluxStep = EvaluateHybridFlux(
+                    hRow, uRow, outRow, BoundaryOfInput(uRow), needBackward:=False)
+
+                For j As Integer = 0 To r - 1
+                    output(b, j) = hybridStep.Flux(j)
+                Next
+            Next
         End Sub
 
         ''' <summary>
@@ -1633,10 +1797,16 @@ Public Class MetabolicLiquidNetwork : Implements InsilicoPerturbationExperiment
 
     ''' <summary>通量读取头的 (参数名, 参数, 梯度) 配对（LNN 侧参数由 LNNTrainer 管理）</summary>
     Public Function GetFluxHeadPairs() As List(Of ParameterPair)
-        Return New List(Of ParameterPair) From {
+        Dim pairs As New List(Of ParameterPair) From {
             New ParameterPair("flux_weight", _FluxWeight, _FluxWeightGradient),
             New ParameterPair("flux_bias", _FluxBias, _FluxBiasGradient)
         }
+
+        If _kineticsMixLogit IsNot Nothing AndAlso _kineticsMixGradient IsNot Nothing Then
+            Call pairs.Add(New ParameterPair("kinetics_mix_logit", _kineticsMixLogit, _kineticsMixGradient))
+        End If
+
+        Return pairs
     End Function
 
     ''' <summary>清零通量读取头的梯度</summary>

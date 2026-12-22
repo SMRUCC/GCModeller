@@ -23,6 +23,12 @@ Public Class MetabolicTrainerConfig
     ''' <summary>λ3：通量监督项 ‖v̂ − v_MFA‖² 权重（无真值通量时设为 0）</summary>
     Public Property LambdaFlux As Double = 0.1
 
+    ''' <summary>混合动力学模式；Off 保持旧 LTC 行为，FluxReadout/StateCoupled 启用混合机理通量</summary>
+    Public Property KineticsMode As KineticsHybridMode = KineticsHybridMode.Off
+
+    ''' <summary>StateCoupled 模式下机理质量平衡项对隐藏状态的耦合系数</summary>
+    Public Property KineticsCoupling As Double = 1.0
+
     ''' <summary>
     ''' 热力学可行性项的可调参数（活跃度门控尺度、浓度下限、推动力钳制等）
     ''' 由 <see cref="ThermoContext.Config"/> 持有，经 <see cref="MetabolicTrainer.SetThermo"/> 注入；
@@ -73,20 +79,23 @@ Public Class EpochLoss
     Public Property Data As Double
     Public Property Mass As Double
     Public Property Thermo As Double
-    Public Property Flux As Double
+        Public Property Flux As Double
 
-    ''' <summary>
-    ''' 只读诊断：不可逆反应出现负通量的条数（按"反应 × 时刻"累计）。
-    ''' 通量读取头对不可逆反应取 v = e·σ(·)（e ≥ 0），结构上保证 v ≥ 0，
-    ''' 因此正常应为 0；不为 0 说明硬约束被破坏，需要排查。
-    ''' </summary>
-    Public Property NegFlux As Integer
+        ''' <summary>混合机理通量的诊断量：有效动力学反应上 |v - v_mech| 的均值</summary>
+        Public Property Kinetic As Double
 
-    Public ReadOnly Property Total As Double
-        Get
-            Return Data + Mass + Thermo + Flux
-        End Get
-    End Property
+        ''' <summary>
+        ''' 只读诊断：不可逆反应出现负通量的条数（按"反应 × 时刻"累计）。
+        ''' 通量读取头对不可逆反应取 v = e·σ(·)（e ≥ 0），结构上保证 v ≥ 0，
+        ''' 因此正常应为 0；不为 0 说明硬约束被破坏，需要排查。
+        ''' </summary>
+        Public Property NegFlux As Integer
+
+        Public ReadOnly Property Total As Double
+            Get
+                Return Data + Mass + Thermo + Flux
+            End Get
+        End Property
 
     Public Overrides Function ToString() As String
         Return $"epoch {Epoch,4}: total={Total:F6} (data={Data:F6} mass={Mass:F6} thermo={Thermo:F6} flux={Flux:F6} neg={NegFlux})"
@@ -442,6 +451,8 @@ Public Class MetabolicTrainer
         Public vTrace As Tensor()
         ''' <summary>每个观测区间内部实际执行的 ODE 子步数（逆序回传时需要按同样步数回退）</summary>
         Public stepCounts As Integer()
+        ''' <summary>混合通量每步的缓存（启用动力学时用于反向）</summary>
+        Public kineticsSteps As HybridFluxStep()
         ''' <summary>热力学项每步的评估缓存（反向时复用，避免重复反归一化与取对数）</summary>
         Public thermoSteps As ThermoStep()
         ''' <summary>不可逆反应出现负通量的累计条数（只读诊断）</summary>
@@ -462,6 +473,7 @@ Public Class MetabolicTrainer
         liquid.ResetState()
         liquid.Training = True
         cell.SetState(h0)
+        Call Model.ResetHybridHistory()
 
         Dim hTrace(steps - 1) As Tensor
         Dim outTrace(steps - 1) As Tensor
@@ -469,15 +481,46 @@ Public Class MetabolicTrainer
         Dim vTrace(steps - 1) As Tensor
         Dim stepCounts(steps - 1) As Integer
         Dim thermoSteps As ThermoStep() = If(_thermo IsNot Nothing, New ThermoStep(steps - 1) {}, Nothing)
+        Dim useHybrid As Boolean = Model.KineticsMode <> KineticsHybridMode.Off AndAlso
+                                   Model.Kinetics IsNot Nothing AndAlso Model.Kinetics.HasActiveSpecs
+        Dim kineticsSteps As HybridFluxStep() = If(useHybrid, New HybridFluxStep(steps - 1) {}, Nothing)
 
         Dim lData As Double = 0.0, lMass As Double = 0.0, lThermo As Double = 0.0, lFlux As Double = 0.0
+        Dim lKinetic As Double = 0.0
         Dim negFlux As Integer = 0
 
         For t = 0 To steps - 1
-            Dim u = Model.BuildInput(Row(enzymeSeries, t), Row(boundarySeries, t))
+            Dim boundaryRow As Tensor = Row(boundarySeries, t)
+            Dim u = Model.BuildInput(Row(enzymeSeries, t), boundaryRow)
             Dim h = CType(cell.State.Clone(), Tensor)
             Dim out = liquid.ComputeOutputFrom(h)
-            Dim v = Model.ComputeFlux(h, u)
+            Dim v As Tensor
+
+            If useHybrid Then
+                Dim hs As HybridFluxStep = Model.EvaluateHybridFlux(
+                    h, u, out, boundaryRow, needBackward:=True)
+
+                kineticsSteps(t) = hs
+                v = hs.Flux
+
+                Dim activeCnt As Integer = 0
+                Dim sumDiff As Double = 0.0
+
+                If hs.Active IsNot Nothing AndAlso hs.MechanisticFlux IsNot Nothing Then
+                    For j As Integer = 0 To r - 1
+                        If hs.Active(j) Then
+                            activeCnt += 1
+                            sumDiff += System.Math.Abs(v(j) - hs.MechanisticFlux(j))
+                        End If
+                    Next
+                End If
+
+                If activeCnt > 0 Then
+                    lKinetic += sumDiff / activeCnt
+                End If
+            Else
+                v = Model.ComputeFlux(h, u)
+            End If
 
             uTrace(t) = u
             hTrace(t) = h
@@ -550,6 +593,7 @@ Public Class MetabolicTrainer
             .uTrace = uTrace,
             .vTrace = vTrace,
             .stepCounts = stepCounts,
+            .kineticsSteps = kineticsSteps,
             .thermoSteps = thermoSteps,
             .negFlux = negFlux,
             .Loss = New EpochLoss With {
@@ -557,6 +601,7 @@ Public Class MetabolicTrainer
                 .Mass = lMass / steps,
                 .Thermo = lThermo / steps,
                 .Flux = lFlux / steps,
+                .Kinetic = lKinetic / steps,
                 .NegFlux = negFlux
             }
         }
@@ -610,8 +655,6 @@ Public Class MetabolicTrainer
                 End If
             End If
 
-            Dim adjH = liquid.BackwardOutput(dOut, trace.hTrace(t), trace.outTrace(t))
-
             ' ---------- (2)(3)(4) 通量相关的三项 ----------
             Dim adjV = New Tensor(r)
             Dim v = trace.vTrace(t)
@@ -643,29 +686,51 @@ Public Class MetabolicTrainer
                 Next
             End If
 
-            Dim adjHFlux = Model.FluxBackward(adjV, trace.hTrace(t), trace.uTrace(t))
+            ' ---------- 混合机理通量：把机理梯度并入 dOut / nn adjoint ----------
+            Dim adjVNeural As Tensor = adjV
+            Dim fluxStep As HybridFluxStep = If(trace.kineticsSteps IsNot Nothing, trace.kineticsSteps(t), Nothing)
+
+            If fluxStep IsNot Nothing AndAlso fluxStep.HasKinetics Then
+                Dim kinAdj As HybridFluxAdjoint = Model.HybridFluxBackward(adjV, fluxStep)
+
+                If kinAdj.DOut IsNot Nothing Then
+                    For i = 0 To m - 1
+                        dOut(i) += kinAdj.DOut(i)
+                    Next
+                End If
+
+                adjVNeural = kinAdj.AdjVNeural
+            End If
+
+            Dim adjH = liquid.BackwardOutput(dOut, trace.hTrace(t), trace.outTrace(t))
+            Dim adjHFlux = Model.FluxBackward(adjVNeural, trace.hTrace(t), trace.uTrace(t))
 
             For i = 0 To m - 1
                 adjH(i) += adjHFlux(i)
             Next
 
             ' ---------- 回传液态层（t = 0 没有对应的前向步记录） ----------
-            ' 观测区间内部被细分为 n 个 ODE 子步：外部伴随只注入最后一个子步，
-            ' 其余子步仅由 LiquidLayer 内部维护的跨步 carry 驱动，从而完成完整 BPTT。
             If t >= 1 Then
                 Dim n = trace.stepCounts(t - 1)
-                Dim zero As Tensor = Nothing
 
-                For k = n To 1 Step -1
-                    If k = n Then
-                        Call liquid.BackwardLiquid(adjH)
-                    Else
-                        If zero Is Nothing Then
-                            zero = New Tensor(m)
+                If Model.KineticsMode = KineticsHybridMode.StateCoupled Then
+                    Call Model.BackwardStateCoupledInterval(adjH, n)
+                Else
+                    ' 观测区间内部被细分为 n 个 ODE 子步：外部伴随只注入最后一个子步，
+                    ' 其余子步仅由 LiquidLayer 内部维护的跨步 carry 驱动，从而完成完整 BPTT。
+                    Dim zero As Tensor = Nothing
+
+                    For k = n To 1 Step -1
+                        If k = n Then
+                            Call liquid.BackwardLiquid(adjH)
+                        Else
+                            If zero Is Nothing Then
+                                zero = New Tensor(m)
+                            End If
+                            Call liquid.BackwardLiquid(zero)
                         End If
-                        Call liquid.BackwardLiquid(zero)
-                    End If
-                Next
+                    Next
+                End If
             End If
         Next
     End Sub

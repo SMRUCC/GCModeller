@@ -13,8 +13,6 @@ Imports Microsoft.VisualBasic.Math.Scripting.MathExpression
 Imports SMRUCC.genomics.MetabolicModel
 Imports ScriptExpression = Microsoft.VisualBasic.Math.Scripting.MathExpression.Impl.Expression
 
-Namespace SMRUCC.genomics.Analysis.Metaboliq
-
     ''' <summary>混合机理通量/状态耦合模式</summary>
     Public Enum KineticsHybridMode
         ''' <summary>不启用动力学混合，保持既有 LTC 行为</summary>
@@ -647,5 +645,3 @@ Namespace SMRUCC.genomics.Analysis.Metaboliq
         End Function
 
     End Class
-
-End Namespace

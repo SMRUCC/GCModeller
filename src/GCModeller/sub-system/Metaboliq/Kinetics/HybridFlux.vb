@@ -4,8 +4,6 @@
 
 Imports Microsoft.VisualBasic.MachineLearning.TensorFlow
 
-Namespace SMRUCC.genomics.Analysis.Metaboliq
-
     ''' <summary>一次混合通量求值的缓存（包含机理通量与反向所需导数）</summary>
     Public Class HybridFluxStep
 
@@ -66,5 +64,3 @@ Namespace SMRUCC.genomics.Analysis.Metaboliq
         End Sub
 
     End Structure
-
-End Namespace
