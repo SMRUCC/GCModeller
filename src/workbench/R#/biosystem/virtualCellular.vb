@@ -1,7 +1,6 @@
 Imports System.IO
 Imports Microsoft.VisualBasic.CommandLine.Reflection
 Imports Microsoft.VisualBasic.Scripting.MetaData
-Imports SMRUCC.genomics.Analysis.HTS.DataFrame
 Imports SMRUCC.genomics.Analysis.Illumina.CellularAI.Model
 Imports SMRUCC.genomics.Analysis.Illumina.CellularAI.Summary
 Imports SMRUCC.genomics.Analysis.VirtualCellular.Cuda
@@ -14,8 +13,10 @@ Imports SMRUCC.genomics.BioSystem.Intervention
 Imports SMRUCC.genomics.GCModeller.Workbench.ExperimentDesigner
 Imports SMRUCC.genomics.GCModeller.Workbench.ExperimentDesigner.Contrast
 Imports SMRUCC.Rsharp.Runtime
+Imports SMRUCC.Rsharp.Runtime.Components
 Imports SMRUCC.Rsharp.Runtime.Internal.[Object]
 Imports SMRUCC.Rsharp.Runtime.Interop
+Imports SMRUCC.Rsharp.Runtime.Vectorization
 Imports RInternal = SMRUCC.Rsharp.Runtime.Internal
 Imports std = System.Math
 
@@ -79,15 +80,21 @@ Public Module virtualCellularTools
     ''' </remarks>
     <ExportAPI("as_selection")>
     <RApiReturn(GetType(Selection))>
-    Public Function AsSelection(text As String, Optional name As String = Nothing) As Selection
-        Return Selection.Parse(text, name)
-    End Function
+    Public Function AsSelection(<RRawVectorArgument(TypeCodes.string)> text As Object,
+                                <RRawVectorArgument(TypeCodes.string)>
+                                Optional name As Object = Nothing,
+                                Optional env As Environment = Nothing) As Object
 
-    ''' <summary>构造一组通用选择器（<c>NULL</c> / 空向量返回空数组）。</summary>
-    <ExportAPI("as_selections")>
-    <RApiReturn(GetType(Selection))>
-    Public Function AsSelections(texts As String()) As Selection()
-        Return Selection.ParseAll(texts)
+        Dim text_vec As String() = CLRVector.asCharacter(text)
+        Dim name_vec As String() = CLRVector.asCharacter(name)
+
+        If text_vec.TryCount = 1 Then
+            Return Selection.Parse(text_vec(0), name_vec.ElementAtOrNull(0))
+        ElseIf name_vec.IsNullOrEmpty Then
+            Return Selection.ParseAll(text_vec)
+        Else
+            Return RInternal.debug.stop("invalid data input!", env)
+        End If
     End Function
 
     ''' <summary>构造一对"处理组 vs 对照组"声明。</summary>
@@ -111,13 +118,13 @@ Public Module virtualCellularTools
     ''' <param name="views">视图名三元组 <c>contrast / group / response</c>（默认即这三个名字）</param>
     <ExportAPI("assembly_options")>
     <RApiReturn(GetType(AssemblyOptions))>
-    Public Function AssemblyOptionsOf(group_field As String,
-                                     reference As String,
+    Public Function AssemblyOptionsOf(group_field As String, reference As String,
                                      Optional contrasts As String() = Nothing,
                                      Optional response_targets As String() = Nothing,
                                      Optional min_cells As Integer = 10,
                                      Optional quantile As Double = 0.25,
                                      Optional views As String() = Nothing) As AssemblyOptions
+
         Dim options As New AssemblyOptions With {
             .GroupField = group_field,
             .Reference = Selection.Parse(reference),
@@ -772,11 +779,10 @@ Public Module virtualCellularTools
     ''' </param>
     <ExportAPI("export.cells")>
     <RApiReturn(GetType(String))>
-    Public Function ExportCells(block As PerturbationBlock, folder As String,
-                                Optional format As String = "mtx") As String
+    Public Function ExportCells(block As PerturbationBlock, folder As String, Optional format As String = "mtx") As String
         Call Directory.CreateDirectory(folder)
 
-        Return SMRUCC.genomics.Analysis.VirtualCellular.IO.CellMatrixExporter.Write(block, folder, format)
+        Return CellMatrixExporter.Write(block, folder, format)
     End Function
 
     ''' <summary>
@@ -793,8 +799,7 @@ Public Module virtualCellularTools
     ''' </remarks>
     <ExportAPI("export.context")>
     <RApiReturn(GetType(String))>
-    Public Function ExportContext(context As PerturbContext, folder As String,
-                                  Optional format As String = "mtx") As String
+    Public Function ExportContext(context As PerturbContext, folder As String, Optional format As String = "mtx") As String
         If context Is Nothing Then
             Throw New ArgumentNullException(NameOf(context))
         End If
@@ -803,8 +808,7 @@ Public Module virtualCellularTools
                 $"the context '{context.Name}' has been released; reload it before exporting")
         End If
 
-        Return SMRUCC.genomics.Analysis.VirtualCellular.IO.CellMatrixExporter.WriteMatrix(
-            context.Counts, context.Genes, context.Cells, folder, format)
+        Return CellMatrixExporter.WriteMatrix(context.Counts, context.Genes, context.Cells, folder, format)
     End Function
 
     ''' <summary>把 R# 侧的字符串模式解析成 <see cref="InterventionMode"/>（大小写不敏感，支持常用缩写）。</summary>
