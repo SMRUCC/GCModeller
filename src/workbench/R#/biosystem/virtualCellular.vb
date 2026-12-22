@@ -1,5 +1,6 @@
 Imports System.IO
 Imports Microsoft.VisualBasic.CommandLine.Reflection
+Imports Microsoft.VisualBasic.ComponentModel.DataSourceModel
 Imports Microsoft.VisualBasic.Scripting.MetaData
 Imports SMRUCC.genomics.Analysis.Illumina.CellularAI.Model
 Imports SMRUCC.genomics.Analysis.Illumina.CellularAI.Summary
@@ -748,7 +749,7 @@ Public Module virtualCellularTools
     <ExportAPI("export.de")>
     <RApiReturn(GetType(String))>
     Public Function ExportDe(result As Object, path As String) As String
-        Call EnsureFolder(path)
+        Call path.ParentPath.MakeDir
         Call ResultExporter.WriteDe(AsResult(result), path)
 
         Return path
@@ -760,9 +761,8 @@ Public Module virtualCellularTools
     ''' <param name="top_n">导出前多少个基因，默认 200</param>
     <ExportAPI("export.summary")>
     <RApiReturn(GetType(String))>
-    Public Function ExportSummary(result As Object, path As String,
-                                  Optional top_n As Integer = 200) As String
-        Call EnsureFolder(path)
+    Public Function ExportSummary(result As Object, path As String, Optional top_n As Integer = 200) As String
+        Call path.ParentPath.MakeDir
         Call ResultExporter.WriteSummary(AsResult(result), path, top_n)
 
         Return path
@@ -813,19 +813,7 @@ Public Module virtualCellularTools
 
     ''' <summary>把 R# 侧的字符串模式解析成 <see cref="InterventionMode"/>（大小写不敏感，支持常用缩写）。</summary>
     Private Function ParseMode(mode As String) As InterventionMode
-        Select Case If(mode, "").Trim().ToLowerInvariant()
-            Case "", "overexpression", "overexpress", "oe"
-                Return InterventionMode.Overexpression
-            Case "knockdown", "kd"
-                Return InterventionMode.Knockdown
-            Case "knockout", "ko"
-                Return InterventionMode.Knockout
-            Case "custom"
-                Return InterventionMode.Custom
-            Case Else
-                Throw New ArgumentException(
-                    $"unknown intervention mode '{mode}': use overexpression / knockdown / knockout / custom")
-        End Select
+        Return EnumNamesAttribute.ParseEnum(Of InterventionMode)(mode, [throw]:=$"unknown intervention mode '{mode}': use overexpression / knockdown / knockout / custom")
     End Function
 
     ''' <summary>按"各剂量下 |z| 的最大值"排名，取前 <paramref name="top"/> 个基因下标（<c>top ≤ 0</c> 取全部）。</summary>
@@ -970,13 +958,4 @@ Public Module virtualCellularTools
 
         Return DirectCast(value, InterventionResult)
     End Function
-
-    Private Sub EnsureFolder(path As String)
-        Dim folder As String = System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(path))
-
-        If Not String.IsNullOrEmpty(folder) Then
-            Call Directory.CreateDirectory(folder)
-        End If
-    End Sub
-
 End Module
