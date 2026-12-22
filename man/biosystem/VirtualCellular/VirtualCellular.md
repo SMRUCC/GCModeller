@@ -22,7 +22,6 @@ VirtualCellular: 基于 CellularAI 的虚拟细胞模型与虚拟扰动实验
 
 + [load_expr](VirtualCellular/load_expr.1) 
 + [as_selection](VirtualCellular/as_selection.1) 构造一条通用选择器（`字段 + 算子 + 取值`）。
-+ [as_selections](VirtualCellular/as_selections.1) 构造一组通用选择器（`NULL` / 空向量返回空数组）。
 + [as_contrast](VirtualCellular/as_contrast.1) 构造一对"处理组 vs 对照组"声明。
 + [assembly_options](VirtualCellular/assembly_options.1) 构造装配参数（`model.build` 的 `assembly` 实参）。
 + [as_cellmeta](VirtualCellular/as_cellmeta.1) 

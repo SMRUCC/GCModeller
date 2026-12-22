@@ -80,14 +80,10 @@ declare namespace VirtualCellular {
      * @param name 上下文名（用作输出目录名）；缺省派生 `{field}_{value}`
      * 
      * + default value Is ``null``.
+     * @param env 
+     * + default value Is ``null``.
    */
-   function as_selection(text: string, name?: string): object;
-   /**
-    * 构造一组通用选择器（`NULL` / 空向量返回空数组）。
-    * 
-    * 
-   */
-   function as_selections(texts: string): object;
+   function as_selection(text: any, name?: any, env?: object): object;
    /**
     * 一次虚拟扰动的伪时间轨迹（显式松弛层 + 终态约束）。
     * 
