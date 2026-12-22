@@ -1049,7 +1049,7 @@ Public Class MetabolicLiquidNetwork : Implements InsilicoPerturbationExperiment
                                                         End Sub)
 
             Call MetabolicTelemetry.Timed("ltc.flux", Sub()
-                                                          v = ComputeFlux(h, u)
+                                                          v = ComputeFlux(h, u, out, RowOf(boundarySeries, ti))
                                                       End Sub)
 
             Call MetabolicTelemetry.Timed("ltc.tau", Sub()
@@ -1101,11 +1101,156 @@ Public Class MetabolicLiquidNetwork : Implements InsilicoPerturbationExperiment
 
         Dim dt = span / n
 
-        For k = 1 To n
-            Call Liquid.Forward(u, dt)
-        Next
+        If KineticsMode = KineticsHybridMode.StateCoupled AndAlso Kinetics IsNot Nothing AndAlso Kinetics.HasActiveSpecs Then
+            For k = 1 To n
+                Call StepHybridState(u, dt)
+            Next
+        Else
+            For k = 1 To n
+                Call Liquid.Forward(u, dt)
+            Next
+        End If
 
         Return n
+    End Function
+
+    Private Sub StepHybridState(u As Tensor, dt As Double)
+        Call Liquid.Forward(u, dt)
+
+        Dim cell As LiquidCell = Liquid.LiquidLayer.Cells(0)
+        Dim hLtc As Tensor = CType(cell.State.Clone(), Tensor)
+        Dim outNorm As Tensor = Liquid.ComputeOutputFrom(hLtc)
+        Dim boundaryNorm As Tensor = BoundaryOfInput(u)
+        Dim fluxStep As HybridFluxStep = EvaluateHybridFlux(
+            hLtc, u, outNorm, boundaryNorm, needBackward:=Liquid.Training)
+        Dim drift As Tensor = ComputeStateDrift(fluxStep.Flux)
+        Dim m As Integer = MetaboliteCount
+        Dim nextState As New Tensor(m)
+
+        For i As Integer = 0 To m - 1
+            nextState(i) = SafeDouble(SafeDouble(hLtc(i)) + dt * SafeDouble(drift(i)))
+        Next
+
+        Call cell.SetState(nextState)
+
+        If Liquid.Training Then
+            Call _driftRecords.Add(New HybridDriftRecord With {
+                .StateBeforeDrift = CType(hLtc.Clone(), Tensor),
+                .U = CType(u.Clone(), Tensor),
+                .Dt = dt,
+                .FluxStep = fluxStep
+            })
+        End If
+    End Sub
+
+    Private Function ComputeStateDrift(flux As Tensor) As Tensor
+        Dim m As Integer = MetaboliteCount
+        Dim r As Integer = ReactionCount
+        Dim driftOut(m - 1) As Double
+
+        For Each entry As StoichEntry In _kineticsStoich
+            If entry.ReactionIndex >= 0 AndAlso entry.ReactionIndex < r Then
+                driftOut(entry.MetaboliteIndex) += entry.Coefficient * SafeDouble(flux(entry.ReactionIndex))
+            End If
+        Next
+
+        Dim drift(m - 1) As Double
+
+        For i As Integer = 0 To m - 1
+            Dim scale As Double = OutputWeightDiag(i)
+            drift(i) = KineticsCoupling * driftOut(i) / scale
+        Next
+
+        Return New Tensor(drift)
+    End Function
+
+    Private Function OutputWeightDiag(i As Integer) As Double
+        Dim w As Tensor = Liquid.OutputWeight
+
+        If w Is Nothing OrElse w.Shape Is Nothing OrElse w.Shape.Length < 2 Then
+            Return 1.0
+        End If
+
+        If i < w.Shape(0) AndAlso i < w.Shape(1) Then
+            Dim value As Double = SafeDouble(w(i, i))
+            If System.Math.Abs(value) > 0.00000001 Then
+                Return value
+            End If
+        End If
+
+        Return 1.0
+    End Function
+
+    ''' <summary>
+    ''' StateCoupled 反向：按逆序回放 n 个（LTC 步 + 外部漂移步）。
+    ''' 与 Liquid.BackwardLiquid 的内部记录一一对应。
+    ''' </summary>
+    Public Function BackwardStateCoupledInterval(adjH As Tensor, substeps As Integer) As Tensor
+        If KineticsMode <> KineticsHybridMode.StateCoupled OrElse _driftRecords.Count < substeps Then
+            Dim fallback As Tensor = adjH
+
+            For k As Integer = 1 To substeps
+                fallback = Liquid.BackwardLiquid(fallback)
+            Next
+
+            Return fallback
+        End If
+
+        Dim g As Tensor = adjH
+
+        For k As Integer = 1 To substeps
+            Dim idx As Integer = _driftRecords.Count - 1
+            Dim rec As HybridDriftRecord = _driftRecords(idx)
+            Call _driftRecords.RemoveAt(idx)
+            g = BackwardDriftRecord(g, rec)
+            g = Liquid.BackwardLiquid(g)
+        Next
+
+        Return g
+    End Function
+
+    Private Function BackwardDriftRecord(adjAfter As Tensor, rec As HybridDriftRecord) As Tensor
+        Dim m As Integer = MetaboliteCount
+        Dim r As Integer = ReactionCount
+        Dim adjV As New Tensor(r)
+        Dim adjS(m - 1) As Double
+
+        For i As Integer = 0 To m - 1
+            adjS(i) = SafeDouble(adjAfter(i)) * rec.Dt / OutputWeightDiag(i)
+        Next
+
+        For Each entry As StoichEntry In _kineticsStoich
+            If entry.ReactionIndex >= 0 AndAlso entry.ReactionIndex < r Then
+                adjV(entry.ReactionIndex) += adjS(entry.MetaboliteIndex) * entry.Coefficient
+            End If
+        Next
+
+        Dim before As New Tensor(m)
+        Dim adjVNeural As Tensor = adjV
+
+        For i As Integer = 0 To m - 1
+            before(i) = SafeDouble(adjAfter(i))
+        Next
+
+        If rec.FluxStep IsNot Nothing AndAlso rec.FluxStep.HasKinetics Then
+            Dim adj As HybridFluxAdjoint = HybridFluxBackward(adjV, rec.FluxStep)
+
+            adjVNeural = adj.AdjVNeural
+
+            If adj.DOut IsNot Nothing Then
+                For i As Integer = 0 To m - 1
+                    before(i) += SafeDouble(adj.DOut(i)) * OutputWeightDiag(i)
+                Next
+            End If
+        End If
+
+        Dim adjHNeural As Tensor = FluxBackward(adjVNeural, rec.StateBeforeDrift, rec.U)
+
+        For i As Integer = 0 To m - 1
+            before(i) = SafeDouble(before(i)) + SafeDouble(adjHNeural(i))
+        Next
+
+        Return before
     End Function
 
 #End Region
