@@ -644,7 +644,10 @@ Public Class MetabolicLiquidNetwork : Implements InsilicoPerturbationExperiment
     ''' <param name="h">隐藏状态（代谢物浓度）</param>
     ''' <param name="u">网络输入（酶表达量 + 边界浓度）</param>
     ''' <returns>各反应的通量，长度 = 反应数</returns>
-    Public Function ComputeFlux(h As Tensor, u As Tensor) As Tensor
+    ''' <summary>
+    ''' 原始神经网络通量读取头：<c>v = e ⊙ σ(Wv·[h;u] + bv)</c>
+    ''' </summary>
+    Private Function ComputeNeuralFlux(h As Tensor, u As Tensor) As Tensor
         Dim r = ReactionCount
         Dim x = ConcatStateInput(h, u)
         Dim z = x.MatMul(_FluxWeight)
@@ -661,6 +664,257 @@ Public Class MetabolicLiquidNetwork : Implements InsilicoPerturbationExperiment
         Next
 
         Return v
+    End Function
+
+    ''' <summary>
+    ''' 兼容旧签名的通量读取入口；混合模式启用时由内部计算 outNorm/boundaryNorm。
+    ''' </summary>
+    Public Function ComputeFlux(h As Tensor, u As Tensor) As Tensor
+        If KineticsMode = KineticsHybridMode.Off OrElse Kinetics Is Nothing OrElse Not Kinetics.HasActiveSpecs Then
+            Return ComputeNeuralFlux(h, u)
+        End If
+
+        Dim outNorm As Tensor = Liquid.ComputeOutputFrom(h)
+        Dim boundaryNorm As Tensor = BoundaryOfInput(u)
+
+        Return EvaluateHybridFlux(h, u, outNorm, boundaryNorm, needBackward:=False).Flux
+    End Function
+
+    ''' <summary>混合通量读取入口（调用方已有 outNorm 时使用，避免重复 ComputeOutputFrom）</summary>
+    Public Function ComputeFlux(h As Tensor, u As Tensor, outNorm As Tensor, boundaryNorm As Tensor) As Tensor
+        If KineticsMode = KineticsHybridMode.Off OrElse Kinetics Is Nothing OrElse Not Kinetics.HasActiveSpecs Then
+            Return ComputeNeuralFlux(h, u)
+        End If
+
+        Return EvaluateHybridFlux(h, u, outNorm, boundaryNorm, needBackward:=False).Flux
+    End Function
+
+    Private Function BoundaryOfInput(u As Tensor) As Tensor
+        Dim nB As Integer = Graph.BoundaryCount
+        Dim r As Integer = ReactionCount
+        Dim buffer As New Tensor(nB)
+
+        For k As Integer = 0 To nB - 1
+            Dim idx As Integer = r + k
+            buffer(k) = If(u IsNot Nothing AndAlso idx < u.Length, u(idx), 0.0)
+        Next
+
+        Return buffer
+    End Function
+
+    ''' <summary>
+    ''' 混合机理通量求值：机理公式 + 神经网络通量按可学习门控混合。
+    ''' </summary>
+    Public Function EvaluateHybridFlux(h As Tensor,
+                                       u As Tensor,
+                                       outNorm As Tensor,
+                                       boundaryNorm As Tensor,
+                                       Optional needBackward As Boolean = False) As HybridFluxStep
+
+        Dim r As Integer = ReactionCount
+        Dim m As Integer = MetaboliteCount
+        Dim neural As Tensor = ComputeNeuralFlux(h, u)
+
+        If KineticsMode = KineticsHybridMode.Off OrElse Kinetics Is Nothing OrElse Not Kinetics.HasActiveSpecs Then
+            Return New HybridFluxStep With {
+                .Flux = neural,
+                .NeuralFlux = neural,
+                .MechanisticFlux = Nothing,
+                .HasKinetics = False
+            }
+        End If
+
+        Dim physical As Double() = Kinetics.ToPhysicalConcentrations(
+            TensorToArray(outNorm), TensorToArray(boundaryNorm),
+            m, Graph.BoundaryCount, _kineticsInternalToAll, _kineticsBoundaryToAll)
+
+        Dim flux As New Tensor(r)
+        Dim mechNorm As New Tensor(r)
+        Dim alpha(r - 1) As Double
+        Dim active(r - 1) As Boolean
+        Dim boundIdx(r - 1) As Integer()
+        Dim derivatives(r - 1) As Double()
+
+        For j As Integer = 0 To r - 1
+            Dim nn As Double = SafeDouble(neural(j))
+
+            If Not _kineticsActive(j) Then
+                flux(j) = nn
+                alpha(j) = 1.0
+                Continue For
+            End If
+
+            Dim spec As CompiledKineticSpec = Kinetics.GetSpec(j)
+
+            If spec Is Nothing Then
+                flux(j) = nn
+                alpha(j) = 1.0
+                Continue For
+            End If
+
+            Dim enzyme As Double = If(u IsNot Nothing AndAlso j < u.Length, SafeDouble(u(j)), 0.0)
+            Dim raw As Double = spec.Evaluate(physical, enzyme)
+
+            If Double.IsNaN(raw) OrElse Double.IsInfinity(raw) Then
+                flux(j) = nn
+                alpha(j) = 1.0
+                Continue For
+            End If
+
+            Dim vmc As Double = raw / System.Math.Max(1.0E-12, spec.ReferenceFlux)
+            vmc = ClipKinetic(vmc)
+
+            If Not Graph.Reversible(j) AndAlso vmc < 0.0 Then
+                vmc = 0.0
+            End If
+
+            Dim a As Double = SigmoidKinetic(If(_kineticsMixLogit IsNot Nothing, _kineticsMixLogit(j), 20.0))
+            Dim v As Double = (1.0 - a) * vmc + a * nn
+
+            active(j) = True
+            alpha(j) = a
+            mechNorm(j) = vmc
+            flux(j) = SafeDouble(v)
+
+            If needBackward Then
+                Dim idxs As Integer() = spec.BoundMetaboliteIndices
+                Dim ders(idxs.Length - 1) As Double
+
+                For b As Integer = 0 To idxs.Length - 1
+                    Dim fullIdx As Integer = idxs(b)
+                    Dim c0 As Double = If(fullIdx >= 0 AndAlso fullIdx < physical.Length, physical(fullIdx), 0.0)
+                    Dim eps As Double = System.Math.Max(1.0E-6, System.Math.Abs(c0) * 1.0E-5)
+
+                    If fullIdx >= 0 AndAlso fullIdx < physical.Length Then
+                        Dim old As Double = physical(fullIdx)
+                        physical(fullIdx) = old + eps
+                        Dim rawPlus As Double = spec.Evaluate(physical, enzyme)
+                        physical(fullIdx) = old
+
+                        If Double.IsNaN(rawPlus) OrElse Double.IsInfinity(rawPlus) Then
+                            ders(b) = 0.0
+                        Else
+                            Dim d As Double = (rawPlus - raw) / eps / System.Math.Max(1.0E-12, spec.ReferenceFlux)
+                            ders(b) = SafeDouble(d)
+                        End If
+                    Else
+                        ders(b) = 0.0
+                    End If
+                Next
+
+                boundIdx(j) = idxs
+                derivatives(j) = ders
+            End If
+        Next
+
+        Return New HybridFluxStep With {
+            .Flux = flux,
+            .NeuralFlux = neural,
+            .MechanisticFlux = mechNorm,
+            .Alpha = alpha,
+            .Active = active,
+            .OutNorm = outNorm,
+            .BoundaryNorm = boundaryNorm,
+            .PhysicalConcentrations = If(needBackward, physical, Nothing),
+            .BoundMetaboliteIndices = boundIdx,
+            .Derivatives = derivatives,
+            .HasKinetics = True
+        }
+    End Function
+
+    ''' <summary>
+    ''' 混合通量反向：返回对 outNorm 的梯度（并入 dOut）与需要传给 FluxBackward 的 nn 分支 adjoint；
+    ''' 同时累加 mixLogit 梯度。
+    ''' </summary>
+    Public Function HybridFluxBackward(adjV As Tensor, step As HybridFluxStep) As HybridFluxAdjoint
+        Dim r As Integer = ReactionCount
+        Dim m As Integer = MetaboliteCount
+        Dim dOut As New Tensor(m)
+        Dim adjVNeural As New Tensor(r)
+
+        If step Is Nothing OrElse Not step.HasKinetics OrElse step.Active Is Nothing Then
+            For j As Integer = 0 To r - 1
+                adjVNeural(j) = adjV(j)
+            Next
+
+            Return New HybridFluxAdjoint With {.DOut = dOut, .AdjVNeural = adjVNeural}
+        End If
+
+        For j As Integer = 0 To r - 1
+            Dim av As Double = SafeDouble(adjV(j))
+
+            If Not step.Active(j) Then
+                adjVNeural(j) = av
+                Continue For
+            End If
+
+            Dim a As Double = step.Alpha(j)
+            Dim nn As Double = SafeDouble(step.NeuralFlux(j))
+            Dim vmc As Double = SafeDouble(step.MechanisticFlux(j))
+
+            If _kineticsMixGradient IsNot Nothing Then
+                _kineticsMixGradient(j) += av * a * (1.0 - a) * (nn - vmc)
+            End If
+
+            adjVNeural(j) = av * a
+
+            Dim factor As Double = av * (1.0 - a)
+
+            If System.Math.Abs(factor) < 1.0E-18 Then Continue For
+
+            Dim idxs As Integer() = If(step.BoundMetaboliteIndices IsNot Nothing, step.BoundMetaboliteIndices(j), Nothing)
+            Dim ders As Double() = If(step.Derivatives IsNot Nothing, step.Derivatives(j), Nothing)
+
+            If idxs Is Nothing OrElse ders Is Nothing Then Continue For
+
+            For b As Integer = 0 To System.Math.Min(idxs.Length, ders.Length) - 1
+                Dim fullIdx As Integer = idxs(b)
+
+                If fullIdx < 0 OrElse fullIdx >= _kineticsAllToInternal.Length Then Continue For
+
+                Dim internalIdx As Integer = _kineticsAllToInternal(fullIdx)
+
+                If internalIdx < 0 Then Continue For
+
+                Dim chain As Double = 1.0
+
+                If step.OutNorm IsNot Nothing AndAlso internalIdx < step.OutNorm.Length Then
+                    chain = Kinetics.DenormalizationChain(
+                        Kinetics.InternalMeans, Kinetics.InternalStds, internalIdx, step.OutNorm(internalIdx))
+                End If
+
+                dOut(internalIdx) += factor * ders(b) * chain
+            Next
+        Next
+
+        Return New HybridFluxAdjoint With {.DOut = dOut, .AdjVNeural = adjVNeural}
+    End Function
+
+    Private Shared Function TensorToArray(t As Tensor) As Double()
+        If t Is Nothing Then Return Nothing
+
+        Dim result(t.Length - 1) As Double
+
+        For i As Integer = 0 To t.Length - 1
+            result(i) = SafeDouble(t(i))
+        Next
+
+        Return result
+    End Function
+
+    Private Shared Function SafeDouble(value As Double) As Double
+        If Double.IsNaN(value) OrElse Double.IsInfinity(value) Then
+            Return 0.0
+        End If
+
+        Return value
+    End Function
+
+    Private Shared Function ClipKinetic(value As Double) As Double
+        If Double.IsNaN(value) OrElse Double.IsInfinity(value) Then Return 0.0
+        If value > KineticClip Then Return KineticClip
+        If value < -KineticClip Then Return -KineticClip
+        Return value
     End Function
 
     ''' <summary>
