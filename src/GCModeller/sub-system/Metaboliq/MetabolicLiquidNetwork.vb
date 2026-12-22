@@ -92,7 +92,7 @@ Public Class MetabolicLiquidNetwork : Implements InsilicoPerturbationExperiment
     Private ReadOnly _kineticsInternalToAll As Integer()
     Private ReadOnly _kineticsBoundaryToAll As Integer()
     Private ReadOnly _kineticsAllToInternal As Integer()
-    Private ReadOnly _kineticsStoich As List(Of StoichEntry)
+    Private _kineticsStoich As List(Of StoichEntry)
     Private ReadOnly _driftRecords As New List(Of HybridDriftRecord)
 
     Private Const KineticMixAlphaInit As Double = 0.05
@@ -156,15 +156,25 @@ Public Class MetabolicLiquidNetwork : Implements InsilicoPerturbationExperiment
         Dim r = ReactionCount
 
         ' 隐藏状态 = 代谢物浓度，输出也是代谢物浓度
-        _Liquid = New LiquidNeuralNetwork(nIn, m, m, 1, "tanh", "none", seed, mode)
+        _Liquid = New LiquidNeuralNetwork(nIn, m, m, 1, "tanh", "none", seed, mode, lightweight)
         Liquid.SolverType = solver
 
-        ' 输出层初始化为单位矩阵：让 ĉ 在训练开始时就等于 h（状态本身即浓度）
-        Dim identity = Tensor.Identity(m)
+        ' 注入结构化稀疏掩码：推理阶段 W/U 只按掩码非零项做稀疏矩阵乘
+        _Liquid.ConfigureSparseMasks(graph.AdjacencyMask, graph.InputMask)
 
-        Liquid.OutputWeight = CType(identity.Clone(), Tensor)
-        Liquid.OutputBias = Tensor.Zeros({m})
-        _OutputMask = CType(identity.Clone(), Tensor)
+        If lightweight Then
+            ' 克隆路径：输出权重/掩码由 ShareWeights 共享模板的只读常量
+            Liquid.OutputWeight = Nothing
+            Liquid.OutputBias = Nothing
+            _OutputMask = Nothing
+        Else
+            ' 输出层初始化为单位矩阵：让 ĉ 在训练开始时就等于 h（状态本身即浓度）
+            Dim identity = Tensor.Identity(m)
+
+            Liquid.OutputWeight = CType(identity.Clone(), Tensor)
+            Liquid.OutputBias = Tensor.Zeros({m})
+            _OutputMask = CType(identity.Clone(), Tensor)
+        End If
 
         ' 通量读取头：v = e ⊙ σ(Wv·[h;u] + bv)
         If lightweight Then
@@ -227,9 +237,11 @@ Public Class MetabolicLiquidNetwork : Implements InsilicoPerturbationExperiment
             End If
         Next
 
-        _kineticsStoich = BuildKineticsStoich(graph)
+        _kineticsStoich = If(lightweight, Nothing, BuildKineticsStoich(graph))
 
-        Call ApplyStructuralMasks()
+        If Not lightweight Then
+            Call ApplyStructuralMasks()
+        End If
     End Sub
 
     Private Shared Function BuildKineticsStoich(graph As MetabolicNetworkGraph) As List(Of StoichEntry)
@@ -341,15 +353,45 @@ Public Class MetabolicLiquidNetwork : Implements InsilicoPerturbationExperiment
     Private Shared Sub Mask(param As Tensor, gradient As Tensor, mask As Tensor)
         Dim rows = param.Shape(0)
         Dim cols = param.Shape(1)
+        Dim pd As Double() = param.Data
+        Dim md As Double() = mask.Data
+        Dim gd As Double() = If(gradient Is Nothing, Nothing, gradient.Data)
 
-        For i = 0 To rows - 1
-            For j = 0 To cols - 1
-                If mask(i, j) = 0.0 Then
-                    param(i, j) = 0.0
-                    gradient(i, j) = 0.0
-                End If
+        ' 直接写底层数组：Tensor 索引器写入每个元素都会触发一次原子版本号自增，
+        ' 对上亿元素的掩码清零会退化成原子操作风暴；统一在循环结束后标记一次。
+        If rows >= 64 AndAlso CLng(rows) * cols >= 262144L Then
+            Call System.Threading.Tasks.Parallel.For(0, rows,
+                Sub(i As Integer)
+                    Dim off As Integer = i * cols
+
+                    For j As Integer = 0 To cols - 1
+                        If md(off + j) = 0.0 Then
+                            pd(off + j) = 0.0
+                            If gd IsNot Nothing Then
+                                gd(off + j) = 0.0
+                            End If
+                        End If
+                    Next
+                End Sub)
+        Else
+            For i = 0 To rows - 1
+                Dim off As Integer = i * cols
+
+                For j = 0 To cols - 1
+                    If md(off + j) = 0.0 Then
+                        pd(off + j) = 0.0
+                        If gd IsNot Nothing Then
+                            gd(off + j) = 0.0
+                        End If
+                    End If
+                Next
             Next
-        Next
+        End If
+
+        Call param.MarkHostModified()
+        If gradient IsNot Nothing Then
+            Call gradient.MarkHostModified()
+        End If
     End Sub
 
     ''' <summary>统计当前被掩码掉的连接比例（用于验证结构化约束是否生效）</summary>
@@ -700,7 +742,8 @@ Public Class MetabolicLiquidNetwork : Implements InsilicoPerturbationExperiment
             Return ComputeNeuralFlux(h, u)
         End If
 
-        Dim outNorm As Tensor = Liquid.ComputeOutputFrom(h)
+        Dim outNorm As Tensor = ComputeConcentrationFrom(h)
+
         Dim boundaryNorm As Tensor = BoundaryOfInput(u)
 
         Return EvaluateHybridFlux(h, u, outNorm, boundaryNorm, needBackward:=False).Flux
@@ -951,6 +994,41 @@ Public Class MetabolicLiquidNetwork : Implements InsilicoPerturbationExperiment
     End Function
 
     ''' <summary>
+    ''' 浓度读出：ĉ = W_out · h + b_out。
+    ''' 
+    ''' <see cref="MetabolicLiquidNetwork"/> 的 OutputWeight 被 Identity 掩码约束为对角矩阵，
+    ''' 推理时直接走逐元素仿射（O(m)），避免把 m×m 的稠密矩阵乘一遍（其中 99.9% 是 0）。
+    ''' </summary>
+    Public Function ComputeConcentrationFrom(h As Tensor) As Tensor
+        If h Is Nothing Then Return Nothing
+        If Not String.Equals(Liquid.OutputActivation, "none", StringComparison.OrdinalIgnoreCase) Then
+            Return Liquid.ComputeOutputFrom(h)
+        End If
+
+        Dim m As Integer = MetaboliteCount
+        Dim hd As Double() = h.Data
+        Dim w As Tensor = Liquid.OutputWeight
+        Dim b As Tensor = Liquid.OutputBias
+        Dim result As New Tensor(m)
+
+        If w Is Nothing OrElse w.Shape Is Nothing OrElse w.Shape.Length < 2 Then
+            Return Liquid.ComputeOutputFrom(h)
+        End If
+
+        Dim wd As Double() = w.Data
+        Dim bd As Double() = b.Data
+        Dim od As Double() = result.Data
+        Dim count As Integer = System.Math.Min(m, hd.Length)
+
+        For i As Integer = 0 To count - 1
+            od(i) = hd(i) * wd(i * m + i) + bd(i)
+        Next
+
+        Call result.MarkHostModified()
+        Return result
+    End Function
+
+    ''' <summary>
     ''' 通量读取头的反向传播：累加 Wv / bv 梯度，并返回对隐藏状态 h 的伴随向量
     ''' </summary>
     ''' <param name="adjV">对通量的梯度 dL/dv</param>
@@ -1078,7 +1156,7 @@ Public Class MetabolicLiquidNetwork : Implements InsilicoPerturbationExperiment
             ' 浓度必须经输出读出层 ĉ = W_out·h + b_out 才是"浓度空间"的量；
             ' 直接把隐藏状态当作浓度会与训练时的监督目标不一致
             Call MetabolicTelemetry.Timed("ltc.output", Sub()
-                                                            out = Liquid.ComputeOutputFrom(h)
+                                                            out = ComputeConcentrationFrom(h)
                                                         End Sub)
 
             Call MetabolicTelemetry.Timed("ltc.flux", Sub()
@@ -1152,7 +1230,7 @@ Public Class MetabolicLiquidNetwork : Implements InsilicoPerturbationExperiment
 
         Dim cell As LiquidCell = Liquid.LiquidLayer.Cells(0)
         Dim hLtc As Tensor = CType(cell.State.Clone(), Tensor)
-        Dim outNorm As Tensor = Liquid.ComputeOutputFrom(hLtc)
+        Dim outNorm As Tensor = ComputeConcentrationFrom(hLtc)
         Dim boundaryNorm As Tensor = BoundaryOfInput(u)
         Dim fluxStep As HybridFluxStep = EvaluateHybridFlux(
             hLtc, u, outNorm, boundaryNorm, needBackward:=Liquid.Training)
@@ -1180,8 +1258,14 @@ Public Class MetabolicLiquidNetwork : Implements InsilicoPerturbationExperiment
         Dim m As Integer = MetaboliteCount
         Dim r As Integer = ReactionCount
         Dim driftOut(m - 1) As Double
+        Dim stoich As List(Of StoichEntry) = _kineticsStoich
 
-        For Each entry As StoichEntry In _kineticsStoich
+        If stoich Is Nothing Then
+            stoich = BuildKineticsStoich(Graph)
+            _kineticsStoich = stoich
+        End If
+
+        For Each entry As StoichEntry In stoich
             If entry.ReactionIndex >= 0 AndAlso entry.ReactionIndex < r Then
                 driftOut(entry.MetaboliteIndex) += entry.Coefficient * SafeDouble(flux(entry.ReactionIndex))
             End If
@@ -1411,6 +1495,24 @@ Public Class MetabolicLiquidNetwork : Implements InsilicoPerturbationExperiment
 
             dst.MaxSubStep = template.MaxSubStep
 
+            ' lightweight 构造只分配了状态向量；变体需要承载复制后的独立权重张量
+            Dim targetCell As LiquidCell = dst.Liquid.LiquidLayer.Cells(0)
+
+            If targetCell.WeightRecurrent Is Nothing Then
+                targetCell.WeightRecurrent = Tensor.Zeros({m, m})
+                targetCell.Bias = Tensor.Zeros({m})
+                targetCell.Tau = Tensor.Zeros({m})
+                targetCell.WeightInput = Tensor.Zeros({dst.InputSize, m})
+                targetCell.WeightGate = Tensor.Zeros({m, m})
+                targetCell.WeightGateInput = Tensor.Zeros({dst.InputSize, m})
+                targetCell.BiasGate = Tensor.Zeros({m})
+            End If
+
+            If dst.Liquid.OutputWeight Is Nothing Then
+                dst.Liquid.OutputWeight = Tensor.Zeros({m, m})
+                dst.Liquid.OutputBias = Tensor.Zeros({m})
+            End If
+
             If rDst = rSrc Then
                 ' 拓扑不变：整块复制即可（Metaboliq 不能反向依赖 Cella 的 ShareWeights）
                 Call CopyParameters(template, dst)
@@ -1448,17 +1550,28 @@ Public Class MetabolicLiquidNetwork : Implements InsilicoPerturbationExperiment
 
             ' 源头通量头为空（lightweight 模板）时保持全零：新反应静默，语义仍然正确
             If template.FluxWeight IsNot Nothing AndAlso template.FluxWeight.Shape.Length > 1 Then
-                ' 4.1 隐藏状态行 [0, m) × 旧反应列 [0, rSrc)
-                For i As Integer = 0 To m - 1
-                    Call CopyRow(template.FluxWeight, i, 0, dst.FluxWeight, i, 0, rSrc)
-                Next
+                ' 4.1/4.2 隐藏状态行与输入行的行搬运改为并行底层数组复制
+                Dim srcFlux As Double() = template.FluxWeight.Data
+                Dim dstFlux As Double() = dst.FluxWeight.Data
+                Dim srcStride As Integer = template.FluxWeight.Shape(1)
+                Dim dstStride As Integer = dst.FluxWeight.Shape(1)
+                Dim copyRows As Integer = template.FluxWeight.Shape(0)
 
-                ' 4.2 输入行：旧行 m+k -> 新行 m + (k < rSrc ? k : k + delta)
-                For k As Integer = 0 To nInSrc - 1
-                    Dim destRow As Integer = m + (If(k < rSrc, k, k + delta))
+                Call System.Threading.Tasks.Parallel.For(0, copyRows,
+                    Sub(k As Integer)
+                        Dim destRow As Integer
 
-                    Call CopyRow(template.FluxWeight, m + k, 0, dst.FluxWeight, destRow, 0, rSrc)
-                Next
+                        If k < m Then
+                            destRow = k
+                        Else
+                            Dim inputIdx As Integer = k - m
+                            destRow = m + If(inputIdx < rSrc, inputIdx, inputIdx + delta)
+                        End If
+
+                        Call Array.Copy(srcFlux, k * srcStride, dstFlux, destRow * dstStride, rSrc)
+                    End Sub)
+
+                Call dst.FluxWeight.MarkHostModified()
             End If
 
             ' 4.3 偏置：旧列原位
@@ -1544,6 +1657,34 @@ Public Class MetabolicLiquidNetwork : Implements InsilicoPerturbationExperiment
 
             Dim rows As Integer = System.Math.Min(source.Shape(0), target.Shape(0))
             Dim cols As Integer = System.Math.Min(source.Shape(1), target.Shape(1))
+            Dim srcWidth As Integer = source.Shape(1)
+            Dim dstWidth As Integer = target.Shape(1)
+
+            If rowShift = 0 AndAlso rowFence < 0 AndAlso
+               source.Shape(0) = target.Shape(0) AndAlso source.Shape(1) = target.Shape(1) Then
+
+                Call Array.Copy(source.Data, target.Data, source.Length)
+                Call target.MarkHostModified()
+
+                Return
+            End If
+
+            If rows >= 32 AndAlso CLng(rows) * cols >= 262144L Then
+                Call System.Threading.Tasks.Parallel.For(0, rows,
+                    Sub(i As Integer)
+                        Dim destRow As Integer = If(rowFence >= 0 AndAlso i >= rowFence, i + rowShift, i)
+
+                        If destRow < 0 OrElse destRow >= target.Shape(0) Then
+                            Return
+                        End If
+
+                        Call Array.Copy(source.Data, i * srcWidth, target.Data, destRow * dstWidth, cols)
+                    End Sub)
+
+                Call target.MarkHostModified()
+
+                Return
+            End If
 
             For i As Integer = 0 To rows - 1
                 Dim destRow As Integer = If(rowFence >= 0 AndAlso i >= rowFence, i + rowShift, i)
@@ -1560,7 +1701,36 @@ Public Class MetabolicLiquidNetwork : Implements InsilicoPerturbationExperiment
         Private Shared Sub CopyInputRows(source As Tensor, target As Tensor,
                                          rows As Integer, fence As Integer,
                                          shift As Integer, cols As Integer)
-            For k As Integer = 0 To rows - 1
+            If source Is Nothing OrElse target Is Nothing Then
+                Return
+            End If
+
+            Dim srcWidth As Integer = source.Shape(1)
+            Dim dstWidth As Integer = target.Shape(1)
+            Dim srcLimit As Integer = System.Math.Min(rows, System.Math.Min(source.Shape(0), target.Shape(0)))
+
+            If srcLimit <= 0 Then
+                Return
+            End If
+
+            If srcLimit >= 32 AndAlso CLng(srcLimit) * cols >= 262144L Then
+                Call System.Threading.Tasks.Parallel.For(0, srcLimit,
+                    Sub(k As Integer)
+                        Dim destRow As Integer = If(k < fence, k, k + shift)
+
+                        If destRow < 0 OrElse destRow >= target.Shape(0) Then
+                            Return
+                        End If
+
+                        Call Array.Copy(source.Data, k * srcWidth, target.Data, destRow * dstWidth, cols)
+                    End Sub)
+
+                Call target.MarkHostModified()
+
+                Return
+            End If
+
+            For k As Integer = 0 To srcLimit - 1
                 Dim destRow As Integer = If(k < fence, k, k + shift)
 
                 If destRow < 0 OrElse destRow >= target.Shape(0) Then
@@ -1614,6 +1784,7 @@ Public Class MetabolicLiquidNetwork : Implements InsilicoPerturbationExperiment
             Me._FluxWeight = template._FluxWeight
             Me._FluxBias = template._FluxBias
             Me._reversibleMask = template._reversibleMask
+            Me._kineticsStoich = template._kineticsStoich
 
             If template._kineticsMixLogit IsNot Nothing Then
                 If _kineticsMixLogit Is Nothing OrElse _kineticsMixLogit.Length <> template._kineticsMixLogit.Length Then
@@ -1689,7 +1860,7 @@ Public Class MetabolicLiquidNetwork : Implements InsilicoPerturbationExperiment
                         uRow(i) = batchU(b, i)
                     Next
 
-                    Dim outRow As Tensor = Liquid.ComputeOutputFrom(hRow)
+                    Dim outRow As Tensor = ComputeConcentrationFrom(hRow)
                     Dim fluxStep As HybridFluxStep = EvaluateHybridFlux(
                         hRow, uRow, outRow, BoundaryOfInput(uRow), needBackward:=False)
                     Dim drift As Tensor = ComputeStateDrift(fluxStep.Flux)

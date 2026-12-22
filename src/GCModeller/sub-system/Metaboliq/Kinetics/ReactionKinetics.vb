@@ -64,6 +64,9 @@ Imports ScriptExpression = Microsoft.VisualBasic.Math.Scripting.MathExpression.I
 
     End Class
 
+    ''' <summary>强类型动力学求值委托：直接消费物理浓度数组与酶水平，避免 DynamicInvoke 装箱</summary>
+    Public Delegate Function FastKineticEvaluator(physicalConcentrations As Double(), enzymeLevel As Double) As Double
+
     ''' <summary>编译后的单反应动力学规格</summary>
     Public Class CompiledKineticSpec
 
@@ -78,25 +81,25 @@ Imports ScriptExpression = Microsoft.VisualBasic.Math.Scripting.MathExpression.I
         Public Property Formula As String
         Public Property Warnings As New List(Of String)
 
+        Private _hasEnzymeBinding As Boolean
+        Private _boundIndices As Integer() = {}
+
         ''' <summary>公式中是否已经显式包含酶浓度符号 E（否则由调用方乘酶容量系数）</summary>
         Public ReadOnly Property HasEnzymeBinding As Boolean
             Get
-                Return Bindings.Any(Function(b) b.Kind = KineticBindingKind.Enzyme)
+                Return _hasEnzymeBinding
             End Get
         End Property
 
         ''' <summary>公式中出现过的代谢物在 graph.MetaboliteIds 中的索引（去重）</summary>
         Public ReadOnly Property BoundMetaboliteIndices As Integer()
             Get
-                Return Bindings _
-                    .Where(Function(b) b.Kind = KineticBindingKind.Metabolite AndAlso b.MetaboliteIndex >= 0) _
-                    .Select(Function(b) b.MetaboliteIndex) _
-                    .Distinct() _
-                    .ToArray()
+                Return _boundIndices
             End Get
         End Property
 
         Friend _handler As [Delegate]
+        Friend _fastHandler As FastKineticEvaluator
         Friend _paramCount As Integer
 
         ''' <summary>
@@ -105,6 +108,16 @@ Imports ScriptExpression = Microsoft.VisualBasic.Math.Scripting.MathExpression.I
         ''' </summary>
         Public Function Evaluate(physicalConcentrations As Double(), enzymeLevel As Double) As Double
             Try
+                If _fastHandler IsNot Nothing Then
+                    Dim fastValue As Double = _fastHandler(physicalConcentrations, enzymeLevel)
+
+                    If Double.IsNaN(fastValue) OrElse Double.IsInfinity(fastValue) Then
+                        Return Double.NaN
+                    End If
+
+                    Return fastValue
+                End If
+
                 Dim args(_paramCount - 1) As Object
 
                 For i As Integer = 0 To _paramCount - 1
@@ -137,6 +150,15 @@ Imports ScriptExpression = Microsoft.VisualBasic.Math.Scripting.MathExpression.I
                 Return Double.NaN
             End Try
         End Function
+
+        Friend Sub BindMetadata(bindings As KineticBinding())
+            _hasEnzymeBinding = bindings.Any(Function(b) b.Kind = KineticBindingKind.Enzyme)
+            _boundIndices = bindings _
+                .Where(Function(b) b.Kind = KineticBindingKind.Metabolite AndAlso b.MetaboliteIndex >= 0) _
+                .Select(Function(b) b.MetaboliteIndex) _
+                .Distinct() _
+                .ToArray()
+        End Sub
 
         Public Overrides Function ToString() As String
             Return $"[{ReactionId}] {Formula} (ref={ReferenceFlux:G4})"
@@ -201,17 +223,55 @@ Imports ScriptExpression = Microsoft.VisualBasic.Math.Scripting.MathExpression.I
                               Function(g) g.ToList(),
                               StringComparer.OrdinalIgnoreCase)
 
-            For Each item In groups
-                Dim reactionIndex As Integer = graph.IndexOfReaction(item.Key)
+            ' 化合物查找表/探针数组在所有公式间共享；此前每个反应重复构建
+            ' （2936 个定义 × 13626 个代谢物）是 blueprint.model 阶段的主要瓶颈。
+            Dim exactIds As HashSet(Of String) = Nothing
+            Dim normalizedIds As Dictionary(Of String, String) = Nothing
+            Call BuildCompoundLookup(graph, exactIds, normalizedIds)
 
-                If reactionIndex < 0 Then
-                    Call result.Warnings.Add($"动力学定义引用了不存在的反应：{item.Key}")
-                    Continue For
+            Dim probe(graph.MetaboliteIds.Length - 1) As Double
+
+            For i As Integer = 0 To probe.Length - 1
+                probe(i) = 1.0
+            Next
+
+            Dim items As KeyValuePair(Of String, List(Of ReactionKineticDefinition))() = groups.ToArray()
+
+            If items.Length = 0 Then
+                Return result
+            End If
+
+            Dim compiledSpecs(items.Length - 1) As CompiledKineticSpec
+            Dim groupWarnings(items.Length - 1) As List(Of String)
+
+            ' 每个反应相互独立：并行编译动力学公式（表达式解析 + Expression.Compile）
+            System.Threading.Tasks.Parallel.For(0, items.Length,
+                Sub(idx As Integer)
+                    Dim item As KeyValuePair(Of String, List(Of ReactionKineticDefinition)) = items(idx)
+                    Dim localWarnings As New List(Of String)
+                    Dim reactionIndex As Integer = graph.IndexOfReaction(item.Key)
+
+                    If reactionIndex < 0 Then
+                        Call localWarnings.Add($"动力学定义引用了不存在的反应：{item.Key}")
+                    Else
+                        compiledSpecs(idx) = CompileDefinition(
+                            graph, reactionIndex, item.Key, item.Value, localWarnings,
+                            exactIds, normalizedIds, probe)
+                    End If
+
+                    groupWarnings(idx) = localWarnings
+                End Sub)
+
+            ' 顺序合并以保持 warnings / specs 的确定性
+            For idx As Integer = 0 To items.Length - 1
+                If groupWarnings(idx) IsNot Nothing Then
+                    Call result.Warnings.AddRange(groupWarnings(idx))
                 End If
 
-                Dim compiled As CompiledKineticSpec = CompileDefinition(graph, reactionIndex, item.Key, item.Value, result.Warnings)
+                Dim compiled As CompiledKineticSpec = compiledSpecs(idx)
 
                 If compiled IsNot Nothing Then
+                    Dim reactionIndex As Integer = graph.IndexOfReaction(items(idx).Key)
                     result.Specs(reactionIndex) = compiled
                 End If
             Next
@@ -223,14 +283,18 @@ Imports ScriptExpression = Microsoft.VisualBasic.Math.Scripting.MathExpression.I
                                                   reactionIndex As Integer,
                                                   reactionId As String,
                                                   definitions As List(Of ReactionKineticDefinition),
-                                                  contextWarnings As List(Of String)) As CompiledKineticSpec
+                                                  contextWarnings As List(Of String),
+                                                  exactIds As HashSet(Of String),
+                                                  normalizedIds As Dictionary(Of String, String),
+                                                  probe As Double()) As CompiledKineticSpec
 
             Dim warnings As New List(Of String)
             Dim compiled As CompiledKineticSpec = Nothing
 
             For Each definition As ReactionKineticDefinition In definitions
                 Dim candidate As CompiledKineticSpec = CompileSingle(
-                    graph, reactionIndex, reactionId, definition, warnings)
+                    graph, reactionIndex, reactionId, definition, warnings,
+                    exactIds, normalizedIds, probe)
 
                 If candidate IsNot Nothing Then
                     If compiled Is Nothing Then
@@ -256,7 +320,10 @@ Imports ScriptExpression = Microsoft.VisualBasic.Math.Scripting.MathExpression.I
                                               reactionIndex As Integer,
                                               reactionId As String,
                                               definition As ReactionKineticDefinition,
-                                              warnings As List(Of String)) As CompiledKineticSpec
+                                              warnings As List(Of String),
+                                              exactIds As HashSet(Of String),
+                                              normalizedIds As Dictionary(Of String, String),
+                                              probe As Double()) As CompiledKineticSpec
 
             If definition Is Nothing OrElse definition.Formula.StringEmpty(, True) Then
                 Call warnings.Add($"反应 {reactionId} 的动力学公式为空，跳过")
@@ -283,11 +350,8 @@ Imports ScriptExpression = Microsoft.VisualBasic.Math.Scripting.MathExpression.I
 
                 Dim bindings(parameterNames.Length - 1) As KineticBinding
                 Dim constants As New Dictionary(Of String, Double)(StringComparer.OrdinalIgnoreCase)
-                Dim graphIds As HashSet(Of String) = Nothing
-                Dim normalizedIds As Dictionary(Of String, String) = Nothing
+                Dim graphIds As HashSet(Of String) = exactIds
                 Dim reaction As MetabolicReaction = graph.Reactions(reactionIndex)
-
-                BuildCompoundLookup(graph, graphIds, normalizedIds)
 
                 For i As Integer = 0 To parameterNames.Length - 1
                     Dim symbol As String = parameterNames(i)
@@ -328,14 +392,10 @@ Imports ScriptExpression = Microsoft.VisualBasic.Math.Scripting.MathExpression.I
 
                 compiled._handler = handler
                 compiled._paramCount = parameterNames.Length
+                Call compiled.BindMetadata(bindings)
+                compiled._fastHandler = BuildFastEvaluator(lambda, bindings)
 
                 ' 用一组非零占位值做编译期健康检查（只检查数值有限性，不强求物理准确）
-                Dim probe(graph.MetaboliteIds.Length - 1) As Double
-
-                For i As Integer = 0 To probe.Length - 1
-                    probe(i) = 1.0
-                Next
-
                 Dim testValue As Double = compiled.Evaluate(probe, 1.0)
 
                 If Double.IsNaN(testValue) OrElse Double.IsInfinity(testValue) Then
@@ -349,6 +409,95 @@ Imports ScriptExpression = Microsoft.VisualBasic.Math.Scripting.MathExpression.I
                 Return Nothing
             End Try
         End Function
+
+        ''' <summary>
+        ''' 把参数表达式替换为直接读取物理浓度数组 / 酶标量的强类型委托，
+        ''' 避免每次求值构造 Object() 参数并走 DynamicInvoke 反射。
+        ''' </summary>
+        Private Shared Function BuildFastEvaluator(lambda As System.Linq.Expressions.LambdaExpression,
+                                                  bindings As KineticBinding()) As FastKineticEvaluator
+            Try
+                Dim physicalParam As System.Linq.Expressions.ParameterExpression =
+                    System.Linq.Expressions.Expression.Parameter(GetType(Double()), "physical")
+                Dim enzymeParam As System.Linq.Expressions.ParameterExpression =
+                    System.Linq.Expressions.Expression.Parameter(GetType(Double), "enzyme")
+                Dim replacements As New Dictionary(Of System.Linq.Expressions.ParameterExpression, System.Linq.Expressions.Expression)()
+
+                For i As Integer = 0 To bindings.Length - 1
+                    Dim bindingItem As KineticBinding = bindings(i)
+                    Dim original As System.Linq.Expressions.ParameterExpression = Nothing
+
+                    For Each p As System.Linq.Expressions.ParameterExpression In lambda.Parameters
+                        If String.Equals(p.Name, bindingItem.Name, StringComparison.OrdinalIgnoreCase) Then
+                            original = p
+                            Exit For
+                        End If
+                    Next
+
+                    If original Is Nothing Then
+                        Continue For
+                    End If
+
+                    Dim replacement As System.Linq.Expressions.Expression
+
+                    Select Case bindingItem.Kind
+                        Case KineticBindingKind.Constant
+                            replacement = System.Linq.Expressions.Expression.Constant(bindingItem.ConstantValue, GetType(Double))
+                        Case KineticBindingKind.Enzyme
+                            replacement = enzymeParam
+                        Case KineticBindingKind.Metabolite
+                            If bindingItem.MetaboliteIndex >= 0 Then
+                                replacement = System.Linq.Expressions.Expression.ArrayIndex(
+                                    physicalParam,
+                                    System.Linq.Expressions.Expression.Constant(bindingItem.MetaboliteIndex))
+                            Else
+                                replacement = System.Linq.Expressions.Expression.Constant(0.0, GetType(Double))
+                            End If
+                        Case Else
+                            replacement = System.Linq.Expressions.Expression.Constant(0.0, GetType(Double))
+                    End Select
+
+                    replacements(original) = replacement
+                Next
+
+                Dim visitor As New KineticParameterReplacer(replacements)
+                Dim body As System.Linq.Expressions.Expression = visitor.Visit(lambda.Body)
+
+                If body.Type <> GetType(Double) Then
+                    body = System.Linq.Expressions.Expression.Convert(body, GetType(Double))
+                End If
+
+                Dim fastLambda As System.Linq.Expressions.Expression(Of FastKineticEvaluator) =
+                    System.Linq.Expressions.Expression.Lambda(Of FastKineticEvaluator)(
+                        body,
+                        New System.Linq.Expressions.ParameterExpression() {physicalParam, enzymeParam})
+
+                Return fastLambda.Compile()
+            Catch
+                Return Nothing
+            End Try
+        End Function
+
+        Private NotInheritable Class KineticParameterReplacer
+            Inherits System.Linq.Expressions.ExpressionVisitor
+
+            Private ReadOnly _map As Dictionary(Of System.Linq.Expressions.ParameterExpression, System.Linq.Expressions.Expression)
+
+            Public Sub New(map As Dictionary(Of System.Linq.Expressions.ParameterExpression, System.Linq.Expressions.Expression))
+                _map = map
+            End Sub
+
+            Protected Overrides Function VisitParameter(node As System.Linq.Expressions.ParameterExpression) As System.Linq.Expressions.Expression
+                Dim replacement As System.Linq.Expressions.Expression = Nothing
+
+                If node IsNot Nothing AndAlso _map.TryGetValue(node, replacement) Then
+                    Return replacement
+                End If
+
+                Return MyBase.VisitParameter(node)
+            End Function
+
+        End Class
 
         Private Shared Function FindParameter(definition As ReactionKineticDefinition, symbol As String) As KineticParameterDefinition
             Return definition.Parameters.SafeQuery.FirstOrDefault(
