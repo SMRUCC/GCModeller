@@ -141,11 +141,13 @@ declare namespace metaTraits {
         * 
         * + default value Is ``false``.
         * @param verbose 
+        * + default value Is ``null``.
+        * @param parallel 
         * + default value Is ``true``.
         * @param env 
         * + default value Is ``null``.
       */
-      function trait_models(repo: string, lazy?: boolean, verbose?: boolean, env?: object): object;
+      function trait_models(repo: string, lazy?: boolean, verbose?: object, parallel?: boolean, env?: object): object;
    }
    /**
      * @param strict default value Is ``null``.
