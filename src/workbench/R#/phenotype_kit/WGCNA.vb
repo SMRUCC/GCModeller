@@ -1,54 +1,54 @@
 ﻿#Region "Microsoft.VisualBasic::b81bd4c5d99b587e4642bc258648287d, R#\phenotype_kit\WGCNA.vb"
 
-    ' Author:
-    ' 
-    '       asuka (amethyst.asuka@gcmodeller.org)
-    '       xie (genetics@smrucc.org)
-    '       xieguigang (xie.guigang@live.com)
-    ' 
-    ' Copyright (c) 2018 GPL3 Licensed
-    ' 
-    ' 
-    ' GNU GENERAL PUBLIC LICENSE (GPL3)
-    ' 
-    ' 
-    ' This program is free software: you can redistribute it and/or modify
-    ' it under the terms of the GNU General Public License as published by
-    ' the Free Software Foundation, either version 3 of the License, or
-    ' (at your option) any later version.
-    ' 
-    ' This program is distributed in the hope that it will be useful,
-    ' but WITHOUT ANY WARRANTY; without even the implied warranty of
-    ' MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-    ' GNU General Public License for more details.
-    ' 
-    ' You should have received a copy of the GNU General Public License
-    ' along with this program. If not, see <http://www.gnu.org/licenses/>.
+' Author:
+' 
+'       asuka (amethyst.asuka@gcmodeller.org)
+'       xie (genetics@smrucc.org)
+'       xieguigang (xie.guigang@live.com)
+' 
+' Copyright (c) 2018 GPL3 Licensed
+' 
+' 
+' GNU GENERAL PUBLIC LICENSE (GPL3)
+' 
+' 
+' This program is free software: you can redistribute it and/or modify
+' it under the terms of the GNU General Public License as published by
+' the Free Software Foundation, either version 3 of the License, or
+' (at your option) any later version.
+' 
+' This program is distributed in the hope that it will be useful,
+' but WITHOUT ANY WARRANTY; without even the implied warranty of
+' MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+' GNU General Public License for more details.
+' 
+' You should have received a copy of the GNU General Public License
+' along with this program. If not, see <http://www.gnu.org/licenses/>.
 
 
 
-    ' /********************************************************************************/
+' /********************************************************************************/
 
-    ' Summaries:
-
-
-    ' Code Statistics:
-
-    '   Total Lines: 288
-    '    Code Lines: 152 (52.78%)
-    ' Comment Lines: 106 (36.81%)
-    '    - Xml Docs: 88.68%
-    ' 
-    '   Blank Lines: 30 (10.42%)
-    '     File Size: 13.90 KB
+' Summaries:
 
 
-    ' Module WGCNA
-    ' 
-    '     Function: applyModuleColors, connectivitySummary, LoadTOMModuleGraph_call, phenotype_matrix, read_moduleCor
-    '               readAdjacencyMatrix, readClusterModuleResult, readModules, readWeightMatrix, runAnalysis
-    ' 
-    ' /********************************************************************************/
+' Code Statistics:
+
+'   Total Lines: 288
+'    Code Lines: 152 (52.78%)
+' Comment Lines: 106 (36.81%)
+'    - Xml Docs: 88.68%
+' 
+'   Blank Lines: 30 (10.42%)
+'     File Size: 13.90 KB
+
+
+' Module WGCNA
+' 
+'     Function: applyModuleColors, connectivitySummary, LoadTOMModuleGraph_call, phenotype_matrix, read_moduleCor
+'               readAdjacencyMatrix, readClusterModuleResult, readModules, readWeightMatrix, runAnalysis
+' 
+' /********************************************************************************/
 
 #End Region
 
@@ -60,8 +60,7 @@ Imports Microsoft.VisualBasic.Linq
 Imports Microsoft.VisualBasic.Math.Matrix
 Imports Microsoft.VisualBasic.Scripting.MetaData
 Imports SMRUCC.genomics.Analysis.HTS.WGCNA
-Imports SMRUCC.genomics.Analysis.RNA_Seq.RTools.WGCNA
-Imports SMRUCC.genomics.Analysis.RNA_Seq.RTools.WGCNA.Network
+Imports SMRUCC.genomics.Analysis.HTS.WGCNA.Network
 Imports SMRUCC.genomics.GCModeller.Workbench.ExperimentDesigner
 Imports SMRUCC.Rsharp.Runtime
 Imports SMRUCC.Rsharp.Runtime.Components

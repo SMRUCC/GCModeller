@@ -62,7 +62,7 @@ Imports Microsoft.VisualBasic.Scripting.MetaData
 Imports SMRUCC.genomics.Analysis.CellPhenotype
 Imports SMRUCC.genomics.Analysis.CellPhenotype.RegulationNetwork
 Imports SMRUCC.genomics.Analysis.HTS.WGCNA
-Imports SMRUCC.genomics.Analysis.RNA_Seq.RTools.WGCNA.Network
+Imports SMRUCC.genomics.Analysis.HTS.WGCNA.Network
 Imports SMRUCC.genomics.BioSystem
 Imports SMRUCC.genomics.BioSystem.Core
 Imports SMRUCC.genomics.Model.Network.Regulons

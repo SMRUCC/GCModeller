@@ -1,53 +1,53 @@
 ﻿#Region "Microsoft.VisualBasic::2fffc62aae6f627cb305f524a4a5f3df, R#\kegg_kit\network.vb"
 
-    ' Author:
-    ' 
-    '       asuka (amethyst.asuka@gcmodeller.org)
-    '       xie (genetics@smrucc.org)
-    '       xieguigang (xie.guigang@live.com)
-    ' 
-    ' Copyright (c) 2018 GPL3 Licensed
-    ' 
-    ' 
-    ' GNU GENERAL PUBLIC LICENSE (GPL3)
-    ' 
-    ' 
-    ' This program is free software: you can redistribute it and/or modify
-    ' it under the terms of the GNU General Public License as published by
-    ' the Free Software Foundation, either version 3 of the License, or
-    ' (at your option) any later version.
-    ' 
-    ' This program is distributed in the hope that it will be useful,
-    ' but WITHOUT ANY WARRANTY; without even the implied warranty of
-    ' MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-    ' GNU General Public License for more details.
-    ' 
-    ' You should have received a copy of the GNU General Public License
-    ' along with this program. If not, see <http://www.gnu.org/licenses/>.
+' Author:
+' 
+'       asuka (amethyst.asuka@gcmodeller.org)
+'       xie (genetics@smrucc.org)
+'       xieguigang (xie.guigang@live.com)
+' 
+' Copyright (c) 2018 GPL3 Licensed
+' 
+' 
+' GNU GENERAL PUBLIC LICENSE (GPL3)
+' 
+' 
+' This program is free software: you can redistribute it and/or modify
+' it under the terms of the GNU General Public License as published by
+' the Free Software Foundation, either version 3 of the License, or
+' (at your option) any later version.
+' 
+' This program is distributed in the hope that it will be useful,
+' but WITHOUT ANY WARRANTY; without even the implied warranty of
+' MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+' GNU General Public License for more details.
+' 
+' You should have received a copy of the GNU General Public License
+' along with this program. If not, see <http://www.gnu.org/licenses/>.
 
 
 
-    ' /********************************************************************************/
+' /********************************************************************************/
 
-    ' Summaries:
-
-
-    ' Code Statistics:
-
-    '   Total Lines: 140
-    '    Code Lines: 105 (75.00%)
-    ' Comment Lines: 18 (12.86%)
-    '    - Xml Docs: 88.89%
-    ' 
-    '   Blank Lines: 17 (12.14%)
-    '     File Size: 5.92 KB
+' Summaries:
 
 
-    ' Module network
-    ' 
-    '     Function: assignKeggClass, fromCompoundId, fromKgml, gsva_network
-    ' 
-    ' /********************************************************************************/
+' Code Statistics:
+
+'   Total Lines: 140
+'    Code Lines: 105 (75.00%)
+' Comment Lines: 18 (12.86%)
+'    - Xml Docs: 88.89%
+' 
+'   Blank Lines: 17 (12.14%)
+'     File Size: 5.92 KB
+
+
+' Module network
+' 
+'     Function: assignKeggClass, fromCompoundId, fromKgml, gsva_network
+' 
+' /********************************************************************************/
 
 #End Region
 
@@ -57,9 +57,9 @@ Imports Microsoft.VisualBasic.Data.visualize.Network.Graph
 Imports Microsoft.VisualBasic.Scripting.MetaData
 Imports SMRUCC.genomics.Analysis.HTS.DataFrame
 Imports SMRUCC.genomics.Analysis.HTS.GSEA
+Imports SMRUCC.genomics.Analysis.HTS.WGCNA
+Imports SMRUCC.genomics.Analysis.HTS.WGCNA.Network
 Imports SMRUCC.genomics.Analysis.KEGG
-Imports SMRUCC.genomics.Analysis.RNA_Seq.RTools.WGCNA
-Imports SMRUCC.genomics.Analysis.RNA_Seq.RTools.WGCNA.Network
 Imports SMRUCC.genomics.Assembly.KEGG.DBGET.bGetObject
 Imports SMRUCC.genomics.Assembly.KEGG.WebServices
 Imports SMRUCC.genomics.Data
@@ -149,7 +149,7 @@ Module network
         Dim pull_colors As pipeline = Nothing
 
         If modules IsNot Nothing AndAlso TypeOf modules Is list Then
-            colors = DirectCast(modules, list).AsGeneric(Of ClusterModuleResult)(env)
+            colors = DirectCast(modules, list).asGeneric(Of ClusterModuleResult)(env)
         End If
 
         If pull_gsva.isError Then
@@ -171,7 +171,7 @@ Module network
         Dim nameMaps As Dictionary(Of String, String) = Nothing
 
         If Not names Is Nothing Then
-            nameMaps = names.AsGeneric(Of String)(env)
+            nameMaps = names.asGeneric(Of String)(env)
         End If
         If Not pull_colors Is Nothing Then
             colors = pull_colors.populates(Of ClusterModuleResult)(env) _
