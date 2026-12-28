@@ -1,6 +1,5 @@
-Imports System.Runtime.CompilerServices
 Imports System.Globalization
-Imports System.Linq
+Imports System.Runtime.CompilerServices
 Imports SMRUCC.genomics.Assembly.NCBI.GenBank
 Imports SMRUCC.genomics.Assembly.NCBI.GenBank.GBFF
 Imports SMRUCC.genomics.Assembly.NCBI.GenBank.GBFF.Keywords
