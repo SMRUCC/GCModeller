@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SMRUCC.genomics.Analysis.PrimerDesigner.SnapGene.SnapGeneFile</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>SnapGeneFile {SMRUCC.genomics.Analysis.PrimerDesigner.SnapGene}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>SnapGeneFile</h2>
+
+        <h3>Description</h3>
+
+        <p>SnapGene <code>.dna</code> 文件的读写模块。</p>
+
+<p>文件由若干个块首尾相接构成，每一个块的布局为 <code>1 字节块类型 + 4 字节大端序长度 + 数据负载</code>：</p>
+
+
+<ul>
+<li>0x09 文件标识块：SnapGene + 版本字节</li>
+<li>0x00 序列块：1 字节拓扑标志 + ASCII 碱基序列</li>
+<li>0x03 紧凑的酶切位点索引块（二进制，本模块只做原样保留）</li>
+<li>0x0A 特征注释块：&lt;Features&gt; XML</li>
+<li>0x06 注释信息块：&lt;Notes&gt; XML</li>
+</ul>
+
+
+<p>读取的时候会保留全部块的原始顺序与原始数据；对于本模块不解析的块 （例如 <code>0x03</code> 紧凑索引块）在写入的时候原样写回， 因此在没有修改内容的情况下可以实现逐字节的往返。</p>
+
+<p>只依赖于 .NET 基础类库（<a href="cref:N:System.IO">IO</a>、<a href="cref:N:System.Text">Text</a>、<a href="cref:N:System.Xml.Linq">Linq</a>）。</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace SMRUCC.genomics.Analysis.PrimerDesigner.SnapGene
+export class SnapGeneFile {
+   # 读取文件的时候保留下来的全部原始块，顺序与文件中的顺序一致。
+   Blocks: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/PrimerDesigner/SnapGene/SnapGeneBlock.html">iterates(SnapGeneBlock)</a>;
+   # 特征的集合。
+   Features: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/PrimerDesigner/SnapGene/SnapGeneFeature.html">iterates(SnapGeneFeature)</a>;
+   # <code>&lt;Features&gt;</code> 根元素的属性集合（例如 <code>recycledIDs</code>、<code>nextValidID</code>）。
+   FeaturesAttributes: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/PrimerDesigner/SnapGene/SnapGeneAttribute.html">iterates(SnapGeneAttribute)</a>;
+   # 文件标识块的原始数据负载。
+   Header: <a href="/vignettes/clr/System/Byte.html">Byte[]</a>;
+   # 是否为环状序列。
+   IsCircular: boolean;
+   # 注释信息。
+   Notes: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/PrimerDesigner/SnapGene/SnapGeneNotes.html">SnapGeneNotes</a>;
+   # 碱基序列，大小写会被原样保留（SnapGene 使用小写来表示被软屏蔽的区域）。 设置的时候会自动去除空白字符。
+   Sequence: string;
+   # 序列相对于原始文件是否被修改过。
+   SequenceChanged: boolean;
+   # 序列的碱基长度。
+   SequenceLength: integer;
+   # 文件的来源路径（如果是从文件加载的）。
+   SourceFile: string;
+   # 序列的拓扑结构。
+   Topology: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/PrimerDesigner/SnapGene/DnaTopology.html">DnaTopology</a>;
+   # DNA 块首字节的原始拓扑标志。保留原始值可以保证线性序列的 1/2 差异在往返的时候不丢失。
+   TopologyRaw: <a href="/vignettes/clr/System/Byte.html">Byte</a>;
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        <ol>
+<li>use by <i>property</i> member <code>Blocks</code>: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/PrimerDesigner/SnapGene/SnapGeneBlock.html">iterates(SnapGeneBlock)</a></li>
+<li>use by <i>property</i> member <code>Features</code>: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/PrimerDesigner/SnapGene/SnapGeneFeature.html">iterates(SnapGeneFeature)</a></li>
+<li>use by <i>property</i> member <code>FeaturesAttributes</code>: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/PrimerDesigner/SnapGene/SnapGeneAttribute.html">iterates(SnapGeneAttribute)</a></li>
+<li>use by <i>property</i> member <code>Header</code>: <a href="/vignettes/clr/System/Byte.html">Byte</a></li>
+<li>use by <i>property</i> member <code>Notes</code>: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/PrimerDesigner/SnapGene/SnapGeneNotes.html">SnapGeneNotes</a></li>
+<li>use by <i>property</i> member <code>Topology</code>: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/PrimerDesigner/SnapGene/DnaTopology.html">DnaTopology</a></li>
+<li>use by <i>property</i> member <code>TopologyRaw</code>: <a href="/vignettes/clr/System/Byte.html">Byte</a></li>
+</ol>
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>

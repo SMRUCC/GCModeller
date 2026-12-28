@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SMRUCC.genomics.Analysis.PrimerDesigner.SnapGene.SnapGeneBlockType</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>SnapGeneBlockType {SMRUCC.genomics.Analysis.PrimerDesigner.SnapGene}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>SnapGeneBlockType</h2>
+
+        <h3>Description</h3>
+
+        <p>SnapGene <code>.dna</code> 文件中的块类型。</p>
+
+<p>SnapGene 的 <code>.dna</code> 文件是一个纯粹的块序列：每一个块的二进制布局为 <code>1 字节块类型 + 4 字节大端序的无符号长度 + 长度字节的数据负载</code>， 全部块首尾相接直到文件结束，没有额外的文件头或者索引区。</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace SMRUCC.genomics.Analysis.PrimerDesigner.SnapGene
+export class SnapGeneBlockType extends <a href="/vignettes/clr/System/Enum.html">Enum</a> {
+   # DNA 序列块：1 字节的拓扑标志 + ASCII 编码的碱基序列。
+   DNA: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/PrimerDesigner/SnapGene/SnapGeneBlockType.html">SnapGeneBlockType</a> = 0;
+
+   # 紧凑的酶切位点/特征索引块（二进制格式，本模块不解析，只做原样保留）。
+   CompactIndex: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/PrimerDesigner/SnapGene/SnapGeneBlockType.html">SnapGeneBlockType</a> = 3;
+
+   # 注释信息块，数据负载为 <code>&lt;Notes&gt;</code> 的 XML 文本。
+   Notes: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/PrimerDesigner/SnapGene/SnapGeneBlockType.html">SnapGeneBlockType</a> = 6;
+
+   # 文件标识块：固定为 <code>SnapGene</code> 字符串 + 版本字节。
+   Header: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/PrimerDesigner/SnapGene/SnapGeneBlockType.html">SnapGeneBlockType</a> = 9;
+
+   # 特征注释块，数据负载为 <code>&lt;Features&gt;</code> 的 XML 文本。
+   Features: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/PrimerDesigner/SnapGene/SnapGeneBlockType.html">SnapGeneBlockType</a> = 10;
+
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        <ol>
+<li>this class extends from <a href="/vignettes/clr/System/Enum.html">Enum</a> class: <a href="/vignettes/clr/System/Enum.html">Enum</a></li>
+<li>use by <i>field</i> member <code>DNA</code>: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/PrimerDesigner/SnapGene/SnapGeneBlockType.html">SnapGeneBlockType</a></li>
+<li>use by <i>field</i> member <code>CompactIndex</code>: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/PrimerDesigner/SnapGene/SnapGeneBlockType.html">SnapGeneBlockType</a></li>
+<li>use by <i>field</i> member <code>Notes</code>: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/PrimerDesigner/SnapGene/SnapGeneBlockType.html">SnapGeneBlockType</a></li>
+<li>use by <i>field</i> member <code>Header</code>: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/PrimerDesigner/SnapGene/SnapGeneBlockType.html">SnapGeneBlockType</a></li>
+<li>use by <i>field</i> member <code>Features</code>: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/PrimerDesigner/SnapGene/SnapGeneBlockType.html">SnapGeneBlockType</a></li>
+</ol>
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>

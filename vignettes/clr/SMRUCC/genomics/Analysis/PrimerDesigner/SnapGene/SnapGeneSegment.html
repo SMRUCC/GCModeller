@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SMRUCC.genomics.Analysis.PrimerDesigner.SnapGene.SnapGeneSegment</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>SnapGeneSegment {SMRUCC.genomics.Analysis.PrimerDesigner.SnapGene}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>SnapGeneSegment</h2>
+
+        <h3>Description</h3>
+
+        <p>SnapGene 特征的片段（<code>&lt;Segment&gt;</code>）。 坐标采用 SnapGene 的约定：0 基、左闭右开，即 <code>range="4625-4872"</code> 对应序列的 <code>Substring(4625, 247)</code>。</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace SMRUCC.genomics.Analysis.PrimerDesigner.SnapGene
+export class SnapGeneSegment extends <a href="/vignettes/clr/SMRUCC/genomics/Analysis/PrimerDesigner/SnapGene/SnapGeneAttributed.html">SnapGeneAttributed</a> {
+   Attributes: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/PrimerDesigner/SnapGene/SnapGeneAttribute.html">iterates(SnapGeneAttribute)</a>;
+   # 片段显示颜色，例如 <code>#ffffff</code>。
+   Color: string;
+   # 0 基的结束位置（不包含），无法解析的时候返回 -1。
+   Finish: integer;
+   # 片段的碱基长度。
+   Length: integer;
+   # 原始的坐标文本，例如 <code>4625-4872</code>。
+   Range: string;
+   # 0 基的起始位置，无法解析的时候返回 -1。
+   Start: integer;
+   # 片段类型，通常为 <code>standard</code>。
+   Type: string;
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        <ol>
+<li>this class extends from <a href="/vignettes/clr/SMRUCC/genomics/Analysis/PrimerDesigner/SnapGene/SnapGeneAttributed.html">SnapGeneAttributed</a> class: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/PrimerDesigner/SnapGene/SnapGeneAttributed.html">SnapGeneAttributed</a></li>
+<li>use by <i>property</i> member <code>Attributes</code>: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/PrimerDesigner/SnapGene/SnapGeneAttribute.html">iterates(SnapGeneAttribute)</a></li>
+</ol>
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>

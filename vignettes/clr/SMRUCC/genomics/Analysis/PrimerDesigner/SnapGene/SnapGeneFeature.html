@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SMRUCC.genomics.Analysis.PrimerDesigner.SnapGene.SnapGeneFeature</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>SnapGeneFeature {SMRUCC.genomics.Analysis.PrimerDesigner.SnapGene}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>SnapGeneFeature</h2>
+
+        <h3>Description</h3>
+
+        <p>SnapGene 的特征注释（<code>&lt;Feature&gt;</code>），由若干个片段以及若干组限定符构成。</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace SMRUCC.genomics.Analysis.PrimerDesigner.SnapGene
+export class SnapGeneFeature extends <a href="/vignettes/clr/SMRUCC/genomics/Analysis/PrimerDesigner/SnapGene/SnapGeneAttributed.html">SnapGeneAttributed</a> {
+   Attributes: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/PrimerDesigner/SnapGene/SnapGeneAttribute.html">iterates(SnapGeneAttribute)</a>;
+   # 方向：<code>1</code> 表示正向，<code>2</code> 表示反向，<code>0</code> 表示无方向。
+   Directionality: integer;
+   # 特征的结束位置（全部片段的最大 0 基终点，不包含）。
+   Finish: integer;
+   # 全部片段的碱基总长度。
+   Length: integer;
+   # 特征的名称。
+   Name: string;
+   # 特征的限定符集合。
+   Qualifiers: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/PrimerDesigner/SnapGene/SnapGeneQualifier.html">iterates(SnapGeneQualifier)</a>;
+   # 特征在文件内的编号（<code>recentID</code>）。
+   RecentID: integer;
+   # 特征的片段集合。
+   Segments: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/PrimerDesigner/SnapGene/SnapGeneSegment.html">iterates(SnapGeneSegment)</a>;
+   # 特征的起始位置（第一个片段的 0 基起点）。
+   Start: integer;
+   # 特征的类型，例如 <code>gene</code>、<code>primer_bind</code>、<code>terminator</code>。
+   Type: string;
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        <ol>
+<li>this class extends from <a href="/vignettes/clr/SMRUCC/genomics/Analysis/PrimerDesigner/SnapGene/SnapGeneAttributed.html">SnapGeneAttributed</a> class: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/PrimerDesigner/SnapGene/SnapGeneAttributed.html">SnapGeneAttributed</a></li>
+<li>use by <i>property</i> member <code>Attributes</code>: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/PrimerDesigner/SnapGene/SnapGeneAttribute.html">iterates(SnapGeneAttribute)</a></li>
+<li>use by <i>property</i> member <code>Qualifiers</code>: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/PrimerDesigner/SnapGene/SnapGeneQualifier.html">iterates(SnapGeneQualifier)</a></li>
+<li>use by <i>property</i> member <code>Segments</code>: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/PrimerDesigner/SnapGene/SnapGeneSegment.html">iterates(SnapGeneSegment)</a></li>
+</ol>
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>

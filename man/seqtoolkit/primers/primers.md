@@ -9,4 +9,6 @@ PCR primer design tools
 >    information of each candidate region via a given genomics feature 
 >    annotation table(GFF).
 
++ [read_snapgene](primers/read_snapgene.1) 
++ [as_genbank](primers/as_genbank.1) 
 + [primer_regions](primers/primer_regions.1) find the candidate PCR primer design regions from a set of the blastn hits

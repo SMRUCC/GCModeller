@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SMRUCC.genomics.Analysis.PrimerDesigner.SnapGene.SnapGeneNotes</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>SnapGeneNotes {SMRUCC.genomics.Analysis.PrimerDesigner.SnapGene}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>SnapGeneNotes</h2>
+
+        <h3>Description</h3>
+
+        <p>SnapGene 的注释信息块（<code>&lt;Notes&gt;</code>）。 保存序列的 UUID、类型、创建时间以及长度等元数据。</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace SMRUCC.genomics.Analysis.PrimerDesigner.SnapGene
+export class SnapGeneNotes {
+   # 是否已经通过实验确认。
+   ConfirmedExperimentally: integer;
+   # 创建日期，格式为 <code>yyyy.M.d</code>。
+   Created: string;
+   # 创建时间的 UTC 属性，格式为 <code>h:mm:ss</code>。
+   CreatedUTC: string;
+   # 序列的描述信息，SnapGene 的格式为 <code>s:linear length:i:93058</code>。
+   Description: string;
+   # 有序的注释元素集合。
+   Items: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/PrimerDesigner/SnapGene/SnapGeneNoteItem.html">iterates(SnapGeneNoteItem)</a>;
+   # 最后一次修改的日期，格式为 <code>yyyy.M.d</code>。
+   LastModified: string;
+   # 最后一次修改时间的 UTC 属性，格式为 <code>h:mm:ss</code>。
+   LastModifiedUTC: string;
+   # 读取文件的时候保存的原始 XML 文本，用于实现无修改情况下的逐字节往返。
+   RawXml: string;
+   # 序列的分类，通常为 <code>UNA</code>。
+   SequenceClass: string;
+   # 转化到的宿主信息，未指定的时候为 <code>unspecified</code>。
+   TransformedInto: string;
+   # 序列类型，例如 <code>Synthetic</code>、<code>Genomic</code>。
+   Type: string;
+   # 序列的全局唯一标识。
+   UUID: string;
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        <ol>
+<li>use by <i>property</i> member <code>Items</code>: <a href="/vignettes/clr/SMRUCC/genomics/Analysis/PrimerDesigner/SnapGene/SnapGeneNoteItem.html">iterates(SnapGeneNoteItem)</a></li>
+</ol>
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>

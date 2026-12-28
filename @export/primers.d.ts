@@ -17,6 +17,10 @@
 */
 declare namespace primers {
    /**
+     * @param accession default value Is ``null``.
+   */
+   function as_genbank(snapgene: object, accession?: string): object;
+   /**
     * find the candidate PCR primer design regions from a set of the blastn hits
     * 
     * 
@@ -52,4 +56,7 @@ declare namespace primers {
      *  object.
    */
    function primer_regions(blastHits: any, maxCoreSpan?: object, eval_cutoff?: number, primerIds?: any, genome?: object, env?: object): object;
+   /**
+   */
+   function read_snapgene(file: string): object;
 }
