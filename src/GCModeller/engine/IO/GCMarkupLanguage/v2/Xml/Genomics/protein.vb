@@ -101,6 +101,8 @@ Namespace v2
         <XmlAttribute("ko")> Public Property koTerm As String
         <XmlAttribute("vf")> Public Property vfid As String
 
+        Public Property qs As QuorumSensing
+
         ''' <summary>
         ''' 蛋白质所属的复合物的编号，非复合物成员的时候为空
         ''' </summary>
@@ -155,6 +157,14 @@ Namespace v2
                 Next
             End If
         End Function
+
+    End Class
+
+    Public Class QuorumSensing
+
+        <XmlAttribute> Public Property qs_system As String
+        <XmlAttribute> Public Property signal_class As String
+        <XmlText> Public Property molecule As String
 
     End Class
 End Namespace
