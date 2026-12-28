@@ -571,13 +571,14 @@ Module metaTraitsTool
     <RApiReturn(GetType(ModelLoader))>
     Public Function load_traitModels(repo As String,
                                      Optional lazy As Boolean = False,
-                                     Optional verbose As Boolean = True,
+                                     Optional verbose As Boolean? = Nothing,
+                                     Optional parallel As Boolean = True,
                                      Optional env As Environment = Nothing) As Object
         If Not Directory.Exists(repo) Then
             Return RInternal.debug.stop($"the trait model repository '{repo}' is not exists!", env)
         End If
 
-        Return ModelLoader.LoadDirectory(repo, verbose, lazy)
+        Return ModelLoader.LoadDirectory(repo, verbose:=env.verboseOption(verbose), lazy, parallel:=parallel)
     End Function
 
     ''' <summary>

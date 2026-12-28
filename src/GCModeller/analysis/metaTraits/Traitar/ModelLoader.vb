@@ -11,6 +11,7 @@
 ' ============================================================================
 
 Imports System.IO
+Imports System.Runtime.InteropServices
 Imports Microsoft.VisualBasic.ApplicationServices.Terminal.ProgressBar.Tqdm
 Imports Microsoft.VisualBasic.MachineLearning.Bootstrapping.Ensemble.Persistence
 Imports Microsoft.VisualBasic.MachineLearning.SVM
@@ -355,38 +356,37 @@ Namespace Traitar
         ''' </param>
         Public Shared Function LoadDirectory(dir As String,
                                              Optional verbose As Boolean = True,
-                                             Optional lazy As Boolean = False) As ModelLoader
+                                             Optional lazy As Boolean = False,
+                                             Optional parallel As Boolean = True) As ModelLoader
 
-            Dim loader As New ModelLoader With {.Directory = dir, .Lazy = lazy}
-
-            loader.Embedding = LoadVocabulary(dir)
-
-            Dim store As ModelStoreIndex = LoadIndex(dir)
-
-            If store Is Nothing Then
-                Dim indexFile As String = System.IO.Path.Combine(dir, INDEX_FILE)
-
-                Throw New FileNotFoundException($"the model index file '{indexFile}' is not exists!", indexFile)
-            End If
-
-            Dim bar As ProgressBar = Nothing
+            Dim store As ModelStoreIndex = Nothing
+            Dim loader As ModelLoader = MakeIndexCommon(dir, lazy, store)
             Dim n As Integer = 0
 
-            loader.Index = store.models
-            loader.BuildIndexLookup(store.models)
+            If lazy Then
+                Return LoadDirectoryLazy(loader, store, verbose:=verbose)
+            Else
+                Call "load all phenotype trait models...".debug
 
-            Call "load all phenotype trait models...".debug
+                If parallel Then
+                    loader = LoadDirectoryParallel(loader, store, dir, n:=n)
+                Else
+                    loader = LoadDirectorySequential(loader, store, dir, n:=n)
+                End If
+            End If
+
+            If verbose Then
+                Call Console.WriteLine($"[ModelLoader] loaded {n} trained models from '{dir}'")
+            End If
+
+            Return loader
+        End Function
+
+        Private Shared Function LoadDirectorySequential(loader As ModelLoader, store As ModelStoreIndex, dir As String, <Out> ByRef n As Integer) As ModelLoader
+            Dim bar As ProgressBar = Nothing
 
             For Each item As PhenotypeModelIndex In TqdmWrapper.Wrap(store.models, bar:=bar)
-                If lazy Then
-                    ' 懒加载：只保留索引，数值状态在 GetModel 时读取
-                    If String.IsNullOrEmpty(item.status) Then
-                        item.status = "trained"
-                    End If
-                    Continue For
-                Else
-                    Call bar.SetLabel(item.ToString)
-                End If
+                Call bar.SetLabel(item.ToString)
 
                 Dim model As Models.PhenotypeModel = LoadOne(dir, item)
 
@@ -397,15 +397,89 @@ Namespace Traitar
                 loader.Models(item.trait_name) = model
             Next
 
-            If verbose Then
-                If lazy Then
-                    Console.WriteLine($"[ModelLoader] indexed {loader.Index.Length} models from '{dir}' (lazy)")
-                Else
-                    Console.WriteLine($"[ModelLoader] loaded {n} trained models from '{dir}'")
+            Return loader
+        End Function
+
+        Private Shared Function LoadDirectoryParallel(loader As ModelLoader, store As ModelStoreIndex, dir As String, <Out> ByRef n As Integer) As ModelLoader
+            Dim records As PhenotypeModelIndex() = store.models
+            Dim loaded As Models.PhenotypeModel() = New Models.PhenotypeModel(records.Length - 1) {}
+
+            Call Modules.ScaledSvmCodecRegistration.EnsureRegistered()
+
+            If records.Length > 0 Then
+                Dim progress As ProgressBar = TqdmWrapper.Wrap(records.Length)
+                Dim done As Integer = 0
+                Dim barSync As New Object()
+                Dim options As New ParallelOptions With {
+                    .MaxDegreeOfParallelism = Math.Max(1, Math.Min(Environment.ProcessorCount, 8))
+                }
+
+                Call System.Threading.Tasks.Parallel.For(0, records.Length, options,
+                    Sub(i)
+                        Dim item As PhenotypeModelIndex = records(i)
+                        Dim model As Models.PhenotypeModel = LoadOne(dir, item)
+
+                        loaded(i) = model
+
+                        Dim finished As Integer = System.Threading.Interlocked.Increment(done)
+
+                        SyncLock barSync
+                            Call progress.Progress(finished, records.Length)
+                            Call progress.SetLabel(item.trait_name)
+                        End SyncLock
+                    End Sub)
+
+                Call progress.Finish()
+            End If
+
+            For i As Integer = 0 To records.Length - 1
+                Dim model As Models.PhenotypeModel = loaded(i)
+
+                If model Is Nothing Then Continue For
+                If model.IsTrained() Then n += 1
+
+                loader.Models(records(i).trait_name) = model
+            Next
+
+            Return loader
+        End Function
+
+        Private Shared Function MakeIndexCommon(dir As String, lazy As Boolean, <Out> ByRef store As ModelStoreIndex) As ModelLoader
+            Dim loader As New ModelLoader With {.Directory = dir, .Lazy = lazy}
+
+            loader.Embedding = LoadVocabulary(dir)
+            store = LoadIndex(dir)
+
+            If store Is Nothing Then
+                Dim indexFile As String = System.IO.Path.Combine(dir, INDEX_FILE)
+                Throw New FileNotFoundException($"the model index file '{indexFile}' is not exists!", indexFile)
+            Else
+                loader.Index = store.models
+                loader.BuildIndexLookup(store.models)
+
+                Return loader
+            End If
+        End Function
+
+        Private Shared Function LoadDirectoryLazy(loader As ModelLoader, store As ModelStoreIndex, Optional verbose As Boolean = True) As ModelLoader
+            For Each item As PhenotypeModelIndex In store.models
+                If String.IsNullOrEmpty(item.status) Then
+                    item.status = "trained"
                 End If
+            Next
+
+            If verbose Then
+                Console.WriteLine($"[ModelLoader] indexed {loader.Index.Length} models from '{loader.Directory}' (lazy)")
             End If
 
             Return loader
+        End Function
+
+        Public Shared Function LoadDirectoryLazy(dir As String, Optional verbose As Boolean = True) As ModelLoader
+            Dim store As ModelStoreIndex = Nothing
+            Dim loader As ModelLoader = MakeIndexCommon(dir, lazy:=True, store)
+
+            Return LoadDirectoryLazy(loader, store, verbose:=verbose)
         End Function
 
         ''' <summary>
