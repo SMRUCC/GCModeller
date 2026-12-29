@@ -548,7 +548,7 @@ declare namespace bioseq.fasta {
         * @param file the output target: a file path of the generated fasta sequence file, a file 
         *  stream object, or a fasta stream writer object that is created by the 
         *  ``open.fasta`` api in write mode.
-        * @param lineBreak The sequence length in one line, negative value or ZERo means no line break.
+        * @param line_break The sequence length in one line, negative value or ZERo means no line break.
         * 
         * + default value Is ``-1``.
         * @param delimiter the delimiter character for merge the fasta headers title of the sequence 
@@ -571,7 +571,7 @@ declare namespace bioseq.fasta {
         *  can not be cast to a fasta sequence collection, or the target file can not 
         *  be opened for write.
       */
-      function fasta(seq: any, file: any, lineBreak?: object, delimiter?: string, filter_empty?: boolean, encoding?: object, env?: object): boolean;
+      function fasta(seq: any, file: any, line_break?: object, delimiter?: string, filter_empty?: boolean, encoding?: object, env?: object): boolean;
    }
    /**
     * make the sequence fingerprint data of the given nucleotide sequence 

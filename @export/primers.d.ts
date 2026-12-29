@@ -21,6 +21,10 @@ declare namespace primers {
    */
    function as_genbank(snapgene: object, accession?: string): object;
    /**
+     * @param accession default value Is ``null``.
+   */
+   function as_origin(snapgene: object, accession?: string): object;
+   /**
     * find the candidate PCR primer design regions from a set of the blastn hits
     * 
     * 

@@ -4,6 +4,8 @@
 metaeuk \- MetaEuk: the homology based eukaryotic gene prediction
 .SH SYNOPSIS
 \fImetaeuk(\fBx\fR as any, 
+\fBreference\fR as any, 
+\fBopts\fR as <generic> MetaEukConfig = \fB<NULL>\fR, 
 [\fB<Environment>\fR]);\fR
 .SH DESCRIPTION
 .PP
@@ -12,7 +14,7 @@ MetaEuk: the homology based eukaryotic gene prediction
 .SH OPTIONS
 .PP
 \fBx\fB \fR\- 
- a \fBmetaeuk_config\fR object([MetaEukConfig](cref:T:SMRUCC.genomics.Annotation.MetaEuk.MetaEukConfig)) that carries 
+ a \fBmetaeuk_config\fR object([bifrost.MetaEukConfig()](cref:M:seqtoolkit.bifrost.MetaEukConfig(System.Int32,System.Int32,System.Double,System.Double,System.Int32,System.Double,System.Int32,System.Double,System.Double,System.Int32,System.Boolean,System.Int32,System.Int32,System.Int32,System.Int32,System.Double,System.Int32))) that carries 
  all of the required data and parameters for run the metaeuk gene 
  prediction: the contigs assembly fasta file path(\fBContigsFile\fR), the 
  reference protein fasta file path(\fBReferenceFile\fR), the output file 

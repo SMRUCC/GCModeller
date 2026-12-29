@@ -1,0 +1,88 @@
+.\" man page create by R# package system.
+.TH BIFROST 1 2000-1月 "metaeuk_config" "metaeuk_config"
+.SH NAME
+metaeuk_config \- Create a metaeuk_config object with the given algorithm parameters.
+.SH SYNOPSIS
+\fImetaeuk_config(\fBmin_fragment_length\fR as integer = 15, 
+\fBmax_fragment_length\fR as integer = 5000, 
+\fBevalue_threshold\fR as double = 0.001, 
+\fBmin_identity\fR as double = 0.2, 
+\fBalignment_band_width\fR as integer = 32, 
+\fBgap_penalty_lambda\fR as double = 0.5, 
+\fBmax_intron_length\fR as integer = 50000, 
+\fBmin_exon_score\fR as double = 20, 
+\fBmin_exon_overlap_fraction\fR as double = 0.3, 
+\fBoverlap_bp_threshold\fR as integer = 10, 
+\fBverbose\fR as boolean = FALSE, 
+\fBnum_threads\fR as integer = 4, 
+\fBmin_intron_length\fR as integer = 15, 
+\fBmin_exon_aa_length\fR as integer = 11, 
+\fBmax_aa_overlap\fR as integer = 10, 
+\fBmin_target_coverage\fR as double = 0.5, 
+\fBtranslation_table\fR as integer = 1);\fR
+.SH DESCRIPTION
+.PP
+Create a metaeuk_config object with the given algorithm parameters.
+.PP
+.SH OPTIONS
+.PP
+\fBmin_fragment_length\fB \fR\- minimum amino acids per candidate fragment. 
+.PP
+.PP
+\fBmax_fragment_length\fB \fR\- maximum amino acids per candidate fragment. 
+.PP
+.PP
+\fBevalue_threshold\fB \fR\- E-value cutoff for significant hits. 
+.PP
+.PP
+\fBmin_identity\fB \fR\- minimum sequence identity fraction. 
+.PP
+.PP
+\fBalignment_band_width\fB \fR\- band width for Smith-Waterman. 
+.PP
+.PP
+\fBgap_penalty_lambda\fB \fR\- gap penalty coefficient per AA of intron. 
+.PP
+.PP
+\fBmax_intron_length\fB \fR\- maximum intron length in bp. 
+.PP
+.PP
+\fBmin_exon_score\fB \fR\- minimum bitscore for an exon to be considered. 
+.PP
+.PP
+\fBmin_exon_overlap_fraction\fB \fR\- fraction overlap to consider exons shared. 
+.PP
+.PP
+\fBoverlap_bp_threshold\fB \fR\- bp overlap to trigger conflict resolution. 
+.PP
+.PP
+\fBverbose\fB \fR\- print debug details. 
+.PP
+.PP
+\fBnum_threads\fB \fR\- number of threads for parallel computation. 
+.PP
+.PP
+\fBmin_intron_length\fB \fR\- minimum intron length in bp. 
+.PP
+.PP
+\fBmin_exon_aa_length\fB \fR\- minimum exon length in amino acids. 
+.PP
+.PP
+\fBmax_aa_overlap\fB \fR\- maximum allowed target overlap between consecutive exons. 
+.PP
+.PP
+\fBmin_target_coverage\fB \fR\- minimum fraction of the target protein covered by the exon chain. 
+.PP
+.PP
+\fBtranslation_table\fB \fR\- NCBI genetic code (1=standard, 12=alternative yeast nuclear). 
+.PP
+.SH VALUE
+.PP
+a [bifrost.MetaEukConfig()](cref:M:seqtoolkit.bifrost.MetaEukConfig(System.Int32,System.Int32,System.Double,System.Double,System.Int32,System.Double,System.Int32,System.Double,System.Double,System.Int32,System.Boolean,System.Int32,System.Int32,System.Int32,System.Int32,System.Double,System.Int32)) object
+.PP
+.SH SEE ALSO
+bifrost
+.SH FILES
+.PP
+seqtoolkit.dll
+.PP

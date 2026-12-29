@@ -31,19 +31,21 @@
 # namespace SMRUCC.genomics.Annotation.MetaEuk
 export class MetaEukConfig {
    AlignmentBandWidth: integer;
-   ContigsFile: string;
    EvalueThreshold: double;
    GapPenaltyLambda: double;
+   MaxAaOverlap: integer;
    MaxFragmentLength: integer;
    MaxIntronLength: integer;
+   MinExonAaLength: integer;
    MinExonOverlapFraction: double;
    MinExonScore: double;
    MinFragmentLength: integer;
    MinIdentity: double;
+   MinIntronLength: integer;
+   MinTargetCoverage: double;
    NumThreads: integer;
-   OutputPrefix: string;
    OverlapBpThreshold: integer;
-   ReferenceFile: string;
+   TranslationTable: integer;
    Verbose: boolean;
 }
 </code>

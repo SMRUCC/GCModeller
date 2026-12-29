@@ -32,16 +32,22 @@
 export class TrainingModel {
    # 平均基因长度
    AvgGeneLength: double;
+   # GC 三帧偏倚权重
+   Bias: double;
    # 编码区六聚体频率（4096个值，索引=HexamerToIndex）
    CodingHexamerCount: double;
    # 编码区六聚体总数
    CodingHexamerTotal: double;
    # GC含量
    GcContent: double;
+   # 编码区 dicodon 六聚体对数似然得分（原始 Prodigal 的 gene_dc，4096 项）
+   GeneDC: double;
    # 六聚体对数似然比得分
    HexamerScores: double;
    # 训练迭代次数
    IterationCount: integer;
+   # 无 RBS 模体时的得分
+   NoMot: double;
    # 非编码区六聚体频率
    NoncodingHexamerCount: double;
    # 非编码区六聚体总数
@@ -52,12 +58,24 @@ export class TrainingModel {
    RbsMotifScores: list;
    # RBS位置权重矩阵（行=位置，列=A/C/G/T）
    RbsPwm: <a href="/vignettes/clr/System/Double.html">Double[,]</a>;
+   # 28 类 RBS 模体/间距的权重
+   RbsWt: double;
    # 起始密码子频率
    StartCodonFreq: list;
+   # 起始位点得分权重（原始 Prodigal 的 st_wt，默认 4.35）
+   StWeight: double;
    # 模型是否已训练
    Trained: boolean;
    # 训练使用的基因数量
    TrainingGeneCount: integer;
+   # 遗传密码表编号（标准细菌为 11）
+   TransTable: integer;
+   # ATG/GTG/TTG 起始密码子类型权重
+   TypeWt: double;
+   # 上游碱基组成权重（32 个位置 × A/C/G/T）
+   UpsComp: <a href="/vignettes/clr/System/Double.html">Double[,]</a>;
+   # 是否使用 Shine-Dalgarno RBS 模型
+   UsesSD: boolean;
    # 模型版本号
    Version: string;
 }
@@ -70,6 +88,7 @@ export class TrainingModel {
 <li>use by <i>property</i> member <code>RbsMotifScores</code>: list</li>
 <li>use by <i>property</i> member <code>RbsPwm</code>: <a href="/vignettes/clr/System/Double.html">Double</a></li>
 <li>use by <i>property</i> member <code>StartCodonFreq</code>: list</li>
+<li>use by <i>property</i> member <code>UpsComp</code>: <a href="/vignettes/clr/System/Double.html">Double</a></li>
 </ol>
 
 

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Create a metaeuk_config object with the given algorithm parameters.</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>metaeuk_config {bifrost}</td>
+                <td style="text-align: right;">R Documentation</td>
+            </tr>
+        </table>
+
+        <h2>Create a metaeuk_config object with the given algorithm parameters.</h2>
+
+        <h3>Description</h3>
+
+        
+
+        <h3>Usage</h3>
+
+        <div style="width: 100%; padding-left: 3%; color: black;">
+            <pre><code class='language-R' style="color: black; font-weight:normal;"><strong>metaeuk_config</strong>(
+    <i>min.fragment.length</i> = <span style='color: green;'>15</span>,
+    <i>max.fragment.length</i> = <span style='color: green;'>5000</span>,
+    <i>evalue.threshold</i> = <span style='color: green;'>0.001</span>,
+    <i>min.identity</i> = <span style='color: green;'>0.2</span>,
+    <i>alignment.band.width</i> = <span style='color: green;'>32</span>,
+    <i>gap.penalty.lambda</i> = <span style='color: green;'>0.5</span>,
+    <i>max.intron.length</i> = <span style='color: green;'>50000</span>,
+    <i>min.exon.score</i> = <span style='color: green;'>20</span>,
+    <i>min.exon.overlap.fraction</i> = <span style='color: green;'>0.3</span>,
+    <i>overlap.bp.threshold</i> = <span style='color: green;'>10</span>,
+    <i>verbose</i> = <span style='color: blue !important;'>FALSE</span>,
+    <i>num.threads</i> = <span style='color: green;'>4</span>,
+    <i>min.intron.length</i> = <span style='color: green;'>15</span>,
+    <i>min.exon.aa.length</i> = <span style='color: green;'>11</span>,
+    <i>max.aa.overlap</i> = <span style='color: green;'>10</span>,
+    <i>min.target.coverage</i> = <span style='color: green;'>0.5</span>,
+    <i>translation.table</i> = <span style='color: green;'>1</span>);</code></pre>
+        </div>
+
+        <h3>Arguments</h3>
+
+        <table>
+            
+<dt>min.fragment.length</dt>
+<dd><p>minimum amino acids per candidate fragment. [as integer]</p></dd>
+
+
+<dt>max.fragment.length</dt>
+<dd><p>maximum amino acids per candidate fragment. [as integer]</p></dd>
+
+
+<dt>evalue.threshold</dt>
+<dd><p>E-value cutoff for significant hits. [as double]</p></dd>
+
+
+<dt>min.identity</dt>
+<dd><p>minimum sequence identity fraction. [as double]</p></dd>
+
+
+<dt>alignment.band.width</dt>
+<dd><p>band width for Smith-Waterman. [as integer]</p></dd>
+
+
+<dt>gap.penalty.lambda</dt>
+<dd><p>gap penalty coefficient per AA of intron. [as double]</p></dd>
+
+
+<dt>max.intron.length</dt>
+<dd><p>maximum intron length in bp. [as integer]</p></dd>
+
+
+<dt>min.exon.score</dt>
+<dd><p>minimum bitscore for an exon to be considered. [as double]</p></dd>
+
+
+<dt>min.exon.overlap.fraction</dt>
+<dd><p>fraction overlap to consider exons shared. [as double]</p></dd>
+
+
+<dt>overlap.bp.threshold</dt>
+<dd><p>bp overlap to trigger conflict resolution. [as integer]</p></dd>
+
+
+<dt>verbose</dt>
+<dd><p>print debug details. [as boolean]</p></dd>
+
+
+<dt>num.threads</dt>
+<dd><p>number of threads for parallel computation. [as integer]</p></dd>
+
+
+<dt>min.intron.length</dt>
+<dd><p>minimum intron length in bp. [as integer]</p></dd>
+
+
+<dt>min.exon.aa.length</dt>
+<dd><p>minimum exon length in amino acids. [as integer]</p></dd>
+
+
+<dt>max.aa.overlap</dt>
+<dd><p>maximum allowed target overlap between consecutive exons. [as integer]</p></dd>
+
+
+<dt>min.target.coverage</dt>
+<dd><p>minimum fraction of the target protein covered by the exon chain. [as double]</p></dd>
+
+
+<dt>translation.table</dt>
+<dd><p>NCBI genetic code (1=standard, 12=alternative yeast nuclear). [as integer]</p></dd>
+
+        </table>
+
+
+        <h3 style="display: none;">Details</h3>
+
+        
+
+        <h3 style="display: block">Authors</h3>
+
+        seqtoolkit
+
+        <h3>Value</h3>
+
+        <p>a <a href="cref:M:seqtoolkit.bifrost.MetaEukConfig(System.Int32,System.Int32,System.Double,System.Double,System.Int32,System.Double,System.Int32,System.Double,System.Double,System.Int32,System.Boolean,System.Int32,System.Int32,System.Int32,System.Int32,System.Double,System.Int32)">bifrost.MetaEukConfig()</a> object</p><h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/genomics/Annotation/MetaEuk/MetaEukConfig.html">MetaEukConfig</a></li></ul>
+
+        <h3 style="display: none;">Examples</h3>
+
+        
+
+        <hr />
+        <div style="text-align: center;">[Package <em>bifrost</em> version 1.0.0.0 <a
+                href="../bifrost.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("example_r");</script>
+
+</html>

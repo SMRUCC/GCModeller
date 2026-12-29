@@ -409,6 +409,6 @@ declare namespace GenBank {
         *  this function returns a R# error message object if the input genbank 
         *  assembly data is nothing.
       */
-      function genbank(gb: object, file: string, env?: object): boolean;
+      function genbank(gb: any, file: string, env?: object): boolean;
    }
 }

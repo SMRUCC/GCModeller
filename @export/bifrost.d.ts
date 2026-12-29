@@ -88,6 +88,11 @@ declare namespace bifrost {
       function proteins(x: any, env?: object): object;
    }
    /**
+     * @param accession default value Is ``null``.
+     * @param env default value Is ``null``.
+   */
+   function as_genbank(genes: object, origin: object, accession?: string, env?: object): any;
+   /**
     * MetaEuk: the homology based eukaryotic gene prediction
     * 
     * > Unlike the prodigal gene prediction, which is running in an ab-initio 
@@ -104,13 +109,15 @@ declare namespace bifrost {
     * >  "there is no MAGs contigs assembly sequence input!", please run this 
     * >  metaeuk gene prediction program from the commandline at this moment.
     * 
-     * @param x a ``metaeuk_config`` object([MetaEukConfig](cref:T:SMRUCC.genomics.Annotation.MetaEuk.MetaEukConfig)) that carries 
+     * @param x a ``metaeuk_config`` object([bifrost.MetaEukConfig()](cref:M:seqtoolkit.bifrost.MetaEukConfig(System.Int32,System.Int32,System.Double,System.Double,System.Int32,System.Double,System.Int32,System.Double,System.Double,System.Int32,System.Boolean,System.Int32,System.Int32,System.Int32,System.Int32,System.Double,System.Int32))) that carries 
      *  all of the required data and parameters for run the metaeuk gene 
      *  prediction: the contigs assembly fasta file path(``ContigsFile``), the 
      *  reference protein fasta file path(``ReferenceFile``), the output file 
      *  prefix(``OutputPrefix``) and the other algorithm parameters, example as 
      *  the E-value threshold, the minimum identity, the maximum intron length, 
      *  etc.
+     * @param opts 
+     * + default value Is ``null``.
      * @param env the R# runtime environment object.
      * 
      * + default value Is ``null``.
@@ -123,7 +130,65 @@ declare namespace bifrost {
      *  object is nothing, or the required contigs/reference file is not 
      *  specified in the config object.
    */
-   function metaeuk(x: any, env?: object): object;
+   function metaeuk(x: any, reference: any, opts?: object, env?: object): object;
+   /**
+    * Create a metaeuk_config object with the given algorithm parameters.
+    * 
+    * 
+     * @param min_fragment_length minimum amino acids per candidate fragment
+     * 
+     * + default value Is ``15``.
+     * @param max_fragment_length maximum amino acids per candidate fragment
+     * 
+     * + default value Is ``5000``.
+     * @param evalue_threshold E-value cutoff for significant hits
+     * 
+     * + default value Is ``0.001``.
+     * @param min_identity minimum sequence identity fraction
+     * 
+     * + default value Is ``0.2``.
+     * @param alignment_band_width band width for Smith-Waterman
+     * 
+     * + default value Is ``32``.
+     * @param gap_penalty_lambda gap penalty coefficient per AA of intron
+     * 
+     * + default value Is ``0.5``.
+     * @param max_intron_length maximum intron length in bp
+     * 
+     * + default value Is ``50000``.
+     * @param min_exon_score minimum bitscore for an exon to be considered
+     * 
+     * + default value Is ``20``.
+     * @param min_exon_overlap_fraction fraction overlap to consider exons shared
+     * 
+     * + default value Is ``0.3``.
+     * @param overlap_bp_threshold bp overlap to trigger conflict resolution
+     * 
+     * + default value Is ``10``.
+     * @param verbose print debug details
+     * 
+     * + default value Is ``false``.
+     * @param num_threads number of threads for parallel computation
+     * 
+     * + default value Is ``4``.
+     * @param min_intron_length minimum intron length in bp
+     * 
+     * + default value Is ``15``.
+     * @param min_exon_aa_length minimum exon length in amino acids
+     * 
+     * + default value Is ``11``.
+     * @param max_aa_overlap maximum allowed target overlap between consecutive exons
+     * 
+     * + default value Is ``10``.
+     * @param min_target_coverage minimum fraction of the target protein covered by the exon chain
+     * 
+     * + default value Is ``0.5``.
+     * @param translation_table NCBI genetic code (1=standard, 12=alternative yeast nuclear)
+     * 
+     * + default value Is ``1``.
+     * @return a [bifrost.MetaEukConfig()](cref:M:seqtoolkit.bifrost.MetaEukConfig(System.Int32,System.Int32,System.Double,System.Double,System.Int32,System.Double,System.Int32,System.Double,System.Double,System.Int32,System.Boolean,System.Int32,System.Int32,System.Int32,System.Int32,System.Double,System.Int32)) object
+   */
+   function metaeuk_config(min_fragment_length?: object, max_fragment_length?: object, evalue_threshold?: number, min_identity?: number, alignment_band_width?: object, gap_penalty_lambda?: number, max_intron_length?: object, min_exon_score?: number, min_exon_overlap_fraction?: number, overlap_bp_threshold?: object, verbose?: boolean, num_threads?: object, min_intron_length?: object, min_exon_aa_length?: object, max_aa_overlap?: object, min_target_coverage?: number, translation_table?: object): object;
    /**
     * Prodigal (PROkaryotic DYnamic programming Gene-finding ALgorithm)
     * 
@@ -181,4 +246,12 @@ declare namespace bifrost {
      *  data is nothing or can not be cast to a fasta sequence collection.
    */
    function prodigal_training(x: any, env?: object): object;
+   module write {
+      /**
+        * @param outputPrefix default value Is ``'metaeuk_out'``.
+        * @param organism default value Is ``null``.
+        * @param env default value Is ``null``.
+      */
+      function metaeuk(x: any, outdir: string, outputPrefix?: string, organism?: string, env?: object): any;
+   }
 }

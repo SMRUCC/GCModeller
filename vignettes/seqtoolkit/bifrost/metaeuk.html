@@ -27,7 +27,8 @@
         <h3>Usage</h3>
 
         <div style="width: 100%; padding-left: 3%; color: black;">
-            <pre><code class='language-R' style="color: black; font-weight:normal;"><strong>metaeuk</strong>(<i>x</i>);</code></pre>
+            <pre><code class='language-R' style="color: black; font-weight:normal;"><strong>metaeuk</strong>(<i>x</i>, <i>reference</i>,
+    <i>opts</i> = <span style='color: blue !important;'>NULL</span>);</code></pre>
         </div>
 
         <h3>Arguments</h3>
@@ -35,7 +36,7 @@
         <table>
             
 <dt>x</dt>
-<dd><p>a <code>metaeuk_config</code> object(<a href="cref:T:SMRUCC.genomics.Annotation.MetaEuk.MetaEukConfig">MetaEukConfig</a>) that carries all of the required data and parameters for run the metaeuk gene prediction: the contigs assembly fasta file path(<code>ContigsFile</code>), the reference protein fasta file path(<code>ReferenceFile</code>), the output file prefix(<code>OutputPrefix</code>) and the other algorithm parameters, example as the E-value threshold, the minimum identity, the maximum intron length, etc.</p></dd>
+<dd><p>a <code>metaeuk_config</code> object(<a href="cref:M:seqtoolkit.bifrost.MetaEukConfig(System.Int32,System.Int32,System.Double,System.Double,System.Int32,System.Double,System.Int32,System.Double,System.Double,System.Int32,System.Boolean,System.Int32,System.Int32,System.Int32,System.Int32,System.Double,System.Int32)">bifrost.MetaEukConfig()</a>) that carries all of the required data and parameters for run the metaeuk gene prediction: the contigs assembly fasta file path(<code>ContigsFile</code>), the reference protein fasta file path(<code>ReferenceFile</code>), the output file prefix(<code>OutputPrefix</code>) and the other algorithm parameters, example as the E-value threshold, the minimum identity, the maximum intron length, etc.</p></dd>
 
 
 <dt>env</dt>
