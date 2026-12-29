@@ -99,7 +99,6 @@ Public Module GenBankHelper
                 Dim seg As New regionSegment With {
                     .Left = left,
                     .Right = right,
-                    .Complement = isMinus,
                     .LeftPartial = If(isMinus, partial3, partial5),
                     .RightPartial = If(isMinus, partial5, partial3)
                 }
