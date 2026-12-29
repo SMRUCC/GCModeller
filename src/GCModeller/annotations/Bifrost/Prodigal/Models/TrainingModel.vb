@@ -110,10 +110,42 @@ Public Class TrainingModel
     ''' <summary>模型版本号</summary>
     Public Property Version As String = "1.0"
 
+    ''' <summary>起始位点得分权重（原始 Prodigal 的 st_wt，默认 4.35）</summary>
+    Public Property StWeight As Double = 4.35
+
+    ''' <summary>遗传密码表编号（标准细菌为 11）</summary>
+    Public Property TransTable As Integer = 11
+
+    ''' <summary>GC 三帧偏倚权重</summary>
+    Public Property Bias As Double()
+
+    ''' <summary>ATG/GTG/TTG 起始密码子类型权重</summary>
+    Public Property TypeWt As Double()
+
+    ''' <summary>是否使用 Shine-Dalgarno RBS 模型</summary>
+    Public Property UsesSD As Boolean = True
+
+    ''' <summary>28 类 RBS 模体/间距的权重</summary>
+    Public Property RbsWt As Double()
+
+    ''' <summary>上游碱基组成权重（32 个位置 × A/C/G/T）</summary>
+    Public Property UpsComp As Double(,)
+
+    ''' <summary>无 RBS 模体时的得分</summary>
+    Public Property NoMot As Double = 0.0
+
+    ''' <summary>编码区 dicodon 六聚体对数似然得分（原始 Prodigal 的 gene_dc，4096 项）</summary>
+    Public Property GeneDC As Double()
+
     Public Sub New()
         ReDim CodingHexamerCount(4095)
         ReDim NoncodingHexamerCount(4095)
         ReDim HexamerScores(4095)
+        ReDim Bias(2)
+        ReDim TypeWt(2)
+        ReDim RbsWt(27)
+        ReDim UpsComp(31, 3)
+        ReDim GeneDC(4095)
         StartCodonFreq = New Dictionary(Of String, Double) From {
             {"ATG", 0.75}, {"GTG", 0.15}, {"TTG", 0.1}
         }
@@ -137,6 +169,12 @@ Public Class TrainingModel
     Private Const CodingHexamerEntry As String = "coding_hexamer.bin"
     Private Const NoncodingHexamerEntry As String = "noncoding_hexamer.bin"
     Private Const HexamerScoresEntry As String = "hexamer_scores.bin"
+    Private Const ProdigalParamsEntry As String = "prodigal_params.txt"
+    Private Const BiasEntry As String = "bias.bin"
+    Private Const TypeWtEntry As String = "type_wt.bin"
+    Private Const RbsWtEntry As String = "rbs_wt.bin"
+    Private Const UpsCompEntry As String = "ups_comp.bin"
+    Private Const GeneDCEntry As String = "gene_dc.bin"
 
     ''' <summary>
     ''' 将训练模型持久化为 zip 压缩包（写入指定的数据流，不关闭调用者的流）
@@ -189,6 +227,19 @@ Public Class TrainingModel
                     Next
                 End If
             End Using
+
+            ' 原始 Prodigal 模型参数
+            Using writer As New StreamWriter(zip.CreateEntry(ProdigalParamsEntry, CompressionLevel.Optimal).Open(), New UTF8Encoding(False))
+                Call writer.WriteLine($"ST_WEIGHT={FormatDouble(StWeight)}")
+                Call writer.WriteLine($"TRANS_TABLE={TransTable.ToString(CultureInfo.InvariantCulture)}")
+                Call writer.WriteLine($"USES_SD={If(UsesSD, 1, 0)}")
+                Call writer.WriteLine($"NO_MOT={FormatDouble(NoMot)}")
+            End Using
+            Call WriteDoubleVector(zip, BiasEntry, Bias)
+            Call WriteDoubleVector(zip, TypeWtEntry, TypeWt)
+            Call WriteDoubleVector(zip, RbsWtEntry, RbsWt)
+            Call WriteDoubleMatrix(zip, UpsCompEntry, UpsComp)
+            Call WriteDoubleVector(zip, GeneDCEntry, GeneDC)
 
             ' 数值矩阵与向量（二进制小端）
             Call WriteDoubleVector(zip, CodingHexamerEntry, CodingHexamerCount)
@@ -272,6 +323,33 @@ Public Class TrainingModel
             If pwm IsNot Nothing Then
                 model.RbsPwm = pwm
             End If
+
+            ' 原始 Prodigal 模型参数
+            Dim paramValues = ReadKeyValueTable(zip, ProdigalParamsEntry)
+            If paramValues IsNot Nothing Then
+                If paramValues.ContainsKey("ST_WEIGHT") Then
+                    model.StWeight = paramValues("ST_WEIGHT")
+                End If
+                If paramValues.ContainsKey("TRANS_TABLE") Then
+                    model.TransTable = CInt(paramValues("TRANS_TABLE"))
+                End If
+                If paramValues.ContainsKey("USES_SD") Then
+                    model.UsesSD = paramValues("USES_SD") <> 0.0
+                End If
+                If paramValues.ContainsKey("NO_MOT") Then
+                    model.NoMot = paramValues("NO_MOT")
+                End If
+            End If
+            Dim bias = ReadDoubleVector(zip, BiasEntry)
+            If bias IsNot Nothing Then model.Bias = bias
+            Dim typeWt = ReadDoubleVector(zip, TypeWtEntry)
+            If typeWt IsNot Nothing Then model.TypeWt = typeWt
+            Dim rbsWt = ReadDoubleVector(zip, RbsWtEntry)
+            If rbsWt IsNot Nothing Then model.RbsWt = rbsWt
+            Dim upsComp = ReadDoubleMatrix(zip, UpsCompEntry)
+            If upsComp IsNot Nothing Then model.UpsComp = upsComp
+            Dim geneDC = ReadDoubleVector(zip, GeneDCEntry)
+            If geneDC IsNot Nothing Then model.GeneDC = geneDC
 
             ' 六聚体向量
             Dim coding = ReadDoubleVector(zip, CodingHexamerEntry)
