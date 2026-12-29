@@ -311,21 +311,30 @@ Namespace Assembly.NCBI.GenBank
             Dim assert As Predicate(Of Feature)
 
             If ORF Then
-                assert = Function(feature)
-                             Return String.Equals(feature.KeyName, "CDS", StringComparison.OrdinalIgnoreCase)
-                         End Function
+                assert = Function(feature) String.Equals(feature.KeyName, "CDS", StringComparison.OrdinalIgnoreCase)
             Else
-                assert = Function(feature)
-                             ' 蛋白质编码基因以及RNA基因
-                             Return String.Equals(feature.KeyName, "CDS", StringComparison.OrdinalIgnoreCase) OrElse
-                                 InStr(feature.KeyName, "RNA", CompareMethod.Text) > 0
-                         End Function
+                assert = AddressOf FilterGeneFeature
             End If
 
             Return From feature As Feature
                    In genbank.Features._innerList
                    Where True = assert(feature)
                    Select feature
+        End Function
+
+        Private Function FilterGeneFeature(feature As Feature) As Boolean
+            Dim keyName As String = feature.KeyName
+            ' 20261229
+            ' 蛋白质编码基因以及RNA基因
+            ' CDS 与 mRNA重复了，所以在这里还需要过滤掉mRNA特征
+            Dim is_CDS As Boolean = String.Equals(keyName, "CDS", StringComparison.OrdinalIgnoreCase)
+            Dim is_mRNA As Boolean = String.Equals(keyName, "mRNA", StringComparison.OrdinalIgnoreCase)
+
+            If is_mRNA Then
+                Return False
+            Else
+                Return is_CDS OrElse InStr(feature.KeyName, "RNA", CompareMethod.Text) > 0
+            End If
         End Function
 
         <Extension>
