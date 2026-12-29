@@ -63,6 +63,7 @@ Imports SMRUCC.genomics.Assembly.NCBI.GenBank
 Imports SMRUCC.genomics.ContextModel
 Imports SMRUCC.genomics.Interops.NCBI.Extensions.NCBIBlastResult.WebBlast
 Imports SMRUCC.genomics.SequenceModel
+Imports SMRUCC.genomics.SequenceModel.FASTA
 Imports SMRUCC.genomics.SequenceModel.NucleotideModels
 Imports SMRUCC.genomics.SequenceModel.Slicer
 Imports SMRUCC.Rsharp.Runtime
@@ -146,6 +147,11 @@ Module primers
     <ExportAPI("as_genbank")>
     Public Function as_genbank(snapgene As SnapGeneFile, Optional accession As String = Nothing) As GBFF.File
         Return snapgene.ToGenBank(accession)
+    End Function
+
+    <ExportAPI("as_origin")>
+    Public Function as_origin(snapgene As SnapGeneFile, Optional accession As String = Nothing) As FastaSeq
+        Return snapgene.ExtractOrigin(accession)
     End Function
 
     ''' <summary>

@@ -4,6 +4,7 @@ Imports SMRUCC.genomics.Assembly.NCBI.GenBank
 Imports SMRUCC.genomics.Assembly.NCBI.GenBank.GBFF
 Imports SMRUCC.genomics.Assembly.NCBI.GenBank.GBFF.Keywords
 Imports SMRUCC.genomics.Assembly.NCBI.GenBank.GBFF.Keywords.FEATURES
+Imports SMRUCC.genomics.SequenceModel.FASTA
 
 Namespace SnapGene
 
@@ -77,6 +78,12 @@ Namespace SnapGene
             Next
 
             Return gb
+        End Function
+
+        <Extension>
+        Public Function ExtractOrigin(snap As SnapGeneFile, Optional accession As String = Nothing) As FastaSeq
+            Dim name As String = SafeAccession(If(accession, System.IO.Path.GetFileNameWithoutExtension(snap.SourceFile)))
+            Return New FastaSeq(snap.Sequence, title:=name)
         End Function
 
         ''' <summary>
