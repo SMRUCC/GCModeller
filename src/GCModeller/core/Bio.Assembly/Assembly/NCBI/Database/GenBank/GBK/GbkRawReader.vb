@@ -57,6 +57,7 @@ Namespace Assembly.NCBI.GenBank.GBFF
         Private _lineNumber As Long
         Private _lineStart As Long
         Private _lineEnd As Long
+        Private bomChecked As Boolean
 
         ''' <summary>
         ''' 从文件之中创建读取器
@@ -139,6 +140,19 @@ Namespace Assembly.NCBI.GenBank.GBFF
         ''' 读取下一行文本，没有更多的数据的时候返回<c>False</c>
         ''' </summary>
         Public Function ReadLine() As Boolean
+            If Not bomChecked Then
+                bomChecked = True
+                If _lineNumber = 0 AndAlso streamOffset = 0 AndAlso bufPos = 0 AndAlso bufLen = 0 Then
+                    If Not __fill() Then
+                        _line = ""
+                        Return False
+                    End If
+                    If bufLen >= 3 AndAlso buffer(0) = &HEF AndAlso buffer(1) = &HBB AndAlso buffer(2) = &HBF Then
+                        bufPos = 3
+                    End If
+                End If
+            End If
+
             Call sb.Clear()
 
             _lineStart = Position
