@@ -2,10 +2,26 @@
 ' MODULE 3: SIX-FRAME TRANSLATION & CANDIDATE FRAGMENT GENERATION
 ' ========================================================================
 
+Imports System.Linq
 Imports SMRUCC.genomics.ComponentModel.Loci
 Imports SMRUCC.genomics.SequenceModel.FASTA
 
 Public Class SixFrameTranslator
+
+    ''' <summary>
+    ''' Extract a stable unique sequence identifier from the FASTA header.
+    ''' (FastaSeq.locus_tag splits the header on '|' which breaks UniProt headers
+    ''' like ``sp|P09230|AEP_YARLI`` by returning only ``sp`` for every protein.)
+    ''' </summary>
+    Public Shared Function GetSequenceId(fa As FastaSeq) As String
+        If fa Is Nothing Then Return Nothing
+        Dim header = fa.Title
+        If String.IsNullOrWhiteSpace(header) Then Return fa.locus_tag
+
+        Dim token = header.Trim().Split({" "c, vbTab, vbCr, vbLf}, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()
+        If String.IsNullOrEmpty(token) Then Return fa.locus_tag
+        Return token
+    End Function
 
     ''' <summary>
     ''' Perform six-frame translation on a contig and extract candidate coding fragments.
@@ -15,7 +31,7 @@ Public Class SixFrameTranslator
     Public Shared Function GenerateFragments(contig As FastaSeq, config As MetaEukConfig) As List(Of CandidateFragment)
         Dim fragments As New List(Of CandidateFragment)
         Dim dna = contig.SequenceData.ToUpper()
-        Dim contigID = contig.locus_tag
+        Dim contigID = GetSequenceId(contig)
         Dim fragIdx As Integer = 0
 
         ' --- Forward strand (frames 0, 1, 2) ---

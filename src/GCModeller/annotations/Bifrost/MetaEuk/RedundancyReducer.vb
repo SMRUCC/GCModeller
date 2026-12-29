@@ -57,14 +57,14 @@ Public Class RedundancyReducer
                     If strandPreds(j).DnaStart > maxEnd Then Exit While
 
                     If Not assigned(j) Then
-                        Dim shared As Boolean = False
+                        Dim isShared As Boolean = False
                         For Each member In cluster
                             If SharesExons(strandPreds(j), member, config) Then
-                                shared = True
+                                isShared = True
                                 Exit For
                             End If
                         Next
-                        If shared Then
+                        If isShared Then
                             cluster.Add(strandPreds(j))
                             assigned(j) = True
                             If strandPreds(j).DnaEnd > maxEnd Then maxEnd = strandPreds(j).DnaEnd

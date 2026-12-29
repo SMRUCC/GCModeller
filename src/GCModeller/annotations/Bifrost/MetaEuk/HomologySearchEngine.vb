@@ -9,14 +9,14 @@ Imports SMRUCC.genomics.SequenceModel.FASTA
 
 Public Class HomologySearchEngine
 
-    Private Const KMER As Integer = 4
+    Private Const KMER As Integer = 5
     Private Const ALPHABET As Integer = 20
-    Private Const BUCKET_COUNT As Integer = 160000      ' 20^4
-    Private Const LAST_POWER As Integer = 8000          ' 20^3
+    Private Const BUCKET_COUNT As Integer = 3200000     ' 20^5
+    Private Const LAST_POWER As Integer = 160000        ' 20^4
     Private Const DIAG_OFFSET As Integer = 100000
     Private Const DIAG_RANGE As Long = 400000
-    Private Const MAX_KMER_FREQ As Integer = 2000
-    Private Const MAX_SEEDS_PER_FRAGMENT As Integer = 4000
+    Private Const MAX_KMER_FREQ As Integer = 500
+    Private Const MAX_SEEDS_PER_FRAGMENT As Integer = 2000
     Private Const MAX_CANDIDATES As Integer = 64
     Private Const MIN_SEEDS As Integer = 2
 
@@ -88,7 +88,7 @@ Public Class HomologySearchEngine
             Dim dbAA As Long = 0
 
             For i As Integer = 0 To references.Count - 1
-                SeqIds(i) = references(i).locus_tag
+                SeqIds(i) = SixFrameTranslator.GetSequenceId(references(i))
                 Sequences(i) = references(i).SequenceData.ToUpperInvariant()
                 dbAA += Sequences(i).Length
             Next
@@ -174,10 +174,10 @@ Public Class HomologySearchEngine
         If kmerCount <= 0 Then Return buffer.Candidates
 
         buffer.Votes.Clear()
-        Dim step = If(kmerCount > 128, kmerCount \ 128, 1)
+        Dim stride = If(kmerCount > 128, kmerCount \ 128, 1)
         Dim seedBudget = MAX_SEEDS_PER_FRAGMENT
 
-        For qpos As Integer = 0 To kmerCount - 1 Step step
+        For qpos As Integer = 0 To kmerCount - 1 Step stride
             Dim code = EncodeKmer(peptide, qpos)
             If code < 0 OrElse LOW_COMPLEXITY(code) Then Continue For
 

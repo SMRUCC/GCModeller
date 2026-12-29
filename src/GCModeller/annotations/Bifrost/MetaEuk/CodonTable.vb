@@ -57,7 +57,6 @@ Public Class CodonTable
         Dim table(63) As Char
 
         ' index = codon base0*16 + base1*4 + base2, with A=0, C=1, G=2, T=3
-        Const T As String = "TTT" : Const TTC As String = "TTC"
         Dim raw As String =
             "TTT:F,TTC:F,TTA:L,TTG:L," &
             "TCT:S,TCC:S,TCA:S,TCG:S," &

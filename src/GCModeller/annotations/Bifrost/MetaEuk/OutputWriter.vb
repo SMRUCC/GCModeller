@@ -114,9 +114,9 @@ Public Class OutputWriter
             groups(idx).Value.Add(pred)
         Next
 
-        For Each group In groups
-            Dim contigID = group.Key
-            Dim preds = group.Value
+        For Each contigGroup In groups
+            Dim contigID = contigGroup.Key
+            Dim preds = contigGroup.Value
             If preds.Count = 0 Then Continue For
 
             Dim seq = preds(0).ContigSequence

@@ -18,7 +18,7 @@ Public Class ProteinReconstructor
 
         For Each c In contigs
             If c Is Nothing Then Continue For
-            Dim key = c.locus_tag
+            Dim key = SixFrameTranslator.GetSequenceId(c)
             If Not String.IsNullOrEmpty(key) AndAlso Not contigDict.ContainsKey(key) Then
                 contigDict.Add(key, c)
             End If
