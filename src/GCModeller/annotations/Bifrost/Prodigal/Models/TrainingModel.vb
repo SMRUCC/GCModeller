@@ -55,7 +55,10 @@
 
 #End Region
 
+Imports System.Globalization
 Imports System.IO
+Imports System.IO.Compression
+Imports System.Text
 
 ''' <summary>
 ''' 训练模型 - 包含编码区模型、RBS模型、起始密码子模型
@@ -126,11 +129,299 @@ Public Class TrainingModel
         NoncodingHexamerTotal = 0
     End Sub
 
-    Public Sub Save(file As Stream)
+    Private Const ManifestEntry As String = "manifest.txt"
+    Private Const StartCodonEntry As String = "start_codon_freq.tsv"
+    Private Const RbsMotifEntry As String = "rbs_motifs.txt"
+    Private Const RbsMotifScoresEntry As String = "rbs_motif_scores.tsv"
+    Private Const RbsPwmEntry As String = "rbs_pwm.bin"
+    Private Const CodingHexamerEntry As String = "coding_hexamer.bin"
+    Private Const NoncodingHexamerEntry As String = "noncoding_hexamer.bin"
+    Private Const HexamerScoresEntry As String = "hexamer_scores.bin"
 
+    ''' <summary>
+    ''' 将训练模型持久化为 zip 压缩包（写入指定的数据流，不关闭调用者的流）
+    ''' </summary>
+    Public Sub Save(file As Stream)
+        If file Is Nothing Then
+            Throw New ArgumentNullException(NameOf(file))
+        End If
+
+        Using zip As New ZipArchive(file, ZipArchiveMode.Create, leaveOpen:=True)
+            ' 清单与标量参数
+            Using writer As New StreamWriter(zip.CreateEntry(ManifestEntry, CompressionLevel.Optimal).Open(), New UTF8Encoding(False))
+                Call writer.WriteLine("FORMAT=prodigal-vb-model-zip")
+                Call writer.WriteLine($"VERSION={Version}")
+                Call writer.WriteLine($"GC_CONTENT={FormatDouble(GcContent)}")
+                Call writer.WriteLine($"AVG_GENE_LENGTH={FormatDouble(AvgGeneLength)}")
+                Call writer.WriteLine($"TRAINED={Trained}")
+                Call writer.WriteLine($"ITERATION_COUNT={IterationCount.ToString(CultureInfo.InvariantCulture)}")
+                Call writer.WriteLine($"TRAINING_GENE_COUNT={TrainingGeneCount.ToString(CultureInfo.InvariantCulture)}")
+                Call writer.WriteLine($"CODING_HEXAMER_TOTAL={FormatDouble(CodingHexamerTotal)}")
+                Call writer.WriteLine($"NONCODING_HEXAMER_TOTAL={FormatDouble(NoncodingHexamerTotal)}")
+                Call writer.WriteLine($"RBS_PWM_ROWS={If(RbsPwm Is Nothing, 0, RbsPwm.GetLength(0)).ToString(CultureInfo.InvariantCulture)}")
+                Call writer.WriteLine($"RBS_PWM_COLS={If(RbsPwm Is Nothing, 0, RbsPwm.GetLength(1)).ToString(CultureInfo.InvariantCulture)}")
+            End Using
+
+            ' 起始密码子频率
+            Using writer As New StreamWriter(zip.CreateEntry(StartCodonEntry, CompressionLevel.Optimal).Open(), New UTF8Encoding(False))
+                If StartCodonFreq IsNot Nothing Then
+                    For Each kv As KeyValuePair(Of String, Double) In StartCodonFreq
+                        Call writer.WriteLine($"{kv.Key}{vbTab}{FormatDouble(kv.Value)}")
+                    Next
+                End If
+            End Using
+
+            ' RBS 模体列表与得分
+            Using writer As New StreamWriter(zip.CreateEntry(RbsMotifEntry, CompressionLevel.Optimal).Open(), New UTF8Encoding(False))
+                If RbsMotifs IsNot Nothing Then
+                    For Each motif As String In RbsMotifs
+                        If Not String.IsNullOrEmpty(motif) Then
+                            Call writer.WriteLine(motif)
+                        End If
+                    Next
+                End If
+            End Using
+
+            Using writer As New StreamWriter(zip.CreateEntry(RbsMotifScoresEntry, CompressionLevel.Optimal).Open(), New UTF8Encoding(False))
+                If RbsMotifScores IsNot Nothing Then
+                    For Each kv As KeyValuePair(Of String, Double) In RbsMotifScores
+                        Call writer.WriteLine($"{kv.Key}{vbTab}{FormatDouble(kv.Value)}")
+                    Next
+                End If
+            End Using
+
+            ' 数值矩阵与向量（二进制小端）
+            Call WriteDoubleVector(zip, CodingHexamerEntry, CodingHexamerCount)
+            Call WriteDoubleVector(zip, NoncodingHexamerEntry, NoncodingHexamerCount)
+            Call WriteDoubleVector(zip, HexamerScoresEntry, HexamerScores)
+            Call WriteDoubleMatrix(zip, RbsPwmEntry, RbsPwm)
+        End Using
     End Sub
 
+    ''' <summary>
+    ''' 从 zip 压缩包中加载训练模型（不关闭调用者的流）
+    ''' </summary>
     Public Shared Function Load(file As Stream) As TrainingModel
+        If file Is Nothing Then
+            Throw New ArgumentNullException(NameOf(file))
+        End If
+        If file.CanSeek Then
+            file.Position = 0
+        End If
 
+        Dim model As New TrainingModel()
+
+        Using zip As New ZipArchive(file, ZipArchiveMode.Read, leaveOpen:=True)
+            Dim manifest = ReadManifest(zip)
+
+            Dim text As String = Nothing
+            If manifest.TryGetValue("VERSION", text) AndAlso Not String.IsNullOrEmpty(text) Then
+                model.Version = text
+            End If
+            Dim val As Double
+            If manifest.TryGetValue("GC_CONTENT", val) Then
+                model.GcContent = val
+            End If
+            If manifest.TryGetValue("AVG_GENE_LENGTH", val) Then
+                model.AvgGeneLength = val
+            End If
+            Dim flag As Boolean
+            If manifest.TryGetValue("TRAINED", flag) Then
+                model.Trained = flag
+            End If
+            Dim ival As Integer
+            If manifest.TryGetValue("ITERATION_COUNT", ival) Then
+                model.IterationCount = ival
+            End If
+            If manifest.TryGetValue("TRAINING_GENE_COUNT", ival) Then
+                model.TrainingGeneCount = ival
+            End If
+            If manifest.TryGetValue("CODING_HEXAMER_TOTAL", val) Then
+                model.CodingHexamerTotal = val
+            End If
+            If manifest.TryGetValue("NONCODING_HEXAMER_TOTAL", val) Then
+                model.NoncodingHexamerTotal = val
+            End If
+
+            ' 起始密码子频率
+            Dim startCodon = ReadKeyValueTable(zip, StartCodonEntry)
+            If startCodon IsNot Nothing Then
+                model.StartCodonFreq.Clear()
+                For Each kv In startCodon
+                    model.StartCodonFreq(kv.Key) = kv.Value
+                Next
+            End If
+
+            ' RBS 模体列表
+            Dim motifs = ReadStringLines(zip, RbsMotifEntry)
+            If motifs IsNot Nothing Then
+                model.RbsMotifs = motifs
+            End If
+
+            ' RBS 模体得分
+            Dim motifScores = ReadKeyValueTable(zip, RbsMotifScoresEntry)
+            If motifScores IsNot Nothing Then
+                model.RbsMotifScores.Clear()
+                For Each kv In motifScores
+                    model.RbsMotifScores(kv.Key) = kv.Value
+                Next
+            End If
+
+            ' RBS PWM
+            Dim pwm = ReadDoubleMatrix(zip, RbsPwmEntry)
+            If pwm IsNot Nothing Then
+                model.RbsPwm = pwm
+            End If
+
+            ' 六聚体向量
+            Dim coding = ReadDoubleVector(zip, CodingHexamerEntry)
+            If coding IsNot Nothing Then
+                model.CodingHexamerCount = coding
+            End If
+            Dim noncoding = ReadDoubleVector(zip, NoncodingHexamerEntry)
+            If noncoding IsNot Nothing Then
+                model.NoncodingHexamerCount = noncoding
+            End If
+            Dim scores = ReadDoubleVector(zip, HexamerScoresEntry)
+            If scores IsNot Nothing Then
+                model.HexamerScores = scores
+            End If
+        End Using
+
+        Return model
+    End Function
+
+    Private Shared Function FormatDouble(value As Double) As String
+        Return value.ToString("R", CultureInfo.InvariantCulture)
+    End Function
+
+    Private Shared Function ParseDouble(text As String) As Double
+        Dim value As Double
+        If Double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, value) Then
+            Return value
+        End If
+        Return 0.0
+    End Function
+
+    Private Shared Sub WriteDoubleVector(zip As ZipArchive, entryName As String, values As Double())
+        Dim entry As ZipArchiveEntry = zip.CreateEntry(entryName, CompressionLevel.Optimal)
+        Using writer As New BinaryWriter(entry.Open(), Encoding.UTF8, leaveOpen:=False)
+            Dim n As Integer = If(values Is Nothing, 0, values.Length)
+            Call writer.Write(n)
+            For i As Integer = 0 To n - 1
+                Call writer.Write(values(i))
+            Next
+        End Using
+    End Sub
+
+    Private Shared Sub WriteDoubleMatrix(zip As ZipArchive, entryName As String, values As Double(,))
+        Dim entry As ZipArchiveEntry = zip.CreateEntry(entryName, CompressionLevel.Optimal)
+        Using writer As New BinaryWriter(entry.Open(), Encoding.UTF8, leaveOpen:=False)
+            If values Is Nothing Then
+                Call writer.Write(0)
+                Call writer.Write(0)
+            Else
+                Dim rows As Integer = values.GetLength(0)
+                Dim cols As Integer = values.GetLength(1)
+                Call writer.Write(rows)
+                Call writer.Write(cols)
+                For i As Integer = 0 To rows - 1
+                    For j As Integer = 0 To cols - 1
+                        Call writer.Write(values(i, j))
+                    Next
+                Next
+            End If
+        End Using
+    End Sub
+
+    Private Shared Function ReadDoubleVector(zip As ZipArchive, entryName As String) As Double()
+        Dim entry As ZipArchiveEntry = zip.GetEntry(entryName)
+        If entry Is Nothing Then Return Nothing
+
+        Using reader As New BinaryReader(entry.Open(), Encoding.UTF8, leaveOpen:=False)
+            Dim n As Integer = reader.ReadInt32()
+            If n < 0 OrElse n > 1048576 Then
+                Throw New InvalidDataException($"invalid vector length '{n}' in model entry '{entryName}'!")
+            End If
+            If n = 0 Then Return New Double() {}
+            Dim values(n - 1) As Double
+            For i As Integer = 0 To n - 1
+                values(i) = reader.ReadDouble()
+            Next
+            Return values
+        End Using
+    End Function
+
+    Private Shared Function ReadDoubleMatrix(zip As ZipArchive, entryName As String) As Double(,)
+        Dim entry As ZipArchiveEntry = zip.GetEntry(entryName)
+        If entry Is Nothing Then Return Nothing
+
+        Using reader As New BinaryReader(entry.Open(), Encoding.UTF8, leaveOpen:=False)
+            Dim rows As Integer = reader.ReadInt32()
+            Dim cols As Integer = reader.ReadInt32()
+            If rows < 0 OrElse cols < 0 OrElse rows > 4096 OrElse cols > 4096 Then
+                Throw New InvalidDataException($"invalid matrix shape ({rows}, {cols}) in model entry '{entryName}'!")
+            End If
+            If rows = 0 OrElse cols = 0 Then Return Nothing
+            Dim values(rows - 1, cols - 1) As Double
+            For i As Integer = 0 To rows - 1
+                For j As Integer = 0 To cols - 1
+                    values(i, j) = reader.ReadDouble()
+                Next
+            Next
+            Return values
+        End Using
+    End Function
+
+    Private Shared Function ReadStringLines(zip As ZipArchive, entryName As String) As String()
+        Dim entry As ZipArchiveEntry = zip.GetEntry(entryName)
+        If entry Is Nothing Then Return Nothing
+
+        Dim lines As New List(Of String)
+        Using reader As New StreamReader(entry.Open(), Encoding.UTF8)
+            Do While Not reader.EndOfStream
+                Dim line As String = reader.ReadLine()
+                If Not String.IsNullOrEmpty(line) Then
+                    lines.Add(line.Trim())
+                End If
+            Loop
+        End Using
+        Return lines.ToArray()
+    End Function
+
+    Private Shared Function ReadKeyValueTable(zip As ZipArchive, entryName As String) As Dictionary(Of String, Double)
+        Dim entry As ZipArchiveEntry = zip.GetEntry(entryName)
+        If entry Is Nothing Then Return Nothing
+
+        Dim table As New Dictionary(Of String, Double)(StringComparer.OrdinalIgnoreCase)
+        Using reader As New StreamReader(entry.Open(), Encoding.UTF8)
+            Do While Not reader.EndOfStream
+                Dim line As String = reader.ReadLine()
+                If String.IsNullOrEmpty(line) Then Continue Do
+                Dim parts As String() = line.Split(ControlChars.Tab)
+                If parts.Length >= 2 AndAlso Not String.IsNullOrEmpty(parts(0)) Then
+                    table(parts(0).Trim()) = ParseDouble(parts(1).Trim())
+                End If
+            Loop
+        End Using
+        Return table
+    End Function
+
+    Private Shared Function ReadManifest(zip As ZipArchive) As Dictionary(Of String, String)
+        Dim manifest As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase)
+        Dim entry As ZipArchiveEntry = zip.GetEntry(ManifestEntry)
+        If entry Is Nothing Then Return manifest
+
+        Using reader As New StreamReader(entry.Open(), Encoding.UTF8)
+            Do While Not reader.EndOfStream
+                Dim line As String = reader.ReadLine()
+                If String.IsNullOrEmpty(line) Then Continue Do
+                Dim idx As Integer = line.IndexOf("="c)
+                If idx > 0 Then
+                    manifest(line.Substring(0, idx).Trim()) = line.Substring(idx + 1).Trim()
+                End If
+            Loop
+        End Using
+        Return manifest
     End Function
 End Class

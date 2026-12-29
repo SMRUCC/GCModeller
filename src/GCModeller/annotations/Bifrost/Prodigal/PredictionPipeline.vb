@@ -140,7 +140,8 @@ Public Class PredictionPipeline
                     .GeneIndex = geneIndex,
                     .PartialType = orf.PartialType,
                     .RawStart = orf.RawStart,
-                    .RawEnd = orf.RawEnd
+                    .RawEnd = orf.RawEnd,
+                    .Selected = True
                 }
 
                 ' 计算置信度

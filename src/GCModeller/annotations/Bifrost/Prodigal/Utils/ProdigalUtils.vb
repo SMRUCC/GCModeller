@@ -58,6 +58,7 @@
 ' 包含：FASTA读取、DNA序列操作、密码子表、模型序列化
 ' ============================================================================
 
+Imports System.Runtime.CompilerServices
 Imports System.Text
 
 ''' <summary>
@@ -65,22 +66,72 @@ Imports System.Text
 ''' </summary>
 Public Class SequenceUtils
 
-    ''' <summary>互补碱基映射表</summary>
-    Private Shared ReadOnly ComplementMap As New Dictionary(Of Char, Char) From {
-        {"A"c, "T"c}, {"T"c, "A"c}, {"G"c, "C"c}, {"C"c, "G"c},
-        {"N"c, "N"c}, {"R"c, "Y"c}, {"Y"c, "R"c}, {"M"c, "K"c},
-        {"K"c, "M"c}, {"S"c, "S"c}, {"W"c, "W"c}, {"H"c, "D"c},
-        {"D"c, "H"c}, {"B"c, "V"c}, {"V"c, "B"c}
-    }
+    ''' <summary>互补碱基映射表（大小写兼容，输出大写）</summary>
+    Private Shared ReadOnly ComplementTable As Char() = InitComplementTable()
+
+    ''' <summary>碱基编码表：A=0, C=1, G=2, T=3，其它=-1（大小写兼容）</summary>
+    Private Shared ReadOnly BaseCodeTable As Integer() = InitBaseCodeTable()
 
     ''' <summary>标准遗传密码表</summary>
     Private Shared ReadOnly CodonTable As Dictionary(Of String, String) = InitCodonTable()
+
+    ''' <summary>按 BaseIndex 编码索引的密码子翻译表（64项）</summary>
+    Private Shared ReadOnly CodonLookup As Char() = InitCodonLookup()
 
     ''' <summary>起始密码子集合</summary>
     Public Shared ReadOnly StartCodons As New HashSet(Of String) From {"ATG", "GTG", "TTG"}
 
     ''' <summary>终止密码子集合</summary>
     Public Shared ReadOnly StopCodons As New HashSet(Of String) From {"TAA", "TAG", "TGA"}
+
+    Private Shared Function InitComplementTable() As Char()
+        Dim map(255) As Char
+        For i As Integer = 0 To 255
+            map(i) = "N"c
+        Next
+
+        Dim pairs As String() = {"AT", "TA", "CG", "GC", "RY", "YR", "MK", "KM", "SS", "WW", "HD", "DH", "BV", "VB", "NN"}
+        For Each pair As String In pairs
+            map(AscW(pair(0))) = pair(1)
+            map(AscW(Char.ToLower(pair(0)))) = pair(1)
+        Next
+
+        Return map
+    End Function
+
+    Private Shared Function InitBaseCodeTable() As Integer()
+        Dim t(255) As Integer
+        For i As Integer = 0 To 255
+            t(i) = -1
+        Next
+        t(AscW("A"c)) = 0 : t(AscW("a"c)) = 0
+        t(AscW("C"c)) = 1 : t(AscW("c"c)) = 1
+        t(AscW("G"c)) = 2 : t(AscW("g"c)) = 2
+        t(AscW("T"c)) = 3 : t(AscW("t"c)) = 3
+        Return t
+    End Function
+
+    Private Shared Function InitCodonLookup() As Char()
+        Dim lookup(63) As Char
+        Dim bases As Char() = {"A"c, "C"c, "G"c, "T"c}
+
+        For idx As Integer = 0 To 63
+            Dim x = idx
+            Dim b2 = bases(x Mod 4) : x \= 4
+            Dim b1 = bases(x Mod 4) : x \= 4
+            Dim b0 = bases(x Mod 4)
+            Dim codon As String = New String({b0, b1, b2})
+            Dim aa As String = Nothing
+
+            If CodonTable.TryGetValue(codon, aa) AndAlso aa.Length > 0 Then
+                lookup(idx) = aa(0)
+            Else
+                lookup(idx) = "X"c
+            End If
+        Next
+
+        Return lookup
+    End Function
 
     Private Shared Function InitCodonTable() As Dictionary(Of String, String)
         Dim table As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase)
@@ -110,19 +161,34 @@ Public Class SequenceUtils
     End Function
 
     ''' <summary>
+    ''' 将单个碱基字符转换为 BaseIndex 编码（A=0, C=1, G=2, T=3），非标准碱基返回 -1
+    ''' </summary>
+    <MethodImpl(MethodImplOptions.AggressiveInlining)>
+    Friend Shared Function BaseIndex(c As Char) As Integer
+        Dim code As Integer = AscW(c)
+        If code >= 0 AndAlso code <= 255 Then
+            Return BaseCodeTable(code)
+        Else
+            Return -1
+        End If
+    End Function
+
+    ''' <summary>
     ''' 计算反向互补链
     ''' </summary>
     Public Shared Function ReverseComplement(seq As String) As String
-        Dim rc As New StringBuilder(seq.Length)
-        For i As Integer = seq.Length - 1 To 0 Step -1
-            Dim c = seq(i)
-            If ComplementMap.ContainsKey(c) Then
-                rc.Append(ComplementMap(c))
+        If String.IsNullOrEmpty(seq) Then Return ""
+        Dim n As Integer = seq.Length
+        Dim rc(n - 1) As Char
+        For i As Integer = 0 To n - 1
+            Dim code As Integer = AscW(seq(n - 1 - i))
+            If code >= 0 AndAlso code <= 255 Then
+                rc(i) = ComplementTable(code)
             Else
-                rc.Append("N"c)
+                rc(i) = "N"c
             End If
         Next
-        Return rc.ToString()
+        Return New String(rc)
     End Function
 
     ''' <summary>
@@ -130,24 +196,34 @@ Public Class SequenceUtils
     ''' </summary>
     Public Shared Function Translate(nucSeq As String) As String
         If String.IsNullOrEmpty(nucSeq) Then Return ""
-        Dim protein As New StringBuilder()
-        For i As Integer = 0 To nucSeq.Length - 3 Step 3
-            If i + 2 < nucSeq.Length Then
-                Dim codon = nucSeq.Substring(i, 3)
-                If CodonTable.ContainsKey(codon) Then
-                    protein.Append(CodonTable(codon))
-                Else
-                    protein.Append("X"c)
-                End If
+        Dim n As Integer = nucSeq.Length \ 3
+        If n <= 0 Then Return ""
+
+        Dim aa(n - 1) As Char
+        Dim pos As Integer = 0
+
+        For k As Integer = 0 To n - 1
+            Dim b0 As Integer = BaseIndex(nucSeq(pos))
+            Dim b1 As Integer = BaseIndex(nucSeq(pos + 1))
+            Dim b2 As Integer = BaseIndex(nucSeq(pos + 2))
+
+            If b0 < 0 OrElse b1 < 0 OrElse b2 < 0 Then
+                aa(k) = "X"c
+            Else
+                aa(k) = CodonLookup((b0 * 4 + b1) * 4 + b2)
             End If
+
+            pos += 3
         Next
-        Return protein.ToString()
+
+        Return New String(aa)
     End Function
 
     ''' <summary>
     ''' 判断是否为起始密码子
     ''' </summary>
     Public Shared Function IsStartCodon(codon As String) As Boolean
+        If codon Is Nothing OrElse codon.Length <> 3 Then Return False
         Return StartCodons.Contains(codon.ToUpper())
     End Function
 
@@ -155,6 +231,7 @@ Public Class SequenceUtils
     ''' 判断是否为终止密码子
     ''' </summary>
     Public Shared Function IsStopCodon(codon As String) As Boolean
+        If codon Is Nothing OrElse codon.Length <> 3 Then Return False
         Return StopCodons.Contains(codon.ToUpper())
     End Function
 
@@ -164,8 +241,9 @@ Public Class SequenceUtils
     Public Shared Function ComputeGcContent(seq As String) As Double
         If String.IsNullOrEmpty(seq) Then Return 0.0
         Dim gc As Integer = 0
-        For Each c In seq
-            If c = "G"c OrElse c = "C"c Then gc += 1
+        For i As Integer = 0 To seq.Length - 1
+            Dim b As Integer = BaseIndex(seq(i))
+            If b = 1 OrElse b = 2 Then gc += 1
         Next
         Return gc / CDbl(seq.Length)
     End Function
@@ -178,15 +256,30 @@ Public Class SequenceUtils
         If hexamer Is Nothing OrElse hexamer.Length <> 6 Then Return -1
         Dim index As Integer = 0
         For i As Integer = 0 To 5
-            Select Case Char.ToUpper(hexamer(i))
-                Case "A"c : index = index * 4 + 0
-                Case "C"c : index = index * 4 + 1
-                Case "G"c : index = index * 4 + 2
-                Case "T"c : index = index * 4 + 3
-                Case Else : Return -1  ' 含N等非标准碱基
-            End Select
+            Dim b As Integer = BaseIndex(hexamer(i))
+            If b < 0 Then Return -1
+            index = index * 4 + b
         Next
         Return index
+    End Function
+
+    ''' <summary>
+    ''' 直接按位置计算六聚体索引，避免创建 Substring 临时字符串
+    ''' </summary>
+    <MethodImpl(MethodImplOptions.AggressiveInlining)>
+    Friend Shared Function HexamerIndexAt(seq As String, i As Integer) As Integer
+        Dim b0 As Integer = BaseIndex(seq(i))
+        Dim b1 As Integer = BaseIndex(seq(i + 1))
+        Dim b2 As Integer = BaseIndex(seq(i + 2))
+        Dim b3 As Integer = BaseIndex(seq(i + 3))
+        Dim b4 As Integer = BaseIndex(seq(i + 4))
+        Dim b5 As Integer = BaseIndex(seq(i + 5))
+
+        If b0 < 0 OrElse b1 < 0 OrElse b2 < 0 OrElse b3 < 0 OrElse b4 < 0 OrElse b5 < 0 Then
+            Return -1
+        End If
+
+        Return (((((b0 * 4 + b1) * 4 + b2) * 4 + b3) * 4 + b4) * 4 + b5)
     End Function
 
     ''' <summary>

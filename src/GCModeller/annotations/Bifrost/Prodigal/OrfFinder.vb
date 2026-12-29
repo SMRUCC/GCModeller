@@ -86,25 +86,55 @@ Public Class OrfFinder
     Public Function FindOrfs(fastaSeq As FastaSeq) As List(Of CandidateORF)
         Dim orfs As New List(Of CandidateORF)()
         Dim seq = fastaSeq.SequenceData
-        Dim seqId = fastaSeq.locus_tag
 
-        If seq.Length < 6 Then Return orfs
+        If String.IsNullOrEmpty(seq) OrElse seq.Length < 6 Then Return orfs
+        Dim seqId = fastaSeq.locus_tag
+        Dim upperSeq = seq.ToUpperInvariant()
 
         ' 正向链（阅读框0, 1, 2）
-        FindOrfsOnStrand(seq, seqId, "+"c, orfs)
+        FindOrfsOnStrand(upperSeq, seqId, "+"c, orfs)
 
         ' 反向链
-        Dim rcSeq = SequenceUtils.ReverseComplement(seq)
+        Dim rcSeq = SequenceUtils.ReverseComplement(upperSeq)
         FindOrfsOnStrand(rcSeq, seqId, "-"c, orfs)
 
         ' 转换反向链ORF的坐标到原始序列坐标系
         For Each orf In orfs
             If orf.Strand = "-"c Then
-                ConvertReverseStrandCoords(orf, seq.Length)
+                ConvertReverseStrandCoords(orf, upperSeq.Length)
             End If
         Next
 
         Return orfs
+    End Function
+
+    <System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)>
+    Private Shared Function IsStopCodonAt(seq As String, i As Integer) As Boolean
+        Dim c0 As Char = seq(i)
+        Dim c1 As Char = seq(i + 1)
+        Dim c2 As Char = seq(i + 2)
+
+        If c0 <> "T"c Then Return False
+        If c1 = "A"c Then Return c2 = "A"c OrElse c2 = "G"c
+        If c1 = "G"c Then Return c2 = "A"c
+        Return False
+    End Function
+
+    <System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)>
+    Private Shared Function IsStartCodonAt(seq As String, i As Integer) As Boolean
+        Dim c0 As Char = seq(i)
+        Dim c1 As Char = seq(i + 1)
+        Dim c2 As Char = seq(i + 2)
+
+        If c1 <> "T"c OrElse c2 <> "G"c Then Return False
+        Return c0 = "A"c OrElse c0 = "G"c OrElse c0 = "T"c
+    End Function
+
+    Private Shared Function StripTerminalStop(aa As String) As String
+        If aa.Length > 0 AndAlso aa(aa.Length - 1) = "*"c Then
+            Return aa.Substring(0, aa.Length - 1)
+        End If
+        Return aa
     End Function
 
     ''' <summary>
@@ -113,12 +143,14 @@ Public Class OrfFinder
     ''' 查找所有起始密码子，为每个起始-终止对生成一个候选ORF
     ''' </summary>
     Private Sub FindOrfsOnStrand(seq As String, seqId As String, strand As Char, orfs As List(Of CandidateORF))
+        Dim seqLen As Integer = seq.Length
+
         For frame As Integer = 0 To 2
             ' 第一步：收集该阅读框内所有终止密码子的位置
             Dim stopPositions As New List(Of Integer)
-            For i As Integer = frame To seq.Length - 3 Step 3
-                Dim codon = seq.Substring(i, 3)
-                If SequenceUtils.IsStopCodon(codon) Then
+
+            For i As Integer = frame To seqLen - 3 Step 3
+                If IsStopCodonAt(seq, i) Then
                     stopPositions.Add(i)
                 End If
             Next
@@ -128,19 +160,13 @@ Public Class OrfFinder
 
             For Each stopPos In stopPositions
                 ' 在 [regionStart, stopPos) 范围内查找所有起始密码子
-                Dim foundStart As Boolean = False
                 For i As Integer = regionStart To stopPos - 3 Step 3
-                    Dim codon = seq.Substring(i, 3)
-                    If Array.IndexOf(_startCodons, codon) >= 0 Then
+                    If IsStartCodonAt(seq, i) Then
                         ' 找到一个起始密码子，生成候选ORF
                         Dim orfLen = stopPos + 3 - i
                         If orfLen >= _minOrfLength Then
-                            Dim orfSeq = seq.Substring(i, stopPos + 3 - i)
-                            Dim aaSeq = SequenceUtils.Translate(orfSeq)
-                            ' 去除末尾的终止密码子对应的 '*'
-                            If aaSeq.Length > 0 AndAlso aaSeq(aaSeq.Length - 1) = "*"c Then
-                                aaSeq = aaSeq.Substring(0, aaSeq.Length - 1)
-                            End If
+                            Dim orfSeq = seq.Substring(i, orfLen)
+                            Dim aaSeq = StripTerminalStop(SequenceUtils.Translate(orfSeq))
 
                             Dim orf As New CandidateORF With {
                                 .SeqId = seqId,
@@ -150,42 +176,38 @@ Public Class OrfFinder
                                 .[End] = stopPos + 3,
                                 .Strand = strand,
                                 .Frame = frame,
-                                .StartCodon = codon,
+                                .StartCodon = seq.Substring(i, 3),
                                 .StopCodon = seq.Substring(stopPos, 3),
                                 .Length = orfLen,
                                 .NtSequence = orfSeq,
                                 .AaSequence = aaSeq
                             }
                             orfs.Add(orf)
-                            foundStart = True
                         End If
                     End If
                 Next
 
-                ' 如果该区间没有起始密码子，跳过（非编码区间）
                 regionStart = stopPos + 3
             Next
 
             ' 第三步：处理序列末尾的边缘ORF（无终止密码子）
-            If regionStart < seq.Length - 2 Then
-                For i As Integer = regionStart To seq.Length - 3 Step 3
-                    If i + 2 >= seq.Length Then Exit For
-                    Dim codon = seq.Substring(i, 3)
-                    If Array.IndexOf(_startCodons, codon) >= 0 Then
-                        Dim orfLen = seq.Length - i
+            If regionStart <= seqLen - 3 Then
+                For i As Integer = regionStart To seqLen - 3 Step 3
+                    If IsStartCodonAt(seq, i) Then
+                        Dim orfLen = seqLen - i
                         If orfLen >= _minOrfLength Then
                             Dim orfSeq = seq.Substring(i)
-                            Dim aaSeq = SequenceUtils.Translate(orfSeq)
+                            Dim aaSeq = StripTerminalStop(SequenceUtils.Translate(orfSeq))
 
-                            Dim orf As New PredictedGene With {
+                            Dim orf As New CandidateORF With {
                                 .SeqId = seqId,
                                 .RawStart = i,
-                                .RawEnd = seq.Length - 1,
+                                .RawEnd = seqLen - 1,
                                 .Start = i + 1,
-                                .[End] = seq.Length,
+                                .[End] = seqLen,
                                 .Strand = strand,
                                 .Frame = frame,
-                                .StartCodon = codon,
+                                .StartCodon = seq.Substring(i, 3),
                                 .StopCodon = "---",
                                 .Length = orfLen,
                                 .NtSequence = orfSeq,
@@ -202,12 +224,12 @@ Public Class OrfFinder
             ' 在第一个终止密码子之前，可能存在没有起始密码子的部分ORF
             If stopPositions.Count > 0 Then
                 Dim firstStop = stopPositions(0)
-                If firstStop >= _minOrfLength Then
-                    ' 检查从序列开头到第一个终止密码子之间是否有in-frame的编码区
-                    Dim partialOrfSeq = seq.Substring(frame, firstStop + 3 - frame)
-                    Dim aaSeq = SequenceUtils.Translate(partialOrfSeq)
+                Dim partialLen = firstStop + 3 - frame
+                If partialLen >= _minOrfLength Then
+                    Dim partialOrfSeq = seq.Substring(frame, partialLen)
+                    Dim aaSeq = StripTerminalStop(SequenceUtils.Translate(partialOrfSeq))
                     If aaSeq.Length > 10 Then  ' 至少10个氨基酸
-                        Dim orf As New PredictedGene With {
+                        Dim orf As New CandidateORF With {
                             .SeqId = seqId,
                             .RawStart = frame,
                             .RawEnd = firstStop + 2,
@@ -217,7 +239,7 @@ Public Class OrfFinder
                             .Frame = frame,
                             .StartCodon = ">>>",  ' 边缘标记
                             .StopCodon = seq.Substring(firstStop, 3),
-                            .Length = firstStop + 3 - frame,
+                            .Length = partialLen,
                             .NtSequence = partialOrfSeq,
                             .AaSequence = aaSeq,
                             .PartialType = "5'"  ' 5'端截断
@@ -233,11 +255,11 @@ Public Class OrfFinder
     ''' 将反向链ORF的坐标从反向互补链坐标转换为原始序列坐标
     ''' </summary>
     Private Sub ConvertReverseStrandCoords(orf As CandidateORF, seqLen As Integer)
-        ' 反向链上：rawStart在RC序列中的位置 → 原始序列中的位置
-        ' 原始序列位置 = seqLen - rcPos - 1
+        ' 反向链上：RawStart/RawEnd 为反向互补链中的 0-based 起止下标
+        ' 原始序列 1-based 位置 = seqLen - rcIndex
         Dim origStart = seqLen - orf.RawEnd
         Dim origEnd = seqLen - orf.RawStart
-        orf.Start = origStart + 1  ' 1-based
+        orf.Start = origStart
         orf.[End] = origEnd
     End Sub
 

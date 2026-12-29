@@ -84,11 +84,11 @@ Public Class CodingModel
         ' 第一步：统计编码区六聚体（in-frame）
         For Each orf In trainingOrfs
             If String.IsNullOrEmpty(orf.NtSequence) Then Continue For
-            Dim ntSeq = orf.NtSequence.ToUpper()
+            Dim ntSeq = orf.NtSequence
+
             ' 只统计in-frame的六聚体（从第一个密码子开始，步长3）
             For i As Integer = 0 To ntSeq.Length - 6 Step 3
-                Dim hexamer = ntSeq.Substring(i, 6)
-                Dim idx = SequenceUtils.HexamerToIndex(hexamer)
+                Dim idx = SequenceUtils.HexamerIndexAt(ntSeq, i)
                 If idx >= 0 Then
                     model.CodingHexamerCount(idx) += 1
                     model.CodingHexamerTotal += 1
@@ -99,20 +99,20 @@ Public Class CodingModel
         ' 第二步：统计非编码区六聚体
         ' 使用所有序列的移框（frame+1和frame+2）作为非编码区样本
         For Each seq In sequences
-            Dim s = seq.SequenceData.ToUpper()
+            Dim s = seq.SequenceData
+
             ' 移框1
             For i As Integer = 1 To s.Length - 6 Step 3
-                Dim hexamer = s.Substring(i, 6)
-                Dim idx = SequenceUtils.HexamerToIndex(hexamer)
+                Dim idx = SequenceUtils.HexamerIndexAt(s, i)
                 If idx >= 0 Then
                     model.NoncodingHexamerCount(idx) += 1
                     model.NoncodingHexamerTotal += 1
                 End If
             Next
+
             ' 移框2
             For i As Integer = 2 To s.Length - 6 Step 3
-                Dim hexamer = s.Substring(i, 6)
-                Dim idx = SequenceUtils.HexamerToIndex(hexamer)
+                Dim idx = SequenceUtils.HexamerIndexAt(s, i)
                 If idx >= 0 Then
                     model.NoncodingHexamerCount(idx) += 1
                     model.NoncodingHexamerTotal += 1
@@ -146,13 +146,12 @@ Public Class CodingModel
     Public Shared Function ComputeCodingScore(orf As CandidateORF, model As TrainingModel) As Double
         If String.IsNullOrEmpty(orf.NtSequence) Then Return -100.0
 
-        Dim ntSeq = orf.NtSequence.ToUpper()
+        Dim ntSeq = orf.NtSequence
         Dim scoreSum As Double = 0
         Dim count As Integer = 0
 
         For i As Integer = 0 To ntSeq.Length - 6 Step 3
-            Dim hexamer = ntSeq.Substring(i, 6)
-            Dim idx = SequenceUtils.HexamerToIndex(hexamer)
+            Dim idx = SequenceUtils.HexamerIndexAt(ntSeq, i)
             If idx >= 0 Then
                 scoreSum += model.HexamerScores(idx)
                 count += 1

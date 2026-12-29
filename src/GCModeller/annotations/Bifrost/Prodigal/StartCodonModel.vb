@@ -85,6 +85,10 @@ Public Class StartCodonModel
             For Each kv In counts
                 model.StartCodonFreq(kv.Key) = CDbl(kv.Value) / total
             Next
+        Else
+            For Each key As String In counts.Keys
+                model.StartCodonFreq(key) = 0
+            Next
         End If
     End Sub
 
@@ -93,18 +97,17 @@ Public Class StartCodonModel
     ''' ATG通常最常见，得分最高；GTG次之；TTG最低
     ''' </summary>
     Public Shared Function ComputeTypeScore(orf As CandidateORF, model As TrainingModel) As Double
-        Dim codon = orf.StartCodon.ToUpper()
-        If model.StartCodonFreq.ContainsKey(codon) Then
+        Dim codon = If(orf.StartCodon, "").ToUpper()
+
+        If model IsNot Nothing AndAlso model.StartCodonFreq IsNot Nothing AndAlso model.StartCodonFreq.ContainsKey(codon) Then
+            ' 使用训练得到的起始密码子使用频率：频率越高得分越高，
+            ' 训练集中未出现过的起始密码子得分为0而不是回退到默认正分
             Dim freq = model.StartCodonFreq(codon)
-            ' 使用对数频率作为得分，ATG约0.75 → log2(0.75) ≈ -0.42
-            ' 但我们需要正向得分，所以使用 freq * 加权系数
-            ' Prodigal中ATG约得2.5分，GTG约1.2分，TTG约0.5分
-            If freq > 0 Then
-                Return Math.Log(freq * 10, 2) * 2.0
-            End If
+            If freq <= 0 Then Return 0.0
+            Return 5.0 * freq
         End If
 
-        ' 默认得分
+        ' 默认得分（模型未提供该密码子统计时）
         Select Case codon
             Case "ATG" : Return 2.5
             Case "GTG" : Return 1.2

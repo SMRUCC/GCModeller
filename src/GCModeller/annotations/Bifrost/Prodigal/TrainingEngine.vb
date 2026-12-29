@@ -102,23 +102,34 @@ Public Class TrainingEngine
         CodingModel.InitializeDefaultModel(model, model.GcContent)
         Console.WriteLine("  已初始化默认编码区模型")
 
+        ' 预先计算每条序列的候选ORF：ORF列表在迭代过程中保持不变，
+        ' 复用这些结果可以避免每次迭代重复进行六框翻译（主要性能开销）
+        Dim seqList As New List(Of FastaSeq)
+        Dim orfSets As New List(Of List(Of CandidateORF))
+        Dim finder As New OrfFinder(90)
+
+        For Each seq In sequences
+            seqList.Add(seq)
+            orfSets.Add(finder.FindOrfs(seq))
+        Next
+
         ' 迭代训练
         Dim prevGeneCount As Integer = 0
 
         For iteration = 1 To MaxIterations
             Console.WriteLine($"  迭代 {iteration}/{MaxIterations}...")
 
-            ' 第一步：用当前模型预测基因
-            Dim allOrfs As New List(Of CandidateORF)()
-            For Each seq In sequences
-                Dim finder As New OrfFinder(90)
-                Dim orfs = finder.FindOrfs(seq)
-                ScoringEngine.ScoreForSequence(orfs, model, seq.SequenceData)
-                allOrfs.AddRange(orfs)
+            ' 第一步：用当前模型预测基因（按序列分别打分与DP选择，避免不同contig间坐标干扰）
+            Dim selectedGenes As New List(Of CandidateORF)()
+
+            For k As Integer = 0 To seqList.Count - 1
+                Dim orfs = orfSets(k)
+                If orfs.Count = 0 Then Continue For
+
+                ScoringEngine.ScoreForSequence(orfs, model, seqList(k).SequenceData)
+                selectedGenes.AddRange(DynamicProgramming.SelectGenes(orfs))
             Next
 
-            ' 第二步：选择高置信度基因作为训练集
-            Dim selectedGenes = DynamicProgramming.SelectGenes(allOrfs)
             Console.WriteLine($"    预测基因数: {selectedGenes.Count}")
 
             If selectedGenes.Count < MinTrainingGenes Then
@@ -126,11 +137,11 @@ Public Class TrainingEngine
                 Exit For
             End If
 
-            ' 第三步：用选中的基因重新构建模型
-            ' 过滤：选择得分较高的基因
+            ' 第二步：选择高置信度基因作为训练集
             Dim trainingGenes = SelectTrainingGenes(selectedGenes, sequences)
             Console.WriteLine($"    训练基因数: {trainingGenes.Count}")
 
+            ' 第三步：用选中的基因重新构建模型
             ' 构建编码区模型
             CodingModel.BuildModel(model, sequences, trainingGenes)
 

@@ -69,34 +69,30 @@ Public Class UpstreamModel
     Public Shared Function ComputeUpstreamScore(orf As CandidateORF, fullSequence As String) As Double
         If String.IsNullOrEmpty(fullSequence) Then Return 0.0
 
-        Dim seq = fullSequence.ToUpper()
-        Dim upstreamLen As Integer = 30
-        Dim upstreamStart As Integer
-
-        If orf.Strand = "+"c Then
-            upstreamStart = Math.Max(0, orf.RawStart - upstreamLen)
-            upstreamLen = orf.RawStart - upstreamStart
-        Else
-            Dim orfEnd = orf.RawEnd
-            upstreamStart = Math.Min(seq.Length, orfEnd + 1)
-            upstreamLen = Math.Min(30, seq.Length - upstreamStart)
-        End If
-
-        If upstreamLen < 5 Then Return 0.0
-
         Dim upstream As String
-        If orf.Strand = "+"c Then
-            upstream = seq.Substring(upstreamStart, upstreamLen)
+
+        If orf.Strand = "-"c Then
+            ' 反向链：上游位于原始序列中基因末端(End)之后，取其反向互补
+            Dim afterEnd As Integer = orf.[End]
+            If afterEnd < 0 OrElse afterEnd >= fullSequence.Length Then Return 0.0
+            Dim len = Math.Min(30, fullSequence.Length - afterEnd)
+            If len < 5 Then Return 0.0
+            upstream = SequenceUtils.ReverseComplement(fullSequence.Substring(afterEnd, len))
         Else
-            upstream = SequenceUtils.ReverseComplement(seq.Substring(upstreamStart, upstreamLen))
+            Dim start0 As Integer = orf.Start - 1
+            Dim from As Integer = Math.Max(0, start0 - 30)
+            Dim len = start0 - from
+            If len < 5 Then Return 0.0
+            upstream = fullSequence.Substring(from, len)
         End If
 
         ' 计算A/T含量（启动子区域通常A/T丰富）
         Dim atCount As Integer = 0
-        For Each c In upstream
-            If c = "A"c OrElse c = "T"c Then atCount += 1
+        For i As Integer = 0 To upstream.Length - 1
+            Dim b As Integer = SequenceUtils.BaseIndex(upstream(i))
+            If b = 0 OrElse b = 3 Then atCount += 1
         Next
-        Dim atFreq = CDbl(atCount) / upstreamLen
+        Dim atFreq = CDbl(atCount) / upstream.Length
 
         ' A/T丰富度得分：AT频率>0.6时给正分
         Dim uscore As Double = (atFreq - 0.5) * 4.0

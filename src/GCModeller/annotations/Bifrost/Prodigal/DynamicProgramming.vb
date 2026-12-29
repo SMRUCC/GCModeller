@@ -77,8 +77,15 @@ Public Class DynamicProgramming
     Public Shared Function SelectGenes(orfs As List(Of CandidateORF)) As List(Of CandidateORF)
         If orfs.Count = 0 Then Return New List(Of CandidateORF)()
 
-        ' 过滤掉得分过低的ORF
-        Dim validOrfs = orfs.Where(Function(o) o.TotalScore > 0 AndAlso o.Length >= 90).ToList()
+        ' 清除之前迭代可能遗留的选择标记
+        For Each orf As CandidateORF In orfs
+            orf.Selected = False
+            orf.PrevIndex = -1
+            orf.DpScore = Double.MinValue
+        Next
+
+        ' 过滤掉得分过低的ORF（长度下限已由 OrfFinder 过滤）
+        Dim validOrfs = orfs.Where(Function(o) o.TotalScore > 0).ToList()
         If validOrfs.Count = 0 Then Return New List(Of CandidateORF)()
 
         ' 按终止位置排序
@@ -138,6 +145,7 @@ Public Class DynamicProgramming
             If takeScore > skipScore Then
                 dp(i + 1) = takeScore
                 selected(i) = True
+                orfs(i).DpScore = takeScore
             Else
                 dp(i + 1) = skipScore
                 selected(i) = False

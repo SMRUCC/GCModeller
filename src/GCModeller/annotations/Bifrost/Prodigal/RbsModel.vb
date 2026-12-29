@@ -97,12 +97,12 @@ Public Class RbsModel
         ' 构建序列索引以便快速查找上游序列
         Dim seqDict As New Dictionary(Of String, String)
         For Each seq As FastaSeq In sequences
-            seqDict(seq.locus_tag) = seq.SequenceData.ToUpper()
+            seqDict(seq.locus_tag) = seq.SequenceData
         Next
 
         ' 统计各SD模体在上游出现的次数
         Dim motifCounts As New Dictionary(Of String, Integer)
-        For Each motif In model.RbsMotifs
+        For Each motif In SdMotifs.Keys
             motifCounts(motif) = 0
         Next
         Dim totalMotifHits As Integer = 0
@@ -111,15 +111,13 @@ Public Class RbsModel
         Dim spacingCounts(UpstreamWindow) As Integer
 
         For Each orf In trainingOrfs
-            If orf.Strand <> "+"c Then Continue For  ' 简化：只统计正向链
-            If Not seqDict.ContainsKey(orf.SeqId) Then Continue For
+            Dim seq As String = Nothing
+            If Not seqDict.TryGetValue(orf.SeqId, seq) Then Continue For
 
-            Dim seq = seqDict(orf.SeqId)
-            Dim upstreamStart = Math.Max(0, orf.RawStart - UpstreamWindow)
-            Dim upstreamLen = orf.RawStart - upstreamStart
-            If upstreamLen < MinSpacing Then Continue For
+            Dim upstream = GetUpstreamSequence(orf, seq, UpstreamWindow)
+            If upstream.Length < MinSpacing Then Continue For
 
-            Dim upstream = seq.Substring(upstreamStart, upstreamLen)
+            Dim upstreamLen = upstream.Length
 
             ' 在上游序列中搜索SD模体
             Dim bestMotif As String = ""
@@ -159,6 +157,7 @@ Public Class RbsModel
         Next
 
         ' 更新RBS模体得分
+        model.RbsMotifs = motifCounts.Keys.ToArray
         model.RbsMotifScores.Clear()
         If totalMotifHits > 0 Then
             For Each kv In motifCounts
@@ -176,6 +175,32 @@ Public Class RbsModel
     End Sub
 
     ''' <summary>
+    ''' 提取ORF起始密码子上游的序列（按基因转录方向），返回大写序列。
+    ''' 对于正向链基因，上游位于起始位置之前；对于反向链基因，上游位于
+    ''' 原序列中基因末端(End)之后，并取其反向互补。
+    ''' </summary>
+    Private Shared Function GetUpstreamSequence(orf As CandidateORF, seq As String, window As Integer) As String
+        If String.IsNullOrEmpty(seq) Then Return ""
+
+        If orf.Strand = "-"c Then
+            ' orf.End 为原始序列上的 1-based 末端，其下一个碱基的 0-based 下标正好等于 orf.End
+            Dim afterEnd As Integer = orf.[End]
+            If afterEnd >= seq.Length OrElse afterEnd < 0 Then Return ""
+            Dim len = Math.Min(window, seq.Length - afterEnd)
+            If len <= 0 Then Return ""
+            Return SequenceUtils.ReverseComplement(seq.Substring(afterEnd, len))
+        Else
+            ' orf.Start 为原始序列上的 1-based 起始位置
+            Dim start0 As Integer = orf.Start - 1
+            If start0 <= 0 Then Return ""
+            Dim from As Integer = Math.Max(0, start0 - window)
+            Dim len = start0 - from
+            If len <= 0 Then Return ""
+            Return seq.Substring(from, len).ToUpperInvariant()
+        End If
+    End Function
+
+    ''' <summary>
     ''' 构建RBS位置权重矩阵
     ''' </summary>
     Private Shared Sub BuildRbsPwm(model As TrainingModel, trainingOrfs As List(Of CandidateORF),
@@ -188,24 +213,22 @@ Public Class RbsModel
             Next
         Next
 
-        Dim totalSequences As Integer = 0
-
         For Each orf In trainingOrfs
-            If orf.Strand <> "+"c Then Continue For
-            If Not seqDict.ContainsKey(orf.SeqId) Then Continue For
+            Dim seq As String = Nothing
+            If Not seqDict.TryGetValue(orf.SeqId, seq) Then Continue For
 
-            Dim seq = seqDict(orf.SeqId)
             ' 取起始密码子上游7-12bp的6个位置作为RBS窗口
-            Dim rbsStart = orf.RawStart - 12
-            If rbsStart < 0 OrElse rbsStart + 5 >= seq.Length Then Continue For
+            Dim upstream = GetUpstreamSequence(orf, seq, 12)
+            If upstream.Length < 12 Then Continue For
+
+            Dim offset = upstream.Length - 12
 
             For pos As Integer = 0 To 5
-                Dim baseIdx = BaseToIndex(seq(rbsStart + pos))
+                Dim baseIdx = BaseToIndex(upstream(offset + pos))
                 If baseIdx >= 0 Then
                     pwmCounts(pos, baseIdx) += 1
                 End If
             Next
-            totalSequences += 1
         Next
 
         ' 转换为频率
@@ -228,36 +251,20 @@ Public Class RbsModel
                                            model As TrainingModel) As Double
         If String.IsNullOrEmpty(fullSequence) Then Return 0.0
 
-        Dim seq = fullSequence.ToUpper()
-        Dim upstreamStart As Integer
-        Dim upstreamLen As Integer
-
-        If orf.Strand = "+"c Then
-            upstreamStart = Math.Max(0, orf.RawStart - UpstreamWindow)
-            upstreamLen = orf.RawStart - upstreamStart
-        Else
-            ' 反向链：在RC序列上，起始密码子的上游对应原始序列的下游
-            ' 简化处理：使用原始序列坐标
-            Dim orfEnd = orf.RawEnd
-            upstreamStart = Math.Min(seq.Length, orfEnd + 1)
-            upstreamLen = Math.Min(UpstreamWindow, seq.Length - upstreamStart)
+        Dim upstream = GetUpstreamSequence(orf, fullSequence, UpstreamWindow)
+        If upstream.Length < MinSpacing Then
+            orf.RbsMotif = "None"
+            orf.RbsSpacing = 0
+            Return 0.0
         End If
 
-        If upstreamLen < MinSpacing Then Return 0.0
-
-        Dim upstream As String
-        If orf.Strand = "+"c Then
-            upstream = seq.Substring(upstreamStart, upstreamLen)
-        Else
-            ' 反向链的上游需要取反向互补
-            Dim downstream = seq.Substring(upstreamStart, upstreamLen)
-            upstream = SequenceUtils.ReverseComplement(downstream)
-        End If
+        Dim upstreamLen = upstream.Length
 
         ' 搜索最佳SD模体
         Dim bestScore As Double = 0.0
         Dim bestMotif As String = ""
         Dim bestSpacing As Integer = 0
+        Dim hasTrainedMotifs As Boolean = model IsNot Nothing AndAlso model.RbsMotifScores.Count > 0
 
         For Each kv In SdMotifs
             Dim motif = kv.Key
@@ -267,10 +274,16 @@ Public Class RbsModel
                 Dim spacing = upstreamLen - pos - motif.Length
                 If spacing >= MinSpacing - 1 AndAlso spacing <= 15 Then
                     Dim spacingScore = ComputeSpacingScore(spacing)
-                    ' 如果有训练好的模体频率，使用训练值
+                    ' 如果有训练好的模体频率，使用相对于均匀分布的比例作为权重
                     Dim motifFreq As Double = 1.0
-                    If model.RbsMotifScores.ContainsKey(motif) Then
-                        motifFreq = model.RbsMotifScores(motif) * 100  ' 放大权重
+                    If hasTrainedMotifs Then
+                        Dim freq As Double = 0
+                        If model.RbsMotifScores.TryGetValue(motif, freq) Then
+                            motifFreq = freq * SdMotifs.Count
+                            If motifFreq > 2.0 Then motifFreq = 2.0
+                        Else
+                            motifFreq = 0
+                        End If
                     End If
                     Dim totalScore = baseScore * spacingScore * motifFreq
                     If totalScore > bestScore Then
@@ -307,13 +320,7 @@ Public Class RbsModel
     ''' 碱基转索引：A=0, C=1, G=2, T=3
     ''' </summary>
     Private Shared Function BaseToIndex(c As Char) As Integer
-        Select Case Char.ToUpper(c)
-            Case "A"c : Return 0
-            Case "C"c : Return 1
-            Case "G"c : Return 2
-            Case "T"c : Return 3
-            Case Else : Return -1
-        End Select
+        Return SequenceUtils.BaseIndex(c)
     End Function
 
 End Class
