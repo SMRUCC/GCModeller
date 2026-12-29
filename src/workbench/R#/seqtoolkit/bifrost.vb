@@ -307,6 +307,11 @@ Module bifrost
             model:=model).ToArray
     End Function
 
+    <ExportAPI("as_genbank")>
+    Public Function as_genbank(genes As PredictionResult, origin As FastaSeq, Optional accession As String = Nothing, Optional env As Environment = Nothing) As Object
+        Return GenBankHelper.AssembleGenBank(genes, origin, If(accession, origin.locus_tag))
+    End Function
+
     ''' <summary>
     ''' MetaEuk: the homology based eukaryotic gene prediction
     ''' </summary>
