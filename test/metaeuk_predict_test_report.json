@@ -1,0 +1,91 @@
+﻿{
+  "captures": {
+    "out_dir": "\"N:/GMNDesigner/20261229/genome_predict\"",
+    "gene_count": "2817",
+    "faa_lines": "20877",
+    "gff_lines": "11881",
+    "gbk_lines": "238500",
+    "gbk_head": "\"LOCUS       ctg000000_type         93058 bp    DNA     linear   UNK 29-DEC-2026\""
+  },
+  "failureCount": 0,
+  "records": [
+    {
+      "time": "2026-12-29T18:26:42.896",
+      "kind": "Mark",
+      "level": "infom",
+      "expression": null,
+      "message": "out_dir = \"N:/GMNDesigner/20261229/genome_predict\"",
+      "sourceFile": "G:\\GCModeller\\src\\R-sharp\\studio\\Rsharp_kit\\devkit\\debugAudit.vb",
+      "line": 405,
+      "member": "mark",
+      "threadId": 4,
+      "elapsedMs": 0,
+      "succeeded": true
+    },
+    {
+      "time": "2026-12-29T18:26:42.897",
+      "kind": "Mark",
+      "level": "infom",
+      "expression": null,
+      "message": "gene_count = 2817",
+      "sourceFile": "G:\\GCModeller\\src\\R-sharp\\studio\\Rsharp_kit\\devkit\\debugAudit.vb",
+      "line": 405,
+      "member": "mark",
+      "threadId": 4,
+      "elapsedMs": 0,
+      "succeeded": true
+    },
+    {
+      "time": "2026-12-29T18:26:42.898",
+      "kind": "Mark",
+      "level": "infom",
+      "expression": null,
+      "message": "faa_lines = 20877",
+      "sourceFile": "G:\\GCModeller\\src\\R-sharp\\studio\\Rsharp_kit\\devkit\\debugAudit.vb",
+      "line": 405,
+      "member": "mark",
+      "threadId": 4,
+      "elapsedMs": 0,
+      "succeeded": true
+    },
+    {
+      "time": "2026-12-29T18:26:42.898",
+      "kind": "Mark",
+      "level": "infom",
+      "expression": null,
+      "message": "gff_lines = 11881",
+      "sourceFile": "G:\\GCModeller\\src\\R-sharp\\studio\\Rsharp_kit\\devkit\\debugAudit.vb",
+      "line": 405,
+      "member": "mark",
+      "threadId": 4,
+      "elapsedMs": 0,
+      "succeeded": true
+    },
+    {
+      "time": "2026-12-29T18:26:42.898",
+      "kind": "Mark",
+      "level": "infom",
+      "expression": null,
+      "message": "gbk_lines = 238500",
+      "sourceFile": "G:\\GCModeller\\src\\R-sharp\\studio\\Rsharp_kit\\devkit\\debugAudit.vb",
+      "line": 405,
+      "member": "mark",
+      "threadId": 4,
+      "elapsedMs": 0,
+      "succeeded": true
+    },
+    {
+      "time": "2026-12-29T18:26:42.898",
+      "kind": "Mark",
+      "level": "infom",
+      "expression": null,
+      "message": "gbk_head = \"LOCUS       ctg000000_type         93058 bp    DNA     linear   UNK 29-DEC-2026\"",
+      "sourceFile": "G:\\GCModeller\\src\\R-sharp\\studio\\Rsharp_kit\\devkit\\debugAudit.vb",
+      "line": 405,
+      "member": "mark",
+      "threadId": 4,
+      "elapsedMs": 0,
+      "succeeded": true
+    }
+  ]
+}

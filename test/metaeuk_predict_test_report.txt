@@ -1,0 +1,4 @@
+[MetaEuk prediction test]
+[PASS] step 1: metaeuk_config optional parameters
+[PASS] step 2: output files validated
+[PASS] all checks passed
