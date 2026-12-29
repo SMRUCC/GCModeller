@@ -434,6 +434,7 @@ Module bifrost
     <ExportAPI("write.metaeuk")>
     Public Function ExportResult(<RRawVectorArgument(GetType(GenePrediction))> x As Object, outdir As String,
                                  Optional outputPrefix As String = "metaeuk_out",
+                                 Optional organism As String = Nothing,
                                  Optional env As Environment = Nothing) As Object
 
         Dim result As PipeIterator(Of GenePrediction) = pipeline.Stream(Of GenePrediction)(x, env)
@@ -442,7 +443,7 @@ Module bifrost
             Return result.getError
         End If
 
-        Call MetaEukWorker.ExportResult(result.getData, outdir, outputPrefix)
+        Call MetaEukWorker.ExportResult(result.getData, outdir, outputPrefix, organism:=organism)
 
         Return Nothing
     End Function

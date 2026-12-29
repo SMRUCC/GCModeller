@@ -130,7 +130,11 @@ Public Module MetaEukWorker
     End Function
 
     <Extension>
-    Public Sub ExportResult(predictions As IReadOnlyCollection(Of GenePrediction), outdir As String, Optional outputPrefix As String = "metaeuk_out", Optional exportGenBank As Boolean = True)
+    Public Sub ExportResult(predictions As IReadOnlyCollection(Of GenePrediction), outdir As String,
+                            Optional outputPrefix As String = "metaeuk_out",
+                            Optional exportGenBank As Boolean = True,
+                            Optional organism As String = Nothing)
+
         If predictions Is Nothing Then predictions = New List(Of GenePrediction)
         If String.IsNullOrEmpty(outdir) Then outdir = "."
         Call Directory.CreateDirectory(outdir)
@@ -145,7 +149,7 @@ Public Module MetaEukWorker
         Dim gbkPath As String = Nothing
         If exportGenBank AndAlso predictions.Any(Function(p) Not String.IsNullOrEmpty(p.ContigSequence)) Then
             gbkPath = $"{prefix}.gbk"
-            If Not OutputWriter.WriteGenBank(predictions, gbkPath) Then
+            If Not OutputWriter.WriteGenBank(predictions, gbkPath, organism:=organism) Then
                 gbkPath = Nothing
             End If
         End If
