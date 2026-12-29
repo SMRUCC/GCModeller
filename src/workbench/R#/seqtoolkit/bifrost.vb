@@ -182,9 +182,51 @@ Module bifrost
         Return df
     End Function
 
+    ''' <summary>
+    ''' Create a metaeuk_config object with the given algorithm parameters.
+    ''' </summary>
+    ''' <param name="min_fragment_length">minimum amino acids per candidate fragment</param>
+    ''' <param name="max_fragment_length">maximum amino acids per candidate fragment</param>
+    ''' <param name="evalue_threshold">E-value cutoff for significant hits</param>
+    ''' <param name="min_identity">minimum sequence identity fraction</param>
+    ''' <param name="alignment_band_width">band width for Smith-Waterman</param>
+    ''' <param name="gap_penalty_lambda">gap penalty coefficient per AA of intron</param>
+    ''' <param name="max_intron_length">maximum intron length in bp</param>
+    ''' <param name="min_exon_score">minimum bitscore for an exon to be considered</param>
+    ''' <param name="min_exon_overlap_fraction">fraction overlap to consider exons shared</param>
+    ''' <param name="overlap_bp_threshold">bp overlap to trigger conflict resolution</param>
+    ''' <param name="verbose">print debug details</param>
+    ''' <param name="num_threads">number of threads for parallel computation</param>
+    ''' <returns>a <see cref="MetaEukConfig"/> object</returns>
     <ExportAPI("metaeuk_config")>
-    Public Function MetaEukConfig() As MetaEukConfig
+    <RApiReturn(GetType(MetaEukConfig))>
+    Public Function MetaEukConfig(Optional min_fragment_length As Integer = 15,
+                                  Optional max_fragment_length As Integer = 5000,
+                                  Optional evalue_threshold As Double = 0.001,
+                                  Optional min_identity As Double = 0.2,
+                                  Optional alignment_band_width As Integer = 32,
+                                  Optional gap_penalty_lambda As Double = 0.5,
+                                  Optional max_intron_length As Integer = 50000,
+                                  Optional min_exon_score As Double = 20.0,
+                                  Optional min_exon_overlap_fraction As Double = 0.3,
+                                  Optional overlap_bp_threshold As Integer = 10,
+                                  Optional verbose As Boolean = False,
+                                  Optional num_threads As Integer = 4) As MetaEukConfig
 
+        Return New MetaEukConfig With {
+            .MinFragmentLength = min_fragment_length,
+            .MaxFragmentLength = max_fragment_length,
+            .EvalueThreshold = evalue_threshold,
+            .MinIdentity = min_identity,
+            .AlignmentBandWidth = alignment_band_width,
+            .GapPenaltyLambda = gap_penalty_lambda,
+            .MaxIntronLength = max_intron_length,
+            .MinExonScore = min_exon_score,
+            .MinExonOverlapFraction = min_exon_overlap_fraction,
+            .OverlapBpThreshold = overlap_bp_threshold,
+            .Verbose = verbose,
+            .NumThreads = num_threads
+        }
     End Function
 
     ''' <summary>
@@ -358,7 +400,10 @@ Module bifrost
     ''' </remarks>
     <ExportAPI("metaeuk")>
     <RApiReturn(GetType(GenePrediction))>
-    Public Function metaeuk(<RRawVectorArgument(GetType(FastaSeq))> x As Object, <RRawVectorArgument(GetType(FastaSeq))> reference As Object, opts As MetaEukConfig, Optional env As Environment = Nothing) As Object
+    Public Function metaeuk(<RRawVectorArgument(GetType(FastaSeq))> x As Object, <RRawVectorArgument(GetType(FastaSeq))> reference As Object,
+                            Optional opts As MetaEukConfig = Nothing,
+                            Optional env As Environment = Nothing) As Object
+
         Dim contigs As IEnumerable(Of FastaSeq) = GetFastaSeq(x, env)
         Dim refs As IEnumerable(Of FastaSeq) = GetFastaSeq(reference, env)
 
@@ -368,7 +413,23 @@ Module bifrost
             Return RInternal.debug.stop("there is no valid reference assembly sequence input!", env)
         End If
 
-        Return MetaEukWorker.Predict(New FastaFile(contigs), New FastaFile(refs), opts).ToArray
+        Return MetaEukWorker.Predict(New FastaFile(contigs), New FastaFile(refs), If(opts, New MetaEukConfig)).ToArray
+    End Function
+
+    <ExportAPI("write.metaeuk")>
+    Public Function ExportResult(<RRawVectorArgument(GetType(GenePrediction))> x As Object, outdir As String,
+                                 Optional outputPrefix As String = "metaeuk_out",
+                                 Optional env As Environment = Nothing) As Object
+
+        Dim result As PipeIterator(Of GenePrediction) = pipeline.Stream(Of GenePrediction)(x, env)
+
+        If result.isError Then
+            Return result.getError
+        End If
+
+        Call MetaEukWorker.ExportResult(result.getData, outdir, outputPrefix)
+
+        Return Nothing
     End Function
 
     ''' <summary>

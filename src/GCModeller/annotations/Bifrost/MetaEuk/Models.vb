@@ -1,73 +1,4 @@
-﻿#Region "Microsoft.VisualBasic::005a264d0d952d824fe0e618269a9434, annotations\Bifrost\MetaEuk\Models.vb"
-
-    ' Author:
-    ' 
-    '       asuka (amethyst.asuka@gcmodeller.org)
-    '       xie (genetics@smrucc.org)
-    '       xieguigang (xie.guigang@live.com)
-    ' 
-    ' Copyright (c) 2018 GPL3 Licensed
-    ' 
-    ' 
-    ' GNU GENERAL PUBLIC LICENSE (GPL3)
-    ' 
-    ' 
-    ' This program is free software: you can redistribute it and/or modify
-    ' it under the terms of the GNU General Public License as published by
-    ' the Free Software Foundation, either version 3 of the License, or
-    ' (at your option) any later version.
-    ' 
-    ' This program is distributed in the hope that it will be useful,
-    ' but WITHOUT ANY WARRANTY; without even the implied warranty of
-    ' MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-    ' GNU General Public License for more details.
-    ' 
-    ' You should have received a copy of the GNU General Public License
-    ' along with this program. If not, see <http://www.gnu.org/licenses/>.
-
-
-
-    ' /********************************************************************************/
-
-    ' Summaries:
-
-
-    ' Code Statistics:
-
-    '   Total Lines: 107
-    '    Code Lines: 87 (81.31%)
-    ' Comment Lines: 8 (7.48%)
-    '    - Xml Docs: 62.50%
-    ' 
-    '   Blank Lines: 12 (11.21%)
-    '     File Size: 4.03 KB
-
-
-    ' Class CandidateFragment
-    ' 
-    '     Properties: Length
-    ' 
-    ' Class HomologyHit
-    ' 
-    ' 
-    ' 
-    ' Class CandidateExon
-    ' 
-    '     Properties: Length
-    ' 
-    ' Class TCSGroup
-    ' 
-    '     Properties: Key
-    ' 
-    ' Class GenePrediction
-    ' 
-    '     Properties: DnaEnd, DnaStart, ExonCount
-    ' 
-    ' /********************************************************************************/
-
-#End Region
-
-' ========================================================================
+﻿' ========================================================================
 ' GLOBAL CONFIGURATION
 ' ========================================================================
 
@@ -94,13 +25,14 @@ End Class
 Public Class HomologyHit
     Public Fragment As CandidateFragment
     Public TargetID As String           ' reference protein ID
+    Public TargetLength As Integer      ' length of the reference protein in AA
     Public Score As Double              ' alignment bitscore
     Public Evalue As Double             ' E-value
     Public Identity As Double           ' fraction identity
-    Public AlignStartQuery As Integer   ' alignment start on query (fragment peptide)
-    Public AlignEndQuery As Integer     ' alignment end on query
-    Public AlignStartTarget As Integer  ' alignment start on target (reference protein)
-    Public AlignEndTarget As Integer    ' alignment end on target
+    Public AlignStartQuery As Integer   ' 0-based alignment start on query (fragment peptide)
+    Public AlignEndQuery As Integer     ' 0-based alignment end on query
+    Public AlignStartTarget As Integer  ' 0-based alignment start on target (reference protein)
+    Public AlignEndTarget As Integer    ' 0-based alignment end on target
     Public AlignedQuery As String       ' aligned query sequence (with gaps)
     Public AlignedTarget As String      ' aligned target sequence (with gaps)
 End Class
@@ -110,8 +42,13 @@ Public Class CandidateExon
     Public Hit As HomologyHit
     Public ContigID As String
     Public Strand As Strands
-    Public DnaStart As Integer          ' 1-based
-    Public DnaEnd As Integer            ' 1-based
+    Public DnaStart As Integer          ' 1-based genomic start
+    Public DnaEnd As Integer            ' 1-based genomic end
+    Public CdsStart As Integer          ' 1-based CDS start (after trimming target overlaps)
+    Public CdsEnd As Integer            ' 1-based CDS end
+    Public TargetStart As Integer       ' 0-based target alignment start
+    Public TargetEnd As Integer         ' 0-based target alignment end
+    Public TargetLength As Integer      ' target protein length (AA)
     Public Score As Double
     Public Evalue As Double
     Public TargetID As String
@@ -122,6 +59,38 @@ Public Class CandidateExon
             Return DnaEnd - DnaStart + 1
         End Get
     End Property
+
+    Public ReadOnly Property AaLength() As Integer
+        Get
+            Return Math.Max(0, (DnaEnd - DnaStart + 1) \ 3)
+        End Get
+    End Property
+
+    ''' <summary>
+    ''' signed coordinate of the exon start in transcription direction (5'->3')
+    ''' </summary>
+    Public ReadOnly Property TxStart() As Integer
+        Get
+            If Strand = Strands.Forward Then
+                Return DnaStart
+            Else
+                Return -DnaEnd
+            End If
+        End Get
+    End Property
+
+    ''' <summary>
+    ''' signed coordinate of the exon end in transcription direction (5'->3')
+    ''' </summary>
+    Public ReadOnly Property TxEnd() As Integer
+        Get
+            If Strand = Strands.Forward Then
+                Return DnaEnd
+            Else
+                Return -DnaStart
+            End If
+        End Get
+    End Property
 End Class
 
 ''' <summary>TCS group: Target-Contig-Strand combination</summary>
@@ -129,10 +98,12 @@ Public Class TCSGroup
     Public TargetID As String
     Public ContigID As String
     Public Strand As Strands
+    Public TargetLength As Integer
     Public Exons As New List(Of CandidateExon)
     Public OptimalChain As New List(Of CandidateExon)
     Public ChainScore As Double = Double.NegativeInfinity
     Public ChainEvalue As Double = Double.MaxValue
+    Public ChainCoverage As Double = 0
 
     Public ReadOnly Property Key() As String
         Get
@@ -146,13 +117,18 @@ Public Class GenePrediction
     Public GeneID As String
     Public ContigID As String
     Public Strand As Strands
-    Public Exons As New List(Of CandidateExon)   ' sorted by DnaStart
+    Public Exons As New List(Of CandidateExon)   ' sorted by DnaStart (genomic ascending)
     Public TargetID As String
     Public TotalScore As Double
     Public BestEvalue As Double
     Public ProteinSequence As String
     Public IsRepresentative As Boolean = True
     Public ClusterID As Integer = -1
+
+    ' genomic context used for NCBI GenBank export
+    Public ContigTitle As String
+    Public ContigSequence As String
+    Public ContigLength As Integer
 
     Public ReadOnly Property DnaStart() As Integer
         Get
@@ -174,4 +150,3 @@ Public Class GenePrediction
         End Get
     End Property
 End Class
-

@@ -1,59 +1,4 @@
-﻿#Region "Microsoft.VisualBasic::586d7e2b6351d2e748a3d66de4780dc3, annotations\Bifrost\MetaEuk\MetaEukConfig.vb"
-
-    ' Author:
-    ' 
-    '       asuka (amethyst.asuka@gcmodeller.org)
-    '       xie (genetics@smrucc.org)
-    '       xieguigang (xie.guigang@live.com)
-    ' 
-    ' Copyright (c) 2018 GPL3 Licensed
-    ' 
-    ' 
-    ' GNU GENERAL PUBLIC LICENSE (GPL3)
-    ' 
-    ' 
-    ' This program is free software: you can redistribute it and/or modify
-    ' it under the terms of the GNU General Public License as published by
-    ' the Free Software Foundation, either version 3 of the License, or
-    ' (at your option) any later version.
-    ' 
-    ' This program is distributed in the hope that it will be useful,
-    ' but WITHOUT ANY WARRANTY; without even the implied warranty of
-    ' MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-    ' GNU General Public License for more details.
-    ' 
-    ' You should have received a copy of the GNU General Public License
-    ' along with this program. If not, see <http://www.gnu.org/licenses/>.
-
-
-
-    ' /********************************************************************************/
-
-    ' Summaries:
-
-
-    ' Code Statistics:
-
-    '   Total Lines: 33
-    '    Code Lines: 17 (51.52%)
-    ' Comment Lines: 8 (24.24%)
-    '    - Xml Docs: 12.50%
-    ' 
-    '   Blank Lines: 8 (24.24%)
-    '     File Size: 1.63 KB
-
-
-    ' Class MetaEukConfig
-    ' 
-    '     Properties: AlignmentBandWidth, ContigsFile, EvalueThreshold, GapPenaltyLambda, MaxFragmentLength
-    '                 MaxIntronLength, MinExonOverlapFraction, MinExonScore, MinFragmentLength, MinIdentity
-    '                 NumThreads, OutputPrefix, OverlapBpThreshold, ReferenceFile, Verbose
-    ' 
-    ' /********************************************************************************/
-
-#End Region
-
-''' <summary>Algorithm parameters controllable via command-line</summary>
+﻿''' <summary>Algorithm parameters controllable via command-line</summary>
 Public Class MetaEukConfig
 
     ' --- Fragment Generation ---
@@ -61,20 +6,27 @@ Public Class MetaEukConfig
     Public Property MaxFragmentLength As Integer = 5000      ' maximum amino acids per candidate fragment
 
     ' --- Homology Search ---
-    Public Property EvalueThreshold As Double = 0.001         ' E-value cutoff for significant hits
+    Public Property EvalueThreshold As Double = 0.001        ' E-value cutoff for the combined optimal exon set
     Public Property MinIdentity As Double = 0.2              ' minimum sequence identity fraction
-    Public Property AlignmentBandWidth As Integer = 32       ' band width for Smith-Waterman
+    Public Property AlignmentBandWidth As Integer = 32       ' band width for banded Smith-Waterman
 
     ' --- Dynamic Programming ---
-    Public Property GapPenaltyLambda As Double = 0.5         ' gap penalty coefficient per AA of intron
+    Public Property GapPenaltyLambda As Double = 0.5         ' gap penalty coefficient per missed target AA between exons
     Public Property MaxIntronLength As Integer = 50000       ' maximum intron length in bp
+    Public Property MinIntronLength As Integer = 15          ' minimum intron length in bp
     Public Property MinExonScore As Double = 20.0            ' minimum bitscore for an exon to be considered
+    Public Property MinExonAaLength As Integer = 11          ' minimum exon length in amino acids
+    Public Property MaxAaOverlap As Integer = 10             ' maximum allowed target overlap between consecutive exons
+    Public Property MinTargetCoverage As Double = 0.5        ' minimum fraction of the target protein covered by the exon chain
 
     ' --- Redundancy Removal ---
     Public Property MinExonOverlapFraction As Double = 0.3   ' fraction overlap to consider exons shared
 
     ' --- Conflict Resolution ---
     Public Property OverlapBpThreshold As Integer = 10       ' bp overlap to trigger conflict resolution
+
+    ' --- Translation ---
+    Public Property TranslationTable As Integer = 1          ' NCBI genetic code (1=standard, 12=alternative yeast nuclear)
 
     ' --- Performance ---
     Public Property Verbose As Boolean = False
