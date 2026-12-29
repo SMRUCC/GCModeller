@@ -1,58 +1,4 @@
-﻿#Region "Microsoft.VisualBasic::c67fd283e823ec309a4378c85e8db9d8, annotations\Bifrost\MetaEuk\ProteinReconstructor.vb"
-
-    ' Author:
-    ' 
-    '       asuka (amethyst.asuka@gcmodeller.org)
-    '       xie (genetics@smrucc.org)
-    '       xieguigang (xie.guigang@live.com)
-    ' 
-    ' Copyright (c) 2018 GPL3 Licensed
-    ' 
-    ' 
-    ' GNU GENERAL PUBLIC LICENSE (GPL3)
-    ' 
-    ' 
-    ' This program is free software: you can redistribute it and/or modify
-    ' it under the terms of the GNU General Public License as published by
-    ' the Free Software Foundation, either version 3 of the License, or
-    ' (at your option) any later version.
-    ' 
-    ' This program is distributed in the hope that it will be useful,
-    ' but WITHOUT ANY WARRANTY; without even the implied warranty of
-    ' MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-    ' GNU General Public License for more details.
-    ' 
-    ' You should have received a copy of the GNU General Public License
-    ' along with this program. If not, see <http://www.gnu.org/licenses/>.
-
-
-
-    ' /********************************************************************************/
-
-    ' Summaries:
-
-
-    ' Code Statistics:
-
-    '   Total Lines: 56
-    '    Code Lines: 30 (53.57%)
-    ' Comment Lines: 12 (21.43%)
-    '    - Xml Docs: 33.33%
-    ' 
-    '   Blank Lines: 14 (25.00%)
-    '     File Size: 2.21 KB
-
-
-    ' Class ProteinReconstructor
-    ' 
-    '     Sub: ReconstructAll
-    ' 
-    ' /********************************************************************************/
-
-#End Region
-
-
-' ========================================================================
+﻿' ========================================================================
 ' MODULE 10: PROTEIN SEQUENCE RECONSTRUCTION
 ' ========================================================================
 
@@ -64,47 +10,93 @@ Public Class ProteinReconstructor
 
     ''' <summary>
     ''' Reconstruct the predicted protein sequence from exon coordinates.
-    ''' Translates the DNA subsequence for each exon and concatenates them.
+    ''' Exons are joined in transcription order into one continuous coding sequence, and
+    ''' the joined sequence is translated in a single frame (as in the original MetaEuk unitesetstofasta).
     ''' </summary>
-    Public Shared Sub ReconstructAll(predictions As List(Of GenePrediction), contigs As IEnumerable(Of FastaSeq))
-        ' Build contig lookup
-        Dim contigDict = contigs.ToDictionary(Function(c) c.locus_tag)
+    Public Shared Sub ReconstructAll(predictions As List(Of GenePrediction), contigs As IEnumerable(Of FastaSeq), Optional config As MetaEukConfig = Nothing)
+        Dim contigDict As New Dictionary(Of String, FastaSeq)
+
+        For Each c In contigs
+            If c Is Nothing Then Continue For
+            Dim key = c.locus_tag
+            If Not String.IsNullOrEmpty(key) AndAlso Not contigDict.ContainsKey(key) Then
+                contigDict.Add(key, c)
+            End If
+        Next
+
+        Dim geneticCode = If(config Is Nothing, 1, config.TranslationTable)
 
         For Each pred In predictions
             Dim protSB As New StringBuilder()
+            Dim contig As FastaSeq = Nothing
 
-            If contigDict.ContainsKey(pred.ContigID) Then
-                Dim dna = contigDict(pred.ContigID).SequenceData.ToUpper()
+            If contigDict.TryGetValue(pred.ContigID, contig) AndAlso contig IsNot Nothing Then
+                Dim dna = contig.SequenceData.ToUpper()
+                pred.ContigSequence = contig.SequenceData
+                pred.ContigTitle = If(contig.Headers IsNot Nothing AndAlso contig.Headers.Length > 0, contig.Headers(0), contig.locus_tag)
+                pred.ContigLength = dna.Length
 
-                ' Sort exons by position
+                ' genomic order is kept on the exon objects (for output writers)
                 pred.Exons.Sort(Function(a, b) a.DnaStart.CompareTo(b.DnaStart))
 
-                For Each exon In pred.Exons
-                    Dim start0 = Math.Max(0, exon.DnaStart - 1)  ' convert to 0-based
-                    Dim end0 = Math.Min(dna.Length - 1, exon.DnaEnd - 1)
+                ' transcription order
+                Dim txExons As List(Of CandidateExon)
+                If pred.Strand = Strands.Forward Then
+                    txExons = pred.Exons.OrderBy(Function(e) e.DnaStart).ToList()
+                Else
+                    txExons = pred.Exons.OrderByDescending(Function(e) e.DnaEnd).ToList()
+                End If
 
-                    If start0 > end0 OrElse start0 >= dna.Length Then Continue For
+                Dim lastTargetEnd As Integer = -1
 
-                    Dim exonDna = dna.Substring(start0, end0 - start0 + 1)
+                For Each exon In txExons
+                    Dim cdsStart As Integer = exon.DnaStart
+                    Dim cdsEnd As Integer = exon.DnaEnd
+                    Dim trim As Integer = 0
 
-                    ' For minus strand, take reverse complement
-                    If exon.Strand = Strands.Reverse Then
-                        exonDna = CodonTable.ReverseComplement(exonDna)
+                    If lastTargetEnd >= 0 AndAlso exon.TargetLength > 0 Then
+                        If lastTargetEnd >= exon.TargetStart Then
+                            trim = lastTargetEnd - exon.TargetStart + 1
+                        End If
                     End If
 
-                    ' Translate
-                    Dim pep = CodonTable.Translate(exonDna, 0)
-                    ' Remove trailing stop codon if present
-                    If pep.Length > 0 AndAlso pep.EndsWith("*"c) Then
-                        pep = pep.Substring(0, pep.Length - 1)
+                    Dim aaLen = (exon.DnaEnd - exon.DnaStart + 1) \ 3
+                    If trim >= aaLen Then trim = 0
+
+                    If trim > 0 Then
+                        If pred.Strand = Strands.Forward Then
+                            cdsStart = exon.DnaStart + trim * 3
+                        Else
+                            cdsEnd = exon.DnaEnd - trim * 3
+                        End If
                     End If
-                    protSB.Append(pep)
+
+                    exon.CdsStart = cdsStart
+                    exon.CdsEnd = cdsEnd
+
+                    Dim start0 = Math.Max(0, cdsStart - 1)
+                    Dim end0 = Math.Min(dna.Length - 1, cdsEnd - 1)
+                    If start0 <= end0 AndAlso start0 < dna.Length Then
+                        Dim exonDna = dna.Substring(start0, end0 - start0 + 1)
+                        If pred.Strand = Strands.Reverse Then
+                            exonDna = CodonTable.ReverseComplement(exonDna)
+                        End If
+                        protSB.Append(exonDna)
+                    End If
+
+                    If exon.TargetEnd > lastTargetEnd Then lastTargetEnd = exon.TargetEnd
                 Next
-            End If
 
-            pred.ProteinSequence = protSB.ToString()
+                Dim transcript = protSB.ToString()
+                Dim pep = CodonTable.Translate(transcript, 0, geneticCode)
+                If pep.EndsWith("*"c) Then
+                    pep = pep.Substring(0, pep.Length - 1)
+                End If
+                pred.ProteinSequence = pep
+            Else
+                pred.ProteinSequence = ""
+            End If
         Next
     End Sub
 
 End Class
-

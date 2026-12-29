@@ -1,58 +1,4 @@
-﻿#Region "Microsoft.VisualBasic::bbc15119b9a7211a514915e29624ce4d, annotations\Bifrost\MetaEuk\TCSGrouper.vb"
-
-    ' Author:
-    ' 
-    '       asuka (amethyst.asuka@gcmodeller.org)
-    '       xie (genetics@smrucc.org)
-    '       xieguigang (xie.guigang@live.com)
-    ' 
-    ' Copyright (c) 2018 GPL3 Licensed
-    ' 
-    ' 
-    ' GNU GENERAL PUBLIC LICENSE (GPL3)
-    ' 
-    ' 
-    ' This program is free software: you can redistribute it and/or modify
-    ' it under the terms of the GNU General Public License as published by
-    ' the Free Software Foundation, either version 3 of the License, or
-    ' (at your option) any later version.
-    ' 
-    ' This program is distributed in the hope that it will be useful,
-    ' but WITHOUT ANY WARRANTY; without even the implied warranty of
-    ' MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-    ' GNU General Public License for more details.
-    ' 
-    ' You should have received a copy of the GNU General Public License
-    ' along with this program. If not, see <http://www.gnu.org/licenses/>.
-
-
-
-    ' /********************************************************************************/
-
-    ' Summaries:
-
-
-    ' Code Statistics:
-
-    '   Total Lines: 78
-    '    Code Lines: 51 (65.38%)
-    ' Comment Lines: 13 (16.67%)
-    '    - Xml Docs: 30.77%
-    ' 
-    '   Blank Lines: 14 (17.95%)
-    '     File Size: 3.00 KB
-
-
-    ' Class TCSGrouper
-    ' 
-    '     Function: GroupHits
-    ' 
-    ' /********************************************************************************/
-
-#End Region
-
-
-' ========================================================================
+﻿' ========================================================================
 ' MODULE 6: TCS GROUPING
 ' ========================================================================
 
@@ -62,27 +8,28 @@ Public Class TCSGrouper
 
     ''' <summary>
     ''' Group homology hits by (Target, Contig, Strand) and convert to candidate exons.
-    ''' Within each TCS group, sort exons by DNA start position.
+    ''' Within each TCS group exons are sorted in transcription direction (5'->3').
     ''' </summary>
     Public Shared Function GroupHits(hits As List(Of HomologyHit), config As MetaEukConfig) As List(Of TCSGroup)
-        ' Convert hits to candidate exons and group by TCS key
         Dim groupDict As New Dictionary(Of String, TCSGroup)()
 
         For Each hit In hits
             If hit.Score < config.MinExonScore Then Continue For
 
+            Dim frag = hit.Fragment
+            If frag Is Nothing Then Continue For
+
             Dim exon As New CandidateExon()
             exon.Hit = hit
-            exon.ContigID = hit.Fragment.ContigID
-            exon.Strand = hit.Fragment.Strand
+            exon.ContigID = frag.ContigID
+            exon.Strand = frag.Strand
             exon.TargetID = hit.TargetID
             exon.Score = hit.Score
             exon.Evalue = hit.Evalue
+            exon.TargetStart = hit.AlignStartTarget
+            exon.TargetEnd = hit.AlignEndTarget
+            exon.TargetLength = Math.Max(1, hit.TargetLength)
 
-            ' Compute exon DNA coordinates from alignment
-            ' The aligned portion of the fragment maps to a sub-region
-            Dim frag = hit.Fragment
-            Dim alignLenInPep = hit.AlignEndQuery - hit.AlignStartQuery + 1
             Dim pepOffsetStart = hit.AlignStartQuery
             Dim pepOffsetEnd = hit.AlignEndQuery
 
@@ -94,32 +41,53 @@ Public Class TCSGrouper
                 exon.DnaStart = frag.DnaEnd - pepOffsetEnd * 3 - 2
             End If
 
-            ' Ensure start < end
             If exon.DnaStart > exon.DnaEnd Then
                 Dim tmp = exon.DnaStart
                 exon.DnaStart = exon.DnaEnd
                 exon.DnaEnd = tmp
             End If
 
+            ' keep alignment within the contig boundaries
+            If frag.Strand = Strands.Forward Then
+                If exon.DnaStart < 1 Then exon.DnaStart = 1
+            End If
+            exon.CdsStart = exon.DnaStart
+            exon.CdsEnd = exon.DnaEnd
+
             Dim key = $"{hit.TargetID}|{frag.ContigID}|{CStr(frag.Strand)}"
-            If Not groupDict.ContainsKey(key) Then
-                groupDict(key) = New TCSGroup() With {
+            Dim group As TCSGroup = Nothing
+            If Not groupDict.TryGetValue(key, group) Then
+                group = New TCSGroup() With {
                     .TargetID = hit.TargetID,
                     .ContigID = frag.ContigID,
-                    .Strand = frag.Strand
+                    .Strand = frag.Strand,
+                    .TargetLength = exon.TargetLength
                 }
+                groupDict(key) = group
+            ElseIf group.TargetLength < exon.TargetLength Then
+                group.TargetLength = exon.TargetLength
             End If
 
-            exon.ExonIndex = groupDict(key).Exons.Count
-            groupDict(key).Exons.Add(exon)
+            group.Exons.Add(exon)
         Next
 
-        ' Sort exons within each group by DNA start position
         Dim groups = groupDict.Values.ToList()
         For Each g In groups
-            g.Exons.Sort(Function(a, b) a.DnaStart.CompareTo(b.DnaStart))
-            ' Re-index after sorting
-            For i = 0 To g.Exons.Count - 1
+            ' sort in transcription order: plus ascending, minus descending genomic coordinates
+            If g.Strand = Strands.Forward Then
+                g.Exons.Sort(Function(a, b)
+                                 Dim c = a.DnaStart.CompareTo(b.DnaStart)
+                                 If c <> 0 Then Return c
+                                 Return a.DnaEnd.CompareTo(b.DnaEnd)
+                             End Function)
+            Else
+                g.Exons.Sort(Function(a, b)
+                                 Dim c = b.DnaEnd.CompareTo(a.DnaEnd)
+                                 If c <> 0 Then Return c
+                                 Return b.DnaStart.CompareTo(a.DnaStart)
+                             End Function)
+            End If
+            For i As Integer = 0 To g.Exons.Count - 1
                 g.Exons(i).ExonIndex = i
             Next
         Next
@@ -129,4 +97,3 @@ Public Class TCSGrouper
     End Function
 
 End Class
-
