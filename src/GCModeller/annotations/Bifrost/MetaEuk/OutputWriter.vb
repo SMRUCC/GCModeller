@@ -229,9 +229,15 @@ Public Class OutputWriter
             Call mrna.SetValue(featureKey.note, $"homology to {pred.TargetID}")
             Call gb.Features.Add(mrna)
 
-            ' exon features
+            ' exon features (numbered in 5'->3' transcription order)
             Dim exonNumber As Integer = 0
-            For Each exon In pred.Exons.OrderBy(Function(e) e.DnaStart)
+            Dim orderedExons As IEnumerable(Of CandidateExon)
+            If isMinus Then
+                orderedExons = pred.Exons.OrderByDescending(Function(e) e.DnaEnd)
+            Else
+                orderedExons = pred.Exons.OrderBy(Function(e) e.DnaStart)
+            End If
+            For Each exon In orderedExons
                 exonNumber += 1
                 Dim exonFeature As New gbFeature With {
                     .KeyName = "exon",
