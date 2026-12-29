@@ -451,11 +451,15 @@ Module genbankKit
     ''' </returns>
     <ExportAPI("write.genbank")>
     <RApiReturn(TypeCodes.boolean)>
-    Public Function writeGenbank(gb As GBFF.File, file$, Optional env As Environment = Nothing) As Object
-        If gb Is Nothing Then
+    Public Function writeGenbank(<RRawVectorArgument(GetType(GBFF.File))> gb As Object, file$, Optional env As Environment = Nothing) As Object
+        Dim gbSet As PipeIterator(Of GBFF.File) = pipeline.Stream(Of GBFF.File)(gb, env)
+
+        If gbSet Is Nothing Then
             Return RInternal.debug.stop("write data is nothing!", env)
+        ElseIf gbSet.isError Then
+            Return gbSet.getError
         Else
-            Return gb.Save(file)
+            Return gbSet.WriteGenbank(file)
         End If
     End Function
 
