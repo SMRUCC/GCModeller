@@ -197,6 +197,11 @@ Module bifrost
     ''' <param name="overlap_bp_threshold">bp overlap to trigger conflict resolution</param>
     ''' <param name="verbose">print debug details</param>
     ''' <param name="num_threads">number of threads for parallel computation</param>
+    ''' <param name="min_intron_length">minimum intron length in bp</param>
+    ''' <param name="min_exon_aa_length">minimum exon length in amino acids</param>
+    ''' <param name="max_aa_overlap">maximum allowed target overlap between consecutive exons</param>
+    ''' <param name="min_target_coverage">minimum fraction of the target protein covered by the exon chain</param>
+    ''' <param name="translation_table">NCBI genetic code (1=standard, 12=alternative yeast nuclear)</param>
     ''' <returns>a <see cref="MetaEukConfig"/> object</returns>
     <ExportAPI("metaeuk_config")>
     <RApiReturn(GetType(MetaEukConfig))>
@@ -211,7 +216,12 @@ Module bifrost
                                   Optional min_exon_overlap_fraction As Double = 0.3,
                                   Optional overlap_bp_threshold As Integer = 10,
                                   Optional verbose As Boolean = False,
-                                  Optional num_threads As Integer = 4) As MetaEukConfig
+                                  Optional num_threads As Integer = 4,
+                                  Optional min_intron_length As Integer = 15,
+                                  Optional min_exon_aa_length As Integer = 11,
+                                  Optional max_aa_overlap As Integer = 10,
+                                  Optional min_target_coverage As Double = 0.5,
+                                  Optional translation_table As Integer = 1) As MetaEukConfig
 
         Return New MetaEukConfig With {
             .MinFragmentLength = min_fragment_length,
@@ -225,7 +235,12 @@ Module bifrost
             .MinExonOverlapFraction = min_exon_overlap_fraction,
             .OverlapBpThreshold = overlap_bp_threshold,
             .Verbose = verbose,
-            .NumThreads = num_threads
+            .NumThreads = num_threads,
+            .MinIntronLength = min_intron_length,
+            .MinExonAaLength = min_exon_aa_length,
+            .MaxAaOverlap = max_aa_overlap,
+            .MinTargetCoverage = min_target_coverage,
+            .TranslationTable = translation_table
         }
     End Function
 

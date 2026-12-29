@@ -53,6 +53,7 @@
 
 #End Region
 
+Imports System.IO
 Imports Microsoft.VisualBasic.CommandLine
 Imports Microsoft.VisualBasic.CommandLine.Reflection
 Imports SMRUCC.genomics.Annotation.MetaEuk
@@ -109,14 +110,13 @@ Module Program
 
     <ExportAPI("metaeuk")>
     Public Function MetaEuk(args As CommandLine) As Integer
-        Dim config As New MetaEukConfig With {
-            .ReferenceFile = args("--reference"),
-            .ContigsFile = args("--contigs"),
-            .OutputPrefix = args("--output")
-        }
-        Dim predicts As GenePrediction() = MetaEukWorker.Predict(config).ToArray
+        Dim config As New MetaEukConfig
+        Dim predicts As GenePrediction() = MetaEukWorker.Predict(args("--contigs"), args("--reference"), config).ToArray
+        Dim output As String = args("--output")
+        Dim outdir = Path.GetDirectoryName(output)
+        If String.IsNullOrEmpty(outdir) Then outdir = "."
 
-        Call MetaEukWorker.ExportResult(predicts, config)
+        Call MetaEukWorker.ExportResult(predicts, outdir, Path.GetFileName(output))
 
         Return 0
     End Function
