@@ -182,6 +182,11 @@ Module bifrost
         Return df
     End Function
 
+    <ExportAPI("metaeuk_config")>
+    Public Function MetaEukConfig() As MetaEukConfig
+
+    End Function
+
     ''' <summary>
     ''' Train the gene prediction model in an unsupervised manner
     ''' </summary>
@@ -353,17 +358,17 @@ Module bifrost
     ''' </remarks>
     <ExportAPI("metaeuk")>
     <RApiReturn(GetType(GenePrediction))>
-    Public Function metaeuk(<RRawVectorArgument> x As Object, Optional env As Environment = Nothing) As Object
+    Public Function metaeuk(<RRawVectorArgument(GetType(FastaSeq))> x As Object, <RRawVectorArgument(GetType(FastaSeq))> reference As Object, opts As MetaEukConfig, Optional env As Environment = Nothing) As Object
         Dim contigs As IEnumerable(Of FastaSeq) = GetFastaSeq(x, env)
-        Dim config As MetaEukConfig = Nothing
+        Dim refs As IEnumerable(Of FastaSeq) = GetFastaSeq(reference, env)
 
         If contigs Is Nothing Then
-            Return RInternal.debug.stop("there is no MAGs contigs assembly sequence input!", env)
-        ElseIf TypeOf x Is MetaEukConfig Then
-            config = x
+            Return RInternal.debug.stop("there is no valid MAGs contigs assembly sequence input!", env)
+        ElseIf refs Is Nothing Then
+            Return RInternal.debug.stop("there is no valid reference assembly sequence input!", env)
         End If
 
-        Return MetaEukWorker.Predict(config).ToArray
+        Return MetaEukWorker.Predict(New FastaFile(contigs), New FastaFile(refs), opts).ToArray
     End Function
 
     ''' <summary>

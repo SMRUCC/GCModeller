@@ -230,10 +230,10 @@ Public Class TrainingModel
 
             ' 原始 Prodigal 模型参数
             Using writer As New StreamWriter(zip.CreateEntry(ProdigalParamsEntry, CompressionLevel.Optimal).Open(), New UTF8Encoding(False))
-                Call writer.WriteLine($"ST_WEIGHT={FormatDouble(StWeight)}")
-                Call writer.WriteLine($"TRANS_TABLE={TransTable.ToString(CultureInfo.InvariantCulture)}")
-                Call writer.WriteLine($"USES_SD={If(UsesSD, 1, 0)}")
-                Call writer.WriteLine($"NO_MOT={FormatDouble(NoMot)}")
+                Call writer.WriteLine($"ST_WEIGHT{vbTab}{FormatDouble(StWeight)}")
+                Call writer.WriteLine($"TRANS_TABLE{vbTab}{TransTable.ToString(CultureInfo.InvariantCulture)}")
+                Call writer.WriteLine($"USES_SD{vbTab}{If(UsesSD, 1, 0)}")
+                Call writer.WriteLine($"NO_MOT{vbTab}{FormatDouble(NoMot)}")
             End Using
             Call WriteDoubleVector(zip, BiasEntry, Bias)
             Call WriteDoubleVector(zip, TypeWtEntry, TypeWt)

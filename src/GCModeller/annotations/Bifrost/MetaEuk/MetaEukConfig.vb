@@ -56,11 +56,6 @@
 ''' <summary>Algorithm parameters controllable via command-line</summary>
 Public Class MetaEukConfig
 
-    ' --- Input/Output ---
-    Public Property ContigsFile As String = ""
-    Public Property ReferenceFile As String = ""
-    Public Property OutputPrefix As String = "metaeuk_out"
-
     ' --- Fragment Generation ---
     Public Property MinFragmentLength As Integer = 15        ' minimum amino acids per candidate fragment
     Public Property MaxFragmentLength As Integer = 5000      ' maximum amino acids per candidate fragment

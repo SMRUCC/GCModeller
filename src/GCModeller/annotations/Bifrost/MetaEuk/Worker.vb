@@ -68,24 +68,31 @@
 ' ============================================================================
 
 Imports System.IO
+Imports System.Runtime.CompilerServices
 Imports SMRUCC.genomics.SequenceModel.FASTA
 
 Public Module MetaEukWorker
 
-    Public Function Predict(config As MetaEukConfig) As IEnumerable(Of GenePrediction)
+    Public Function Predict(contigsFile As String, referenceFile As String, config As MetaEukConfig) As IEnumerable(Of GenePrediction)
         ' Validate required arguments
-        If String.IsNullOrEmpty(config.ContigsFile) OrElse String.IsNullOrEmpty(config.ReferenceFile) Then
+        If String.IsNullOrEmpty(contigsFile) OrElse String.IsNullOrEmpty(referenceFile) Then
             Throw New InvalidDataException("[ERROR] Both --contigs and --reference are required.")
         End If
 
         ' ----------------------------------------------------------
         ' STEP 1: Read input FASTA files
         ' ----------------------------------------------------------
-        Console.WriteLine("[STEP 1] Reading input files...")
-        Dim contigs = FastaFile.Read(config.ContigsFile)
-        Dim references = FastaFile.Read(config.ReferenceFile)
-        Console.WriteLine($"  Contigs: {contigs.Count} sequences, total {contigs.Sum(Function(c) c.SequenceData.Length):N0} bp")
-        Console.WriteLine($"  References: {references.Count} protein sequences")
+        Call "[STEP 1] Reading input files...".info
+
+        Dim contigs = FastaFile.Read(contigsFile)
+        Dim references = FastaFile.Read(referenceFile)
+
+        Return Predict(contigs, references, config)
+    End Function
+
+    Public Function Predict(contigs As FastaFile, references As FastaFile, config As MetaEukConfig) As IEnumerable(Of GenePrediction)
+        Call VBDebugger.EchoLine($"  Contigs: {contigs.Count} sequences, total {contigs.Sum(Function(c) c.SequenceData.Length):N0} bp")
+        Call VBDebugger.EchoLine($"  References: {references.Count} protein sequences")
 
         If contigs.Count = 0 Then
             Throw New InvalidDataException("[ERROR] No contigs found. Check input file.")
@@ -97,12 +104,14 @@ Public Module MetaEukWorker
         Return Predict(contigs, references, config)
     End Function
 
-    Public Function Predict(contigs As IEnumerable(Of FastaSeq), references As IEnumerable(Of FastaSeq), config As MetaEukConfig) As IEnumerable(Of GenePrediction)
+    <Extension>
+    Public Function Predict(config As MetaEukConfig, contigs As IEnumerable(Of FastaSeq), references As IEnumerable(Of FastaSeq)) As IEnumerable(Of GenePrediction)
         Dim startTime = DateTime.Now
         ' ----------------------------------------------------------
         ' STEP 2: Six-frame translation & candidate fragment generation
         ' ----------------------------------------------------------
-        Console.WriteLine("[STEP 2] Six-frame translation and candidate fragment generation...")
+        Call "[STEP 2] Six-frame translation and candidate fragment generation...".info
+
         Dim allFragments As New List(Of CandidateFragment)
         For Each contig In contigs
             Dim frags = SixFrameTranslator.GenerateFragments(contig, config)
@@ -160,14 +169,17 @@ Public Module MetaEukWorker
         Return predictions
     End Function
 
-    Public Sub ExportResult(predictions As IReadOnlyCollection(Of GenePrediction), config As MetaEukConfig)
+    <Extension>
+    Public Sub ExportResult(predictions As IReadOnlyCollection(Of GenePrediction), outdir As String, Optional outputPrefix As String = "metaeuk_out")
+        outputPrefix = outdir & "/" & outputPrefix
+
         ' ----------------------------------------------------------
         ' STEP 9: Write output files
         ' ----------------------------------------------------------
         Console.WriteLine("[STEP 9] Writing output files...")
-        OutputWriter.WriteProteinFasta(predictions, $"{config.OutputPrefix}.faa")
-        OutputWriter.WriteGFF3(predictions, $"{config.OutputPrefix}.gff3")
-        OutputWriter.WriteTSV(predictions, $"{config.OutputPrefix}.tsv")
+        OutputWriter.WriteProteinFasta(predictions, $"{outputPrefix}.faa")
+        OutputWriter.WriteGFF3(predictions, $"{outputPrefix}.gff3")
+        OutputWriter.WriteTSV(predictions, $"{outputPrefix}.tsv")
 
         ' ----------------------------------------------------------
         ' Summary
@@ -184,9 +196,9 @@ Public Module MetaEukWorker
 
         Console.WriteLine()
         Console.WriteLine($"  Output files:")
-        Console.WriteLine($"    Protein FASTA:  {config.OutputPrefix}.faa")
-        Console.WriteLine($"    Gene models:    {config.OutputPrefix}.gff3")
-        Console.WriteLine($"    Summary table:  {config.OutputPrefix}.tsv")
+        Console.WriteLine($"    Protein FASTA:  {outputPrefix}.faa")
+        Console.WriteLine($"    Gene models:    {outputPrefix}.gff3")
+        Console.WriteLine($"    Summary table:  {outputPrefix}.tsv")
         Console.WriteLine("============================================================")
     End Sub
 End Module
