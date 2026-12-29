@@ -816,7 +816,7 @@ Module Fasta
     ''' stream object, or a fasta stream writer object that is created by the 
     ''' ``open.fasta`` api in write mode.
     ''' </param>
-    ''' <param name="lineBreak">
+    ''' <param name="line_break">
     ''' The sequence length in one line, negative value or ZERo means no line break.
     ''' </param>
     ''' <param name="delimiter">
@@ -840,7 +840,7 @@ Module Fasta
     <ExportAPI("write.fasta")>
     <RApiReturn(TypeCodes.boolean)>
     Public Function writeFasta(<RRawVectorArgument> seq As Object, file As Object,
-                               Optional lineBreak% = -1,
+                               Optional line_break% = -1,
                                Optional delimiter As String = " ",
                                Optional filter_empty As Boolean = False,
                                Optional encoding As Encodings = Encodings.ASCII,
@@ -861,7 +861,7 @@ Module Fasta
                         End If
 
                         Call s.WriteLine(fa.GenerateDocument(
-                            lineBreak:=lineBreak,
+                            lineBreak:=line_break,
                             [overrides]:=False,
                             delimiter:=delimiter
                         ))
@@ -900,7 +900,7 @@ Module Fasta
                 Return s.TryCast(Of Message)
             End If
 
-            Dim result = fasta.Save(lineBreak:=lineBreak,
+            Dim result = fasta.Save(lineBreak:=line_break,
                                     s:=s.TryCast(Of System.IO.Stream),
                                     encoding:=encoding.CodePage,
                                     deli:=delimiter
