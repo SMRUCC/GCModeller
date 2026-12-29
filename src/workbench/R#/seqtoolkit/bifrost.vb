@@ -1,59 +1,60 @@
 ﻿#Region "Microsoft.VisualBasic::aab86347bb08ebf6e2d187c47d410fe5, R#\seqtoolkit\bifrost.vb"
 
-    ' Author:
-    ' 
-    '       asuka (amethyst.asuka@gcmodeller.org)
-    '       xie (genetics@smrucc.org)
-    '       xieguigang (xie.guigang@live.com)
-    ' 
-    ' Copyright (c) 2018 GPL3 Licensed
-    ' 
-    ' 
-    ' GNU GENERAL PUBLIC LICENSE (GPL3)
-    ' 
-    ' 
-    ' This program is free software: you can redistribute it and/or modify
-    ' it under the terms of the GNU General Public License as published by
-    ' the Free Software Foundation, either version 3 of the License, or
-    ' (at your option) any later version.
-    ' 
-    ' This program is distributed in the hope that it will be useful,
-    ' but WITHOUT ANY WARRANTY; without even the implied warranty of
-    ' MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-    ' GNU General Public License for more details.
-    ' 
-    ' You should have received a copy of the GNU General Public License
-    ' along with this program. If not, see <http://www.gnu.org/licenses/>.
+' Author:
+' 
+'       asuka (amethyst.asuka@gcmodeller.org)
+'       xie (genetics@smrucc.org)
+'       xieguigang (xie.guigang@live.com)
+' 
+' Copyright (c) 2018 GPL3 Licensed
+' 
+' 
+' GNU GENERAL PUBLIC LICENSE (GPL3)
+' 
+' 
+' This program is free software: you can redistribute it and/or modify
+' it under the terms of the GNU General Public License as published by
+' the Free Software Foundation, either version 3 of the License, or
+' (at your option) any later version.
+' 
+' This program is distributed in the hope that it will be useful,
+' but WITHOUT ANY WARRANTY; without even the implied warranty of
+' MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+' GNU General Public License for more details.
+' 
+' You should have received a copy of the GNU General Public License
+' along with this program. If not, see <http://www.gnu.org/licenses/>.
 
 
 
-    ' /********************************************************************************/
+' /********************************************************************************/
 
-    ' Summaries:
-
-
-    ' Code Statistics:
-
-    '   Total Lines: 182
-    '    Code Lines: 105 (57.69%)
-    ' Comment Lines: 53 (29.12%)
-    '    - Xml Docs: 94.34%
-    ' 
-    '   Blank Lines: 24 (13.19%)
-    '     File Size: 9.45 KB
+' Summaries:
 
 
-    ' Module bifrost
-    ' 
-    '     Function: AsGff, GetGenes, GetProteins, metaeuk, prodigal
-    '               scoreTable, training
-    ' 
-    '     Sub: Main
-    ' 
-    ' /********************************************************************************/
+' Code Statistics:
+
+'   Total Lines: 182
+'    Code Lines: 105 (57.69%)
+' Comment Lines: 53 (29.12%)
+'    - Xml Docs: 94.34%
+' 
+'   Blank Lines: 24 (13.19%)
+'     File Size: 9.45 KB
+
+
+' Module bifrost
+' 
+'     Function: AsGff, GetGenes, GetProteins, metaeuk, prodigal
+'               scoreTable, training
+' 
+'     Sub: Main
+' 
+' /********************************************************************************/
 
 #End Region
 
+Imports System.IO
 Imports Microsoft.VisualBasic.CommandLine.Reflection
 Imports Microsoft.VisualBasic.Scripting.MetaData
 Imports SMRUCC.genomics.Annotation.Assembly.NCBI.GenBank.TabularFormat.GFF
@@ -106,7 +107,33 @@ Module bifrost
     ''' </remarks>
     Sub Main()
         Call RInternal.Object.Converts.makeDataframe.addHandler(GetType(PredictionResult()), AddressOf scoreTable)
+
+        Call RInternal.generic.add("writeBin", GetType(TrainingModel), AddressOf saveProdigal)
+        Call RInternal.generic.add("readBin.prodigal", GetType(Stream), AddressOf loadProdigal)
     End Sub
+
+    <RGenericOverloads("writeBin")>
+    Public Function saveProdigal(model As TrainingModel, args As list, env As Environment)
+        Dim s As Stream = args!con
+        Call model.Save(s)
+        Call s.Flush()
+        Return Nothing
+    End Function
+
+    ''' <summary>
+    ''' 
+    ''' </summary>
+    ''' <param name="s"></param>
+    ''' <param name="args"></param>
+    ''' <param name="env"></param>
+    ''' <returns></returns>
+    ''' <example>
+    ''' readBin("model.zip", what = "prodigal");
+    ''' </example>
+    <RGenericOverloads("readBin")>
+    Public Function loadProdigal(s As Stream, args As list, env As Environment) As Object
+        Return TrainingModel.Load(s)
+    End Function
 
     ''' <summary>
     ''' overloads function for cast gene prediction result collection as dataframe for save to file by ``write.csv``. 
