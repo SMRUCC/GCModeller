@@ -1,5 +1,4 @@
 Imports System.Globalization
-Imports System.Linq
 Imports SMRUCC.genomics.Molecule.SMILES
 Imports SMRUCC.genomics.Molecule.SMILES.Graph
 
