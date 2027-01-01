@@ -1,11 +1,10 @@
 Imports System.IO
-Imports System.Linq
 Imports System.Text
 Imports System.Text.Json
-Imports Ens = Microsoft.VisualBasic.MachineLearning.Bootstrapping.Ensemble
-Imports EnsStore = Microsoft.VisualBasic.MachineLearning.Bootstrapping.Ensemble.Persistence
 Imports SMRUCC.genomics.Analysis.CataPro.Data
 Imports SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat
+Imports Ens = Microsoft.VisualBasic.MachineLearning.Bootstrapping.Ensemble
+Imports EnsStore = Microsoft.VisualBasic.MachineLearning.Bootstrapping.Ensemble.Persistence
 
 Namespace LightKcat
 

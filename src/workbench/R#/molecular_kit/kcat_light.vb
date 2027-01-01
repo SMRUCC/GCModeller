@@ -1,6 +1,4 @@
-Imports System.Diagnostics
 Imports System.IO
-Imports System.Linq
 Imports Microsoft.VisualBasic.CommandLine.Reflection
 Imports Microsoft.VisualBasic.Scripting.MetaData
 Imports SMRUCC.genomics.Analysis.CataPro
@@ -48,6 +46,7 @@ Public Module kcat_light_tools
                                    Optional derive_activity As Boolean = True,
                                    Optional regressors As String() = Nothing,
                                    Optional env As Environment = Nothing) As Object
+
         If String.IsNullOrWhiteSpace(data_dir) OrElse Not Directory.Exists(data_dir) Then
             Return RInternal.debug.stop($"dataset directory not found: {data_dir}", env)
         End If

@@ -1,5 +1,4 @@
 Imports System.Globalization
-Imports System.Linq
 Imports System.Text
 Imports SMRUCC.genomics.Analysis.CataPro.Features
 Imports SMRUCC.genomics.Molecule.SMILES

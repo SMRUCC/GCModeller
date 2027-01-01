@@ -1,6 +1,3 @@
-Imports System.IO
-Imports System.Text
-
 Namespace LightKcat
 
     ''' <summary>
