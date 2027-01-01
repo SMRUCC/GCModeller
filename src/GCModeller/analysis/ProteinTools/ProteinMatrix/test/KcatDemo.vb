@@ -3,6 +3,7 @@ Imports System.Linq
 Imports System.Text
 Imports Microsoft.VisualBasic.ApplicationServices.Debugging
 Imports SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat
+Imports test.Kcat
 
 ''' <summary>
 ''' 酶催化反应预测模型的自测程序：用合成数据走通

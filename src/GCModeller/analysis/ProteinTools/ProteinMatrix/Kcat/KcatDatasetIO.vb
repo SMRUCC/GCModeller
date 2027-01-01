@@ -1,5 +1,4 @@
 Imports System.IO
-Imports System.Linq
 Imports Microsoft.VisualBasic.ComponentModel.DataSourceModel.SchemaMaps
 Imports Microsoft.VisualBasic.Data.Framework.Extensions
 Imports SMRUCC.genomics.SequenceModel.FASTA

@@ -1,5 +1,6 @@
 Imports System.Text
 Imports Microsoft.VisualBasic.Math
+Imports SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat
 
 Namespace Kcat
 
