@@ -53,6 +53,12 @@ Project("{F184B08F-C81C-45F6-A57F-5ABD9991F28F}") = "Rhea", "..\..\data\Rhea\Rhe
 EndProject
 Project("{F184B08F-C81C-45F6-A57F-5ABD9991F28F}") = "NLP.NET", "..\..\..\runtime\sciBASIC#\nlp\NLP\NLP.NET.vbproj", "{45B64C44-B385-F3C5-8FEB-66B3419666B3}"
 EndProject
+Project("{F184B08F-C81C-45F6-A57F-5ABD9991F28F}") = "ILCuda", "..\..\..\runtime\sciBASIC#\cuda\ILCuda\ILCuda.vbproj", "{820D31B8-D9E9-6975-3684-E453B422A12D}"
+EndProject
+Project("{F184B08F-C81C-45F6-A57F-5ABD9991F28F}") = "ILCudaTensor", "..\..\..\runtime\sciBASIC#\cuda\ILCudaTensor\ILCudaTensor.vbproj", "{74EC12D7-4BE3-916C-E1F6-E2D6D44EB304}"
+EndProject
+Project("{F184B08F-C81C-45F6-A57F-5ABD9991F28F}") = "PyTorch", "..\..\..\runtime\sciBASIC#\Data_science\MachineLearning\PyTorch\PyTorch.vbproj", "{BD015739-F2A5-F727-0EEB-EF90CBBBDA50}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -327,6 +333,42 @@ Global
 		{45B64C44-B385-F3C5-8FEB-66B3419666B3}.Rsharp_app_release|Any CPU.Build.0 = Rsharp_app_release|Any CPU
 		{45B64C44-B385-F3C5-8FEB-66B3419666B3}.Rsharp_app_release|x64.ActiveCfg = Rsharp_app_release|x64
 		{45B64C44-B385-F3C5-8FEB-66B3419666B3}.Rsharp_app_release|x64.Build.0 = Rsharp_app_release|x64
+		{820D31B8-D9E9-6975-3684-E453B422A12D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{820D31B8-D9E9-6975-3684-E453B422A12D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{820D31B8-D9E9-6975-3684-E453B422A12D}.Debug|x64.ActiveCfg = Debug|x64
+		{820D31B8-D9E9-6975-3684-E453B422A12D}.Debug|x64.Build.0 = Debug|x64
+		{820D31B8-D9E9-6975-3684-E453B422A12D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{820D31B8-D9E9-6975-3684-E453B422A12D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{820D31B8-D9E9-6975-3684-E453B422A12D}.Release|x64.ActiveCfg = Release|x64
+		{820D31B8-D9E9-6975-3684-E453B422A12D}.Release|x64.Build.0 = Release|x64
+		{820D31B8-D9E9-6975-3684-E453B422A12D}.Rsharp_app_release|Any CPU.ActiveCfg = Rsharp_app_release|Any CPU
+		{820D31B8-D9E9-6975-3684-E453B422A12D}.Rsharp_app_release|Any CPU.Build.0 = Rsharp_app_release|Any CPU
+		{820D31B8-D9E9-6975-3684-E453B422A12D}.Rsharp_app_release|x64.ActiveCfg = Rsharp_app_release|x64
+		{820D31B8-D9E9-6975-3684-E453B422A12D}.Rsharp_app_release|x64.Build.0 = Rsharp_app_release|x64
+		{74EC12D7-4BE3-916C-E1F6-E2D6D44EB304}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{74EC12D7-4BE3-916C-E1F6-E2D6D44EB304}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{74EC12D7-4BE3-916C-E1F6-E2D6D44EB304}.Debug|x64.ActiveCfg = Debug|x64
+		{74EC12D7-4BE3-916C-E1F6-E2D6D44EB304}.Debug|x64.Build.0 = Debug|x64
+		{74EC12D7-4BE3-916C-E1F6-E2D6D44EB304}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{74EC12D7-4BE3-916C-E1F6-E2D6D44EB304}.Release|Any CPU.Build.0 = Release|Any CPU
+		{74EC12D7-4BE3-916C-E1F6-E2D6D44EB304}.Release|x64.ActiveCfg = Release|x64
+		{74EC12D7-4BE3-916C-E1F6-E2D6D44EB304}.Release|x64.Build.0 = Release|x64
+		{74EC12D7-4BE3-916C-E1F6-E2D6D44EB304}.Rsharp_app_release|Any CPU.ActiveCfg = Rsharp_app_release|Any CPU
+		{74EC12D7-4BE3-916C-E1F6-E2D6D44EB304}.Rsharp_app_release|Any CPU.Build.0 = Rsharp_app_release|Any CPU
+		{74EC12D7-4BE3-916C-E1F6-E2D6D44EB304}.Rsharp_app_release|x64.ActiveCfg = Rsharp_app_release|x64
+		{74EC12D7-4BE3-916C-E1F6-E2D6D44EB304}.Rsharp_app_release|x64.Build.0 = Rsharp_app_release|x64
+		{BD015739-F2A5-F727-0EEB-EF90CBBBDA50}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BD015739-F2A5-F727-0EEB-EF90CBBBDA50}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BD015739-F2A5-F727-0EEB-EF90CBBBDA50}.Debug|x64.ActiveCfg = Debug|x64
+		{BD015739-F2A5-F727-0EEB-EF90CBBBDA50}.Debug|x64.Build.0 = Debug|x64
+		{BD015739-F2A5-F727-0EEB-EF90CBBBDA50}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BD015739-F2A5-F727-0EEB-EF90CBBBDA50}.Release|Any CPU.Build.0 = Release|Any CPU
+		{BD015739-F2A5-F727-0EEB-EF90CBBBDA50}.Release|x64.ActiveCfg = Release|x64
+		{BD015739-F2A5-F727-0EEB-EF90CBBBDA50}.Release|x64.Build.0 = Release|x64
+		{BD015739-F2A5-F727-0EEB-EF90CBBBDA50}.Rsharp_app_release|Any CPU.ActiveCfg = Rsharp_app_release|Any CPU
+		{BD015739-F2A5-F727-0EEB-EF90CBBBDA50}.Rsharp_app_release|Any CPU.Build.0 = Rsharp_app_release|Any CPU
+		{BD015739-F2A5-F727-0EEB-EF90CBBBDA50}.Rsharp_app_release|x64.ActiveCfg = Rsharp_app_release|x64
+		{BD015739-F2A5-F727-0EEB-EF90CBBBDA50}.Rsharp_app_release|x64.Build.0 = Rsharp_app_release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -352,6 +394,9 @@ Global
 		{711D6AC0-9BBA-D6B3-5D9B-26D016BE38AD} = {F0E381CE-778D-413F-ACDC-AD5C963F44A3}
 		{A41F0B6B-AD0E-B45C-AE2F-4F7F7B4A24AD} = {F0E381CE-778D-413F-ACDC-AD5C963F44A3}
 		{45B64C44-B385-F3C5-8FEB-66B3419666B3} = {F75A1270-1ED8-43D5-A48F-548A29FCBC86}
+		{820D31B8-D9E9-6975-3684-E453B422A12D} = {02EA681E-C7D8-13C7-8484-4AC65E1B71E8}
+		{74EC12D7-4BE3-916C-E1F6-E2D6D44EB304} = {02EA681E-C7D8-13C7-8484-4AC65E1B71E8}
+		{BD015739-F2A5-F727-0EEB-EF90CBBBDA50} = {02EA681E-C7D8-13C7-8484-4AC65E1B71E8}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {F285B51D-1AEF-402F-B1AF-206B120E078D}
