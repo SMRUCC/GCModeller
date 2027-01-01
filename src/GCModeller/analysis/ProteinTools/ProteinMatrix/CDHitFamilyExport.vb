@@ -100,9 +100,9 @@ Public Module CDHitFamilyExport
             Call .family.SaveTo(familyCsv, encoding:=Encoding.UTF8)
             Call .clusters.SaveTo(sequenceCsv, encoding:=Encoding.UTF8)
 
-            Call Console.WriteLine($"[CDHitFamilyExport] 导出完成: { .family.Length} 个簇, {totalMembers} 条成员序列。")
-            Call Console.WriteLine($"    -> {familyCsv}")
-            Call Console.WriteLine($"    -> {sequenceCsv}")
+            Call $"[CDHitFamilyExport] 导出完成: { .family.Length} 个簇, {totalMembers} 条成员序列。".info
+            Call $"    -> {familyCsv}".info
+            Call $"    -> {sequenceCsv}".info
         End With
 
         Return (familyCsv, sequenceCsv)
@@ -124,12 +124,12 @@ Public Module CDHitFamilyExport
             Dim familyId = $"family_{i + 1}"
 
             If c Is Nothing OrElse String.IsNullOrEmpty(c.SeqID) Then
-                Call Console.WriteLine($"[CDHitFamilyExport] 警告: 簇 #{i + 1} 数据不完整,跳过。")
+                Call $"[CDHitFamilyExport] 警告: 簇 #{i + 1} 数据不完整,跳过。".warning
                 Continue For
             End If
 
             If Not seqByTitle.ContainsKey(c.SeqID) Then
-                Call Console.WriteLine($"[CDHitFamilyExport] 警告: 簇 #{i + 1} 代表序列 Title={c.SeqID} 未在原始序列中找到,跳过。")
+                Call $"[CDHitFamilyExport] 警告: 簇 #{i + 1} 代表序列 Title={c.SeqID} 未在原始序列中找到,跳过。".warning
                 Continue For
             End If
 
@@ -164,7 +164,7 @@ Public Module CDHitFamilyExport
                 For Each kv In c.Similar
                     Dim memberTitle = kv.Key
                     If Not seqByTitle.ContainsKey(memberTitle) Then
-                        Call Console.WriteLine($"[CDHitFamilyExport] 警告: 成员 Title={memberTitle} 未在原始序列中找到,跳过。")
+                        Call $"[CDHitFamilyExport] 警告: 成员 Title={memberTitle} 未在原始序列中找到,跳过。".warning
                         Continue For
                     End If
 
