@@ -40,8 +40,22 @@ Namespace SequenceModel.Slicer
             Return seq
         End Function
 
+        ''' <summary>
+        ''' Get the hash code of this gapped kmer.
+        ''' (计算当前 gapped k-mer 的哈希值: 
+        ''' DNA/RNA 序列使用四进制哈希以保持与 <see cref="KSeq"/> 相同的哈希空间;
+        ''' 蛋白序列等其他字母表则回退为通用的字符串哈希)
+        ''' </summary>
+        ''' <returns></returns>
         Public Overrides Function GetHashCode() As Integer
-            Return If(seq Is Nothing, 0, CInt(KSeq.CalculateDirectQuaternaryHashCode(seq)))
+            If seq Is Nothing Then
+                Return 0
+            ElseIf IsDNA(seq) Then
+                Return CInt(KSeq.CalculateDirectQuaternaryHashCode(seq))
+            Else
+                ' 蛋白序列等其他字母表: 回退为通用字符串哈希
+                Return seq.ToUpperInvariant().GetHashCode()
+            End If
         End Function
 
         Public Overrides Function ToString() As String
@@ -206,6 +220,36 @@ Namespace SequenceModel.Slicer
         End Function
 
         ''' <summary>
+        ''' Check the given sequence context is a DNA/RNA sequence or not.
+        ''' (判断输入序列是否属于 DNA/RNA 字母表: 仅包含 A, T, U, G, C 以及模糊碱基 N, R, Y 等 IUPAC 字符)
+        ''' </summary>
+        ''' <param name="seq_str"></param>
+        ''' <returns></returns>
+        ''' <remarks>
+        ''' 蛋白序列等非核酸字母表将返回 False。
+        ''' </remarks>
+        Public Shared Function IsDNA(seq_str As String) As Boolean
+            If seq_str Is Nothing OrElse seq_str.Length = 0 Then
+                Return False
+            End If
+
+            For Each c As Char In seq_str.ToUpperInvariant()
+                If Not NucleotideLetters.Contains(c) Then
+                    Return False
+                End If
+            Next
+
+            Return True
+        End Function
+
+        ' 核酸字母表(DNA/RNA + IUPAC 模糊碱基)
+        Private Shared ReadOnly NucleotideLetters As Char() = {
+            "A"c, "T"c, "U"c, "G"c, "C"c,
+            "R"c, "Y"c, "S"c, "W"c, "K"c, "M"c,
+            "B"c, "D"c, "H"c, "V"c, "N"c, "-"c
+        }
+
+        ''' <summary>
         ''' Generates the canonical form of the gapped k-mer. 
         ''' (生成 gapped k-mer 的规范化形式: 取正向形式与反向互补形式中字典序较小的那一个)
         ''' </summary>
@@ -215,8 +259,17 @@ Namespace SequenceModel.Slicer
         ''' <remarks>
         ''' 对于反向互补的处理: 取样自反向互补序列窗口的 gapped k-mer 恰好是正向 gapped k-mer 的反向互补串,
         ''' 因此这里只需要对取样的结果字符串做一次反向互补, 然后取字典序较小的形式作为规范化结果。
+        ''' 
+        ''' 注意: 本方法仅适用于 DNA/RNA 序列。蛋白序列不存在反向互补的概念,
+        ''' 对蛋白序列请直接使用 <see cref="KmerSpans"/> 或者 <see cref="Kmers(String, String)"/> 方法。
         ''' </remarks>
         Public Shared Iterator Function CanonicalKmers(seq_str As String, mask As String) As IEnumerable(Of String)
+            If Not IsDNA(seq_str) Then
+                Throw New NotSupportedException(
+                    $"CanonicalKmers is only available for DNA/RNA sequence, " &
+                    $"but the given sequence context is a protein sequence or contains invalid characters. " &
+                    $"For protein sequence, please use the {NameOf(KmerSpans)} or {NameOf(Kmers)} method instead!")
+            End If
             Dim sampleIndex As Integer() = GetSampleIndex(mask)
             Dim w As Integer = mask.Length
             Dim buffer As Char() = New Char(sampleIndex.Length - 1) {}
@@ -235,13 +288,21 @@ Namespace SequenceModel.Slicer
 
         ''' <summary>
         ''' Reverse complement of the sampled gapped k-mer string.
-        ''' (对取样的 gapped k-mer 字符串做反向互补, 仅适用于 DNA 序列字符: A, T, G, C, U, N)
+        ''' (对取样的 gapped k-mer 字符串做反向互补, 仅适用于 DNA/RNA 序列)
         ''' </summary>
         ''' <param name="kmer"></param>
         ''' <returns></returns>
+        ''' <remarks>
+        ''' 蛋白序列不存在反向互补的概念: 如果输入的字符串中包含非核酸字符,
+        ''' 将会抛出 <see cref="NotSupportedException"/> 异常。
+        ''' </remarks>
         Public Shared Function ReverseComplement(kmer As String) As String
             If kmer Is Nothing OrElse kmer.Length = 0 Then
                 Return kmer
+            ElseIf Not IsDNA(kmer) Then
+                Throw New NotSupportedException(
+                    $"ReverseComplement is only available for DNA/RNA sequence, " &
+                    $"but the given gapped kmer '{kmer}' is sampled from a protein sequence!")
             Else
                 Dim buf As Char() = New Char(kmer.Length - 1) {}
                 Dim n As Integer = kmer.Length
@@ -256,13 +317,14 @@ Namespace SequenceModel.Slicer
 
         <MethodImpl(MethodImplOptions.AggressiveInlining)>
         Private Shared Function Complement(base As Char) As Char
-            Select Case base
+            Select Case Char.ToUpperInvariant(base)
                 Case "A"c : Return "T"c
-                Case "T"c : Return "A"c
+                Case "T"c, "U"c : Return "A"c
                 Case "G"c : Return "C"c
                 Case "C"c : Return "G"c
-                Case "U"c : Return "A"c
-                Case Else : Return "N"c
+                Case Else
+                    ' IUPAC 模糊碱基以及 gap 字符等: 返回其反向互补约定或统一返回 N
+                    Return "N"c
             End Select
         End Function
 
