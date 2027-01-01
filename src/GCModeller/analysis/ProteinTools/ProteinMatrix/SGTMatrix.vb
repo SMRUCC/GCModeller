@@ -66,7 +66,7 @@ Imports SMRUCC.genomics.SequenceModel.Polypeptides
 ''' <summary>
 ''' Create sgt embedding matrix
 ''' </summary>
-Public Class CreateMatrix
+Public Class SGTMatrix
 
     ReadOnly sgt As SequenceGraphTransform
 
