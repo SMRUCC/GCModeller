@@ -496,7 +496,8 @@ Module KcatDemo
         Dim total As Double = 0
 
         For c As Integer = 0 To columns - 1
-            Dim values As Double() = x.Select(Function(r) r(c)).ToArray()
+            Dim col As Integer = c
+            Dim values As Double() = x.Select(Function(r) r(col)).ToArray()
             Dim mean As Double = values.Average()
 
             total += values.Select(Function(v) (v - mean) * (v - mean)).Average()
