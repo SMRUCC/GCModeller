@@ -1,5 +1,4 @@
 Imports System.IO
-Imports System.Linq
 Imports System.Text
 Imports Microsoft.VisualBasic.ApplicationServices.Debugging
 Imports SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat
