@@ -1,7 +1,7 @@
 Imports System.IO
 Imports System.Text
 Imports Microsoft.VisualBasic.ApplicationServices.Debugging
-Imports SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat
+Imports SMRUCC.genomics.Model.EnzymeModel.Kcat
 Imports test.Kcat
 
 ''' <summary>
