@@ -1,7 +1,7 @@
 ﻿Imports Microsoft.VisualBasic.CommandLine.Reflection
 Imports Microsoft.VisualBasic.Scripting.MetaData
-Imports SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat
-Imports SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat.Dataset
+Imports SMRUCC.genomics.Model.EnzymeModel.Kcat
+Imports SMRUCC.genomics.Model.EnzymeModel.Kcat.Dataset
 Imports SMRUCC.Rsharp.Runtime
 Imports SMRUCC.Rsharp.Runtime.Internal.Object
 Imports SMRUCC.Rsharp.Runtime.Interop

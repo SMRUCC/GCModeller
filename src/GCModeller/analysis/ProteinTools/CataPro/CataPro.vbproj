@@ -21,6 +21,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\..\runtime\sciBASIC#\Data_science\MachineLearning\Bootstrapping\Bootstrapping.vbproj" />
     <ProjectReference Include="..\..\..\core\Bio.Assembly\biocore-netcore5.vbproj" />
+    <ProjectReference Include="..\EnzymeModel\EnzymeModel.vbproj" />
     <ProjectReference Include="..\ProteinLanguage\ProteinLanguage.vbproj" />
     <ProjectReference Include="..\ProteinMatrix\ProteinMatrix.vbproj" />
     <ProjectReference Include="..\..\HTS_matrix\HTS_matrix-netcore5.vbproj" />

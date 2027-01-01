@@ -2,7 +2,7 @@ Imports System.IO
 Imports System.Text
 Imports System.Text.Json
 Imports SMRUCC.genomics.Analysis.CataPro.Data
-Imports SMRUCC.genomics.Model.MotifGraph.ProteinStructure.Kcat
+Imports SMRUCC.genomics.Model.EnzymeModel.Kcat
 Imports Ens = Microsoft.VisualBasic.MachineLearning.Bootstrapping.Ensemble
 Imports EnsStore = Microsoft.VisualBasic.MachineLearning.Bootstrapping.Ensemble.Persistence
 
