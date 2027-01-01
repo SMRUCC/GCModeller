@@ -42,6 +42,14 @@ Public Module GpuBackend
         Return ok
     End Function
 
+    ''' <summary>
+    ''' 把 CUDA 激活逻辑注册到 TensorFlow 程序集的 <c>tf.MixedPrecisionGemm</c>，
+    ''' 使热点 FP32 GEMM 在首次调用时自动尝试启用 CUDA 后端。
+    ''' </summary>
+    Public Sub RegisterMixedPrecisionHook()
+        tf.MixedPrecisionGemm.GpuBackendInitializer = Function() TryEnable()
+    End Sub
+
     ''' <summary>还原 SIMD CPU 后端。</summary>
     Public Sub Disable()
         If Not _enabled Then Return

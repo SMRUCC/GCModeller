@@ -28,6 +28,14 @@ Namespace T5
         Private ReadOnly GeluC As Double = System.Math.Sqrt(2.0 / System.Math.PI)
         Private ReadOnly _fusedQkv As New ConditionalWeakTable(Of T5Attention, QkvFusedCache)()
 
+        ''' <summary>模块首次使用时，把 CUDA 后端激活器注册到 TensorFlow 程序集的混合精度 GEMM。</summary>
+        Private ReadOnly _gpuHookRegistered As Boolean = registerGpuHook()
+
+        Private Function registerGpuHook() As Boolean
+            Call GpuBackend.RegisterMixedPrecisionHook()
+            Return True
+        End Function
+
         ''' <summary>逐层融合后的 Q/K/V 单精度权重及其源版本（避免 96 次小 GEMM 启动开销）。</summary>
         Private NotInheritable Class QkvFusedCache
 
