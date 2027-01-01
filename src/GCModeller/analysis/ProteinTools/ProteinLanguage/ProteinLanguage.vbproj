@@ -1,0 +1,14 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>SMRUCC.genomics.Model.ProteinLanguage</RootNamespace>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyTitle>Analysis protein sequence with NLP method and language model</AssemblyTitle>
+    <GenerateDocumentationFile>True</GenerateDocumentationFile>
+    <Title>Analysis protein sequence with NLP method and language model</Title>
+    <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
+    <AssemblyName>SMRUCC.genomics.Model.ProteinLanguage</AssemblyName>
+    <Platforms>AnyCPU;x64</Platforms>
+  </PropertyGroup>
+
+</Project>
