@@ -4,7 +4,7 @@ Imports Microsoft.VisualBasic.MachineLearning.Features
 Imports Microsoft.VisualBasic.MachineLearning.PyTorch.PT
 Imports Microsoft.VisualBasic.MachineLearning.TensorFlow
 Imports Microsoft.VisualBasic.MachineLearning.Transformer.T5
-Imports SMRUCC.genomics.Analysis.Embedding.T5
+Imports SMRUCC.genomics.Model.ProteinLanguage.T5
 
 Namespace Features
 

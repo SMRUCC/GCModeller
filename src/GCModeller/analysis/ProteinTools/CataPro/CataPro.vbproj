@@ -20,7 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\core\Bio.Assembly\biocore-netcore5.vbproj" />
-    <ProjectReference Include="..\Embedding\Embedding.vbproj" />
+    <ProjectReference Include="..\ProteinLanguage\ProteinLanguage.vbproj" />
     <ProjectReference Include="..\ProteinMatrix\ProteinMatrix.vbproj" />
     <ProjectReference Include="..\..\HTS_matrix\HTS_matrix-netcore5.vbproj" />
     <ProjectReference Include="..\..\..\data\MoleculeKit\SMILES\SMILES\SMILES.vbproj" />

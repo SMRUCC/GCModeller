@@ -1,6 +1,6 @@
-Imports SMRUCC.genomics.Analysis.Embedding.T5
-Imports Microsoft.VisualBasic.MachineLearning.TensorFlow
 Imports Microsoft.VisualBasic.MachineLearning.Features
+Imports Microsoft.VisualBasic.MachineLearning.TensorFlow
+Imports SMRUCC.genomics.Model.ProteinLanguage.T5
 
 Namespace Features
 

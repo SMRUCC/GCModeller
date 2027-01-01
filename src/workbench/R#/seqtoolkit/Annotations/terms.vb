@@ -1,59 +1,59 @@
 ﻿#Region "Microsoft.VisualBasic::53bc9c179f00e67c0eba24d6191b5109, R#\seqtoolkit\Annotations\terms.vb"
 
-    ' Author:
-    ' 
-    '       asuka (amethyst.asuka@gcmodeller.org)
-    '       xie (genetics@smrucc.org)
-    '       xieguigang (xie.guigang@live.com)
-    ' 
-    ' Copyright (c) 2018 GPL3 Licensed
-    ' 
-    ' 
-    ' GNU GENERAL PUBLIC LICENSE (GPL3)
-    ' 
-    ' 
-    ' This program is free software: you can redistribute it and/or modify
-    ' it under the terms of the GNU General Public License as published by
-    ' the Free Software Foundation, either version 3 of the License, or
-    ' (at your option) any later version.
-    ' 
-    ' This program is distributed in the hope that it will be useful,
-    ' but WITHOUT ANY WARRANTY; without even the implied warranty of
-    ' MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-    ' GNU General Public License for more details.
-    ' 
-    ' You should have received a copy of the GNU General Public License
-    ' along with this program. If not, see <http://www.gnu.org/licenses/>.
+' Author:
+' 
+'       asuka (amethyst.asuka@gcmodeller.org)
+'       xie (genetics@smrucc.org)
+'       xieguigang (xie.guigang@live.com)
+' 
+' Copyright (c) 2018 GPL3 Licensed
+' 
+' 
+' GNU GENERAL PUBLIC LICENSE (GPL3)
+' 
+' 
+' This program is free software: you can redistribute it and/or modify
+' it under the terms of the GNU General Public License as published by
+' the Free Software Foundation, either version 3 of the License, or
+' (at your option) any later version.
+' 
+' This program is distributed in the hope that it will be useful,
+' but WITHOUT ANY WARRANTY; without even the implied warranty of
+' MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+' GNU General Public License for more details.
+' 
+' You should have received a copy of the GNU General Public License
+' along with this program. If not, see <http://www.gnu.org/licenses/>.
 
 
 
-    ' /********************************************************************************/
+' /********************************************************************************/
 
-    ' Summaries:
-
-
-    ' Code Statistics:
-
-    '   Total Lines: 546
-    '    Code Lines: 400 (73.26%)
-    ' Comment Lines: 59 (10.81%)
-    '    - Xml Docs: 94.92%
-    ' 
-    '   Blank Lines: 87 (15.93%)
-    '     File Size: 24.88 KB
+' Summaries:
 
 
-    ' Module terms
-    ' 
-    '     Function: bbhTable, COGannotations, COGtable, geneNames, GOannotations
-    '               KOannotations, koTable, m8_metabolic_terms, make_vectors, Pfamannotations
-    '               printIDSolver, read_rankterms, read_vfdb, readIdMappings, readMyvaCOG
-    '               removesProteinIDSuffix, saveIdMappings, Synonyms, term_dataframe_table, term_table
-    '               TermAnnotations, tfidf_vectorizer, write_genomes, write_simple_vfdb
-    ' 
-    '     Sub: Main
-    ' 
-    ' /********************************************************************************/
+' Code Statistics:
+
+'   Total Lines: 546
+'    Code Lines: 400 (73.26%)
+' Comment Lines: 59 (10.81%)
+'    - Xml Docs: 94.92%
+' 
+'   Blank Lines: 87 (15.93%)
+'     File Size: 24.88 KB
+
+
+' Module terms
+' 
+'     Function: bbhTable, COGannotations, COGtable, geneNames, GOannotations
+'               KOannotations, koTable, m8_metabolic_terms, make_vectors, Pfamannotations
+'               printIDSolver, read_rankterms, read_vfdb, readIdMappings, readMyvaCOG
+'               removesProteinIDSuffix, saveIdMappings, Synonyms, term_dataframe_table, term_table
+'               TermAnnotations, tfidf_vectorizer, write_genomes, write_simple_vfdb
+' 
+'     Sub: Main
+' 
+' /********************************************************************************/
 
 #End Region
 
@@ -78,7 +78,7 @@ Imports SMRUCC.genomics.Interops.NCBI.Extensions.LocalBLAST.Application.BBH
 Imports SMRUCC.genomics.Interops.NCBI.Extensions.LocalBLAST.BLASTOutput.BlastPlus
 Imports SMRUCC.genomics.Interops.NCBI.Extensions.Pipeline
 Imports SMRUCC.genomics.Interops.NCBI.Extensions.Pipeline.COG
-Imports SMRUCC.genomics.Model.MotifGraph.ProteinStructure
+Imports SMRUCC.genomics.Model.ProteinLanguage
 Imports SMRUCC.genomics.SequenceModel.FASTA
 Imports SMRUCC.Rsharp.Runtime
 Imports SMRUCC.Rsharp.Runtime.Components
@@ -477,7 +477,7 @@ Module terms
         End If
 
         If direct_term_maps Then
-            maps = term_maps.AsGeneric(Of String)(env)
+            maps = term_maps.asGeneric(Of String)(env)
         Else
             For Each term As KeyValuePair(Of String, Object) In term_maps.slots
                 For Each id As String In CLRVector.asCharacter(term.Value).SafeQuery

@@ -1,8 +1,7 @@
 Imports System.IO
 Imports Microsoft.VisualBasic.MachineLearning.TensorFlow
-Imports Microsoft.VisualBasic.MachineLearning.TensorFlow.Compute
 Imports Microsoft.VisualBasic.MachineLearning.Transformer
-Imports SMRUCC.genomics.Analysis.Embedding
+Imports SMRUCC.genomics.Model.ProteinLanguage
 
 Namespace Models.Official
 

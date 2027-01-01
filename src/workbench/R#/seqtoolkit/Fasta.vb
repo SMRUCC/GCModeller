@@ -429,16 +429,16 @@ Module Fasta
     ''' length.
     ''' </param>
     ''' <returns>
-    ''' a <see cref="CreateMatrix"/> algorithm object for embedding the given 
+    ''' a <see cref="SGTMatrix"/> algorithm object for embedding the given 
     ''' sequence data as a numeric vector, which can be applied on a collection 
     ''' of the sequence data via the ``seq_vector`` api.
     ''' </returns>
     <ExportAPI("seq_sgt")>
     Public Function seq_sgt(Optional moltype As SeqTypes = SeqTypes.Protein,
                             Optional kappa As Double = 1,
-                            Optional lengthsensitive As Boolean = False) As CreateMatrix
+                            Optional lengthsensitive As Boolean = False) As SGTMatrix
 
-        Return New CreateMatrix(moltype, kappa, lengthsensitive)
+        Return New SGTMatrix(moltype, kappa, lengthsensitive)
     End Function
 
     ''' <summary>
@@ -481,7 +481,7 @@ Module Fasta
     ''' </example>
     <ExportAPI("seq_vector")>
     <RApiReturn(GetType(Double))>
-    Public Function seq_vector(sgt As CreateMatrix, <RRawVectorArgument> seqs As Object,
+    Public Function seq_vector(sgt As SGTMatrix, <RRawVectorArgument> seqs As Object,
                                Optional as_dataframe As Boolean = False,
                                Optional env As Environment = Nothing) As Object
 
