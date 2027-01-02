@@ -288,6 +288,9 @@ Namespace ECNumber
                         roundTargets(i) = FlattenTargets(samples(roundSamples(i)), width)
                     Next
 
+                    Dim encodeMs As Long = roundWatch.ElapsedMilliseconds
+                    Dim trainWatch As Diagnostics.Stopwatch = Diagnostics.Stopwatch.StartNew()
+
                     ' 2) train the replicas in parallel: one slice per replica
                     Dim workerLoss As Double() = New Double(workers - 1) {}
 
@@ -318,6 +321,9 @@ Namespace ECNumber
                         End Sub)
 
                     ' 3) synchronize: average parameters across replicas and broadcast
+                    Dim trainMs As Long = trainWatch.ElapsedMilliseconds
+                    Dim syncWatch As Diagnostics.Stopwatch = Diagnostics.Stopwatch.StartNew()
+
                     Call AverageWeights(blocks)
 
                     Dim roundLoss As Double = workerLoss.Sum() / Math.Max(count, 1)
@@ -325,7 +331,7 @@ Namespace ECNumber
                     roundIndex += 1
 
                     Call log?.Invoke($"[cnn] epoch {epoch}/{nEpochs} round {roundIndex}/{roundCount} " &
-                                     $"loss={roundLoss:G6} n={count} {watchText(roundWatch)}")
+                                     $"loss={roundLoss:G6} n={count} encode={encodeMs}ms train={trainMs}ms sync={syncWatch.ElapsedMilliseconds}ms {watchText(roundWatch)}")
                 Next
 
                 epochWatch.Stop()
