@@ -919,3 +919,5 @@ test/cellrender_localdb/motifs/plant/ZF-HD.meme
 test/cellrender_localdb/Pfam-A.fas
 test/cellrender_localdb/subcellular.fasta
 test/cellrender_localdb/TF.fasta
+*.onnx
+/src/workbench/R\#/molecular_kit/test/ec_number_small/model
