@@ -7,7 +7,7 @@ Imports System.Globalization
 Imports Microsoft.VisualBasic.MachineLearning.Bootstrapping.Ensemble
 Imports Microsoft.VisualBasic.MachineLearning.Bootstrapping.Ensemble.Persistence
 
-Namespace SMRUCC.genomics.Model.EnzymeModel.ECNumber
+Namespace ECNumber
 
     ''' <summary>
     ''' Eight binary stacking ensembles (one per EnzymeClass label) trained on level-1 gapped
@@ -71,8 +71,8 @@ Namespace SMRUCC.genomics.Model.EnzymeModel.ECNumber
 
                 Dim targetNeg As Integer = CInt(Math.Round(positives.Count * Math.Max(0.25, options.NegativeRatio)))
                 targetNeg = Math.Min(negatives.Count, Math.Max(targetNeg, 4))
-                Dim negShuffled As Integer() = negatives.OrderBy(Function(x) random.Next()).Take(targetNeg).ToArray
-                Dim order As Integer() = positives.Concat(negShuffled).OrderBy(Function(x) random.Next()).ToArray
+                Dim negShuffled As Integer() = negatives.OrderBy(Function(idx) random.Next()).Take(targetNeg).ToArray
+                Dim order As Integer() = positives.Concat(negShuffled).OrderBy(Function(idx) random.Next()).ToArray
                 Dim x As Double()() = New Double(order.Length - 1)() {}
                 Dim y As Double() = New Double(order.Length - 1) {}
 

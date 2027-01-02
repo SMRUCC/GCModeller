@@ -9,7 +9,7 @@ Imports SMRUCC.genomics.SequenceModel.FASTA
 Imports SMRUCC.genomics.SequenceModel.Slicer
 Imports ECNumberObj = SMRUCC.genomics.ComponentModel.Annotation.ECNumber
 
-Namespace SMRUCC.genomics.Model.EnzymeModel.ECNumber
+Namespace ECNumber
 
     ''' <summary>Hierarchical EC label of one sequence (level 0-4; 0 denotes a non-enzyme).</summary>
     Public Class ECLabel

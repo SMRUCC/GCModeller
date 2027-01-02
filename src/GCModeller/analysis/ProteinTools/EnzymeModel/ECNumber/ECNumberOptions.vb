@@ -5,7 +5,7 @@
 Imports System.Globalization
 Imports SMRUCC.genomics.Model.ProteinLanguage.Kmer
 
-Namespace SMRUCC.genomics.Model.EnzymeModel.ECNumber
+Namespace ECNumber
 
     ''' <summary>
     ''' Configuration of the EC number prediction pipeline (k-mer features, level-1 ensemble,
@@ -42,6 +42,9 @@ Namespace SMRUCC.genomics.Model.EnzymeModel.ECNumber
 
         ''' <summary>Minimum level-1 class probability required to enter a branch.</summary>
         Public Property ClassThreshold As Double = 0.15
+
+        ''' <summary>Minimum head output score required to accept a decoded EC level.</summary>
+        Public Property DecodeThreshold As Double = 0.35
 
         ''' <summary>Maximum number of branches run for one sequence.</summary>
         Public Property TopK As Integer = 2
@@ -113,6 +116,7 @@ Namespace SMRUCC.genomics.Model.EnzymeModel.ECNumber
                 $"maxSamplesPerClass={MaxSamplesPerClass}",
                 $"softRouting={SoftRouting}",
                 $"classThreshold={ClassThreshold.ToString("R", CultureInfo.InvariantCulture)}",
+                $"decodeThreshold={DecodeThreshold.ToString("R", CultureInfo.InvariantCulture)}",
                 $"topK={TopK}",
                 $"windowMax={WindowMax}",
                 $"convFilters={String.Join(";", ConvFilters)}",
@@ -160,6 +164,7 @@ Namespace SMRUCC.genomics.Model.EnzymeModel.ECNumber
                     Case "maxSamplesPerClass" : opt.MaxSamplesPerClass = Integer.Parse(val)
                     Case "softRouting" : opt.SoftRouting = Boolean.Parse(val)
                     Case "classThreshold" : opt.ClassThreshold = Double.Parse(val, CultureInfo.InvariantCulture)
+                    Case "decodeThreshold" : opt.DecodeThreshold = Double.Parse(val, CultureInfo.InvariantCulture)
                     Case "topK" : opt.TopK = Integer.Parse(val)
                     Case "windowMax" : opt.WindowMax = Integer.Parse(val)
                     Case "convFilters" : opt.ConvFilters = val.Split(";"c).Select(Function(s) Integer.Parse(s)).ToArray
