@@ -8,6 +8,8 @@ Imports Microsoft.VisualBasic.MachineLearning.CNN.data
 Imports Microsoft.VisualBasic.MachineLearning.CNN.layers
 Imports Microsoft.VisualBasic.MachineLearning.CNN.losslayers
 Imports Microsoft.VisualBasic.MachineLearning.CNN.trainers
+Imports Microsoft.VisualBasic.MachineLearning.DataStorage.ONNX
+Imports Microsoft.VisualBasic.MachineLearning.DataStorage.ONNX.Proto
 
 Namespace ECNumber
 
@@ -170,50 +172,52 @@ Namespace ECNumber
             Return result
         End Function
 
-        ''' <summary>Saves trunk, heads, vocabularies and options in one model directory.</summary>
+        ''' <summary>
+        ''' 将共享 trunk + 7 个 head 的 CNN 网络导出为单个 ONNX 模型文件（含 7 个输出节点 EC1..EC7）。
+        ''' </summary>
+        ''' <param name="path">目标 ONNX 文件路径。</param>
+        Public Sub ExportOnnx(path As String)
+            Dim dir As String = IO.Path.GetDirectoryName(path)
+
+            If Not String.IsNullOrEmpty(dir) AndAlso Not IO.Directory.Exists(dir) Then
+                Call IO.Directory.CreateDirectory(dir)
+            End If
+
+            Dim options As New OnnxExportOptions With {
+                .ModelName = "ec_number_cnn",
+                .WeightPrecision = TensorDataType.Float64
+            }
+
+            Call OnnxExport.Save(Network, path, options)
+        End Sub
+
+        ''' <summary>
+        ''' 保存 ONNX 网络模型、词表与超参数到指定目录。
+        ''' </summary>
         Public Sub Save(directory As String)
             Call IO.Directory.CreateDirectory(directory)
             Call Options.Save(IO.Path.Combine(directory, "options.txt"))
+            Call ExportOnnx(IO.Path.Combine(directory, "cnn.onnx"))
 
             Dim lines As New List(Of String) From {
                 $"inputChannels={InputChannels}",
                 $"alphabetSize={AlphabetSize}",
-                $"windowMax={Options.WindowMax}"
+                $"windowMax={Options.WindowMax}",
+                $"onnx=cnn.onnx"
             }
-
-            Dim trunkLayers As New List(Of Layer)
-
-            For i As Integer = 0 To Network.TrunkLayerCount - 1
-                Call trunkLayers.Add(Network.Layer(i))
-            Next
-
-            Dim trunkCnn As New ConvolutionalNN(trunkLayers)
-
-            Using stream As New IO.FileStream(IO.Path.Combine(directory, "trunk.cnn"), IO.FileMode.Create, IO.FileAccess.Write)
-                Call SaveModelCNN.Write(trunkCnn, stream)
-            End Using
 
             For h As Integer = 0 To Network.Heads.Length - 1
                 Dim head As NetworkHead = Network.Heads(h)
                 Dim c As Integer = h + 1
-                Dim fileName As String = $"head_{c}.cnn"
-                Dim all As New List(Of Layer)
-
-                Call all.AddRange(head.Layers)
-                Call all.Add(head.Loss)
-
-                Using stream As New IO.FileStream(IO.Path.Combine(directory, fileName), IO.FileMode.Create, IO.FileAccess.Write)
-                    Call SaveModelCNN.Write(New ConvolutionalNN(all), stream)
-                End Using
 
                 Call Vocabularies(c).Save(IO.Path.Combine(directory, $"vocab_{c}.txt"))
-                Call lines.Add($"head={c}|{head.Name}|{head.Weight.ToString("R", CultureInfo.InvariantCulture)}|{fileName}")
+                Call lines.Add($"head={c}|{head.Name}|{head.Weight.ToString("R", CultureInfo.InvariantCulture)}")
             Next
 
             Call IO.File.WriteAllLines(IO.Path.Combine(directory, "cnn_manifest.txt"), lines)
         End Sub
 
-        ''' <summary>Restores trunk, heads, vocabularies and options from a model directory.</summary>
+        ''' <summary>从 ONNX 模型文件、词表与超参数恢复 CNN。</summary>
         Public Shared Function Load(directory As String) As ECNumberCnnModel
             Dim manifest As String = IO.Path.Combine(directory, "cnn_manifest.txt")
 
@@ -224,7 +228,7 @@ Namespace ECNumber
             Dim opt As ECNumberOptions = ECNumberOptions.Load(IO.Path.Combine(directory, "options.txt"))
             Dim inputChannels As Integer = 0
             Dim alphabetSize As Integer = 0
-            Dim heads As New List(Of NetworkHead)
+            Dim onnxFile As String = "cnn.onnx"
             Dim vocabs As New Dictionary(Of Integer, ECClassVocabulary)
 
             For Each line As String In IO.File.ReadAllLines(manifest)
@@ -238,45 +242,29 @@ Namespace ECNumber
                 Select Case key
                     Case "inputChannels" : inputChannels = Integer.Parse(val)
                     Case "alphabetSize" : alphabetSize = Integer.Parse(val)
+                    Case "onnx" : onnxFile = val
                     Case "head"
                         Dim parts As String() = val.Split("|"c)
                         Dim c As Integer = Integer.Parse(parts(0))
-
-                        Using stream As New IO.FileStream(IO.Path.Combine(directory, parts(3)), IO.FileMode.Open, IO.FileAccess.Read)
-                            Dim cnn As ConvolutionalNN = ReadModelCNN.Read(stream)
-                            Dim body As Layer() = Enumerable.Range(0, cnn.LayerNum - 1).Select(Function(i) cnn.Layer(i)).ToArray
-                            Dim lossLayer As LossLayer = DirectCast(cnn.Layer(cnn.LayerNum - 1), LossLayer)
-
-                            Call heads.Add(New NetworkHead With {
-                                .Name = parts(1),
-                                .Layers = body,
-                                .Loss = lossLayer,
-                                .Weight = Double.Parse(parts(2), CultureInfo.InvariantCulture)
-                            })
-                        End Using
 
                         vocabs(c) = ECClassVocabulary.Load(IO.Path.Combine(directory, $"vocab_{c}.txt"), c)
                 End Select
             Next
 
-            Dim trunkCnn As ConvolutionalNN
+            Dim onnxPath As String = IO.Path.Combine(directory, onnxFile)
 
-            Using stream As New IO.FileStream(IO.Path.Combine(directory, "trunk.cnn"), IO.FileMode.Open, IO.FileAccess.Read)
-                trunkCnn = ReadModelCNN.Read(stream)
-            End Using
+            If Not IO.File.Exists(onnxPath) Then
+                Throw New IO.FileNotFoundException("CNN ONNX model not found", onnxPath)
+            End If
 
-            Dim trunkBuilder As New LayerBuilder(initialized:=True)
-
-            For i As Integer = 0 To trunkCnn.LayerNum - 1
-                Call trunkBuilder.add(trunkCnn.Layer(i))
-            Next
+            Dim network As MultiHeadNetwork = OnnxImport.LoadMultiHead(onnxPath)
 
             Return New ECNumberCnnModel With {
                 .Options = opt,
                 .InputChannels = inputChannels,
                 .AlphabetSize = alphabetSize,
                 .Vocabularies = vocabs,
-                .Network = New MultiHeadNetwork(trunkBuilder, heads)
+                .Network = network
             }
         End Function
     End Class

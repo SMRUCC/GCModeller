@@ -894,7 +894,7 @@ Public Module enzyme_tools
         End Try
     End Function
 
-    ''' <summary>保存 EC number 模型到指定目录。</summary>
+    ''' <summary>保存 EC number 模型到指定目录，其中 CNN 网络以 ONNX 模型文件（cnn.onnx）持久化。</summary>
     <ExportAPI("ec_save_model")>
     <RApiReturn(GetType(String))>
     Public Function ecSaveModel(model As ECNumberPredictor, output_dir As String,
@@ -913,6 +913,27 @@ Public Module enzyme_tools
         End Try
 
         Return output_dir
+    End Function
+
+    ''' <summary>将模型中的共享 trunk 多 head CNN 网络单独导出为 ONNX 文件。</summary>
+    <ExportAPI("ec_export_onnx")>
+    <RApiReturn(GetType(String))>
+    Public Function ecExportOnnx(model As ECNumberPredictor, onnx_file As String,
+                                 Optional env As Environment = Nothing) As Object
+        If model Is Nothing Then
+            Return RInternal.debug.stop("the EC number model is nothing!", env)
+        End If
+        If String.IsNullOrWhiteSpace(onnx_file) Then
+            Return RInternal.debug.stop("the onnx file path can not be empty!", env)
+        End If
+
+        Try
+            Call model.Cnn.ExportOnnx(onnx_file)
+        Catch ex As Exception
+            Return RInternal.debug.stop($"failed to export the EC number CNN to onnx: {ex.Message}", env)
+        End Try
+
+        Return onnx_file
     End Function
 
     ''' <summary>从指定目录装载 EC number 模型，供后续预测使用。</summary>

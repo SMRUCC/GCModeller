@@ -48,10 +48,15 @@ DebugAudit::check(length(pred$sequence_id) > 0, "prediction rows exist");
 DebugAudit::check(all(pred$enzyme_class >= 0), "enzyme class labels are valid");
 lines = c(lines, "[PASS] step 3: ec_predict");
 
-print("[STEP] 4/6 save / load model and roundtrip drift");
+print("[STEP] 4/6 save / load ONNX model and roundtrip drift");
 let drift = ec_roundtrip_drift(model, positive, modelDir);
 print(drift);
 DebugAudit::are_equal(0, drift);
+let onnxFile = paste(modelDir, "/cnn/cnn.onnx", sep = "");
+DebugAudit::check(file.exists(onnxFile), "CNN saved as ONNX file");
+let standaloneOnnx = paste(base, "/ec_cnn_export.onnx", sep = "");
+ec_export_onnx(model, standaloneOnnx);
+DebugAudit::check(file.exists(standaloneOnnx), "standalone ONNX export");
 let reloaded = ec_load_model(modelDir);
 let pred2 = ec_predict(reloaded, positive);
 DebugAudit::check(all(pred$predicted_ec == pred2$predicted_ec), "reloaded predictions are identical");
