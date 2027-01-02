@@ -280,21 +280,43 @@ Namespace ECNumber
                 sequence, options.CountMasks, True, options.CountPolicy, options.ApproximateAmbiguous)
         End Function
 
-        ''' <summary>Level-2 CNN one-hot gapped k-mer image, truncated or zero-padded to WindowMax windows.</summary>
+        ''' <summary>
+        ''' Level-2 CNN one-hot gapped k-mer image, truncated or zero-padded to WindowMax windows.
+        ''' Written directly into the output array (no intermediate <see cref="OneHotTensor"/> large
+        ''' object allocations) so parallel encoding on many cores does not thrash the GC.
+        ''' </summary>
         Public Function CnnImage(sequence As String, options As ECNumberOptions) As Double()
-            Dim channels As Integer = CnnChannels(options)
+            Dim masks As String() = GappedKmerAlphabet.ValidateMasks(options.Masks)
+            Dim residues As String = GappedKmerAlphabet.NormalizeSequence(sequence, options.ApproximateAmbiguous)
             Dim alpha As Integer = CnnAlphabetSize()
-            Dim tensor As OneHotTensor = GappedOneHotTensor.GappedOneHot(
-                sequence, options.Masks, UnknownResiduePolicy.UnknownBin, options.ApproximateAmbiguous)
-            Dim n As Integer = Math.Min(tensor.Windows, options.WindowMax)
-            Dim image As Double() = New Double(options.WindowMax * channels * alpha - 1) {}
-            Dim copyLength As Integer = n * channels * alpha
+            Dim channels As Integer = 0
 
-            If copyLength > 0 Then
-                For i As Integer = 0 To copyLength - 1
-                    image(i) = tensor.Data(i)
+            For Each mask As String In masks
+                channels += GappedKSeq.Weight(mask)
+            Next
+
+            Dim maxSpan As Integer = masks.Max(Function(m) m.Length)
+            Dim n As Integer = Math.Max(0, Math.Min(residues.Length - maxSpan + 1, options.WindowMax))
+            Dim image As Double() = New Double(options.WindowMax * channels * alpha - 1) {}
+            Dim channelOffset As Integer = 0
+
+            For Each mask As String In masks
+                Dim sampleIndex As Integer() = GappedKSeq.GetSampleIndex(mask)
+
+                For i As Integer = 0 To n - 1
+                    For j As Integer = 0 To sampleIndex.Length - 1
+                        Dim idx As Integer = GappedKmerAlphabet.IndexOf(residues(i + sampleIndex(j)))
+
+                        If idx < 0 Then
+                            idx = GappedKmerAlphabet.UnknownIndex
+                        End If
+
+                        image((i * channels + channelOffset + j) * alpha + idx) = 1.0
+                    Next
                 Next
-            End If
+
+                channelOffset += sampleIndex.Length
+            Next
 
             Return image
         End Function

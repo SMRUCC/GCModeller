@@ -10,6 +10,7 @@ Imports Microsoft.VisualBasic.MachineLearning.CNN.losslayers
 Imports Microsoft.VisualBasic.MachineLearning.CNN.trainers
 Imports Microsoft.VisualBasic.MachineLearning.DataStorage.ONNX
 Imports Microsoft.VisualBasic.MachineLearning.DataStorage.ONNX.Proto
+Imports Microsoft.VisualBasic.Math.SIMD
 
 Namespace ECNumber
 
@@ -305,7 +306,14 @@ Namespace ECNumber
                                 tgts(j) = roundTargets(start + j)
                             Next
 
-                            Dim losses As Double() = trainers(w).Train(imgs, tgts, 1, Options.Seed + w)
+                            ' each replica worker is single-threaded: suppress nested SIMD/tensor
+                            ' parallelism so no thread-pool work contends with the other replicas
+                            Dim losses As Double()
+
+                            Using SimdParallel.SerialScope()
+                                losses = trainers(w).Train(imgs, tgts, 1, Options.Seed + w)
+                            End Using
+
                             workerLoss(w) = losses(0) * len
                         End Sub)
 
