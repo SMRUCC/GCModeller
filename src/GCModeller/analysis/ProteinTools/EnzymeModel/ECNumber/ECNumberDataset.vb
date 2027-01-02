@@ -149,7 +149,7 @@ Namespace ECNumber
                 Return New ECDecodedLabel With {.EC = l2, .Level = 2, .Score = Clamp01(best2.Key)}
             End If
 
-            Dim l3 As String = Level3Keys(Level2Keys.Count + best3.Value)
+            Dim l3 As String = Level3Keys(best3.Value)
             Dim prefix3 As String = String.Join(".", l3.Split("."c).Take(3)) & "."
             Dim best4 = ArgMax(raw, Level2Keys.Count + Level3Keys.Count, Level4Keys, prefix3)
 
@@ -157,7 +157,7 @@ Namespace ECNumber
                 Return New ECDecodedLabel With {.EC = l3, .Level = 3, .Score = Math.Min(Clamp01(best2.Key), Clamp01(best3.Key))}
             End If
 
-            Dim l4 As String = Level4Keys(Level2Keys.Count + Level3Keys.Count + best4.Value)
+            Dim l4 As String = Level4Keys(best4.Value)
 
             Return New ECDecodedLabel With {
                 .EC = l4,

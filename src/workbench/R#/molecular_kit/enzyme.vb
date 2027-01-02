@@ -720,6 +720,7 @@ Public Module enzyme_tools
     ''' <param name="dataset">由 <c>ec_dataset_build</c> 构建的数据集。</param>
     ''' <param name="epochs">CNN 训练轮数。</param>
     ''' <param name="class_threshold">软路由大分类概率阈值。</param>
+    ''' <param name="decode_threshold">层级 EC 解码阈值。</param>
     ''' <param name="top_k">最多路由的大类分支数量。</param>
     ''' <param name="soft_routing">False 时做硬路由消融实验。</param>
     ''' <param name="learning_rate">CNN 学习率。</param>
@@ -736,6 +737,7 @@ Public Module enzyme_tools
     Public Function ecTrain(dataset As ECNumberDataset,
                             Optional epochs As Integer = 5,
                             Optional class_threshold As Double = 0.15,
+                            Optional decode_threshold As Double = 0.35,
                             Optional top_k As Integer = 2,
                             Optional soft_routing As Boolean = True,
                             Optional learning_rate As Double = 0.01,
@@ -749,6 +751,7 @@ Public Module enzyme_tools
         With dataset.Options
             .Epochs = epochs
             .ClassThreshold = class_threshold
+            .DecodeThreshold = decode_threshold
             .TopK = top_k
             .SoftRouting = soft_routing
             .LearningRate = learning_rate
@@ -760,10 +763,14 @@ Public Module enzyme_tools
             Dim model As ECNumberPredictor = ECNumberPredictor.Train(dataset, dataset.Options, logger("ec-train"))
             Dim metrics As ECMetrics = ECNumberEvaluator.Evaluate(model, dataset.Validation)
 
-            Return New list(slot("model") = model,
-                            slot("metrics") = ecMetricsFrame(metrics))
+            Dim result As New list With {.slots = New Dictionary(Of String, Object)}
+
+            Call result.slots.Add("model", model)
+            Call result.slots.Add("metrics", ecMetricsFrame(metrics))
+
+            Return result
         Catch ex As Exception
-            Return RInternal.debug.stop($"failed to train the EC number model: {ex.Message}", env)
+            Return RInternal.debug.stop($"failed to train the EC number model: {ex.Message}{vbLf}{ex.StackTrace}", env)
         End Try
     End Function
 
@@ -876,8 +883,12 @@ Public Module enzyme_tools
             Dim all As ECSample() = data.Train.Concat(data.Validation).ToArray
             Dim metrics As ECMetrics = ECNumberEvaluator.Evaluate(model, all)
 
-            Return New list(slot("metrics") = ecMetricsFrame(metrics),
-                            slot("routing_confusion") = metrics.RoutingConfusion)
+            Dim result As New list With {.slots = New Dictionary(Of String, Object)}
+
+            Call result.slots.Add("metrics", ecMetricsFrame(metrics))
+            Call result.slots.Add("routing_confusion", metrics.RoutingConfusion)
+
+            Return result
         Catch ex As Exception
             Return RInternal.debug.stop($"failed to evaluate the EC number model: {ex.Message}", env)
         End Try
@@ -983,12 +994,14 @@ Public Module enzyme_tools
             Call values.Add(row.Value)
         Next
 
-        Return New dataframe With {
-            .columns = New Dictionary(Of String, Array) From {
-                ("metric", names.ToArray),
-                ("value", values.ToArray)
-            }
+        Dim table As New dataframe With {
+            .columns = New Dictionary(Of String, Array)
         }
+
+        Call table.columns.Add("metric", names.ToArray)
+        Call table.columns.Add("value", values.ToArray)
+
+        Return table
     End Function
 
 #End Region

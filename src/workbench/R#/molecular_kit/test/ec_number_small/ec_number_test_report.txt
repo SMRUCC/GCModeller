@@ -1,0 +1,1 @@
+[EC number pipeline test] [PASS] step 1: ec_dataset_build [PASS] step 2: ec_train + validation metrics [PASS] step 3: ec_predict [PASS] step 4: ec_save_model / ec_load_model / ec_roundtrip_drift [PASS] step 5: ec_evaluate [PASS] step 6: hard routing ablation [PASS] all EC number pipeline tests passed
