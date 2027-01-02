@@ -13,11 +13,14 @@ Namespace SMRUCC.genomics.Model.EnzymeModel.ECNumber
     ''' </summary>
     Public Class ECNumberOptions
 
-        ''' <summary>Spaced seeds shared by both k-mer vectorizers (k=3, span=5 by default).</summary>
+        ''' <summary>Spaced seeds used by the level-1 count vectorizer (k=2, span=4 -&gt; 1600 dims).</summary>
+        Public Property CountMasks As String() = New String() {"1010", "1001", "1100", "0110"}
+
+        ''' <summary>Spaced seeds used by the CNN one-hot tensor (k=3, span=5 -&gt; 12 channels x 21 residues).</summary>
         Public Property Masks As String() = New String() {"10101", "11010", "10011", "11100"}
 
         ''' <summary>Unknown residue policy for the level-1 count vector.</summary>
-        Public Property CountPolicy As UnknownResiduePolicy = UnknownResiduePolicy.UnknownBin
+        Public Property CountPolicy As UnknownResiduePolicy = UnknownResiduePolicy.SkipWindow
 
         ''' <summary>Approximate ambiguous residues (B-&gt;D, Z-&gt;E) before k-mer encoding.</summary>
         Public Property ApproximateAmbiguous As Boolean = True
@@ -100,6 +103,7 @@ Namespace SMRUCC.genomics.Model.EnzymeModel.ECNumber
         ''' <summary>Saves hyper-parameters as a simple key=value manifest.</summary>
         Public Sub Save(path As String)
             Dim lines As New List(Of String) From {
+                $"countMasks={String.Join(";", CountMasks)}",
                 $"masks={String.Join(";", Masks)}",
                 $"countPolicy={CInt(CountPolicy)}",
                 $"approximateAmbiguous={ApproximateAmbiguous}",
@@ -146,6 +150,7 @@ Namespace SMRUCC.genomics.Model.EnzymeModel.ECNumber
                 Dim val As String = line.Substring(eq + 1)
 
                 Select Case key
+                    Case "countMasks" : opt.CountMasks = val.Split(";"c)
                     Case "masks" : opt.Masks = val.Split(";"c)
                     Case "countPolicy" : opt.CountPolicy = CType(Integer.Parse(val), UnknownResiduePolicy)
                     Case "approximateAmbiguous" : opt.ApproximateAmbiguous = Boolean.Parse(val)
