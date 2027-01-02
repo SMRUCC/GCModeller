@@ -146,6 +146,130 @@ Namespace ECNumber
             LossHistory = trainer.Train(images, flatTargets, Options.Epochs, Options.Seed, log)
         End Sub
 
+        ''' <summary>
+        ''' Streams the full training set through the CNN in fixed-size chunks: each chunk's one-hot
+        ''' gapped k-mer images are encoded in parallel on the fly and immediately consumed by the
+        ''' optimizer, so peak memory stays at one chunk regardless of dataset size.
+        ''' </summary>
+        ''' <param name="samples">All training samples (positives with their EnzymeClass and negatives).</param>
+        ''' <param name="epochs">Number of passes over the complete dataset.</param>
+        ''' <param name="chunkSize">Samples encoded per chunk (memory = chunk x image size).</param>
+        ''' <param name="log">Optional progress callback.</param>
+        Public Sub TrainStreaming(samples As ECSample(),
+                                  Optional epochs As Integer = 0,
+                                  Optional chunkSize As Integer = 0,
+                                  Optional log As Action(Of String) = Nothing)
+            If samples Is Nothing OrElse samples.Length = 0 Then
+                Throw New ArgumentException("CNN training samples cannot be empty", NameOf(samples))
+            End If
+
+            Call EnsureThreads()
+
+            Dim nEpochs As Integer = If(epochs > 0, epochs, Options.Epochs)
+            Dim nChunk As Integer = If(chunkSize > 0, chunkSize, Options.CnnChunkSize)
+            Dim width As Integer = Network.TotalOutputDimension
+            Dim solver As TrainerAlgorithm
+
+            Select Case Options.Solver.ToLowerInvariant()
+                Case "adam"
+                    solver = New AdamTrainer(Options.BatchSize, Options.L2Decay)
+                Case "adagrad"
+                    solver = New AdaGradTrainer(Options.BatchSize, Options.L2Decay)
+                Case Else
+                    solver = New SGDTrainer(Options.BatchSize, Options.L2Decay)
+            End Select
+
+            solver.learning_rate = Options.LearningRate
+            solver.momentum = Options.Momentum
+
+            Dim trainer As New MultiHeadTrainer(Network, solver) With {
+                .InputShift = Options.InputShift
+            }
+            Dim random As New Random(Options.Seed)
+            Dim indices As Integer() = Enumerable.Range(0, samples.Length).ToArray()
+            Dim history As New List(Of Double)
+            Dim epochWatch As Diagnostics.Stopwatch
+
+            For epoch As Integer = 1 To nEpochs
+                For i As Integer = indices.Length - 1 To 1 Step -1
+                    Dim j As Integer = random.Next(i + 1)
+                    Dim tmp As Integer = indices(i)
+
+                    indices(i) = indices(j)
+                    indices(j) = tmp
+                Next
+
+                epochWatch = Diagnostics.Stopwatch.StartNew()
+                Dim epochLoss As Double = 0
+                Dim chunkCount As Integer = CInt(Math.Ceiling(indices.Length / CDbl(nChunk)))
+                Dim chunkIndex As Integer = 0
+
+                For start As Integer = 0 To indices.Length - 1 Step nChunk
+                    Dim chunk As Integer() = indices.Skip(start).Take(nChunk).ToArray()
+                    Dim chunkWatch As Diagnostics.Stopwatch = Diagnostics.Stopwatch.StartNew()
+
+                    ' parallel on-demand encoding of the chunk
+                    Dim images As Double()() = chunk.AsParallel() _
+                        .Select(Function(idx) ECNumberDatasetBuilder.CnnImage(samples(idx).Sequence, Options)) _
+                        .ToArray()
+                    Dim targets As Double()() = New Double(chunk.Length - 1)() {}
+
+                    For i As Integer = 0 To chunk.Length - 1
+                        targets(i) = FlattenTargets(samples(chunk(i)), width)
+                    Next
+
+                    Dim losses As Double() = trainer.Train(images, targets, 1, Options.Seed)
+
+                    epochLoss += losses.Sum()
+                    chunkIndex += 1
+
+                    Call log?.Invoke($"[cnn] epoch {epoch}/{nEpochs} chunk {chunkIndex}/{chunkCount} " &
+                                     $"loss={losses(0):G6} {watchText(chunkWatch)}")
+                Next
+
+                epochWatch.Stop()
+
+                Dim mean As Double = epochLoss / Math.Max(indices.Length, 1)
+
+                Call history.Add(mean)
+                Call log?.Invoke($"[cnn] epoch {epoch}/{nEpochs} mean_loss={mean:G6} n={indices.Length} {watchText(epochWatch)}")
+            Next
+
+            LossHistory = history.ToArray()
+        End Sub
+
+        ''' <summary>Builds the flat concatenated multi-hot target vector of one sample.</summary>
+        Private Function FlattenTargets(sample As ECSample, width As Integer) As Double()
+            Dim flat As Double() = New Double(width - 1) {}
+            Dim offset As Integer = 0
+
+            If sample.PrimaryLabel Is Nothing Then
+                Return flat
+            End If
+
+            For c As Integer = 1 To HeadCount
+                Dim part As Double() = Vocabularies(c).TargetVector(sample.PrimaryLabel)
+
+                Call Array.Copy(part, 0, flat, offset, part.Length)
+                offset += part.Length
+            Next
+
+            Return flat
+        End Function
+
+        Private Shared Function watchText(w As Diagnostics.Stopwatch) As String
+            Return $"{w.ElapsedMilliseconds} ms"
+        End Function
+
+        ''' <summary>Configures the CNN convolution worker threads (0 = every visible core).</summary>
+        Public Sub EnsureThreads(Optional threads As Integer = 0)
+            Dim n As Integer = If(threads > 0, threads, Options.EffectiveThreads())
+
+            If ConvolutionalNN.GetThreads() <> n Then
+                Call ConvolutionalNN.SetThreads(n)
+            End If
+        End Sub
+
         ''' <summary>Builds the DataBlock for one flat input image (applying the input shift).</summary>
         Public Function CreateInputBlock(image As Double()) As DataBlock
             Dim input As InputLayer = Network.input
@@ -162,6 +286,8 @@ Namespace ECNumber
 
         ''' <summary>Predicts the raw multi-hot outputs of all seven heads for one image.</summary>
         Public Function PredictHeads(image As Double()) As Dictionary(Of Integer, Double())
+            Call EnsureThreads()
+
             Dim outputs As Double()() = Network.predictHeads(CreateInputBlock(image))
             Dim result As New Dictionary(Of Integer, Double())
 

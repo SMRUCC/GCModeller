@@ -726,6 +726,10 @@ Public Module enzyme_tools
     ''' <param name="learning_rate">CNN 学习率。</param>
     ''' <param name="solver">优化器名称（adam/sgd/adagrad）。</param>
     ''' <param name="min_samples_per_ec">level-4 稀有类并入父级的样本阈值。</param>
+    ''' <param name="threads">并行线程数，0 表示使用全部 CPU 核心。</param>
+    ''' <param name="level1_max_per_class">level-1 每个大类的正样本上限（核方法无法扩展到全量数据）。</param>
+    ''' <param name="cnn_chunk_size">CNN 流式训练的分块大小。</param>
+    ''' <param name="max_eval_samples">端到端评估的最大样本数。</param>
     ''' <param name="env">R# 运行时环境。</param>
     ''' <returns>包含 <c>model</c> 与验证集 <c>metrics</c> 的命名 list。</returns>
     ''' <example>
@@ -743,6 +747,10 @@ Public Module enzyme_tools
                             Optional learning_rate As Double = 0.01,
                             Optional solver As String = "adam",
                             Optional min_samples_per_ec As Integer = 2,
+                            Optional threads As Integer = 0,
+                            Optional level1_max_per_class As Integer = 0,
+                            Optional cnn_chunk_size As Integer = 16384,
+                            Optional max_eval_samples As Integer = 2000,
                             Optional env As Environment = Nothing) As Object
         If dataset Is Nothing Then
             Return RInternal.debug.stop("the EC number dataset is nothing, please call ec_dataset_build first!", env)
@@ -757,6 +765,10 @@ Public Module enzyme_tools
             .LearningRate = learning_rate
             .Solver = solver
             .MinSamplesPerEC = min_samples_per_ec
+            .Threads = threads
+            .Level1MaxPerClass = level1_max_per_class
+            .CnnChunkSize = cnn_chunk_size
+            .MaxEvalSamples = max_eval_samples
         End With
 
         Try

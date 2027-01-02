@@ -36,79 +36,125 @@ Namespace ECNumber
             End Get
         End Property
 
-        ''' <summary>Fits all one-vs-rest ensembles.</summary>
-        Public Function Fit(countVectors As Double()(),
-                            primaryClasses As Integer(),
+        ''' <summary>
+        ''' Fits all one-vs-rest ensembles. Samples are encoded on demand (count vectors are never
+        ''' materialized for the whole dataset), subsets are capped per class, and the eight binary
+        ''' fits run in parallel on independent worker threads.
+        ''' </summary>
+        ''' <param name="samples">Training samples with their primary EnzymeClass label.</param>
+        ''' <param name="encoder">Thread-safe sequence -&gt; level-1 count vector encoder.</param>
+        Public Function Fit(samples As ECSample(),
+                            encoder As Func(Of String, Double()),
                             options As ECNumberOptions,
                             Optional log As Action(Of String) = Nothing) As EnzymeClassEnsemble
-            If countVectors Is Nothing OrElse primaryClasses Is Nothing OrElse countVectors.Length <> primaryClasses.Length Then
-                Throw New ArgumentException("feature matrix and label vector must have the same length")
+            If samples Is Nothing OrElse samples.Length = 0 Then
+                Throw New ArgumentException("training data is empty", NameOf(samples))
             End If
-            If countVectors.Length = 0 Then
-                Throw New ArgumentException("training data is empty")
+            If encoder Is Nothing Then
+                Throw New ArgumentNullException(NameOf(encoder))
             End If
 
-            Dim random As New Random(options.Seed)
+            Dim indexes As Integer() = Enumerable.Range(0, samples.Length).ToArray()
+            Dim lock As New Object
 
-            For c As Integer = 0 To ClassCount - 1
-                Dim positives As New List(Of Integer)
-                Dim negatives As New List(Of Integer)
-
-                For i As Integer = 0 To primaryClasses.Length - 1
-                    If primaryClasses(i) = c Then
-                        Call positives.Add(i)
-                    Else
-                        Call negatives.Add(i)
-                    End If
-                Next
-
-                oofAccuracy(c) = Double.NaN
-
-                If positives.Count < 2 OrElse negatives.Count < 2 Then
-                    Call log?.Invoke($"[level-1] class {c}: skipped (pos={positives.Count}, neg={negatives.Count})")
-                    Continue For
-                End If
-
-                Dim targetNeg As Integer = CInt(Math.Round(positives.Count * Math.Max(0.25, options.NegativeRatio)))
-                targetNeg = Math.Min(negatives.Count, Math.Max(targetNeg, 4))
-                Dim negShuffled As Integer() = negatives.OrderBy(Function(idx) random.Next()).Take(targetNeg).ToArray
-                Dim order As Integer() = positives.Concat(negShuffled).OrderBy(Function(idx) random.Next()).ToArray
-                Dim x As Double()() = New Double(order.Length - 1)() {}
-                Dim y As Double() = New Double(order.Length - 1) {}
-
-                For i As Integer = 0 To order.Length - 1
-                    x(i) = countVectors(order(i))
-                    y(i) = If(primaryClasses(order(i)) = c, 1.0R, 0.0R)
-                Next
-
-                Dim folds As Integer = Math.Min(options.StackFolds, Math.Min(positives.Count, negShuffled.Length) \ 2)
-
-                If folds < 2 Then
-                    Call log?.Invoke($"[level-1] class {c}: skipped (not enough samples for {options.StackFolds}-fold OOF stacking)")
-                    Continue For
-                End If
-
-                Dim learners As New List(Of IClassifierLearner) From {
-                    New SvmClassifierLearner(),
-                    New NaiveBayesClassifierLearner(),
-                    New LogisticClassifierLearner()
-                }
-
-                If options.UseXGBoost Then
-                    Call learners.Add(New XGBoostClassifierLearner With {.Seed = options.Seed})
-                End If
-
-                Dim stack As New StackingClassifier(learners, New LogisticClassifierLearner(), folds, options.Seed)
-                Call stack.Train(x, y)
-
-                models(c) = stack
-                oofAccuracy(c) = stack.OofAccuracy
-
-                Call log?.Invoke($"[level-1] class {c}: n={order.Length} (pos={positives.Count}, neg={negShuffled.Length}) oof={stack.OofAccuracy:F3}")
-            Next
+            Call Enumerable.Range(0, ClassCount).AsParallel().ForAll(
+                Sub(c)
+                    Try
+                        Call FitOneClass(c, samples, indexes, encoder, options, log)
+                    Catch ex As Exception
+                        SyncLock lock
+                            Call log?.Invoke($"[level-1] class {c}: FAILED - {ex.Message}")
+                        End SyncLock
+                    End Try
+                End Sub)
 
             Return Me
         End Function
+
+        Private Sub FitOneClass(c As Integer,
+                                samples As ECSample(),
+                                indexes As Integer(),
+                                encoder As Func(Of String, Double()),
+                                options As ECNumberOptions,
+                                log As Action(Of String))
+            Dim random As New Random(options.Seed + c * 7919)
+            Dim positives As New List(Of Integer)
+            Dim negatives As New List(Of Integer)
+
+            For Each i As Integer In indexes
+                If samples(i).PrimaryClass = c Then
+                    Call positives.Add(i)
+                Else
+                    Call negatives.Add(i)
+                End If
+            Next
+
+            oofAccuracy(c) = Double.NaN
+
+            If positives.Count < 2 OrElse negatives.Count < 2 Then
+                SyncLock log
+                    Call log?.Invoke($"[level-1] class {c}: skipped (pos={positives.Count}, neg={negatives.Count})")
+                End SyncLock
+                Return
+            End If
+
+            Dim cap As Integer = If(options.Level1MaxPerClass > 0, options.Level1MaxPerClass, positives.Count)
+            Dim posUsed As List(Of Integer) = positives
+
+            If positives.Count > cap Then
+                posUsed = positives.OrderBy(Function(idx) random.Next()).Take(cap).ToList
+            End If
+
+            Dim targetNeg As Integer = CInt(Math.Round(posUsed.Count * Math.Max(0.25, options.NegativeRatio)))
+            targetNeg = Math.Min(negatives.Count, Math.Max(targetNeg, 4))
+            Dim negShuffled As Integer() = negatives.OrderBy(Function(idx) random.Next()).Take(targetNeg).ToArray
+            Dim order As Integer() = posUsed.Concat(negShuffled).OrderBy(Function(idx) random.Next()).ToArray
+            Dim folds As Integer = Math.Min(options.StackFolds, Math.Min(posUsed.Count, negShuffled.Length) \ 2)
+
+            If folds < 2 Then
+                SyncLock log
+                    Call log?.Invoke($"[level-1] class {c}: skipped (not enough samples for {options.StackFolds}-fold OOF stacking)")
+                End SyncLock
+                Return
+            End If
+
+            ' encode the (capped) subset on demand, in parallel
+            Dim x As Double()() = order.AsParallel().Select(Function(idx) encoder(samples(idx).Sequence)).ToArray()
+            Dim y As Double() = New Double(order.Length - 1) {}
+
+            For i As Integer = 0 To order.Length - 1
+                y(i) = If(samples(order(i)).PrimaryClass = c, 1.0R, 0.0R)
+            Next
+
+            Dim learners As New List(Of IClassifierLearner)
+
+            If order.Length <= options.Level1SvmLimit Then
+                Call learners.Add(New SvmClassifierLearner())
+            End If
+
+            Call learners.Add(New NaiveBayesClassifierLearner())
+            Call learners.Add(New LogisticClassifierLearner With {
+                .Iterations = If(order.Length > 10000, 300, 2000)
+            })
+
+            If options.UseXGBoost Then
+                Call learners.Add(New XGBoostClassifierLearner With {.Seed = options.Seed})
+            End If
+
+            Dim stack As New StackingClassifier(learners, New LogisticClassifierLearner(), folds, options.Seed) With {
+                .Parallel = True
+            }
+
+            Call stack.Train(x, y)
+
+            models(c) = stack
+            oofAccuracy(c) = stack.OofAccuracy
+
+            SyncLock log
+                Call log?.Invoke($"[level-1] class {c}: n={order.Length} (pos={posUsed.Count}, neg={negShuffled.Length}) " &
+                                 $"learners=[{String.Join(",", learners.Select(Function(l) l.Name))}] oof={stack.OofAccuracy:F3}")
+            End SyncLock
+        End Sub
 
         ''' <summary>Predicts the 8-dimensional multi-label probability vector P(EnzymeClass | x).</summary>
         Public Function PredictProbabilities(x As Double()) As Double()

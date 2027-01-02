@@ -47,47 +47,56 @@ Namespace ECNumber
 
         Public Function Evaluate(model As ECNumberPredictor, samples As IEnumerable(Of ECSample)) As ECMetrics
             Dim arr As ECSample() = samples.ToArray()
-            Dim metrics As New ECMetrics With {.EvaluatedCount = arr.Length}
+            Dim metrics As New ECMetrics
 
             If arr.Length = 0 Then Return metrics
 
-            Dim top1 As Integer = 0
-            Dim top2 As Integer = 0
-            Dim softHit As Integer = 0
-            Dim hardHit As Integer = 0
+            ' cap the evaluation workload on production-sized datasets (stratified by class)
+            Dim cap As Integer = model.Options.MaxEvalSamples
+
+            If cap > 0 AndAlso arr.Length > cap Then
+                Dim random As New Random(model.Options.Seed)
+                Dim picked As New List(Of ECSample)
+
+                For Each group As System.Linq.IGrouping(Of Integer, ECSample) In arr.GroupBy(Function(s) s.PrimaryClass).OrderBy(Function(g) g.Key)
+                    Dim gArr As ECSample() = group.ToArray()
+                    Dim nTake As Integer = Math.Max(1, CInt(Math.Round(gArr.Length * cap / CDbl(arr.Length))))
+
+                    Call picked.AddRange(gArr.OrderBy(Function(x) random.Next()).Take(nTake))
+                Next
+
+                arr = picked.Take(cap).ToArray
+            End If
+
+            metrics.EvaluatedCount = arr.Length
+
+            ' per-sample predictions are independent -> evaluate in parallel
+            Dim records As EvalRecord() = arr.AsParallel() _
+                .Select(Function(s) EvaluateOne(model, s)) _
+                .ToArray()
+
+            Dim top1 As Integer = records.Count(Function(r) r.Top1)
+            Dim top2 As Integer = records.Count(Function(r) r.Top2)
+            Dim softHit As Integer = records.Count(Function(r) r.SoftHit)
+            Dim hardHit As Integer = records.Count(Function(r) r.HardHit)
             Dim confusion As Integer(,) = New Integer(7, 7) {}
             Dim branchHit As Integer() = New Integer(7) {}
             Dim branchTotal As Integer() = New Integer(7) {}
-
             Dim tp As Integer() = New Integer(3) {}
             Dim fp As Integer() = New Integer(3) {}
             Dim fn As Integer() = New Integer(3) {}
 
-            For Each sample As ECSample In arr
-                Dim count As Double() = ECNumberDatasetBuilder.CountVector(sample.Sequence, model.Options)
-                Dim prob As Double() = model.Level1.PredictProbabilities(count)
-                Dim truth As Integer = sample.PrimaryClass
-                Dim ranked As Integer() = Enumerable.Range(0, 8).OrderByDescending(Function(c) prob(c)).ToArray
+            For Each rec As EvalRecord In records
+                confusion(rec.Truth, rec.Routed) += 1
 
-                If ranked(0) = truth Then top1 += 1
-                If ranked(0) = truth OrElse ranked(1) = truth Then top2 += 1
-
-                Dim softPred As ECPrediction = model.Predict(sample.Sequence, sample.Id, forceHardRouting:=False)
-                Dim hardPred As ECPrediction = model.Predict(sample.Sequence, sample.Id, forceHardRouting:=True)
-                Dim routed As Integer = If(softPred.RoutedClasses IsNot Nothing AndAlso softPred.RoutedClasses.Length > 0, softPred.RoutedClasses(0), 0)
-
-                confusion(truth, routed) += 1
-                If HierarchicalMatch(truth, sample.PrimaryLabel, softPred.PredictedEC) Then softHit += 1
-                If HierarchicalMatch(truth, sample.PrimaryLabel, hardPred.PredictedEC) Then hardHit += 1
-
-                If truth >= 1 AndAlso truth <= 7 Then
-                    branchTotal(truth) += 1
-                    If ExactMatch(sample.PrimaryLabel, softPred.PredictedEC) Then branchHit(truth) += 1
+                If rec.Truth >= 1 AndAlso rec.Truth <= 7 Then
+                    branchTotal(rec.Truth) += 1
+                    If rec.ExactHit Then branchHit(rec.Truth) += 1
                 End If
 
                 For level As Integer = 2 To 4
-                    Dim truthKey As String = LevelPrefix(sample.PrimaryLabel, level)
-                    Dim predKey As String = LevelPrefix(softPred.PredictedEC, level)
+                    Dim truthKey As String = LevelPrefix(rec.PrimaryLabel, level)
+                    Dim predKey As String = LevelPrefix(rec.PredictedEC, level)
 
                     If truthKey Is Nothing Then Continue For
 
@@ -128,6 +137,41 @@ Namespace ECNumber
 
             metrics.RoutingConfusion = String.Join(vbLf, lines)
             Return metrics
+        End Function
+
+        Private Class EvalRecord
+            Public Property Truth As Integer
+            Public Property PrimaryLabel As ECLabel
+            Public Property Routed As Integer
+            Public Property PredictedEC As String
+            Public Property Top1 As Boolean
+            Public Property Top2 As Boolean
+            Public Property SoftHit As Boolean
+            Public Property HardHit As Boolean
+            Public Property ExactHit As Boolean
+        End Class
+
+        Private Function EvaluateOne(model As ECNumberPredictor, sample As ECSample) As EvalRecord
+            Dim count As Double() = ECNumberDatasetBuilder.CountVector(sample.Sequence, model.Options)
+            Dim prob As Double() = model.Level1.PredictProbabilities(count)
+            Dim truth As Integer = sample.PrimaryClass
+            Dim ranked As Integer() = Enumerable.Range(0, 8).OrderByDescending(Function(c) prob(c)).ToArray
+            Dim softPred As ECPrediction = model.Predict(sample.Sequence, sample.Id, forceHardRouting:=False)
+            Dim hardPred As ECPrediction = model.Predict(sample.Sequence, sample.Id, forceHardRouting:=True)
+            Dim routed As Integer = If(softPred.RoutedClasses IsNot Nothing AndAlso softPred.RoutedClasses.Length > 0,
+                                       softPred.RoutedClasses(0), 0)
+
+            Return New EvalRecord With {
+                .Truth = truth,
+                .PrimaryLabel = sample.PrimaryLabel,
+                .Routed = routed,
+                .PredictedEC = softPred.PredictedEC,
+                .Top1 = ranked(0) = truth,
+                .Top2 = ranked(0) = truth OrElse ranked(1) = truth,
+                .SoftHit = HierarchicalMatch(truth, sample.PrimaryLabel, softPred.PredictedEC),
+                .HardHit = HierarchicalMatch(truth, sample.PrimaryLabel, hardPred.PredictedEC),
+                .ExactHit = ExactMatch(sample.PrimaryLabel, softPred.PredictedEC)
+            }
         End Function
 
         Private Function MicroF1(tp As Integer, fp As Integer, fn As Integer) As Double

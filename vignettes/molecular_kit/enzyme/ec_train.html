@@ -35,7 +35,11 @@
     <i>soft.routing</i> = <span style='color: blue !important;'>TRUE</span>,
     <i>learning.rate</i> = <span style='color: green;'>0.01</span>,
     <i>solver</i> = <span style='color: brown;'><strong>"adam"</strong></span>,
-    <i>min.samples.per.ec</i> = <span style='color: green;'>2</span>);</code></pre>
+    <i>min.samples.per.ec</i> = <span style='color: green;'>2</span>,
+    <i>threads</i> = <span style='color: green;'>0</span>,
+    <i>level1.max.per.class</i> = <span style='color: green;'>0</span>,
+    <i>cnn.chunk.size</i> = <span style='color: green;'>16384</span>,
+    <i>max.eval.samples</i> = <span style='color: green;'>2000</span>);</code></pre>
         </div>
 
         <h3>Arguments</h3>
@@ -76,6 +80,22 @@
 
 <dt>min.samples.per.ec</dt>
 <dd><p>level-4 稀有类并入父级的样本阈值。. [as integer]</p></dd>
+
+
+<dt>threads</dt>
+<dd><p>并行线程数，0 表示使用全部 CPU 核心。. [as integer]</p></dd>
+
+
+<dt>level1.max.per.class</dt>
+<dd><p>level-1 每个大类的正样本上限（核方法无法扩展到全量数据）。. [as integer]</p></dd>
+
+
+<dt>cnn.chunk.size</dt>
+<dd><p>CNN 流式训练的分块大小。. [as integer]</p></dd>
+
+
+<dt>max.eval.samples</dt>
+<dd><p>端到端评估的最大样本数。. [as integer]</p></dd>
 
 
 <dt>env</dt>

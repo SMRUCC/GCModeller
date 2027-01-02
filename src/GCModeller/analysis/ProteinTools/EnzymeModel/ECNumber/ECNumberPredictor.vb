@@ -63,24 +63,21 @@ Namespace ECNumber
 
             If opt Is Nothing Then opt = New ECNumberOptions()
 
-            Dim primary As Integer() = dataset.Train.Select(Function(s) s.PrimaryClass).ToArray
+            Dim threads As Integer = opt.EffectiveThreads()
+
+            Call log?.Invoke($"[pipeline] worker threads: {threads}")
+
+            ' level-1: per-class capped one-vs-rest fits with on-demand count-vector encoding
             Dim level1 As New EnzymeClassEnsemble()
-            Call level1.Fit(dataset.TrainCount, primary, opt, log)
+            Call level1.Fit(dataset.Train,
+                            Function(seq) ECNumberDatasetBuilder.CountVector(seq, opt),
+                            opt, log)
 
-            Dim targets As Double()()() = New Double(dataset.Train.Length - 1)()() {}
-
-            For i As Integer = 0 To dataset.Train.Length - 1
-                targets(i) = New Double(ECNumberCnnModel.HeadCount - 1)() {}
-
-                For c As Integer = 1 To ECNumberCnnModel.HeadCount
-                    targets(i)(c - 1) = dataset.Vocabularies(c).TargetVector(dataset.Train(i).PrimaryLabel)
-                Next
-            Next
-
+            ' level-2: streaming shared-trunk CNN training over the complete training set
             Call log?.Invoke($"[cnn] building shared trunk + {ECNumberCnnModel.HeadCount} heads")
             Dim cnn As ECNumberCnnModel = ECNumberCnnModel.Create(
                 opt, dataset.Vocabularies, dataset.InputChannels, dataset.AlphabetSize)
-            Call cnn.Train(dataset.TrainCnn, targets, log)
+            Call cnn.TrainStreaming(dataset.Train, opt.Epochs, opt.CnnChunkSize, log)
 
             Return New ECNumberPredictor With {
                 .Options = opt,

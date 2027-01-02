@@ -33,6 +33,7 @@ export class ECNumberOptions {
    ApproximateAmbiguous: boolean;
    BatchSize: integer;
    ClassThreshold: double;
+   CnnChunkSize: integer;
    ConvFilters: integer;
    CountMasks: string;
    CountPolicy: <a href="/vignettes/clr/SMRUCC/genomics/Model/ProteinLanguage/Kmer/UnknownResiduePolicy.html">UnknownResiduePolicy</a>;
@@ -44,7 +45,10 @@ export class ECNumberOptions {
    KernelSize: integer;
    L2Decay: double;
    LearningRate: double;
+   Level1MaxPerClass: integer;
+   Level1SvmLimit: integer;
    Masks: string;
+   MaxEvalSamples: integer;
    MaxNegatives: integer;
    MaxSamples: integer;
    MaxSamplesPerClass: integer;
@@ -56,6 +60,7 @@ export class ECNumberOptions {
    SoftRouting: boolean;
    Solver: string;
    StackFolds: integer;
+   Threads: integer;
    TopK: integer;
    UseXGBoost: boolean;
    ValidationRatio: double;

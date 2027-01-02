@@ -162,12 +162,24 @@ declare namespace enzyme {
      * @param min_samples_per_ec level-4 稀有类并入父级的样本阈值。
      * 
      * + default value Is ``2``.
+     * @param threads 并行线程数，0 表示使用全部 CPU 核心。
+     * 
+     * + default value Is ``0``.
+     * @param level1_max_per_class level-1 每个大类的正样本上限（核方法无法扩展到全量数据）。
+     * 
+     * + default value Is ``0``.
+     * @param cnn_chunk_size CNN 流式训练的分块大小。
+     * 
+     * + default value Is ``16384``.
+     * @param max_eval_samples 端到端评估的最大样本数。
+     * 
+     * + default value Is ``2000``.
      * @param env R# 运行时环境。
      * 
      * + default value Is ``null``.
      * @return 包含 `model` 与验证集 `metrics` 的命名 list。
    */
-   function ec_train(dataset: object, epochs?: object, class_threshold?: number, decode_threshold?: number, top_k?: object, soft_routing?: boolean, learning_rate?: number, solver?: string, min_samples_per_ec?: object, env?: object): object;
+   function ec_train(dataset: object, epochs?: object, class_threshold?: number, decode_threshold?: number, top_k?: object, soft_routing?: boolean, learning_rate?: number, solver?: string, min_samples_per_ec?: object, threads?: object, level1_max_per_class?: object, cnn_chunk_size?: object, max_eval_samples?: object, env?: object): object;
    /**
     * 读取 BRENDA 的 kcat 测量表（供检查数据质量与调试用）。
     * 

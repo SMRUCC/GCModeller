@@ -103,6 +103,31 @@ Namespace ECNumber
         ''' <summary>Random seed used for splitting, sampling and shuffling.</summary>
         Public Property Seed As Integer = 42
 
+        ''' <summary>
+        ''' Worker threads for parallel encoding / convolution (0 = auto, uses every visible CPU core).
+        ''' </summary>
+        Public Property Threads As Integer = 0
+
+        ''' <summary>
+        ''' Maximum level-1 training positives per EnzymeClass (0 = all). Kernel based learners do not
+        ''' scale to the full dataset, so production runs typically cap this at a few tens of thousands.
+        ''' </summary>
+        Public Property Level1MaxPerClass As Integer = 0
+
+        ''' <summary>Level-1 subsets larger than this many samples skip the RBF-SVM base learner.</summary>
+        Public Property Level1SvmLimit As Integer = 6000
+
+        ''' <summary>Number of CNN training samples encoded per streaming chunk (memory = chunk x image size).</summary>
+        Public Property CnnChunkSize As Integer = 16384
+
+        ''' <summary>Maximum number of samples used by end-to-end evaluation (0 = all).</summary>
+        Public Property MaxEvalSamples As Integer = 2000
+
+        ''' <summary>Resolves the effective worker thread count (0 = all visible cores).</summary>
+        Public Function EffectiveThreads() As Integer
+            Return If(Threads > 0, Threads, Environment.ProcessorCount)
+        End Function
+
         ''' <summary>Saves hyper-parameters as a simple key=value manifest.</summary>
         Public Sub Save(path As String)
             Dim lines As New List(Of String) From {
@@ -135,7 +160,12 @@ Namespace ECNumber
                 $"validationRatio={ValidationRatio.ToString("R", CultureInfo.InvariantCulture)}",
                 $"maxSamples={MaxSamples}",
                 $"maxNegatives={MaxNegatives}",
-                $"seed={Seed}"
+                $"seed={Seed}",
+                $"threads={Threads}",
+                $"level1MaxPerClass={Level1MaxPerClass}",
+                $"level1SvmLimit={Level1SvmLimit}",
+                $"cnnChunkSize={CnnChunkSize}",
+                $"maxEvalSamples={MaxEvalSamples}"
             }
 
             Call IO.File.WriteAllLines(path, lines)
@@ -184,6 +214,11 @@ Namespace ECNumber
                     Case "maxSamples" : opt.MaxSamples = Integer.Parse(val)
                     Case "maxNegatives" : opt.MaxNegatives = Integer.Parse(val)
                     Case "seed" : opt.Seed = Integer.Parse(val)
+                    Case "threads" : opt.Threads = Integer.Parse(val)
+                    Case "level1MaxPerClass" : opt.Level1MaxPerClass = Integer.Parse(val)
+                    Case "level1SvmLimit" : opt.Level1SvmLimit = Integer.Parse(val)
+                    Case "cnnChunkSize" : opt.CnnChunkSize = Integer.Parse(val)
+                    Case "maxEvalSamples" : opt.MaxEvalSamples = Integer.Parse(val)
                 End Select
             Next
 

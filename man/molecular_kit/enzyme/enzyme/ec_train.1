@@ -12,6 +12,10 @@ ec_train \- 训练两级 EC number 预测模型：第一层 OOF stacking 集成�
 \fBlearning_rate\fR as double = 0.01, 
 \fBsolver\fR as string = "adam", 
 \fBmin_samples_per_ec\fR as integer = 2, 
+\fBthreads\fR as integer = 0, 
+\fBlevel1_max_per_class\fR as integer = 0, 
+\fBcnn_chunk_size\fR as integer = 16384, 
+\fBmax_eval_samples\fR as integer = 2000, 
 [\fB<Environment>\fR]);\fR
 .SH DESCRIPTION
 .PP
@@ -44,6 +48,18 @@ ec_train \- 训练两级 EC number 预测模型：第一层 OOF stacking 集成�
 .PP
 .PP
 \fBmin_samples_per_ec\fB \fR\- level-4 稀有类并入父级的样本阈值。. 
+.PP
+.PP
+\fBthreads\fB \fR\- 并行线程数，0 表示使用全部 CPU 核心。. 
+.PP
+.PP
+\fBlevel1_max_per_class\fB \fR\- level-1 每个大类的正样本上限（核方法无法扩展到全量数据）。. 
+.PP
+.PP
+\fBcnn_chunk_size\fB \fR\- CNN 流式训练的分块大小。. 
+.PP
+.PP
+\fBmax_eval_samples\fB \fR\- 端到端评估的最大样本数。. 
 .PP
 .PP
 \fBenv\fB \fR\- R# 运行时环境。. 

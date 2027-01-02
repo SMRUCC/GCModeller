@@ -238,15 +238,15 @@ Namespace ECNumber
     End Class
 
     ''' <summary>Encoded training / validation split used by the EC number pipeline.</summary>
+    ''' <remarks>
+    ''' Feature vectors are encoded on demand by the trainer (streaming chunks for the CNN) so that
+    ''' full production datasets never hold every feature tensor in memory at once.
+    ''' </remarks>
     Public Class ECNumberDataset
 
         Public Property Options As ECNumberOptions
         Public Property Train As ECSample()
         Public Property Validation As ECSample()
-        Public Property TrainCount As Double()()
-        Public Property ValidationCount As Double()()
-        Public Property TrainCnn As Double()()
-        Public Property ValidationCnn As Double()()
         Public Property Vocabularies As Dictionary(Of Integer, ECClassVocabulary)
         Public Property InputChannels As Integer
         Public Property AlphabetSize As Integer
@@ -380,32 +380,15 @@ Namespace ECNumber
 
             Call log?.Invoke($"split: train={trainArr.Length}, validation={valArr.Length}")
 
-            Dim trainCount As Double()() = New Double(trainArr.Length - 1)() {}
-            Dim trainCnn As Double()() = New Double(trainArr.Length - 1)() {}
+            Dim vocabSummary As String = String.Join(", ",
+                vocabs.Values.Select(Function(v) $"EC{v.ClassIndex}={v.VectorSize}"))
 
-            For i As Integer = 0 To trainArr.Length - 1
-                trainCount(i) = CountVector(trainArr(i).Sequence, opt)
-                trainCnn(i) = CnnImage(trainArr(i).Sequence, opt)
-            Next
-
-            Dim valCount As Double()() = New Double(valArr.Length - 1)() {}
-            Dim valCnn As Double()() = New Double(valArr.Length - 1)() {}
-
-            For i As Integer = 0 To valArr.Length - 1
-                valCount(i) = CountVector(valArr(i).Sequence, opt)
-                valCnn(i) = CnnImage(valArr(i).Sequence, opt)
-            Next
-
-            Call log?.Invoke($"encoded count vectors ({trainCount(0).Length} dims) and CNN images ({trainCnn(0).Length} dims)")
+            Call log?.Invoke($"hierarchical vocabularies: {vocabSummary}")
 
             Return New ECNumberDataset With {
                 .Options = opt,
                 .Train = trainArr,
                 .Validation = valArr,
-                .TrainCount = trainCount,
-                .ValidationCount = valCount,
-                .TrainCnn = trainCnn,
-                .ValidationCnn = valCnn,
                 .Vocabularies = vocabs,
                 .InputChannels = CnnChannels(opt),
                 .AlphabetSize = CnnAlphabetSize(),
