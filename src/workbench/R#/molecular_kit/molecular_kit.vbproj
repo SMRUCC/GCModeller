@@ -21,6 +21,7 @@
     <ProjectReference Include="..\..\..\GCModeller\data\MoleculeKit\SMILES\SMILES\SMILES.vbproj" />
     <!-- enzyme.vb: kcat training dataset pipeline (BRENDA + ChEBI + UniProt) -->
     <ProjectReference Include="..\..\..\GCModeller\analysis\ProteinTools\ProteinMatrix\ProteinMatrix.vbproj" />
+    <ProjectReference Include="..\..\..\GCModeller\analysis\ProteinTools\EnzymeModel\EnzymeModel.vbproj" />
     <ProjectReference Include="..\..\..\GCModeller\analysis\ProteinTools\CataPro\CataPro.vbproj" />
     <ProjectReference Include="..\..\..\GCModeller\analysis\ProteinTools\ProteinOptimizer\ProteinOptimizer.vbproj" />
     <ProjectReference Include="..\..\..\GCModeller\data\MoleculeKit\TrRosetta\TrRosetta.vbproj" />

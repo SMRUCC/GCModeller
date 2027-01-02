@@ -1,7 +1,9 @@
 ﻿Imports Microsoft.VisualBasic.CommandLine.Reflection
 Imports Microsoft.VisualBasic.Scripting.MetaData
+Imports SMRUCC.genomics.Model.EnzymeModel.ECNumber
 Imports SMRUCC.genomics.Model.EnzymeModel.Kcat
 Imports SMRUCC.genomics.Model.EnzymeModel.Kcat.Dataset
+Imports SMRUCC.genomics.SequenceModel.FASTA
 Imports SMRUCC.Rsharp.Runtime
 Imports SMRUCC.Rsharp.Runtime.Internal.Object
 Imports SMRUCC.Rsharp.Runtime.Interop
@@ -657,6 +659,336 @@ Public Module enzyme_tools
         Catch ex As Exception
             Return RInternal.debug.stop($"failed to verify the model round trip: {ex.Message}", env)
         End Try
+    End Function
+
+#End Region
+
+#Region "EC number"
+
+    ''' <summary>
+    ''' 把 EC number 阳性训练集与可选的非酶负样本集编码为两层模型所需的训练数据集。
+    ''' </summary>
+    ''' <param name="fasta">阳性蛋白序列 fasta 文件，header 第一个 token 为 EC 号（FastaSeq.locus_tag）。</param>
+    ''' <param name="negative_fasta">非酶负样本 fasta 文件（可选）。</param>
+    ''' <param name="max_samples">最多读取的阳性序列数，0 表示全部。</param>
+    ''' <param name="max_negatives">最多读取的负样本序列数，0 表示全部。</param>
+    ''' <param name="max_per_class">每个 EnzymeClass 最多保留的序列数，0 表示不限制。</param>
+    ''' <param name="window_max">CNN 输入固定窗口数。</param>
+    ''' <param name="seed">随机种子。</param>
+    ''' <param name="env">R# 运行时环境。</param>
+    ''' <returns><c>ECNumberDataset</c> 对象，可直接传给 <c>ec_train</c>。</returns>
+    ''' <example>
+    ''' let ds = ec_dataset_build("N:/GMNDesigner/data/CataPro-master/opt/data/ec_numbers.fasta",
+    '''     negative_fasta = "N:/GMNDesigner/data/CataPro-master/non-enzyme_negative.faa",
+    '''     max_samples = 600, max_negatives = 100, window_max = 64);
+    ''' </example>
+    <ExportAPI("ec_dataset_build")>
+    <RApiReturn(GetType(ECNumberDataset))>
+    Public Function ecDatasetBuild(fasta As String,
+                                   Optional negative_fasta As String = Nothing,
+                                   Optional max_samples As Integer = 0,
+                                   Optional max_negatives As Integer = 0,
+                                   Optional max_per_class As Integer = 0,
+                                   Optional window_max As Integer = 64,
+                                   Optional seed As Integer = 42,
+                                   Optional env As Environment = Nothing) As Object
+        If String.IsNullOrWhiteSpace(fasta) Then
+            Return RInternal.debug.stop("the EC number positive fasta path can not be empty!", env)
+        End If
+        If Not IO.File.Exists(fasta) Then
+            Return RInternal.debug.stop($"the EC number fasta file does not exist: {fasta}", env)
+        End If
+
+        Dim opt As New ECNumberOptions With {
+            .MaxSamples = max_samples,
+            .MaxNegatives = max_negatives,
+            .MaxSamplesPerClass = max_per_class,
+            .WindowMax = window_max,
+            .Seed = seed
+        }
+
+        Try
+            Return ECNumberDatasetBuilder.Build(fasta, negative_fasta, opt, logger("ec-dataset"))
+        Catch ex As Exception
+            Return RInternal.debug.stop($"failed to build the EC number dataset: {ex.Message}", env)
+        End Try
+    End Function
+
+    ''' <summary>
+    ''' 训练两级 EC number 预测模型：第一层 OOF stacking 集成学习 + 第二层共享 trunk 多 head CNN。
+    ''' </summary>
+    ''' <param name="dataset">由 <c>ec_dataset_build</c> 构建的数据集。</param>
+    ''' <param name="epochs">CNN 训练轮数。</param>
+    ''' <param name="class_threshold">软路由大分类概率阈值。</param>
+    ''' <param name="top_k">最多路由的大类分支数量。</param>
+    ''' <param name="soft_routing">False 时做硬路由消融实验。</param>
+    ''' <param name="learning_rate">CNN 学习率。</param>
+    ''' <param name="solver">优化器名称（adam/sgd/adagrad）。</param>
+    ''' <param name="min_samples_per_ec">level-4 稀有类并入父级的样本阈值。</param>
+    ''' <param name="env">R# 运行时环境。</param>
+    ''' <returns>包含 <c>model</c> 与验证集 <c>metrics</c> 的命名 list。</returns>
+    ''' <example>
+    ''' let training = ec_train(ds, epochs = 3, top_k = 2, class_threshold = 0.15);
+    ''' print(training$metrics);
+    ''' </example>
+    <ExportAPI("ec_train")>
+    <RApiReturn(GetType(ECNumberPredictor))>
+    Public Function ecTrain(dataset As ECNumberDataset,
+                            Optional epochs As Integer = 5,
+                            Optional class_threshold As Double = 0.15,
+                            Optional top_k As Integer = 2,
+                            Optional soft_routing As Boolean = True,
+                            Optional learning_rate As Double = 0.01,
+                            Optional solver As String = "adam",
+                            Optional min_samples_per_ec As Integer = 2,
+                            Optional env As Environment = Nothing) As Object
+        If dataset Is Nothing Then
+            Return RInternal.debug.stop("the EC number dataset is nothing, please call ec_dataset_build first!", env)
+        End If
+
+        With dataset.Options
+            .Epochs = epochs
+            .ClassThreshold = class_threshold
+            .TopK = top_k
+            .SoftRouting = soft_routing
+            .LearningRate = learning_rate
+            .Solver = solver
+            .MinSamplesPerEC = min_samples_per_ec
+        End With
+
+        Try
+            Dim model As ECNumberPredictor = ECNumberPredictor.Train(dataset, dataset.Options, logger("ec-train"))
+            Dim metrics As ECMetrics = ECNumberEvaluator.Evaluate(model, dataset.Validation)
+
+            Return New list(slot("model") = model,
+                            slot("metrics") = ecMetricsFrame(metrics))
+        Catch ex As Exception
+            Return RInternal.debug.stop($"failed to train the EC number model: {ex.Message}", env)
+        End Try
+    End Function
+
+    ''' <summary>
+    ''' 对 fasta 文件中的蛋白序列（或单条氨基酸序列）进行 EC number 预测。
+    ''' </summary>
+    ''' <param name="model">由 <c>ec_train$model</c> 或 <c>ec_load_model</c> 得到的模型。</param>
+    ''' <param name="fasta">fasta 文件路径或单条氨基酸序列字符串。</param>
+    ''' <param name="top_n">输出候选数量上限（保留参数以便后续扩展）。</param>
+    ''' <param name="hard_routing">强制使用硬路由模式（消融测试）。</param>
+    ''' <param name="env">R# 运行时环境。</param>
+    ''' <returns>包含序列 ID、大类、预测 EC、置信度与路由信息的 dataframe。</returns>
+    ''' <example>
+    ''' print(ec_predict(model, "N:/GMNDesigner/data/CataPro-master/opt/data/ec_numbers.fasta"));
+    ''' </example>
+    <ExportAPI("ec_predict")>
+    <RApiReturn(GetType(dataframe))>
+    Public Function ecPredict(model As ECNumberPredictor, fasta As String,
+                              Optional top_n As Integer = 5,
+                              Optional hard_routing As Boolean = False,
+                              Optional env As Environment = Nothing) As Object
+        If model Is Nothing Then
+            Return RInternal.debug.stop("the EC number model is nothing!", env)
+        End If
+        If String.IsNullOrWhiteSpace(fasta) Then
+            Return RInternal.debug.stop("the fasta path or protein sequence can not be empty!", env)
+        End If
+
+        Dim seqs As New List(Of FastaSeq)
+
+        Try
+            If IO.File.Exists(fasta) Then
+                Call seqs.AddRange(FastaFile.Read(fasta, strict:=False))
+            Else
+                Call seqs.Add(New FastaSeq With {.Headers = New String() {"sequence"}, .SequenceData = fasta})
+            End If
+
+            Dim ids As New List(Of String)
+            Dim classes As New List(Of Integer)
+            Dim ecs As New List(Of String)
+            Dim scores As New List(Of Double)
+            Dim routed As New List(Of String)
+            Dim candidates As New List(Of String)
+
+            For Each seq As FastaSeq In seqs
+                Dim pred As ECPrediction = model.Predict(seq, forceHardRouting:=hard_routing)
+
+                Call ids.Add(seq.Title)
+                Call classes.Add(pred.EnzymeClass)
+                Call ecs.Add(pred.PredictedEC)
+                Call scores.Add(pred.Score)
+                Call routed.Add(String.Join(";", pred.RoutedClasses))
+                Call candidates.Add(String.Join(";", pred.Candidates.Select(Function(c) $"{c.EC}:{c.Score:F3}")))
+            Next
+
+            Dim table As New dataframe With {
+                .columns = New Dictionary(Of String, Array)
+            }
+
+            Call table.columns.Add("sequence_id", ids.ToArray)
+            Call table.columns.Add("enzyme_class", classes.ToArray)
+            Call table.columns.Add("predicted_ec", ecs.ToArray)
+            Call table.columns.Add("score", scores.ToArray)
+            Call table.columns.Add("routed_classes", routed.ToArray)
+            Call table.columns.Add("candidates", candidates.ToArray)
+
+            Return table
+        Catch ex As Exception
+            Return RInternal.debug.stop($"failed to predict EC numbers: {ex.Message}", env)
+        End Try
+    End Function
+
+    ''' <summary>
+    ''' 在给定 fasta 数据集上端到端评估模型的分类与层级指标（含硬/软路由消融）。
+    ''' </summary>
+    ''' <param name="model">已训练或已装载的 EC number 模型。</param>
+    ''' <param name="fasta">阳性 fasta 路径。</param>
+    ''' <param name="negative_fasta">非酶负样本 fasta 路径（可选）。</param>
+    ''' <param name="max_samples">最多读取的序列数。</param>
+    ''' <param name="env">R# 运行时环境。</param>
+    ''' <returns>指标 dataframe 与路由混淆矩阵文本组成的命名 list。</returns>
+    <ExportAPI("ec_evaluate")>
+    <RApiReturn(GetType(dataframe))>
+    Public Function ecEvaluate(model As ECNumberPredictor, fasta As String,
+                               Optional negative_fasta As String = Nothing,
+                               Optional max_samples As Integer = 0,
+                               Optional env As Environment = Nothing) As Object
+        If model Is Nothing Then
+            Return RInternal.debug.stop("the EC number model is nothing!", env)
+        End If
+        If String.IsNullOrWhiteSpace(fasta) OrElse Not IO.File.Exists(fasta) Then
+            Return RInternal.debug.stop($"the EC number fasta file does not exist: {fasta}", env)
+        End If
+
+        Try
+            Dim opt As ECNumberOptions = model.Options
+            Dim data As ECNumberDataset = ECNumberDatasetBuilder.Build(
+                fasta, negative_fasta,
+                New ECNumberOptions With {
+                    .Masks = CType(opt.Masks.Clone(), String()),
+                    .CountMasks = CType(opt.CountMasks.Clone(), String()),
+                    .CountPolicy = opt.CountPolicy,
+                    .ApproximateAmbiguous = opt.ApproximateAmbiguous,
+                    .WindowMax = opt.WindowMax,
+                    .ValidationRatio = 0.0,
+                    .MaxSamples = max_samples,
+                    .Seed = opt.Seed
+                },
+                logger("ec-evaluate"))
+            Dim all As ECSample() = data.Train.Concat(data.Validation).ToArray
+            Dim metrics As ECMetrics = ECNumberEvaluator.Evaluate(model, all)
+
+            Return New list(slot("metrics") = ecMetricsFrame(metrics),
+                            slot("routing_confusion") = metrics.RoutingConfusion)
+        Catch ex As Exception
+            Return RInternal.debug.stop($"failed to evaluate the EC number model: {ex.Message}", env)
+        End Try
+    End Function
+
+    ''' <summary>保存 EC number 模型到指定目录。</summary>
+    <ExportAPI("ec_save_model")>
+    <RApiReturn(GetType(String))>
+    Public Function ecSaveModel(model As ECNumberPredictor, output_dir As String,
+                                Optional env As Environment = Nothing) As Object
+        If model Is Nothing Then
+            Return RInternal.debug.stop("the EC number model is nothing!", env)
+        End If
+        If String.IsNullOrWhiteSpace(output_dir) Then
+            Return RInternal.debug.stop("the output directory can not be empty!", env)
+        End If
+
+        Try
+            Call model.SaveModel(output_dir)
+        Catch ex As Exception
+            Return RInternal.debug.stop($"failed to save the EC number model: {ex.Message}", env)
+        End Try
+
+        Return output_dir
+    End Function
+
+    ''' <summary>从指定目录装载 EC number 模型，供后续预测使用。</summary>
+    <ExportAPI("ec_load_model")>
+    <RApiReturn(GetType(ECNumberPredictor))>
+    Public Function ecLoadModel(model_dir As String, Optional env As Environment = Nothing) As Object
+        If String.IsNullOrWhiteSpace(model_dir) Then
+            Return RInternal.debug.stop("the model directory can not be empty!", env)
+        End If
+
+        Try
+            Return ECNumberPredictor.LoadModel(model_dir)
+        Catch ex As Exception
+            Return RInternal.debug.stop($"failed to load the EC number model: {ex.Message}", env)
+        End Try
+    End Function
+
+    ''' <summary>
+    ''' 保存并重新装载模型，验证序列化往返之后预测结果的一致性。
+    ''' </summary>
+    ''' <param name="model">原始模型。</param>
+    ''' <param name="fasta">用于漂移检查的 fasta 路径或单条氨基酸序列。</param>
+    ''' <param name="model_dir">临时模型保存目录。</param>
+    ''' <param name="env">R# 运行时环境。</param>
+    ''' <returns>最大概率漂移；若 EC 预测或大类不一致则返回 Inf。</returns>
+    <ExportAPI("ec_roundtrip_drift")>
+    <RApiReturn(GetType(Double))>
+    Public Function ecRoundtripDrift(model As ECNumberPredictor, fasta As String, model_dir As String,
+                                     Optional env As Environment = Nothing) As Object
+        If model Is Nothing Then
+            Return RInternal.debug.stop("the EC number model is nothing!", env)
+        End If
+        If String.IsNullOrWhiteSpace(model_dir) Then
+            Return RInternal.debug.stop("the model directory can not be empty!", env)
+        End If
+
+        Try
+            Dim probes As New List(Of FastaSeq)
+
+            If IO.File.Exists(fasta) Then
+                probes.AddRange(FastaFile.Read(fasta, strict:=False).Take(20))
+            Else
+                probes.Add(New FastaSeq With {.Headers = New String() {"sequence"}, .SequenceData = fasta})
+            End If
+
+            If probes.Count = 0 Then
+                Return RInternal.debug.stop("no sequence is available for the round trip check!", env)
+            End If
+
+            Call model.SaveModel(model_dir)
+            Dim reloaded As ECNumberPredictor = ECNumberPredictor.LoadModel(model_dir)
+            Dim maxDrift As Double = 0
+
+            For Each seq As FastaSeq In probes
+                Dim before As ECPrediction = model.Predict(seq)
+                Dim after As ECPrediction = reloaded.Predict(seq)
+
+                If before.PredictedEC <> after.PredictedEC OrElse before.EnzymeClass <> after.EnzymeClass Then
+                    Return Double.PositiveInfinity
+                End If
+
+                For i As Integer = 0 To Math.Min(before.ClassProbabilities.Length, after.ClassProbabilities.Length) - 1
+                    maxDrift = Math.Max(maxDrift, Math.Abs(before.ClassProbabilities(i) - after.ClassProbabilities(i)))
+                Next
+            Next
+
+            Return maxDrift
+        Catch ex As Exception
+            Return RInternal.debug.stop($"failed to verify the EC model round trip: {ex.Message}", env)
+        End Try
+    End Function
+
+    Private Function ecMetricsFrame(metrics As ECMetrics) As dataframe
+        Dim names As New List(Of String)
+        Dim values As New List(Of Double)
+
+        For Each row As KeyValuePair(Of String, Double) In metrics.ToRows()
+            Call names.Add(row.Key)
+            Call values.Add(row.Value)
+        Next
+
+        Return New dataframe With {
+            .columns = New Dictionary(Of String, Array) From {
+                ("metric", names.ToArray),
+                ("value", values.ToArray)
+            }
+        }
     End Function
 
 #End Region
