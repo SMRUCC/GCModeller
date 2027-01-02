@@ -147,13 +147,15 @@ Namespace ECNumber
         End Sub
 
         ''' <summary>
-        ''' Streams the full training set through the CNN in fixed-size chunks: each chunk's one-hot
-        ''' gapped k-mer images are encoded in parallel on the fly and immediately consumed by the
-        ''' optimizer, so peak memory stays at one chunk regardless of dataset size.
+        ''' Streams the full training set through the CNN: one-hot gapped k-mer images are encoded in
+        ''' parallel on the fly and consumed immediately by the optimizer, keeping memory bounded.
+        ''' On multi-core machines this runs data-parallel bulk-synchronous training: several weight
+        ''' replicas train in parallel and their weights are averaged + broadcast every round, so all
+        ''' CPU cores stay busy throughout the whole epoch.
         ''' </summary>
         ''' <param name="samples">All training samples (positives with their EnzymeClass and negatives).</param>
         ''' <param name="epochs">Number of passes over the complete dataset.</param>
-        ''' <param name="chunkSize">Samples encoded per chunk (memory = chunk x image size).</param>
+        ''' <param name="chunkSize">Samples encoded per chunk in single-replica mode.</param>
         ''' <param name="log">Optional progress callback.</param>
         Public Sub TrainStreaming(samples As ECSample(),
                                   Optional epochs As Integer = 0,
@@ -165,9 +167,17 @@ Namespace ECNumber
 
             Call EnsureThreads()
 
+            Dim workers As Integer = Options.EffectiveCnnWorkers()
             Dim nEpochs As Integer = If(epochs > 0, epochs, Options.Epochs)
-            Dim nChunk As Integer = If(chunkSize > 0, chunkSize, Options.CnnChunkSize)
-            Dim width As Integer = Network.TotalOutputDimension
+
+            If workers > 1 AndAlso samples.Length >= workers * 8 Then
+                Call TrainBsp(samples, nEpochs, workers, log)
+            Else
+                Call TrainSerial(samples, nEpochs, If(chunkSize > 0, chunkSize, Options.CnnChunkSize), log)
+            End If
+        End Sub
+
+        Private Function CreateSolver() As TrainerAlgorithm
             Dim solver As TrainerAlgorithm
 
             Select Case Options.Solver.ToLowerInvariant()
@@ -181,7 +191,196 @@ Namespace ECNumber
 
             solver.learning_rate = Options.LearningRate
             solver.momentum = Options.Momentum
+            Return solver
+        End Function
 
+        ''' <summary>
+        ''' Data-parallel bulk-synchronous SGD: <paramref name="workers"/> weight replicas each train
+        ''' <see cref="ECNumberOptions.CnnRoundBatch"/> samples per round in parallel; after every round
+        ''' the parameters are averaged across all replicas and broadcast back, keeping replicas in sync.
+        ''' </summary>
+        Private Sub TrainBsp(samples As ECSample(), nEpochs As Integer, workers As Integer,
+                             log As Action(Of String))
+            Dim width As Integer = Network.TotalOutputDimension
+            Dim batch As Integer = Math.Max(1, Options.BatchSize)
+            Dim roundBatch As Integer = Math.Max(batch, Options.CnnRoundBatch)
+
+            ' keep gradients aligned: each round processes a multiple of batch_size samples per replica
+            roundBatch = ((roundBatch + batch - 1) \ batch) * batch
+
+            ' ensure enough thread-pool workers for replica tasks
+            Dim tpMin As Integer = Math.Max(Options.EffectiveThreads() * 2, workers + 32)
+            Call System.Threading.ThreadPool.SetMinThreads(tpMin, tpMin)
+
+            ' replicas are single-threaded; disable nested filter packing parallelism so
+            ' no thread-pool work is nested inside the replica-parallel loop
+            Dim previousFilterParallelism As Boolean = ConvolutionLayer.ParallelFilters
+            ConvolutionLayer.ParallelFilters = False
+
+            Try
+                Call TrainBspLoop(samples, nEpochs, workers, roundBatch, width, log)
+            Finally
+                ConvolutionLayer.ParallelFilters = previousFilterParallelism
+            End Try
+        End Sub
+
+        Private Sub TrainBspLoop(samples As ECSample(), nEpochs As Integer, workers As Integer,
+                                 roundBatch As Integer, width As Integer, log As Action(Of String))
+            Dim networks As MultiHeadNetwork() = New MultiHeadNetwork(workers - 1) {}
+            Dim trainers As MultiHeadTrainer() = New MultiHeadTrainer(workers - 1) {}
+            Dim replicas As New List(Of ECNumberCnnModel)
+
+            networks(0) = Network
+            trainers(0) = New MultiHeadTrainer(Network, CreateSolver()) With {.InputShift = Options.InputShift}
+
+            For w As Integer = 1 To workers - 1
+                Dim replica As ECNumberCnnModel = ECNumberCnnModel.Create(Options, Vocabularies, InputChannels, AlphabetSize)
+
+                Call CopyWeights(Network, replica.Network)
+                networks(w) = replica.Network
+                trainers(w) = New MultiHeadTrainer(replica.Network, CreateSolver()) With {.InputShift = Options.InputShift}
+                Call replicas.Add(replica)
+            Next
+
+            ' cache parameter block views once: the weight arrays they expose are live storage
+            Dim blocks As BackPropResult()() = New BackPropResult(workers - 1)() {}
+
+            For w As Integer = 0 To workers - 1
+                blocks(w) = networks(w).BackPropagationResult.ToArray()
+            Next
+
+            Call log?.Invoke($"[cnn] BSP parallel training: {workers} replicas x {roundBatch} samples/round, threads={Options.EffectiveThreads()}")
+
+            Dim random As New Random(Options.Seed)
+            Dim indices As Integer() = Enumerable.Range(0, samples.Length).ToArray()
+            Dim history As New List(Of Double)
+            Dim roundSize As Integer = workers * roundBatch
+
+            For epoch As Integer = 1 To nEpochs
+                For i As Integer = indices.Length - 1 To 1 Step -1
+                    Dim j As Integer = random.Next(i + 1)
+                    Dim tmp As Integer = indices(i)
+
+                    indices(i) = indices(j)
+                    indices(j) = tmp
+                Next
+
+                Dim epochWatch As Diagnostics.Stopwatch = Diagnostics.Stopwatch.StartNew()
+                Dim epochLoss As Double = 0
+                Dim roundCount As Integer = CInt(Math.Ceiling(indices.Length / CDbl(roundSize)))
+                Dim roundIndex As Integer = 0
+
+                For roundStart As Integer = 0 To indices.Length - 1 Step roundSize
+                    Dim roundWatch As Diagnostics.Stopwatch = Diagnostics.Stopwatch.StartNew()
+                    Dim count As Integer = Math.Min(roundSize, indices.Length - roundStart)
+                    Dim roundSamples As Integer() = New Integer(count - 1) {}
+
+                    Call Array.Copy(indices, roundStart, roundSamples, 0, count)
+
+                    ' 1) encode this round's one-hot images in parallel on every core
+                    Dim roundImages As Double()() = roundSamples.AsParallel() _
+                        .Select(Function(idx) ECNumberDatasetBuilder.CnnImage(samples(idx).Sequence, Options)) _
+                        .ToArray()
+                    Dim roundTargets As Double()() = New Double(count - 1)() {}
+
+                    For i As Integer = 0 To count - 1
+                        roundTargets(i) = FlattenTargets(samples(roundSamples(i)), width)
+                    Next
+
+                    ' 2) train the replicas in parallel: one slice per replica
+                    Dim workerLoss As Double() = New Double(workers - 1) {}
+
+                    Call System.Threading.Tasks.Parallel.For(0, workers,
+                        Sub(w)
+                            Dim start As Integer = w * roundBatch
+                            Dim len As Integer = Math.Min(roundBatch, count - start)
+
+                            If len <= 0 Then Return
+
+                            Dim imgs As Double()() = New Double(len - 1)() {}
+                            Dim tgts As Double()() = New Double(len - 1)() {}
+
+                            For j As Integer = 0 To len - 1
+                                imgs(j) = roundImages(start + j)
+                                tgts(j) = roundTargets(start + j)
+                            Next
+
+                            Dim losses As Double() = trainers(w).Train(imgs, tgts, 1, Options.Seed + w)
+                            workerLoss(w) = losses(0) * len
+                        End Sub)
+
+                    ' 3) synchronize: average parameters across replicas and broadcast
+                    Call AverageWeights(blocks)
+
+                    Dim roundLoss As Double = workerLoss.Sum() / Math.Max(count, 1)
+                    epochLoss += roundLoss * count
+                    roundIndex += 1
+
+                    Call log?.Invoke($"[cnn] epoch {epoch}/{nEpochs} round {roundIndex}/{roundCount} " &
+                                     $"loss={roundLoss:G6} n={count} {watchText(roundWatch)}")
+                Next
+
+                epochWatch.Stop()
+
+                Dim mean As Double = epochLoss / Math.Max(indices.Length, 1)
+
+                Call history.Add(mean)
+                Call log?.Invoke($"[cnn] epoch {epoch}/{nEpochs} mean_loss={mean:G6} n={indices.Length} {watchText(epochWatch)}")
+            Next
+
+            LossHistory = history.ToArray()
+        End Sub
+
+        ''' <summary>Copies every parameter block from one network to another identical network.</summary>
+        Private Shared Sub CopyWeights(fromNetwork As MultiHeadNetwork, toNetwork As MultiHeadNetwork)
+            Dim src As BackPropResult() = fromNetwork.BackPropagationResult.ToArray()
+            Dim dst As BackPropResult() = toNetwork.BackPropagationResult.ToArray()
+
+            For b As Integer = 0 To Math.Min(src.Length, dst.Length) - 1
+                Call Array.Copy(src(b).Weights, dst(b).Weights, Math.Min(src(b).Weights.Length, dst(b).Weights.Length))
+                Call dst(b).NotifyModified()
+            Next
+        End Sub
+
+        ''' <summary>Averages the parameter blocks of all replicas in place (all replicas end identical).</summary>
+        Private Shared Sub AverageWeights(blocks As BackPropResult()())
+            Dim count As Integer = blocks.Length
+
+            If count <= 1 Then Return
+
+            Dim master As BackPropResult() = blocks(0)
+
+            For b As Integer = 0 To master.Length - 1
+                Dim wLen As Integer = master(b).Weights.Length
+                Dim acc As Double() = New Double(wLen - 1) {}
+
+                For w As Integer = 0 To count - 1
+                    Dim src As Double() = blocks(w)(b).Weights
+                    Dim n As Integer = Math.Min(wLen, src.Length)
+
+                    For j As Integer = 0 To n - 1
+                        acc(j) += src(j)
+                    Next
+                Next
+
+                Dim inv As Double = 1.0 / count
+
+                For j As Integer = 0 To wLen - 1
+                    acc(j) *= inv
+                Next
+
+                For w As Integer = 0 To count - 1
+                    Dim dst As Double() = blocks(w)(b).Weights
+                    Call Array.Copy(acc, dst, Math.Min(wLen, dst.Length))
+                    Call blocks(w)(b).NotifyModified()
+                Next
+            Next
+        End Sub
+
+        ''' <summary>Single-replica serial streaming trainer (fallback for small datasets / 1 worker).</summary>
+        Private Sub TrainSerial(samples As ECSample(), nEpochs As Integer, nChunk As Integer, log As Action(Of String))
+            Dim width As Integer = Network.TotalOutputDimension
+            Dim solver As TrainerAlgorithm = CreateSolver()
             Dim trainer As New MultiHeadTrainer(Network, solver) With {
                 .InputShift = Options.InputShift
             }

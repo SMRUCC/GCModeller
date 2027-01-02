@@ -123,9 +123,25 @@ Namespace ECNumber
         ''' <summary>Maximum number of samples used by end-to-end evaluation (0 = all).</summary>
         Public Property MaxEvalSamples As Integer = 2000
 
+        ''' <summary>
+        ''' Number of parallel CNN training replicas (0 = auto, half of the effective thread count).
+        ''' Each replica trains its own batch stream; weights are averaged and broadcast every round.
+        ''' </summary>
+        Public Property CnnParallelWorkers As Integer = 0
+
+        ''' <summary>Samples processed by one CNN replica per synchronization round.</summary>
+        Public Property CnnRoundBatch As Integer = 256
+
         ''' <summary>Resolves the effective worker thread count (0 = all visible cores).</summary>
         Public Function EffectiveThreads() As Integer
             Return If(Threads > 0, Threads, Environment.ProcessorCount)
+        End Function
+
+        ''' <summary>Resolves the number of parallel CNN training replicas.</summary>
+        Public Function EffectiveCnnWorkers() As Integer
+            Dim threads As Integer = EffectiveThreads()
+            Dim w As Integer = If(CnnParallelWorkers > 0, CnnParallelWorkers, threads)
+            Return Math.Max(1, Math.Min(w, threads))
         End Function
 
         ''' <summary>Saves hyper-parameters as a simple key=value manifest.</summary>
@@ -165,7 +181,9 @@ Namespace ECNumber
                 $"level1MaxPerClass={Level1MaxPerClass}",
                 $"level1SvmLimit={Level1SvmLimit}",
                 $"cnnChunkSize={CnnChunkSize}",
-                $"maxEvalSamples={MaxEvalSamples}"
+                $"maxEvalSamples={MaxEvalSamples}",
+                $"cnnParallelWorkers={CnnParallelWorkers}",
+                $"cnnRoundBatch={CnnRoundBatch}"
             }
 
             Call IO.File.WriteAllLines(path, lines)
@@ -219,6 +237,8 @@ Namespace ECNumber
                     Case "level1SvmLimit" : opt.Level1SvmLimit = Integer.Parse(val)
                     Case "cnnChunkSize" : opt.CnnChunkSize = Integer.Parse(val)
                     Case "maxEvalSamples" : opt.MaxEvalSamples = Integer.Parse(val)
+                    Case "cnnParallelWorkers" : opt.CnnParallelWorkers = Integer.Parse(val)
+                    Case "cnnRoundBatch" : opt.CnnRoundBatch = Integer.Parse(val)
                 End Select
             Next
 

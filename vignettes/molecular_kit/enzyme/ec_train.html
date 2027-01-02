@@ -39,7 +39,9 @@
     <i>threads</i> = <span style='color: green;'>0</span>,
     <i>level1.max.per.class</i> = <span style='color: green;'>0</span>,
     <i>cnn.chunk.size</i> = <span style='color: green;'>16384</span>,
-    <i>max.eval.samples</i> = <span style='color: green;'>2000</span>);</code></pre>
+    <i>max.eval.samples</i> = <span style='color: green;'>2000</span>,
+    <i>cnn.parallel.workers</i> = <span style='color: green;'>0</span>,
+    <i>cnn.round.batch</i> = <span style='color: green;'>256</span>);</code></pre>
         </div>
 
         <h3>Arguments</h3>
@@ -96,6 +98,14 @@
 
 <dt>max.eval.samples</dt>
 <dd><p>端到端评估的最大样本数。. [as integer]</p></dd>
+
+
+<dt>cnn.parallel.workers</dt>
+<dd><p>CNN 数据并行副本数，0 表示自动（线程数的一半）。. [as integer]</p></dd>
+
+
+<dt>cnn.round.batch</dt>
+<dd><p>每个 CNN 副本每轮同步处理的样本数。. [as integer]</p></dd>
 
 
 <dt>env</dt>

@@ -65,7 +65,11 @@ Namespace ECNumber
 
             Dim threads As Integer = opt.EffectiveThreads()
 
-            Call log?.Invoke($"[pipeline] worker threads: {threads}")
+            ' enough thread-pool workers for nested per-class / per-fold / per-replica parallelism
+            Dim tpMin As Integer = Math.Max(threads * 2, 32)
+            Call System.Threading.ThreadPool.SetMinThreads(tpMin, tpMin)
+
+            Call log?.Invoke($"[pipeline] worker threads: {threads}, cnn replicas: {opt.EffectiveCnnWorkers()}")
 
             ' level-1: per-class capped one-vs-rest fits with on-demand count-vector encoding
             Dim level1 As New EnzymeClassEnsemble()

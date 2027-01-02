@@ -174,12 +174,18 @@ declare namespace enzyme {
      * @param max_eval_samples 端到端评估的最大样本数。
      * 
      * + default value Is ``2000``.
+     * @param cnn_parallel_workers CNN 数据并行副本数，0 表示自动（线程数的一半）。
+     * 
+     * + default value Is ``0``.
+     * @param cnn_round_batch 每个 CNN 副本每轮同步处理的样本数。
+     * 
+     * + default value Is ``256``.
      * @param env R# 运行时环境。
      * 
      * + default value Is ``null``.
      * @return 包含 `model` 与验证集 `metrics` 的命名 list。
    */
-   function ec_train(dataset: object, epochs?: object, class_threshold?: number, decode_threshold?: number, top_k?: object, soft_routing?: boolean, learning_rate?: number, solver?: string, min_samples_per_ec?: object, threads?: object, level1_max_per_class?: object, cnn_chunk_size?: object, max_eval_samples?: object, env?: object): object;
+   function ec_train(dataset: object, epochs?: object, class_threshold?: number, decode_threshold?: number, top_k?: object, soft_routing?: boolean, learning_rate?: number, solver?: string, min_samples_per_ec?: object, threads?: object, level1_max_per_class?: object, cnn_chunk_size?: object, max_eval_samples?: object, cnn_parallel_workers?: object, cnn_round_batch?: object, env?: object): object;
    /**
     * 读取 BRENDA 的 kcat 测量表（供检查数据质量与调试用）。
     * 

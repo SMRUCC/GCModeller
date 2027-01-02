@@ -730,6 +730,8 @@ Public Module enzyme_tools
     ''' <param name="level1_max_per_class">level-1 每个大类的正样本上限（核方法无法扩展到全量数据）。</param>
     ''' <param name="cnn_chunk_size">CNN 流式训练的分块大小。</param>
     ''' <param name="max_eval_samples">端到端评估的最大样本数。</param>
+    ''' <param name="cnn_parallel_workers">CNN 数据并行副本数，0 表示自动（线程数的一半）。</param>
+    ''' <param name="cnn_round_batch">每个 CNN 副本每轮同步处理的样本数。</param>
     ''' <param name="env">R# 运行时环境。</param>
     ''' <returns>包含 <c>model</c> 与验证集 <c>metrics</c> 的命名 list。</returns>
     ''' <example>
@@ -751,6 +753,8 @@ Public Module enzyme_tools
                             Optional level1_max_per_class As Integer = 0,
                             Optional cnn_chunk_size As Integer = 16384,
                             Optional max_eval_samples As Integer = 2000,
+                            Optional cnn_parallel_workers As Integer = 0,
+                            Optional cnn_round_batch As Integer = 256,
                             Optional env As Environment = Nothing) As Object
         If dataset Is Nothing Then
             Return RInternal.debug.stop("the EC number dataset is nothing, please call ec_dataset_build first!", env)
@@ -769,6 +773,8 @@ Public Module enzyme_tools
             .Level1MaxPerClass = level1_max_per_class
             .CnnChunkSize = cnn_chunk_size
             .MaxEvalSamples = max_eval_samples
+            .CnnParallelWorkers = cnn_parallel_workers
+            .CnnRoundBatch = cnn_round_batch
         End With
 
         Try

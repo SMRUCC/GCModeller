@@ -16,6 +16,8 @@ ec_train \- 训练两级 EC number 预测模型：第一层 OOF stacking 集成�
 \fBlevel1_max_per_class\fR as integer = 0, 
 \fBcnn_chunk_size\fR as integer = 16384, 
 \fBmax_eval_samples\fR as integer = 2000, 
+\fBcnn_parallel_workers\fR as integer = 0, 
+\fBcnn_round_batch\fR as integer = 256, 
 [\fB<Environment>\fR]);\fR
 .SH DESCRIPTION
 .PP
@@ -60,6 +62,12 @@ ec_train \- 训练两级 EC number 预测模型：第一层 OOF stacking 集成�
 .PP
 .PP
 \fBmax_eval_samples\fB \fR\- 端到端评估的最大样本数。. 
+.PP
+.PP
+\fBcnn_parallel_workers\fB \fR\- CNN 数据并行副本数，0 表示自动（线程数的一半）。. 
+.PP
+.PP
+\fBcnn_round_batch\fB \fR\- 每个 CNN 副本每轮同步处理的样本数。. 
 .PP
 .PP
 \fBenv\fB \fR\- R# 运行时环境。. 
