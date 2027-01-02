@@ -32,6 +32,143 @@
 */
 declare namespace enzyme {
    /**
+    * 把 EC number 阳性训练集与可选的非酶负样本集编码为两层模型所需的训练数据集。
+    * 
+    * 
+     * @param fasta 阳性蛋白序列 fasta 文件，header 第一个 token 为 EC 号（FastaSeq.locus_tag）。
+     * @param negative_fasta 非酶负样本 fasta 文件（可选）。
+     * 
+     * + default value Is ``null``.
+     * @param max_samples 最多读取的阳性序列数，0 表示全部。
+     * 
+     * + default value Is ``0``.
+     * @param max_negatives 最多读取的负样本序列数，0 表示全部。
+     * 
+     * + default value Is ``0``.
+     * @param max_per_class 每个 EnzymeClass 最多保留的序列数，0 表示不限制。
+     * 
+     * + default value Is ``0``.
+     * @param window_max CNN 输入固定窗口数。
+     * 
+     * + default value Is ``64``.
+     * @param seed 随机种子。
+     * 
+     * + default value Is ``42``.
+     * @param env R# 运行时环境。
+     * 
+     * + default value Is ``null``.
+     * @return `ECNumberDataset` 对象，可直接传给 `ec_train`。
+   */
+   function ec_dataset_build(fasta: string, negative_fasta?: string, max_samples?: object, max_negatives?: object, max_per_class?: object, window_max?: object, seed?: object, env?: object): object;
+   /**
+    * 在给定 fasta 数据集上端到端评估模型的分类与层级指标（含硬/软路由消融）。
+    * 
+    * 
+     * @param model 已训练或已装载的 EC number 模型。
+     * @param fasta 阳性 fasta 路径。
+     * @param negative_fasta 非酶负样本 fasta 路径（可选）。
+     * 
+     * + default value Is ``null``.
+     * @param max_samples 最多读取的序列数。
+     * 
+     * + default value Is ``0``.
+     * @param env R# 运行时环境。
+     * 
+     * + default value Is ``null``.
+     * @return 指标 dataframe 与路由混淆矩阵文本组成的命名 list。
+   */
+   function ec_evaluate(model: object, fasta: string, negative_fasta?: string, max_samples?: object, env?: object): object;
+   /**
+    * 将模型中的共享 trunk 多 head CNN 网络单独导出为 ONNX 文件。
+    * 
+    * 
+     * @param env 
+     * + default value Is ``null``.
+   */
+   function ec_export_onnx(model: object, onnx_file: string, env?: object): string;
+   /**
+    * 从指定目录装载 EC number 模型，供后续预测使用。
+    * 
+    * 
+     * @param env 
+     * + default value Is ``null``.
+   */
+   function ec_load_model(model_dir: string, env?: object): object;
+   /**
+    * 对 fasta 文件中的蛋白序列（或单条氨基酸序列）进行 EC number 预测。
+    * 
+    * 
+     * @param model 由 `ec_train$model` 或 `ec_load_model` 得到的模型。
+     * @param fasta fasta 文件路径或单条氨基酸序列字符串。
+     * @param top_n 输出候选数量上限（保留参数以便后续扩展）。
+     * 
+     * + default value Is ``5``.
+     * @param hard_routing 强制使用硬路由模式（消融测试）。
+     * 
+     * + default value Is ``false``.
+     * @param env R# 运行时环境。
+     * 
+     * + default value Is ``null``.
+     * @return 包含序列 ID、大类、预测 EC、置信度与路由信息的 dataframe。
+   */
+   function ec_predict(model: object, fasta: string, top_n?: object, hard_routing?: boolean, env?: object): object;
+   /**
+    * 保存并重新装载模型，验证序列化往返之后预测结果的一致性。
+    * 
+    * 
+     * @param model 原始模型。
+     * @param fasta 用于漂移检查的 fasta 路径或单条氨基酸序列。
+     * @param model_dir 临时模型保存目录。
+     * @param env R# 运行时环境。
+     * 
+     * + default value Is ``null``.
+     * @return 最大概率漂移；若 EC 预测或大类不一致则返回 Inf。
+   */
+   function ec_roundtrip_drift(model: object, fasta: string, model_dir: string, env?: object): number;
+   /**
+    * 保存 EC number 模型到指定目录，其中 CNN 网络以 ONNX 模型文件（cnn.onnx）持久化。
+    * 
+    * 
+     * @param env 
+     * + default value Is ``null``.
+   */
+   function ec_save_model(model: object, output_dir: string, env?: object): string;
+   /**
+    * 训练两级 EC number 预测模型：第一层 OOF stacking 集成学习 + 第二层共享 trunk 多 head CNN。
+    * 
+    * 
+     * @param dataset 由 `ec_dataset_build` 构建的数据集。
+     * @param epochs CNN 训练轮数。
+     * 
+     * + default value Is ``5``.
+     * @param class_threshold 软路由大分类概率阈值。
+     * 
+     * + default value Is ``0.15``.
+     * @param decode_threshold 层级 EC 解码阈值。
+     * 
+     * + default value Is ``0.35``.
+     * @param top_k 最多路由的大类分支数量。
+     * 
+     * + default value Is ``2``.
+     * @param soft_routing False 时做硬路由消融实验。
+     * 
+     * + default value Is ``true``.
+     * @param learning_rate CNN 学习率。
+     * 
+     * + default value Is ``0.01``.
+     * @param solver 优化器名称（adam/sgd/adagrad）。
+     * 
+     * + default value Is ``'adam'``.
+     * @param min_samples_per_ec level-4 稀有类并入父级的样本阈值。
+     * 
+     * + default value Is ``2``.
+     * @param env R# 运行时环境。
+     * 
+     * + default value Is ``null``.
+     * @return 包含 `model` 与验证集 `metrics` 的命名 list。
+   */
+   function ec_train(dataset: object, epochs?: object, class_threshold?: number, decode_threshold?: number, top_k?: object, soft_routing?: boolean, learning_rate?: number, solver?: string, min_samples_per_ec?: object, env?: object): object;
+   /**
     * 读取 BRENDA 的 kcat 测量表（供检查数据质量与调试用）。
     * 
     * 

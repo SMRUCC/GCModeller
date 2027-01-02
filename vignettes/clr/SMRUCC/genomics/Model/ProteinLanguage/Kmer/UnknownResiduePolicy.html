@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>SMRUCC.genomics.Model.ProteinLanguage.Kmer.UnknownResiduePolicy</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>UnknownResiduePolicy {SMRUCC.genomics.Model.ProteinLanguage.Kmer}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>UnknownResiduePolicy</h2>
+
+        <h3>Description</h3>
+
+        <p>非标准氨基酸残基（X/B/Z/U/O 等）的处理策略。</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace SMRUCC.genomics.Model.ProteinLanguage.Kmer
+export class UnknownResiduePolicy extends <a href="/vignettes/clr/System/Enum.html">Enum</a> {
+   # 窗口中出现非标准残基时跳过该窗口，对应 kmer.md 方案 A/C 中的 <code>ok=False</code>。
+   SkipWindow: <a href="/vignettes/clr/SMRUCC/genomics/Model/ProteinLanguage/Kmer/UnknownResiduePolicy.html">UnknownResiduePolicy</a> = 0;
+
+   # 将非标准残基映射到 UNK（索引 20），对应 kmer.md 第 3 节。
+   UnknownBin: <a href="/vignettes/clr/SMRUCC/genomics/Model/ProteinLanguage/Kmer/UnknownResiduePolicy.html">UnknownResiduePolicy</a> = 1;
+
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        <ol>
+<li>this class extends from <a href="/vignettes/clr/System/Enum.html">Enum</a> class: <a href="/vignettes/clr/System/Enum.html">Enum</a></li>
+<li>use by <i>field</i> member <code>SkipWindow</code>: <a href="/vignettes/clr/SMRUCC/genomics/Model/ProteinLanguage/Kmer/UnknownResiduePolicy.html">UnknownResiduePolicy</a></li>
+<li>use by <i>field</i> member <code>UnknownBin</code>: <a href="/vignettes/clr/SMRUCC/genomics/Model/ProteinLanguage/Kmer/UnknownResiduePolicy.html">UnknownResiduePolicy</a></li>
+</ol>
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>

@@ -40,3 +40,11 @@
 + [kcat_save_model](enzyme/kcat_save_model.1) 保存模型到目录。
 + [kcat_load_model](enzyme/kcat_load_model.1) 从目录装载模型。
 + [kcat_roundtrip_drift](enzyme/kcat_roundtrip_drift.1) 把训练结果中的模型保存后重新装载，返回两次预测之间的最大相对漂移。
++ [ec_dataset_build](enzyme/ec_dataset_build.1) 把 EC number 阳性训练集与可选的非酶负样本集编码为两层模型所需的训练数据集。
++ [ec_train](enzyme/ec_train.1) 训练两级 EC number 预测模型：第一层 OOF stacking 集成学习 + 第二层共享 trunk 多 head CNN。
++ [ec_predict](enzyme/ec_predict.1) 对 fasta 文件中的蛋白序列（或单条氨基酸序列）进行 EC number 预测。
++ [ec_evaluate](enzyme/ec_evaluate.1) 在给定 fasta 数据集上端到端评估模型的分类与层级指标（含硬/软路由消融）。
++ [ec_save_model](enzyme/ec_save_model.1) 保存 EC number 模型到指定目录，其中 CNN 网络以 ONNX 模型文件（cnn.onnx）持久化。
++ [ec_export_onnx](enzyme/ec_export_onnx.1) 将模型中的共享 trunk 多 head CNN 网络单独导出为 ONNX 文件。
++ [ec_load_model](enzyme/ec_load_model.1) 从指定目录装载 EC number 模型，供后续预测使用。
++ [ec_roundtrip_drift](enzyme/ec_roundtrip_drift.1) 保存并重新装载模型，验证序列化往返之后预测结果的一致性。

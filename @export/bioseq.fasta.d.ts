@@ -413,7 +413,7 @@ declare namespace bioseq.fasta {
      *  length.
      * 
      * + default value Is ``false``.
-     * @return a [CreateMatrix](cref:T:SMRUCC.genomics.Model.MotifGraph.ProteinStructure.CreateMatrix) algorithm object for embedding the given 
+     * @return a [SGTMatrix](cref:T:SMRUCC.genomics.Model.MotifGraph.ProteinStructure.SGTMatrix) algorithm object for embedding the given 
      *  sequence data as a numeric vector, which can be applied on a collection 
      *  of the sequence data via the ``seq_vector`` api.
    */

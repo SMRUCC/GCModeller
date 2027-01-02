@@ -1,0 +1,46 @@
+.\" man page create by R# package system.
+.TH ENZYME 2 2000-1月 "ec_predict" "ec_predict"
+.SH NAME
+ec_predict \- 对 fasta 文件中的蛋白序列（或单条氨基酸序列）进行 EC number 预测。
+.SH SYNOPSIS
+\fIec_predict(\fBmodel\fR as <generic> ECNumberPredictor, 
+\fBfasta\fR as string, 
+\fBtop_n\fR as integer = 5, 
+\fBhard_routing\fR as boolean = FALSE, 
+[\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+对 fasta 文件中的蛋白序列（或单条氨基酸序列）进行 EC number 预测。
+.PP
+.SH OPTIONS
+.PP
+\fBmodel\fB \fR\- 由 `ec_train$model` 或 `ec_load_model` 得到的模型。. 
+.PP
+.PP
+\fBfasta\fB \fR\- fasta 文件路径或单条氨基酸序列字符串。. 
+.PP
+.PP
+\fBtop_n\fB \fR\- 输出候选数量上限（保留参数以便后续扩展）。. 
+.PP
+.PP
+\fBhard_routing\fB \fR\- 强制使用硬路由模式（消融测试）。. 
+.PP
+.PP
+\fBenv\fB \fR\- R# 运行时环境。. 
+.PP
+.SH VALUE
+.PP
+包含序列 ID、大类、预测 EC、置信度与路由信息的 dataframe。
+.PP
+.SH EXAMPLES
+.PP
+print(ec_predict(model, "N:/GMNDesigner/data/CataPro-master/opt/data/ec_numbers.fasta"));
+.PP
+.SH SEE ALSO
+enzyme
+.SH FILES
+.PP
+molecular_kit.dll
+.PP
+.SH AUTHOR
+Written by \fBxie.guigang@gcmodeller.org\fR

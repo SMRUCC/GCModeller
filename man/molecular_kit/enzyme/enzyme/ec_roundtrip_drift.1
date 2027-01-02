@@ -1,0 +1,38 @@
+.\" man page create by R# package system.
+.TH ENZYME 2 2000-1月 "ec_roundtrip_drift" "ec_roundtrip_drift"
+.SH NAME
+ec_roundtrip_drift \- 保存并重新装载模型，验证序列化往返之后预测结果的一致性。
+.SH SYNOPSIS
+\fIec_roundtrip_drift(\fBmodel\fR as <generic> ECNumberPredictor, 
+\fBfasta\fR as string, 
+\fBmodel_dir\fR as string, 
+[\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+保存并重新装载模型，验证序列化往返之后预测结果的一致性。
+.PP
+.SH OPTIONS
+.PP
+\fBmodel\fB \fR\- 原始模型。. 
+.PP
+.PP
+\fBfasta\fB \fR\- 用于漂移检查的 fasta 路径或单条氨基酸序列。. 
+.PP
+.PP
+\fBmodel_dir\fB \fR\- 临时模型保存目录。. 
+.PP
+.PP
+\fBenv\fB \fR\- R# 运行时环境。. 
+.PP
+.SH VALUE
+.PP
+最大概率漂移；若 EC 预测或大类不一致则返回 Inf。
+.PP
+.SH SEE ALSO
+enzyme
+.SH FILES
+.PP
+molecular_kit.dll
+.PP
+.SH AUTHOR
+Written by \fBxie.guigang@gcmodeller.org\fR

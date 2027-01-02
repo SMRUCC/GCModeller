@@ -1,0 +1,67 @@
+.\" man page create by R# package system.
+.TH ENZYME 2 2000-1月 "ec_train" "ec_train"
+.SH NAME
+ec_train \- 训练两级 EC number 预测模型：第一层 OOF stacking 集成学习 + 第二层共享 trunk 多 head CNN。
+.SH SYNOPSIS
+\fIec_train(\fBdataset\fR as <generic> ECNumberDataset, 
+\fBepochs\fR as integer = 5, 
+\fBclass_threshold\fR as double = 0.15, 
+\fBdecode_threshold\fR as double = 0.35, 
+\fBtop_k\fR as integer = 2, 
+\fBsoft_routing\fR as boolean = TRUE, 
+\fBlearning_rate\fR as double = 0.01, 
+\fBsolver\fR as string = "adam", 
+\fBmin_samples_per_ec\fR as integer = 2, 
+[\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+训练两级 EC number 预测模型：第一层 OOF stacking 集成学习 + 第二层共享 trunk 多 head CNN。
+.PP
+.SH OPTIONS
+.PP
+\fBdataset\fB \fR\- 由 `ec_dataset_build` 构建的数据集。. 
+.PP
+.PP
+\fBepochs\fB \fR\- CNN 训练轮数。. 
+.PP
+.PP
+\fBclass_threshold\fB \fR\- 软路由大分类概率阈值。. 
+.PP
+.PP
+\fBdecode_threshold\fB \fR\- 层级 EC 解码阈值。. 
+.PP
+.PP
+\fBtop_k\fB \fR\- 最多路由的大类分支数量。. 
+.PP
+.PP
+\fBsoft_routing\fB \fR\- False 时做硬路由消融实验。. 
+.PP
+.PP
+\fBlearning_rate\fB \fR\- CNN 学习率。. 
+.PP
+.PP
+\fBsolver\fB \fR\- 优化器名称（adam/sgd/adagrad）。. 
+.PP
+.PP
+\fBmin_samples_per_ec\fB \fR\- level-4 稀有类并入父级的样本阈值。. 
+.PP
+.PP
+\fBenv\fB \fR\- R# 运行时环境。. 
+.PP
+.SH VALUE
+.PP
+包含 `model` 与验证集 `metrics` 的命名 list。
+.PP
+.SH EXAMPLES
+.PP
+let training = ec_train(ds, epochs = 3, top_k = 2, class_threshold = 0.15);
+ print(training$metrics);
+.PP
+.SH SEE ALSO
+enzyme
+.SH FILES
+.PP
+molecular_kit.dll
+.PP
+.SH AUTHOR
+Written by \fBxie.guigang@gcmodeller.org\fR

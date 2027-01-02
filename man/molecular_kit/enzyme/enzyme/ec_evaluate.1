@@ -1,0 +1,42 @@
+.\" man page create by R# package system.
+.TH ENZYME 2 2000-1月 "ec_evaluate" "ec_evaluate"
+.SH NAME
+ec_evaluate \- 在给定 fasta 数据集上端到端评估模型的分类与层级指标（含硬/软路由消融）。
+.SH SYNOPSIS
+\fIec_evaluate(\fBmodel\fR as <generic> ECNumberPredictor, 
+\fBfasta\fR as string, 
+\fBnegative_fasta\fR as string = \fB<NULL>\fR, 
+\fBmax_samples\fR as integer = 0, 
+[\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+在给定 fasta 数据集上端到端评估模型的分类与层级指标（含硬/软路由消融）。
+.PP
+.SH OPTIONS
+.PP
+\fBmodel\fB \fR\- 已训练或已装载的 EC number 模型。. 
+.PP
+.PP
+\fBfasta\fB \fR\- 阳性 fasta 路径。. 
+.PP
+.PP
+\fBnegative_fasta\fB \fR\- 非酶负样本 fasta 路径（可选）。. 
+.PP
+.PP
+\fBmax_samples\fB \fR\- 最多读取的序列数。. 
+.PP
+.PP
+\fBenv\fB \fR\- R# 运行时环境。. 
+.PP
+.SH VALUE
+.PP
+指标 dataframe 与路由混淆矩阵文本组成的命名 list。
+.PP
+.SH SEE ALSO
+enzyme
+.SH FILES
+.PP
+molecular_kit.dll
+.PP
+.SH AUTHOR
+Written by \fBxie.guigang@gcmodeller.org\fR

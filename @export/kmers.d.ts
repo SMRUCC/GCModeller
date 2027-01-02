@@ -408,7 +408,7 @@ declare namespace kmers {
     * make the sequence embedding via the TF-IDF weight of the bag-of-k-mers 
     *  model
     * 
-    * > make sequence embedding via TF-IDF algorithm which is implemented via [KmerTFIDFVectorizer](cref:T:SMRUCC.genomics.Model.MotifGraph.ProteinStructure.KmerTFIDFVectorizer)
+    * > make sequence embedding via TF-IDF algorithm which is implemented via [KmerTFIDFVectorizer](cref:T:SMRUCC.genomics.Model.ProteinLanguage.KmerTFIDFVectorizer)
     * >  
     * >  the generated embedding vector of each sequence will be normalized to an 
     * >  unit vector when the ``L2_norm`` parameter is TRUE, which is helpful for 

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Microsoft.VisualBasic.MachineLearning.CNN.MultiHeadNetwork</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>MultiHeadNetwork {Microsoft.VisualBasic.MachineLearning.CNN}</td>
+                <td style="text-align: right;">.NET clr documentation</td>
+            </tr>
+        </table>
+
+        <h2>MultiHeadNetwork</h2>
+
+        <h3>Description</h3>
+
+        <p>A convolutional network with one shared feature-extraction trunk and several independent output heads (multi-task / mixture-of-experts with a deterministic router).</p>
+
+<p>The base <a href="cref:T:Microsoft.VisualBasic.MachineLearning.CNN.ConvolutionalNN">ConvolutionalNN</a> holds the trunk layers (including the input layer). Each <a href="cref:T:Microsoft.VisualBasic.MachineLearning.CNN.NetworkHead">NetworkHead</a> receives the activation produced by the last trunk layer.</p>
+
+<p>Gradient fan-out: <code>Layer.backward()</code> calls <code>in_act.clearGradient()</code> before writing gradients into the input activation. When several heads consume the same trunk activation, running their backward passes sequentially would let each head erase the gradients of the previous ones. <a href="cref:M:Microsoft.VisualBasic.MachineLearning.CNN.MultiHeadNetwork.backward(System.Double[][],Microsoft.VisualBasic.ApplicationServices.PerformanceCounter)">MultiHeadNetwork.backward()</a> therefore snapshots and accumulates the shared activation gradient after every head before invoking trunk backward once.</p>
+
+        <h3>Declare</h3>        
+
+        <pre>
+            <code id="clr_ts">
+# namespace Microsoft.VisualBasic.MachineLearning.CNN
+export class MultiHeadNetwork extends <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/ConvolutionalNN.html">ConvolutionalNN</a> {
+   # Parameter and gradient blocks of the trunk and of every head, consumed by <code>TrainerAlgorithm.adjustWeights</code>.
+   BackPropagationResult: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/data/BackPropResult.html">BackPropResult[]</a>;
+   # Starting index of each head inside the flat, concatenated target/output vector.
+   HeadOutputOffsets: integer;
+   # All output heads in order.
+   Heads: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/NetworkHead.html">NetworkHead[]</a>;
+   input: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/layers/InputLayer.html">InputLayer</a>;
+   LayerNum: integer;
+   # Convenience alias for the first head's loss layer.
+   output: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/losslayers/LossLayer.html">LossLayer</a>;
+   # Argmax class index of the first head (provided for API compatibility).
+   Prediction: integer;
+   # Total width of the concatenated output vector across all heads.
+   TotalOutputDimension: integer;
+   # Number of layers in the shared trunk.
+   TrunkLayerCount: integer;
+}
+</code>
+        </pre>
+
+        <h3>.NET clr type reference tree</h3>
+
+        <ol>
+<li>this class extends from <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/ConvolutionalNN.html">ConvolutionalNN</a> class: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/ConvolutionalNN.html">ConvolutionalNN</a></li>
+<li>use by <i>property</i> member <code>BackPropagationResult</code>: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/data/BackPropResult.html">BackPropResult</a></li>
+<li>use by <i>property</i> member <code>Heads</code>: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/NetworkHead.html">NetworkHead</a></li>
+<li>use by <i>property</i> member <code>input</code>: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/layers/InputLayer.html">InputLayer</a></li>
+<li>use by <i>property</i> member <code>output</code>: <a href="/vignettes/clr/Microsoft/VisualBasic/MachineLearning/CNN/losslayers/LossLayer.html">LossLayer</a></li>
+</ol>
+
+
+        <hr />
+        <div style="text-align: center;">[Package <em>{$package}</em> version {$version} <a
+                href="../{$package}.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("clr_ts");</script>
+
+</html>

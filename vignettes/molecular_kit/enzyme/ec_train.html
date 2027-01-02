@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>训练两级 EC number 预测模型：第一层 OOF stacking 集成学习 + 第二层共享 trunk 多 head CNN。</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>ec_train {enzyme}</td>
+                <td style="text-align: right;">R Documentation</td>
+            </tr>
+        </table>
+
+        <h2>训练两级 EC number 预测模型：第一层 OOF stacking 集成学习 + 第二层共享 trunk 多 head CNN。</h2>
+
+        <h3>Description</h3>
+
+        
+
+        <h3>Usage</h3>
+
+        <div style="width: 100%; padding-left: 3%; color: black;">
+            <pre><code class='language-R' style="color: black; font-weight:normal;"><strong>ec_train</strong>(<i>dataset</i>,
+    <i>epochs</i> = <span style='color: green;'>5</span>,
+    <i>class.threshold</i> = <span style='color: green;'>0.15</span>,
+    <i>decode.threshold</i> = <span style='color: green;'>0.35</span>,
+    <i>top.k</i> = <span style='color: green;'>2</span>,
+    <i>soft.routing</i> = <span style='color: blue !important;'>TRUE</span>,
+    <i>learning.rate</i> = <span style='color: green;'>0.01</span>,
+    <i>solver</i> = <span style='color: brown;'><strong>"adam"</strong></span>,
+    <i>min.samples.per.ec</i> = <span style='color: green;'>2</span>);</code></pre>
+        </div>
+
+        <h3>Arguments</h3>
+
+        <table>
+            
+<dt>dataset</dt>
+<dd><p>由 <code>ec_dataset_build</code> 构建的数据集。. [as <a href="/vignettes/clr/SMRUCC/genomics/Model/EnzymeModel/ECNumber/ECNumberDataset.html">ECNumberDataset</a>]</p></dd>
+
+
+<dt>epochs</dt>
+<dd><p>CNN 训练轮数。. [as integer]</p></dd>
+
+
+<dt>class.threshold</dt>
+<dd><p>软路由大分类概率阈值。. [as double]</p></dd>
+
+
+<dt>decode.threshold</dt>
+<dd><p>层级 EC 解码阈值。. [as double]</p></dd>
+
+
+<dt>top.k</dt>
+<dd><p>最多路由的大类分支数量。. [as integer]</p></dd>
+
+
+<dt>soft.routing</dt>
+<dd><p>False 时做硬路由消融实验。. [as boolean]</p></dd>
+
+
+<dt>learning.rate</dt>
+<dd><p>CNN 学习率。. [as double]</p></dd>
+
+
+<dt>solver</dt>
+<dd><p>优化器名称（adam/sgd/adagrad）。. [as string]</p></dd>
+
+
+<dt>min.samples.per.ec</dt>
+<dd><p>level-4 稀有类并入父级的样本阈值。. [as integer]</p></dd>
+
+
+<dt>env</dt>
+<dd><p>R# 运行时环境。. [as <a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Environment.html">Environment</a>]</p></dd>
+
+        </table>
+
+
+        <h3 style="display: none;">Details</h3>
+
+        
+
+        <h3 style="display: block">Authors</h3>
+
+        molecular_kit
+
+        <h3>Value</h3>
+
+        <p>包含 <code>model</code> 与验证集 <code>metrics</code> 的命名 list。</p><h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/genomics/Model/EnzymeModel/ECNumber/ECNumberPredictor.html">ECNumberPredictor</a></li></ul>
+
+        <h3 style="display: block;">Examples</h3>
+
+        <pre><code id="example_r"> let training = ec_train(ds, epochs = 3, top_k = 2, class_threshold = 0.15);
+ print(training$metrics);</code></pre>
+
+        <hr />
+        <div style="text-align: center;">[Package <em>enzyme</em> version 1.0.0.0 <a
+                href="../enzyme.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("example_r");</script>
+
+</html>

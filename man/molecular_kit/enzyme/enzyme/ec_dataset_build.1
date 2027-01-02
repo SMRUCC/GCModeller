@@ -1,0 +1,60 @@
+.\" man page create by R# package system.
+.TH ENZYME 2 2000-1月 "ec_dataset_build" "ec_dataset_build"
+.SH NAME
+ec_dataset_build \- 把 EC number 阳性训练集与可选的非酶负样本集编码为两层模型所需的训练数据集。
+.SH SYNOPSIS
+\fIec_dataset_build(\fBfasta\fR as string, 
+\fBnegative_fasta\fR as string = \fB<NULL>\fR, 
+\fBmax_samples\fR as integer = 0, 
+\fBmax_negatives\fR as integer = 0, 
+\fBmax_per_class\fR as integer = 0, 
+\fBwindow_max\fR as integer = 64, 
+\fBseed\fR as integer = 42, 
+[\fB<Environment>\fR]);\fR
+.SH DESCRIPTION
+.PP
+把 EC number 阳性训练集与可选的非酶负样本集编码为两层模型所需的训练数据集。
+.PP
+.SH OPTIONS
+.PP
+\fBfasta\fB \fR\- 阳性蛋白序列 fasta 文件，header 第一个 token 为 EC 号（FastaSeq.locus_tag）。. 
+.PP
+.PP
+\fBnegative_fasta\fB \fR\- 非酶负样本 fasta 文件（可选）。. 
+.PP
+.PP
+\fBmax_samples\fB \fR\- 最多读取的阳性序列数，0 表示全部。. 
+.PP
+.PP
+\fBmax_negatives\fB \fR\- 最多读取的负样本序列数，0 表示全部。. 
+.PP
+.PP
+\fBmax_per_class\fB \fR\- 每个 EnzymeClass 最多保留的序列数，0 表示不限制。. 
+.PP
+.PP
+\fBwindow_max\fB \fR\- CNN 输入固定窗口数。. 
+.PP
+.PP
+\fBseed\fB \fR\- 随机种子。. 
+.PP
+.PP
+\fBenv\fB \fR\- R# 运行时环境。. 
+.PP
+.SH VALUE
+.PP
+`ECNumberDataset` 对象，可直接传给 `ec_train`。
+.PP
+.SH EXAMPLES
+.PP
+let ds = ec_dataset_build("N:/GMNDesigner/data/CataPro-master/opt/data/ec_numbers.fasta",
+     negative_fasta = "N:/GMNDesigner/data/CataPro-master/non-enzyme_negative.faa",
+     max_samples = 600, max_negatives = 100, window_max = 64);
+.PP
+.SH SEE ALSO
+enzyme
+.SH FILES
+.PP
+molecular_kit.dll
+.PP
+.SH AUTHOR
+Written by \fBxie.guigang@gcmodeller.org\fR

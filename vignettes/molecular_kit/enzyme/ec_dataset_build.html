@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>把 EC number 阳性训练集与可选的非酶负样本集编码为两层模型所需的训练数据集。</title>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <link rel="stylesheet" type="text/css" href="https://gcmodeller.org/lib/page.css">
+</head>
+
+<body>
+    <div class="container">
+
+        <table style="width: 100%;">
+            <tr>
+                <td>ec_dataset_build {enzyme}</td>
+                <td style="text-align: right;">R Documentation</td>
+            </tr>
+        </table>
+
+        <h2>把 EC number 阳性训练集与可选的非酶负样本集编码为两层模型所需的训练数据集。</h2>
+
+        <h3>Description</h3>
+
+        
+
+        <h3>Usage</h3>
+
+        <div style="width: 100%; padding-left: 3%; color: black;">
+            <pre><code class='language-R' style="color: black; font-weight:normal;"><strong>ec_dataset_build</strong>(<i>fasta</i>,
+    <i>negative.fasta</i> = <span style='color: blue !important;'>NULL</span>,
+    <i>max.samples</i> = <span style='color: green;'>0</span>,
+    <i>max.negatives</i> = <span style='color: green;'>0</span>,
+    <i>max.per.class</i> = <span style='color: green;'>0</span>,
+    <i>window.max</i> = <span style='color: green;'>64</span>,
+    <i>seed</i> = <span style='color: green;'>42</span>);</code></pre>
+        </div>
+
+        <h3>Arguments</h3>
+
+        <table>
+            
+<dt>fasta</dt>
+<dd><p>阳性蛋白序列 fasta 文件，header 第一个 token 为 EC 号（FastaSeq.locus_tag）。. [as string]</p></dd>
+
+
+<dt>negative.fasta</dt>
+<dd><p>非酶负样本 fasta 文件（可选）。. [as string]</p></dd>
+
+
+<dt>max.samples</dt>
+<dd><p>最多读取的阳性序列数，0 表示全部。. [as integer]</p></dd>
+
+
+<dt>max.negatives</dt>
+<dd><p>最多读取的负样本序列数，0 表示全部。. [as integer]</p></dd>
+
+
+<dt>max.per.class</dt>
+<dd><p>每个 EnzymeClass 最多保留的序列数，0 表示不限制。. [as integer]</p></dd>
+
+
+<dt>window.max</dt>
+<dd><p>CNN 输入固定窗口数。. [as integer]</p></dd>
+
+
+<dt>seed</dt>
+<dd><p>随机种子。. [as integer]</p></dd>
+
+
+<dt>env</dt>
+<dd><p>R# 运行时环境。. [as <a href="/vignettes/clr/SMRUCC/Rsharp/Runtime/Environment.html">Environment</a>]</p></dd>
+
+        </table>
+
+
+        <h3 style="display: none;">Details</h3>
+
+        
+
+        <h3 style="display: block">Authors</h3>
+
+        molecular_kit
+
+        <h3>Value</h3>
+
+        <p><code>ECNumberDataset</code> 对象，可直接传给 <code>ec_train</code>。</p><h4>clr value class</h4><ul><li><a href="/vignettes/clr/SMRUCC/genomics/Model/EnzymeModel/ECNumber/ECNumberDataset.html">ECNumberDataset</a></li></ul>
+
+        <h3 style="display: block;">Examples</h3>
+
+        <pre><code id="example_r"> let ds = ec_dataset_build("N:/GMNDesigner/data/CataPro-master/opt/data/ec_numbers.fasta",
+     negative_fasta = "N:/GMNDesigner/data/CataPro-master/non-enzyme_negative.faa",
+     max_samples = 600, max_negatives = 100, window_max = 64);</code></pre>
+
+        <hr />
+        <div style="text-align: center;">[Package <em>enzyme</em> version 1.0.0.0 <a
+                href="../enzyme.html">Index</a>]
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript" src="https://gcmodeller.org/lib/R_syntax.js"></script>
+<script type="text/javascript" src="https://gcmodeller.org/lib/highlights.js"></script>
+<script type="text/javascript">r_highlights("example_r");</script>
+
+</html>
